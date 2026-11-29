@@ -109,7 +109,7 @@ export default function SiteAssistant({ onHandoff }) {
     <>
       <button
         type="button"
-        className={`assistant-fab ${open ? 'assistant-fab--open' : ''}`}
+        className={`assistant-fab ${open ? 'assistant-fab--open' : ''} ${busy ? 'assistant-fab--busy' : ''}`}
         aria-expanded={open}
         aria-controls="site-assistant"
         onClick={toggle}

@@ -176,7 +176,7 @@ export default function PortalAssistant({ accessKey, clientName }) {
     <>
       <button
         type="button"
-        className={`assistant-fab ${open ? 'assistant-fab--open' : ''}`}
+        className={`assistant-fab ${open ? 'assistant-fab--open' : ''} ${busy ? 'assistant-fab--busy' : ''}`}
         aria-expanded={open}
         aria-controls="portal-assistant"
         onClick={toggle}

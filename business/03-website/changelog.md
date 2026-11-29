@@ -3,6 +3,19 @@
 What has changed on the public site, newest first. Commit hashes are from this
 repository, so any entry can be read in full with `git show <hash>`.
 
+## 2026-11-29 · The assistant's launcher carries the n.abl mark (on `claude/modest-wright-2zlwat`)
+
+- **Ask a question (`components/AssistantMark.jsx`, `styles/components.css`,
+  THE ASSISTANT'S MARK):** the glass sphere holding the three lights read as a
+  marble. It is replaced by n.abl's own mark on its favicon tile and the
+  brand's round ice dot for AI at work, as set out in the new section 6.6 of
+  the brand guidelines. The mark holds still; under the pointer, only the full
+  stop's bloom comes up. The dot pulses twice when the launcher appears and
+  keeps pulsing while an answer is being written (`assistant-fab--busy`, in
+  the site and portal assistants alike). The launcher now sits one layer above
+  the chat panel, so the panel's shadow and answering glow pass under it
+  instead of washing over it.
+
 ## 2026-11-27 · The assistant's answering glow, and one smooth light on the rings (on `claude/modest-wright-2zlwat`)
 
 - **The chat box while the agent answers (`styles/components.css`,
