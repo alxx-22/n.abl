@@ -628,6 +628,20 @@ Hairlines are cream at low alpha. Progress through a pinned chapter, and the
 journey rail beside the page, fill with the trio gradient, warm at the start of
 the page and cool at the end.
 
+### 6.6 The assistant's launcher
+
+The "Ask a question" pill carries two marks, both from this document:
+
+- **The favicon tile**, at 32 px: n.abl's mark exactly as `favicon.svg` draws
+  it, the one form made to work at this size (2.6). It has a cream hairline at
+  0.16 so the tile has an edge on the dark glass of the pill, as a card does.
+  Under the pointer, only the full stop's bloom rises. The mark never moves.
+- **The live dot** beside it: the round ice dot for AI at work (3.2), as on a
+  live chip. It pulses twice when the launcher appears, then holds steady, and
+  pulses for as long as an answer is being written.
+
+No sparkle, no orb. Both said "AI" in shapes that belong to nobody.
+
 ---
 
 ## 7. Motion

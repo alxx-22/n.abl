@@ -109,24 +109,39 @@ try {
   check('and shrinks again when the text does', shrunkHeight < grownHeight - 4,
     `${grownHeight} -> ${shrunkHeight}`)
 
-  check('there is an AI mark on the launcher', Boolean(await page.$('.assistant-fab .mark-orb .mark-orb__spark')))
+  /* The launcher carries n.abl's own mark on its favicon tile, the n and the
+     amber full stop, and beside it the round ice dot the brand uses for AI
+     at work. */
+  check('the launcher carries the n.abl mark',
+    Boolean(await page.$('.assistant-fab .mark-tile svg .mark-tile__n'))
+      && Boolean(await page.$('.assistant-fab .mark-tile .mark-tile__dot')))
+  check('and the round ice dot for the AI beside it', Boolean(await page.$('.assistant-fab .mark-live')))
 
-  /* Its lights turn for as long as the cursor is on the launcher rather than
-     once and stopping, so a hover that lingers keeps moving; off it, they
-     hold still. */
-  const lights = () => page.evaluate(() => {
-    const cs = getComputedStyle(document.querySelector('.assistant-fab .mark-orb__spin'))
-    return { count: cs.animationIterationCount, name: cs.animationName, state: cs.animationPlayState }
-  })
+  /* The mark holds still: under the pointer only the full stop's bloom, the
+     one glow the logo is allowed, comes up. The dot pulses twice as the
+     launcher arrives and then rests; while an answer is being written it
+     keeps pulsing. */
+  const markState = () => page.evaluate(() => ({
+    bloom: Number(getComputedStyle(document.querySelector('.assistant-fab .mark-tile__bloom')).opacity),
+    pulses: getComputedStyle(document.querySelector('.assistant-fab .mark-live')).animationIterationCount,
+  }))
   await page.mouse.move(5, 5)
-  await page.waitForTimeout(100)
-  const resting = await lights()
+  await page.waitForTimeout(500)
+  const resting = await markState()
   await page.hover('.assistant-fab')
-  await page.waitForTimeout(150)
-  const spin = await lights()
-  check('and it keeps turning while hovered', spin.count === 'infinite' && /orb-turn/.test(spin.name) && spin.state === 'running',
-    JSON.stringify(spin))
-  check('and holds still otherwise', resting.state === 'paused', JSON.stringify(resting))
+  await page.waitForTimeout(600)
+  const hovered = await markState()
+  check('and its full stop blooms under the pointer', hovered.bloom > resting.bloom + 0.2,
+    `${resting.bloom} -> ${hovered.bloom}`)
+  check('and the dot pulses a set number of times at rest', resting.pulses === '2', resting.pulses)
+  const busyPulses = await page.evaluate(() => {
+    const fab = document.querySelector('.assistant-fab')
+    fab.classList.add('assistant-fab--busy')
+    const n = getComputedStyle(fab.querySelector('.mark-live')).animationIterationCount
+    fab.classList.remove('assistant-fab--busy')
+    return n
+  })
+  check('and keeps pulsing while an answer is being written', busyPulses === 'infinite', busyPulses)
   check('and no disclaimer paragraph in the panel — the legal pages carry that',
     (await page.$$('#site-assistant .assistant__note')).length === 0)
 
