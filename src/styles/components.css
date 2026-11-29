@@ -660,11 +660,11 @@ a:hover > .nabl-logo .nabl-logo__dot {
   to   { opacity: 1; transform: none; }
 }
 /* The launcher catches the eye twice and then leaves you alone. A corner of
-   the page that never stops moving is an advert, not an offer of help. */
-@keyframes twinkle {
-  0%, 62%, 100% { transform: scale(1) rotate(0deg); opacity: 1; }
-  70%           { transform: scale(1.28) rotate(22deg); opacity: .85; }
-  82%           { transform: scale(.96) rotate(-8deg); }
+   the page that never stops moving is an advert, not an offer of help. The
+   pulse is the live chip's (brand guidelines 6.3): down to 0.35 and back. */
+@keyframes live-pulse {
+  0%, 100% { opacity: 1; }
+  50%      { opacity: .35; }
 }
 @keyframes pop-in {
   from { opacity: 0; transform: scale(.86); }
@@ -681,7 +681,9 @@ a:hover > .nabl-logo .nabl-logo__dot {
   position: fixed;
   right: var(--s-5);
   bottom: var(--s-5);
-  z-index: 60;
+  /* one above the panel, so the panel's shadow and its answering glow pass
+     under the launcher rather than washing over it */
+  z-index: 61;
   display: inline-flex;
   align-items: center;
   appearance: none;
@@ -724,59 +726,40 @@ a:hover > .nabl-logo .nabl-logo__dot {
 }
 
 /* ---------- THE ASSISTANT'S MARK (AssistantMark.jsx) ----------
-   A sphere of dark glass with the brand's three lights inside it, the way
-   the main button holds them, and a spark at its centre. */
-.mark-orb {
-  position: relative; flex: none;
-  width: 30px; height: 30px; border-radius: 50%;
-  overflow: hidden; isolation: isolate;
-  background: #15110E;
-  box-shadow: 0 0 14px -3px rgba(var(--accent-rgb), 0.55), 0 0 20px -6px rgba(var(--ice-rgb), 0.45);
+   n.abl's mark on its favicon tile, and the round ice dot that means AI at
+   work. The tile is the favicon's: espresso, a 22% corner, the mark inset as
+   favicon.svg insets it. A cream hairline gives it an edge on the dark glass
+   of the launcher, the way the brand's cards have one. */
+.mark-tile {
+  position: relative; flex: none; display: block;
+  width: 32px; height: 32px; border-radius: 22%;
+  background: #0E0C0A;
+  box-shadow: inset 0 0 0 1px rgba(var(--cream-rgb), 0.16), 0 2px 10px rgba(0, 0, 0, 0.35);
   transition: box-shadow .4s var(--ease);
 }
-.mark-orb__spin, .mark-orb__lights { position: absolute; border-radius: 50%; display: block; }
-.mark-orb__spin {
-  inset: 0;
-  /* turns only while the pointer is on the launcher, and holds where it stopped */
-  animation: orb-turn 4.5s linear infinite paused;
+.mark-tile svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.mark-tile__n { fill: none; stroke: var(--cream-200); stroke-width: 13; stroke-linecap: butt; }
+.mark-tile__dot { fill: var(--accent-400); }
+/* the full stop's soft bloom, the one glow the logo is allowed (guidelines 2.7, 10) */
+.mark-tile__bloom { fill: var(--accent-400); opacity: .55; transition: opacity .4s var(--ease); }
+/* the live dot: round and ice, as on the live chips. It sits between the
+   mark and the words, a little closer to both than the launcher's gap. */
+.mark-live {
+  flex: none; display: block;
+  width: 6px; height: 6px; margin: 0 -2px 0 -1px; border-radius: 50%;
+  background: var(--ice-300);
+  box-shadow: 0 0 7px 1px rgba(var(--ice-rgb), 0.7);
+  transition: box-shadow .4s var(--ease);
+  /* twice as the launcher settles, then steady */
+  animation: live-pulse 1.6s var(--ease) 1.6s 2;
 }
-.mark-orb__lights {
-  inset: -20%;
-  background:
-    radial-gradient(42% 42% at 28% 74%, rgba(var(--ember-rgb), 0.95), transparent 72%),
-    radial-gradient(42% 42% at 52% 92%, rgba(var(--accent-rgb), 0.95), transparent 72%),
-    radial-gradient(44% 44% at 76% 30%, rgba(var(--ice-rgb), 0.9), transparent 72%),
-    radial-gradient(40% 40% at 40% 34%, rgba(239, 226, 198, 0.38), transparent 72%);
-  filter: blur(2px);
-  transition: filter .4s var(--ease);
-  /* one slow turn as the launcher arrives, then still */
-  animation: orb-turn 6s cubic-bezier(.45, 0, .25, 1) 1.5s 1 backwards;
-}
-/* the curve of the glass: a highlight up and to the left, a hairline rim, a little shade below */
-.mark-orb::after {
-  content: ''; position: absolute; inset: 0; border-radius: 50%; pointer-events: none; z-index: 1;
-  background: radial-gradient(55% 45% at 32% 22%, rgba(255, 255, 255, 0.42), rgba(255, 255, 255, 0) 70%);
-  box-shadow: inset 0 0 0 1px rgba(var(--cream-rgb), 0.22), inset 0 -3px 6px rgba(0, 0, 0, 0.35);
-}
-.mark-orb__spark {
-  position: absolute; left: 50%; top: 50%; z-index: 2;
-  width: 16px; height: 16px; margin: -8px 0 0 -8px;
-  overflow: visible; fill: #FFF9EF;
-  filter: drop-shadow(0 0 2.5px rgba(255, 255, 255, 0.9)) drop-shadow(0 0 6px rgba(255, 236, 200, 0.5));
-  transition: transform .6s var(--ease-out);
-  /* catches the eye twice after the page settles, then leaves you alone */
-  animation: twinkle 4.5s var(--ease) 2.4s 2;
-}
-@keyframes orb-turn { to { transform: rotate(360deg); } }
+/* while an answer is being written: the AI at work */
+.assistant-fab--busy .mark-live { animation: live-pulse 1.6s var(--ease) infinite; }
 @media (hover: hover) {
-  .assistant-fab:hover .mark-orb { box-shadow: 0 0 18px -2px rgba(var(--accent-rgb), 0.7), 0 0 26px -4px rgba(var(--ice-rgb), 0.55); }
-  .assistant-fab:hover .mark-orb__spin { animation-play-state: running; }
-  .assistant-fab:hover .mark-orb__lights { filter: blur(2px) brightness(1.2) saturate(1.15); }
-  /* a quarter turn: the spark ends as it began, so it reads as a glint */
-  .assistant-fab:hover .mark-orb__spark { transform: rotate(90deg) scale(1.12); }
+  .assistant-fab:hover .mark-tile { box-shadow: inset 0 0 0 1px rgba(var(--cream-rgb), 0.26), 0 2px 12px rgba(0, 0, 0, 0.4); }
+  .assistant-fab:hover .mark-tile__bloom { opacity: .95; }
+  .assistant-fab:hover .mark-live { box-shadow: 0 0 9px 2px rgba(var(--ice-rgb), 0.85); }
 }
-/* open: the spark turns to a cross, the close it now stands for */
-.assistant-fab--open .mark-orb__spark { transform: rotate(45deg) scale(.86); }
 
 .assistant {
   position: fixed;
@@ -793,10 +776,18 @@ a:hover > .nabl-logo .nabl-logo__dot {
   backdrop-filter: blur(18px) saturate(140%);
   border: 1px solid var(--line);
   border-radius: 20px;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 24px 60px rgba(0,0,0,.5);
-  overflow: hidden;
+  /* The three glows are here at rest, unlit, so that answering only turns
+     them up: with the same shadows in the same order the change is a fade. */
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06),
+              0 0 34px 6px rgba(var(--ice-rgb), 0), 0 0 100px 20px rgba(var(--ice-rgb), 0),
+              0 0 160px 30px rgba(var(--accent-rgb), 0),
+              0 24px 60px rgba(0,0,0,.5);
+  /* Not hidden: the answering glow lies outside the glass. Nothing inside
+     needs the clip — the log scrolls within itself and the form rounds its
+     own corners. */
+  overflow: visible;
   transform-origin: bottom right;
-  transition: box-shadow 0.6s var(--ease);
+  transition: box-shadow 0.7s var(--ease);
   animation: assistant-in .34s cubic-bezier(.2, .9, .25, 1.12) backwards;
 }
 /* The brand's line along the top edge. */
@@ -804,26 +795,63 @@ a:hover > .nabl-logo .nabl-logo__dot {
   content: ''; position: absolute; left: 18px; right: 18px; top: 0; height: 1px; pointer-events: none;
   background: var(--grad-trio); opacity: 0.55;
 }
-/* While the agent is answering, light runs round the edge and the box glows,
-   cool and warm, until the answer lands. */
-.assistant::after {
-  content: ''; position: absolute; inset: 0; border-radius: inherit; padding: 1.5px; pointer-events: none; z-index: 2;
-  background: conic-gradient(from var(--ring-a),
-    transparent 0deg, rgba(var(--ember-rgb), 0.85) 50deg, var(--accent-300) 110deg, var(--calm-mid) 160deg,
-    var(--ice-300) 210deg, transparent 280deg, transparent 360deg);
+/* While the agent is answering the whole box glows: soft light off every
+   edge, cool with a little warmth further out, rather than a line round it. */
+.assistant--thinking {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06),
+              0 0 34px 6px rgba(var(--ice-rgb), 0.42), 0 0 100px 20px rgba(var(--ice-rgb), 0.2),
+              0 0 160px 30px rgba(var(--accent-rgb), 0.16),
+              0 24px 60px rgba(0,0,0,.34);
+}
+/* And one swell of brighter light travels the edge: long along it and low
+   off it, rising and falling like a wave, so it moves as one smooth light
+   rather than a spark. Five soft lights a little apart, the middle one
+   brightest, make the one swell — and because each follows the edge on its
+   own, the swell bends round the corners instead of sticking out of them.
+   The layer is cut to the outside of the glass, so none of it falls on the
+   words. While idle it holds where it stopped, so the next answer carries
+   on from there. Browsers without motion paths keep the glow, not the swell. */
+.assistant__glow {
+  --halo: 110px;
+  --lap: 4.4s;
+  position: absolute;
+  inset: calc(-1px - var(--halo));
+  padding: var(--halo);
+  border-radius: calc(20px + var(--halo));
+  pointer-events: none;
+  z-index: -1;
   -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
   -webkit-mask-composite: xor;
           mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
           mask-composite: exclude;
   opacity: 0;
-  transition: opacity 0.5s var(--ease);
+  transition: opacity 0.7s var(--ease);
 }
-.assistant--thinking {
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 24px 60px rgba(0,0,0,.5),
-              0 0 42px -6px rgba(var(--ice-rgb), 0.4), 0 0 90px -20px rgba(var(--accent-rgb), 0.42);
+.assistant--thinking .assistant__glow { opacity: 1; }
+.assistant__glow i {
+  position: absolute; left: 0; top: 0;
+  width: 280px; height: 124px;
+  offset-path: inset(var(--halo) round 20px);
+  offset-rotate: auto;
+  /* a bell, not a disc: brightest at its middle, nothing at its rim */
+  background: radial-gradient(closest-side,
+    rgba(var(--c), var(--a)),
+    rgba(var(--c), calc(var(--a) * .84)) 20%, rgba(var(--c), calc(var(--a) * .49)) 40%,
+    rgba(var(--c), calc(var(--a) * .2)) 60%, rgba(var(--c), calc(var(--a) * .056)) 80%,
+    rgba(var(--c), 0));
+  animation: glow-travel var(--lap) linear infinite paused;
+  animation-delay: calc(var(--lap) * var(--k) * -0.04);
 }
-.assistant--thinking::after { opacity: 0.9; animation: ring-spin 2.4s linear infinite; }
-@keyframes ring-spin { from { --ring-a: 0deg; } to { --ring-a: 360deg; } }
+.assistant__glow i:nth-child(1) { --k: 0; --c: var(--ember-rgb);  --a: .18; }
+.assistant__glow i:nth-child(2) { --k: 1; --c: var(--accent-rgb); --a: .34; }
+.assistant__glow i:nth-child(3) { --k: 2; --c: var(--cream-rgb);  --a: .46; }
+.assistant__glow i:nth-child(4) { --k: 3; --c: var(--ice-rgb);    --a: .38; }
+.assistant__glow i:nth-child(5) { --k: 4; --c: var(--ice-rgb);    --a: .18; }
+.assistant--thinking .assistant__glow i { animation-play-state: running; }
+@keyframes glow-travel { from { offset-distance: 0%; } to { offset-distance: 100%; } }
+@supports not (offset-path: inset(0 round 1px)) {
+  .assistant__glow i { display: none; }
+}
 /* Forwards here, unlike everywhere else: the node is about to be removed, so
    holding the final frame is the point. Duration matches CLOSE_MS in
    SiteAssistant.jsx — if one changes the other has to. */
@@ -912,6 +940,8 @@ a:hover > .nabl-logo .nabl-logo__dot {
   padding: var(--s-3);
   border-top: 1px solid var(--line-faint);
   background: rgba(14, 12, 10, 0.4);
+  /* the panel's own corners, less its 1px border: the panel no longer clips */
+  border-radius: 0 0 19px 19px;
 }
 /* Height is set from JS as the text wraps; resize is off so a drag handle
    does not fight it.
@@ -991,13 +1021,13 @@ a:hover > .nabl-logo .nabl-logo__dot {
   .assistant__handoff .btn,
   .assistant-fab,
   .assistant-fab__label,
-  .mark-orb__spin,
-  .mark-orb__lights,
-  .mark-orb__spark { animation: none; }
-  .mark-orb__spark { transition: none; }
+  .mark-live,
+  .assistant-fab--busy .mark-live { animation: none; }
   .assistant-fab:hover { transform: none; }
   .assistant__form .btn:disabled { transform: none; }
   .assistant__msg--busy i { animation: none; opacity: .6; }
+  /* the glow still comes up while it answers; only the travelling light goes */
+  .assistant__glow i { display: none; }
 }
 
 @media (max-width: 520px) {

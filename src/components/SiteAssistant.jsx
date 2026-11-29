@@ -109,12 +109,12 @@ export default function SiteAssistant({ onHandoff }) {
     <>
       <button
         type="button"
-        className={`assistant-fab ${open ? 'assistant-fab--open' : ''}`}
+        className={`assistant-fab ${open ? 'assistant-fab--open' : ''} ${busy ? 'assistant-fab--busy' : ''}`}
         aria-expanded={open}
         aria-controls="site-assistant"
         onClick={toggle}
       >
-        <span className="ring" aria-hidden="true" />
+        <span className="ring" aria-hidden="true"><i /></span>
         <AssistantMark />
         {/* Keyed so React swaps the node rather than the text: the label then
             replays its entrance and the two words cross-fade instead of
@@ -131,6 +131,9 @@ export default function SiteAssistant({ onHandoff }) {
           role="dialog"
           aria-label="Ask n.abl a question"
         >
+          {/* the glow while it answers (components.css): five soft lights
+              that travel the edge together as one swell */}
+          <span className="assistant__glow" aria-hidden="true"><i /><i /><i /><i /><i /></span>
           <div className="assistant__log">
             {messages.map((m, i) => (
               <p
