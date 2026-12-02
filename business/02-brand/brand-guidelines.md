@@ -12,7 +12,7 @@ What changed, in one table. Section 10 has the full history.
 |---|---|
 | Space Grotesk headlines, Inter Tight text, JetBrains Mono labels | **Manjari** for everything: Thin 100 headlines, Regular 400 text and labels, Bold 700 emphasis. JetBrains Mono only for keys and codes in the product. |
 | One accent, amber. "No gradients and no second accent." | **Three lights on the dark ground: ember, amber and ice.** Gradients run warm to cool. |
-| A flat espresso ground with a low cream bloom | **A lit ground.** Soft glows drawn as wisps, with grain, fluted glass and aurora as the scroll moves on. |
+| A flat espresso ground with a low cream bloom | **A lit ground.** Soft glows falling on dark silk, with grain, fluted glass and aurora as the scroll moves on. |
 | Filled amber buttons | **Frosted glass pills** with the three colours glowing softly inside. |
 
 The working reference for all of it is the scroll-story demo,
@@ -432,7 +432,7 @@ drawing rendered per frame. It is made of five things, from the bottom up:
 |---|---|---|
 | Ground | Espresso `#0E0C0A` | Always visible somewhere in the frame |
 | Glows | Eight soft pools of light: three ember, two amber, three ice | Each keeps its colour. Every point in the scroll gives each one a place, a size and a strength, and they travel between those places |
-| Wisps | The glows are drawn through twice-warped noise, so the light reads as smoke or silk rather than as round blobs | This is the "grain gradient" texture. It is the default |
+| Silk | The glows fall on dark silk: long diagonal folds, lit only where a glow is strong enough, with the highlights running along the folds. Most of the frame stays dark | The default, and what the fluted glass bends. Replaced the wisps of twice-warped noise ("grain gradient", warm smoke) in 2026-12: see 10.0 |
 | Fluted glass | Vertical reeds that refract the light behind them | Comes in when the fix appears. Reed widths step between 6, 26, 46, 96 and 150 px and cross-fade between neighbours, so the edges never jitter while they widen |
 | Aurora | Soft vertical curtains of light, with an ember band at the base | Comes in as the work settles into running, and carries the closing chapters |
 
@@ -441,12 +441,12 @@ overlay. It keeps the gradients from banding and gives the dark some tooth.
 
 ### 4.2 The three textures
 
-The three backgrounds chosen from the drafts are the same ground in three states:
+The three backgrounds are the same ground in three states:
 
 | Texture | Feels like | Used for |
 |---|---|---|
-| **Grain gradient** | Warm smoke in a dark room | The opening, and wherever the page is talking rather than showing |
-| **Fluted glass** | Looking at the light through a reeded pane | The fix: when the page shows the work being done |
+| **Dark silk** | A few cuts of light across dark silk | The opening, and wherever the page is talking rather than showing |
+| **Fluted glass** | Looking at the same silk through a reeded pane | The fix: when the page shows the work being done |
 | **Aurora** | Light settling, slow curtains | The work running: how we work, the cases, the close |
 
 ### 4.3 Text on the lit ground
@@ -652,13 +652,13 @@ The page is one story told in order, and the ground tells it with the words:
 
 | Chapter | What the words say | What the ground does |
 |---|---|---|
-| The opening | AI, built into your business | Grain gradient. Wisps drift slowly; all three colours are present, with dark kept behind the copy |
+| The opening | AI, built into your business | Dark silk. The folds drift slowly; all three colours are present, with dark kept behind the copy |
 | What it can do: the problems | Which of these sounds familiar? | Heat builds: ember strengthens and moves in |
 | What it can do: the products | One chapter per product: the words on one side, the product doing its job on the other | The fluted glass materialises with the first product. Each product holds its own layout of light, on the animation's side, with the dark behind the words; it mirrors when the words move to the right |
 | Between products | The hand-over | The product folds into the amber square, which drops down the screen (across it, when the next product sits on the other side) and the next product blooms out of it. The ground's light travels with it |
 | How we work | The five steps | The reeds widen step by step while the glass fades and the aurora rises |
 | Cases | Problem, fix, result | Aurora, settled |
-| Pricing and contact | The offer, then the conversation | The aurora sinks back to a quiet grain gradient |
+| Pricing and contact | The offer, then the conversation | The aurora sinks low and settles |
 
 ### 7.2 The product chapters
 
@@ -686,10 +686,15 @@ On the website each product is a chapter (`src/components/sections/Products.jsx`
   every frame. Scrolling back reverses the story.
 - **The ground keeps moving on its own**, slowly, so a still page is never dead.
   Scrolling moves the light on further: noticeably, never dramatically.
-- **The pointer leans the light.** The glows lean slightly towards the pointer
-  and brighten a little near it. It is felt rather than seen.
-- **On touch screens the response is gentler**, so a fast flick never makes the
-  glass or the light lurch.
+- **Scrolling moves the silk.** The folds slide as the page scrolls, and a
+  ripple runs through the cloth while it moves, settling when the scroll stops.
+- **The pointer lifts the silk.** Under the pointer the cloth rises and the light
+  follows it; the glows lean slightly towards the pointer and the main light
+  turns with it. Over the glass the reeds magnify a little.
+- **On touch screens the response is gentler.** A finger lights the silk only
+  while it is down, more softly than a pointer, so a fast flick never makes the
+  glass or the light lurch. On a portrait screen there is a little more ice and
+  a little less silk, because the words run the full width.
 - Interface motion uses the house easing, `cubic-bezier(0.22, 1, 0.36, 1)`.
 
 ### 7.4 Reduced motion and fallbacks
@@ -736,6 +741,21 @@ it and which parts to lift.
 ---
 
 ## 10. History
+
+### 10.0 What changed in 2026-12
+
+| November 2026, and now wrong | Current |
+|---|---|
+| Wisps: the glows drawn through twice-warped noise, read as warm smoke ("grain gradient") | Dark silk: the same glows, in the same places and strengths, falling on dark silk folds and lit only where they are strong, so the opening is darker and the light has edges |
+| The fluted glass bends the smoke | The fluted glass bends the silk |
+| The pointer curls the wisps; touch does nothing | The pointer lifts the silk and the light follows; a finger does the same, gently, while it is down |
+| The aurora's ice curtain greys where it lies over the amber | A deeper, slightly stronger ice, and the warm light under it dims, so it stays blue |
+| The client portal: a low aurora along the top | The client portal: the opening's dark silk, light round the edges, quieter as the client scrolls |
+
+Unchanged: the eight glows and the story of where they sit, the fluted glass and
+its reed widths, the aurora from How we work to the close, the grain.
+The reference demo (section 9) still shows the wisps; the website
+(`src/components/ground/engine.js`) is the reference for the silk.
 
 ### 10.1 What changed in 2026-11
 

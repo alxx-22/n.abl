@@ -3,9 +3,11 @@ import { NG, GCOL, DEPTH, GWARM, KEYS } from './story.js'
 /* ============================================================
    THE LIT GROUND: the drawing
 
-   One fixed WebGL canvas behind the page: espresso, eight soft glows drawn
-   through twice-warped noise (the wisps), fluted glass that refracts them,
-   and an aurora. Ported from the approved reference demo,
+   One fixed WebGL canvas behind the page: espresso, eight soft glows falling
+   on dark silk (lit only where they are strong, so most of the frame stays
+   dark), fluted glass that refracts the silk, and an aurora. The silk replaced
+   the wisps of twice-warped noise in 2026-12. Otherwise ported from the
+   approved reference demo,
    business/02-brand/reference/nabl-scroll-story.html; brand-guidelines.md
    section 4 describes it in words.
 
@@ -34,67 +36,80 @@ uniform vec2 R; uniform float T; uniform float TG; uniform float TA; uniform flo
 uniform vec3 W; uniform vec3 P; uniform vec4 F; uniform vec4 X;
 uniform vec4 B0; uniform vec4 B1; uniform vec4 B2; uniform vec3 BS;
 uniform vec3 C0; uniform vec3 CE; uniform vec3 CA; uniform vec3 CI; uniform vec3 CD; uniform vec3 C3;
-uniform vec4 G[8]; uniform float GM[8]; uniform vec3 M; uniform vec3 WS; uniform vec2 WM; uniform vec3 RW;
+uniform vec4 G[8]; uniform float GM[8]; uniform vec3 M; uniform vec3 WS; uniform vec3 RW;
 float hash(vec2 p){vec3 p3=fract(vec3(p.xyx)*.1031);p3+=dot(p3,p3.yzx+33.33);return fract((p3.x+p3.y)*p3.z);}
 float noise(vec2 p){vec2 i=floor(p);vec2 f=fract(p);vec2 u=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1.,0.)),u.x),mix(hash(i+vec2(0.,1.)),hash(i+vec2(1.,1.)),u.x),u.y);}
 float fbm(vec2 p){float v=0.;float a=.5;mat2 m=mat2(1.6,1.2,-1.2,1.6);for(int i=0;i<5;i++){v+=a*noise(p);p=m*p;a*=.5;}return v;}
 float shield(vec4 b){ if(b.z<=b.x) return 0.; vec2 p=gl_FragCoord.xy; vec2 d=max(max(b.xy-p,p-b.zw),0.); return 1.-smoothstep(0.,min(220.*S,.35*R.x),length(d)); }
 
-/* The wisps: twice-warped noise. The layout does not draw shapes; it says
-   where each colour lives and how strong it is, and the wisps carry it.
-   Near the pointer the noise curls, so the wisps turn around it. */
+/* The silk: long folds laid over the page, lit in only a few places. The
+   layout says where each colour falls and how strongly; the cloth shows it only
+   where the light is strong enough (WS.x to WS.y), and picks out its folds
+   there, so most of the frame stays dark. Scrolling slides the folds and sends
+   a ripple through the cloth while the page moves; under the pointer the cloth
+   lifts and the light follows it. Behind the fluted glass the same cloth is
+   what the reeds bend. */
+float silkH(vec2 q,vec2 mp){
+  float t=T*.06+Y*.0035;
+  vec2 z=q*2.3;
+  float u=z.x*.8+z.y*.6; float v=-z.x*.6+z.y*.8;
+  u+=.55*sin(v*1.1+t)+.25*sin(v*2.3-t*1.3);
+  float h=sin(u*2.6+t*.8)*.6+sin(u*1.2-v*.45+1.+t*.5)*.38+sin(u*6.2+v*.4-t)*.05;
+  h+=min(V*.9,.35)*sin(u*3.4-T*2.4+v*.7);
+  vec2 d=q-mp; h+=M.z*.24*exp(-dot(d,d)/.02);
+  return h;
+}
 vec3 glowsL(vec2 uv){
   float asp=R.x/R.y;
   vec2 p=vec2(uv.x*asp,uv.y);
-  vec2 dm=p-vec2(M.x*asp,M.y);
-  vec2 pp=p+vec2(0.,Y*.00012)+M.z*.16*vec2(-dm.y,dm.x)*exp(-dot(dm,dm)*5.);
-  float t=TG+Y*.0004;
-  vec2 q=vec2(fbm(pp*.55+vec2(0.,t)),fbm(pp*.55+vec2(5.2,1.3)-vec2(t*.8,0.)));
-  vec2 r=vec2(fbm(pp*.8+1.6*q+vec2(1.7,9.2)+t*.3),fbm(pp*.8+1.6*q+vec2(8.3,2.8)-t*.25));
-  float f=fbm(pp*.7+1.7*r);
-  vec2 pw=p+(r-.5)*.35;
-  float wW=0.; float wM=0.; float wI=0.; float wt=0.;
+  /* the light: each glow keeps its colour (ember into amber on one warm scale, or ice) */
+  vec3 acc=vec3(0.); float w2=0.; float wt=0.;
   for(int i=0;i<8;i++){
     vec4 g=G[i];
     if(g.w>.002){
-      vec2 d=(pw-vec2(g.x*asp,g.y))/max(g.z*1.45,.01);
+      vec2 d=(p-vec2(g.x*asp,g.y))/max(g.z*1.45,.01);
       float w=g.w*exp(-dot(d,d)*1.1);
-      float w3=w*w*w;
       float m=GM[i];
-      if(m<0.){ wI+=w3; } else { wW+=w3; wM+=w3*m; }
-      wt+=w;
+      vec3 c=m<0.?CI:mix(CE,CA,m);
+      acc+=c*w*w; w2+=w*w; wt+=w;
     }
   }
-  float warmAt=wM/max(wW,1e-5);
-  float iceShare=wI/max(wW+wI,1e-5);
-  float v=clamp((f-WS.x)*WS.y,0.,1.)*(1.-exp(-wt*1.8));
-  v=v*v*(3.-2.*v);
-  /* the warm colours run on one scale, ember into amber: each strand's core leans amber and its edges ember */
-  vec3 warm=mix(CE,CA,clamp(warmAt+(v-.5)*WM.x+WM.y,0.,1.));
-  vec3 hue=mix(warm,CI,iceShare);
-  /* the brightest strands lift toward cream */
-  vec3 c=mix(hue*.92,mix(hue,C3,.32),smoothstep(.55,1.,v));
-  return c*v*WS.z;
+  vec3 hue=acc/max(w2,1e-5);
+  float a=1.-exp(-wt*1.8);
+  /* the cloth */
+  vec2 q=p+vec2(0.,Y*.001); vec2 mp=vec2(M.x*asp,M.y)+vec2(0.,Y*.001);
+  float e=2./R.y; float h=silkH(q,mp);
+  vec3 n=normalize(vec3(-(silkH(q+vec2(e,0.),mp)-h)/e*.32,-(silkH(q+vec2(0.,e),mp)-h)/e*.32,1.));
+  vec2 dm=q-mp; float torch=M.z*exp(-dot(dm,dm)/.045);
+  float pool=max(smoothstep(WS.x,WS.y,a),torch*.95);
+  vec3 L=normalize(vec3(-.55+(M.x-.5)*.9*M.z,.6+(M.y-.5)*.9*M.z,.48));
+  float diff=max(dot(n,L),0.); float shade=smoothstep(.38,1.,diff);
+  float spec=pow(max(dot(n,normalize(L+vec3(0.,0.,1.))),0.),44.);
+  hue=mix(hue,CA,torch*.3);
+  return (hue*a*.025+hue*pool*(.02+1.3*shade*shade)+mix(hue,C3,.45)*spec*(.02+1.2*pool))*WS.z;
 }
 /* aurora: an amber curtain between an ember one and an ice one; temperature sets their strength */
 vec3 auroraL(vec2 uv){
   float asp=R.x/R.y; float x=uv.x*asp; float t=TA+Y*.00018;
-  vec3 L=vec3(0.);
+  vec3 L=vec3(0.); vec3 Li=vec3(0.);
   float hot=max(clamp(1.-P.x*1.25,0.,1.),EM.x)*mix(.6,1.,P.y), cool=clamp(P.x*1.25-.1,0.,1.)*mix(.6,1.,P.y);
   for(int i=0;i<3;i++){
     float fi=float(i);
     float w1=fbm(vec2(x*.7+fi*3.7+t*(1.+fi*.3),fi*1.7+t*.3));
     float w2=noise(vec2(x*2.3-t*1.5+fi*9.,fi));
-    float hem=X.y-.1+.5*(w1-.5)+.06*(w2-.5)+fi*.07+V*.07*sin(x*3.+T*.8+fi);
+    float hem=X.y-.1+.5*(w1-.5)+.06*(w2-.5)+fi*.07+step(1.5,fi)*.02+V*.07*sin(x*3.+T*.8+fi);
     float h=uv.y-hem;
     float below=exp(-pow(max(-h,0.)*13.,2.));
     float above=exp(-max(h,0.)*(fi<.5?EM.y:3.-fi*.6));
     float streak=.5+.5*noise(vec2(x*26.+fi*13.+t*3.,uv.y*.8+t*.2));
     streak=mix(1.,streak,smoothstep(0.,.22,h));
-    vec3 k=fi<.5?CE*hot:fi<1.5?CA*.95:mix(CD,CI,.55)*cool;
-    L+=k*below*above*streak*(.95-fi*.12);
+    vec3 k=fi<.5?CE*hot:fi<1.5?CA*.95:mix(CD,CI,.35)*1.5*cool;
+    vec3 add=k*below*above*streak*(.95-fi*.12);
+    if(fi>1.5) Li+=add; else L+=add;
   }
-  return L;
+  /* where the ice curtain is, the warm light under it dims, so the blue reads as blue rather than greying out */
+  float ib=clamp(dot(Li,vec3(.2126,.7152,.0722))*2.4,0.,1.);
+  return L*(1.-.6*ib)+Li;
 }
 vec3 scene(vec2 uv){
   vec3 L=vec3(0.);
@@ -140,13 +155,14 @@ void main(){
   gl_FragColor=vec4(col,1.);
 }`
 
-const UNIFORMS = ['R', 'T', 'TG', 'TA', 'S', 'Y', 'V', 'TQ', 'EM', 'SV', 'W', 'P', 'F', 'X', 'B0', 'B1', 'B2', 'BS', 'C0', 'CE', 'CA', 'CI', 'CD', 'C3', 'G', 'GM', 'M', 'WS', 'WM', 'RW']
+const UNIFORMS = ['R', 'T', 'TG', 'TA', 'S', 'Y', 'V', 'TQ', 'EM', 'SV', 'W', 'P', 'F', 'X', 'B0', 'B1', 'B2', 'BS', 'C0', 'CE', 'CA', 'CI', 'CD', 'C3', 'G', 'GM', 'M', 'WS', 'RW']
 
 /* Tuned on the demo, by eye and then by measurement (brand-guidelines.md 3.4). */
 const EMBER = [1, 8]          // the aurora's ember band: floor strength, and how tightly it hugs the base
-const WISP = [0.27, 2.2, 1.5]  // the wisps: noise threshold, contrast, strength
-const WARM = [0.6, 0.4]        // ember into amber: how far a strand's core leans amber, and the split (about 60/40)
+const SILK = [0.3, 0.7, 2.5] // the silk: where the light starts to reach the cloth, where it is fully lit, strength
 const ICE = 0.9                // ice a little under the warm colours
+const ICE_TALL = [1.3, 1.1]    // on a portrait screen a little more ice: strength and size
+const SILK_TALL = 0.82         // and the silk a little lower, because the words run the full width
 
 /* the reed widths the glass moves between; between two it blends one set into the next, so edges never jitter */
 const REEDS = [6, 26, 46, 96, 150]
@@ -264,16 +280,23 @@ export function createGround(canvas, { reduced = false, shields: shieldSel = '[d
     gl.uniform3f(U.BS, st[0], st[1], st[2])
   }
 
-  /* ---------- pointer: nearby glows lean toward it and brighten; over the glass the reeds magnify ---------- */
+  /* ---------- pointer: the silk lifts under it and the light follows; nearby glows lean toward it and
+     brighten; over the glass the reeds magnify. A finger does the same, more gently, while it is down. ---------- */
   const ptr = { x: 0.7, y: 0.5, a: 0, tx: 0.7, ty: 0.5, ta: 0 }
   const onPointer = (e) => {
-    if (e.pointerType === 'touch') return
+    const touch = e.pointerType !== 'mouse'
+    if (touch && e.type === 'pointermove' && !e.isPrimary) return
     ptr.tx = e.clientX / Math.max(1, window.innerWidth)
     ptr.ty = 1 - e.clientY / Math.max(1, window.innerHeight)
-    ptr.ta = 1
+    ptr.ta = touch ? 0.6 : 1
+    kick()
   }
   const onLeave = () => { ptr.ta = 0 }
+  const onUp = (e) => { if (e.pointerType !== 'mouse') ptr.ta = 0 }
   window.addEventListener('pointermove', onPointer, { passive: true })
+  window.addEventListener('pointerdown', onPointer, { passive: true })
+  window.addEventListener('pointerup', onUp, { passive: true })
+  window.addEventListener('pointercancel', onUp, { passive: true })
   document.documentElement.addEventListener('mouseleave', onLeave)
   window.addEventListener('blur', onLeave)
 
@@ -283,14 +306,14 @@ export function createGround(canvas, { reduced = false, shields: shieldSel = '[d
   let sflow = window.scrollY * 0.25, vel = 0
   const gbuf = new Float32Array(NG * 4)
   function glowBuf(s) {
-    const asp = canvas.clientWidth / Math.max(1, canvas.clientHeight)
+    const asp = canvas.clientWidth / Math.max(1, canvas.clientHeight), tall = asp < 1
     for (let i = 0; i < NG; i++) {
       let x = s[`g${i}x`], y = s[`g${i}y`], a = s[`g${i}a`]
-      const r = s[`g${i}r`]
+      const r = s[`g${i}r`] * (tall && GWARM[i] < 0 ? ICE_TALL[1] : 1)
       x += 0.018 * Math.sin(wtime * 0.07 * (1 + i * 0.13) + i * 1.7)
       y += 0.016 * Math.cos(wtime * 0.06 * (1 + i * 0.11) + i * 2.3)
       a *= 0.9 + 0.1 * Math.sin(wtime * 0.23 + i * 1.3)
-      if (GWARM[i] < 0) a *= ICE
+      if (GWARM[i] < 0) a *= ICE * (tall ? ICE_TALL[0] : 1)
       /* a small wander tied to the scroll position: scroll down and the glows drift, scroll back and they drift back */
       x += 0.03 * Math.sin(sy * 0.0024 * (1 + i * 0.17) + i * 2.1)
       y += 0.026 * Math.cos(sy * 0.002 * (1 + i * 0.13) + i * 1.3)
@@ -313,8 +336,8 @@ export function createGround(canvas, { reduced = false, shields: shieldSel = '[d
     gl.uniform1f(U.Y, live ? sflow : 0); gl.uniform1f(U.V, vel * s.drift); gl.uniform3f(U.TQ, s.tone, s.hp, s.sat); gl.uniform2f(U.EM, EMBER[0], EMBER[1])
     gl.uniform3f(U.W, s.g, s.f, s.a); gl.uniform3f(U.P, s.tau, s.spread, 0)
     gl.uniform4f(U.F, 0, s.fw, s.heat, s.k); gl.uniform4f(U.X, 0, s.cy, s.vside, 0)
-    gl.uniform4fv(U.G, glowBuf(s)); gl.uniform3f(U.M, ptr.x, ptr.y, ptr.a); gl.uniform3f(U.WS, WISP[0], WISP[1], WISP[2])
-    gl.uniform2f(U.WM, WARM[0], WARM[1]); gl.uniform3fv(U.RW, reedLevels(s.fw))
+    gl.uniform4fv(U.G, glowBuf(s)); gl.uniform3f(U.M, ptr.x, ptr.y, ptr.a); gl.uniform3f(U.WS, SILK[0], SILK[1], SILK[2] * (canvas.clientWidth < canvas.clientHeight ? SILK_TALL : 1))
+    gl.uniform3fv(U.RW, reedLevels(s.fw))
     gl.drawArrays(gl.TRIANGLES, 0, 3)
   }
 
@@ -416,6 +439,9 @@ export function createGround(canvas, { reduced = false, shields: shieldSel = '[d
       window.removeEventListener('scroll', kick)
       window.removeEventListener('resize', kick)
       window.removeEventListener('pointermove', onPointer)
+      window.removeEventListener('pointerdown', onPointer)
+      window.removeEventListener('pointerup', onUp)
+      window.removeEventListener('pointercancel', onUp)
       document.documentElement.removeEventListener('mouseleave', onLeave)
       window.removeEventListener('blur', onLeave)
       canvas.removeEventListener('webglcontextlost', onLost)

@@ -1,19 +1,19 @@
 import { useEffect, useRef, useState } from 'react'
 import { prefersReducedMotion, useReducedMotion } from './ui/index.jsx'
 import { createGround } from './ground/engine.js'
-import { homeKeyframes, quietKeyframes, servicesKeyframes, stillKeyframes } from './ground/story.js'
+import { homeKeyframes, portalKeyframes, quietKeyframes, servicesKeyframes, stillKeyframes } from './ground/story.js'
 
 /* ============================================================
    LIT GROUND — the light behind the page
 
    One fixed canvas under everything, drawn by ground/engine.js, with the
    grain over it. On the homepage the light follows the story section by
-   section (ground/story.js): the opening's wisps, warmth as the work is
+   section (ground/story.js): the opening's dark silk, warmth as the work is
    described, fluted glass while the film shows it being done, the reeds
    widening into an aurora through How we work, and a quiet close.
    Other services has a story of its own in the same order ('services');
-   the legal pages and the client portal keep the light low and at the
-   edges ('quiet'); the 404 holds the opening light ('still').
+   the client portal has the opening's dark silk ('portal'); the legal
+   pages keep the light low and at the edges ('quiet'); the 404 holds the opening light ('still').
 
    The canvas sits at z-index -1, so it paints above the page's own
    background and below every section. Sections on a lit page must not
@@ -57,7 +57,7 @@ export default function LitGround({ story = 'home' }) {
     const g = createGround(canvas.current, { reduced: prefersReducedMotion(), shields: SHIELDS })
     if (!g) { setStill(true); return }
     ground.current = g
-    const STORIES = { home: homeKeyframes, services: servicesKeyframes, quiet: quietKeyframes, still: stillKeyframes }
+    const STORIES = { home: homeKeyframes, services: servicesKeyframes, portal: portalKeyframes, quiet: quietKeyframes, still: stillKeyframes }
     g.setStory(() => (STORIES[story] || stillKeyframes)(measure()))
 
     /* The page changes height after the first render (the fonts, the film

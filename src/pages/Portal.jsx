@@ -183,7 +183,7 @@ export default function Portal() {
   if (!me) {
     return (
       <div className="lit portal">
-        <LitGround story="quiet" />
+        <LitGround story="portal" />
         <div className="app-top p-top">
           <Link to="/" aria-label="n.abl home"><Logo size={22} /></Link>
           <Link to="/" className="p-back"><Arrow back /><span>Back to site</span></Link>
@@ -249,7 +249,7 @@ export default function Portal() {
 
   return (
     <div className="lit portal">
-      <LitGround story="quiet" />
+      <LitGround story="portal" />
       <div className="app-top p-top">
         <Link to="/" aria-label="n.abl home"><Logo size={22} /></Link>
         <div className="p-top__right">

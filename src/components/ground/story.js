@@ -21,9 +21,9 @@ export const DEPTH = [1, 0.6, 0.85, 1.2, 0.7, 0.9, 0.55, 1.1]
 /* each warm glow's place on the ember (0) to amber (1) scale; ice is -1 */
 export const GWARM = [0.12, 0.3, 0.2, 0.78, 0.62, -1, -1, -1]
 
-/* g f a: the weights of the wisps (grain gradient), the fluted glass and
+/* g f a: the weights of the silk, the fluted glass (the silk seen through it) and
    the aurora · fw: reed width in CSS px · tau spread cy: the aurora's
-   temperature, mix and height · heat: how lively the wisps are · k:
+   temperature, mix and height · heat: how fast the light drifts · k:
    overall strength · drift: how much scrolling pans the texture · tone hp
    sat: tone mapping · pace: speed of the slow drift · shd: how much the
    light dims behind the words in view · vig: the fixed fade on the copy's
@@ -63,15 +63,15 @@ const L = {
   contact: [[0.12, 0.2, 0.22, 0.27], [0.03, 0.7, 0.12, 0.17], [0.28, 0.99, 0.11, 0.14], [0.5, -0.12, 0.27, 0.33], [0.82, 0.07, 0.13, 0.19], [0.9, 0.83, 0.24, 0.33], [0.99, 0.4, 0.18, 0.25], [0.62, 1.06, 0.16, 0.17]],
 }
 
-/* The opening: the wisps drift at their normal pace and scrolling moves
+/* The opening: the silk drifts at its normal pace and scrolling moves
    them on; a light fade on the copy's side keeps it clear, and the layout
    puts colour above and below it. */
-const CALM = { drift: 0.22, pace: 1, shd: 0, vig: 0.2, tone: 0.45, hp: 0.3, sat: 1, k: 1, heat: 0.3 }
+const CALM = { drift: 0.22, pace: 1, shd: 0, vig: 0.45, tone: 0.45, hp: 0.3, sat: 1, k: 1, heat: 0.3 }
 
-/* THE RULE: the wisps seen bare, as soft blurred light, belong to the
+/* THE RULE: the silk seen bare belongs to the
    homepage's opening alone. Everywhere else the ground is one of the two
    materials: the fluted glass, with the light seen through its reeds, or
-   the aurora on its own (g 0). Between the two, the wisps stay low while
+   the aurora on its own (g 0). Between the two, the silk stays low while
    the glass gives way. */
 export const ST = {
   hero: mk(CALM, L.hero),
@@ -80,7 +80,7 @@ export const ST = {
   heatPeak: mk({ ...CALM, heat: 0.5, f: 1 }, L.heat2),
   /* the reeds narrow for a moment as the first product arrives */
   glassIn: mk({ ...CALM, heat: 0.45, f: 1, fw: 8 }, L.heat2),
-  /* a page that opens on the glass rather than the wisps: Other services */
+  /* a page that opens on the glass rather than the bare silk: Other services */
   glassTop: mk({ ...CALM, heat: 0.3, f: 1, vig: 0.3 }, L.hero),
   fix1: mk({ ...CALM, heat: 0.35, f: 1 }, L.fix1),
   fix2: mk({ ...CALM, heat: 0.3, f: 1 }, L.fix2),
@@ -190,7 +190,7 @@ const ordered = (kf) => {
 
 /* ------------------------------------------------------------
    Other services (/services), in the homepage's order but never in its
-   opening's wisps: the glass from the first screen, warming while the
+   opening's bare silk: the glass from the first screen, warming while the
    problems are read, one layout of light per capability, then the aurora
    for the examples, the price and the close. Each section keeps a dark
    field on the side its words are on.
@@ -235,4 +235,17 @@ const QUIET = mk({ tau: 0.56, spread: 0.62, g: 0, a: 1, cy: 0.98, k: 0.6, drift:
 export function quietKeyframes({ vh, maxY, portrait }) {
   const A = portrait ? portraitOf : (s) => s
   return ordered([[0, A(QUIET_TOP)], [Math.min(maxY, vh * 0.9), A(QUIET)]])
+}
+
+/* The client portal: the homepage's dark silk, with the opening's light round
+   the edges and its words in the middle, a little quieter once the client
+   scrolls into their quotes, projects and documents. */
+/* the small amber glow sits beside the homepage's headline; here the content
+   runs across the middle, so it is kept low to stay off the cards */
+const PORTAL_L = L.hero.map((r, i) => (i === 3 ? [r[0], r[1], r[2], r[3] * 0.4] : i === 4 ? [r[0], r[1], r[2], r[3] * 0.7] : r))
+const PORTAL_TOP = mk({ ...CALM, vig: 0.12, shd: 0.5, k: 0.92 }, PORTAL_L)
+const PORTAL = mk({ ...CALM, vig: 0.12, shd: 0.6, k: 0.8, drift: 0.3 }, dim(PORTAL_L, 0.85))
+export function portalKeyframes({ vh, maxY, portrait }) {
+  const A = portrait ? portraitOf : (s) => s
+  return ordered([[0, A(PORTAL_TOP)], [Math.min(maxY, vh * 0.9), A(PORTAL)]])
 }
