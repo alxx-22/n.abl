@@ -3,6 +3,24 @@
 What has changed on the public site, newest first. Commit hashes are from this
 repository, so any entry can be read in full with `git show <hash>`.
 
+## 2026-12-02 · Dark silk in place of the smoke (on `dark-silk`)
+
+- **The ground behind the opening and the products (`components/ground/engine.js`,
+  `ground/story.js`):** the soft blurred light ("wisps", read as warm smoke) is
+  replaced by dark silk. The eight glows keep their places, sizes and colours;
+  they now fall on long diagonal folds of dark cloth and show only where they
+  are strong, so the opening is darker and the light has edges. The fluted glass
+  in the product chapters bends the same silk. The aurora, from How we work to
+  the close, is unchanged.
+- **It answers the scroll and the pointer:** scrolling slides the folds and
+  sends a ripple through the cloth while the page moves; under the pointer the
+  cloth lifts and the light follows. A finger does the same on a phone, gently,
+  while it is down. On a portrait screen the ice is a little stronger and the
+  silk a little lower, so the full-width words stay clear.
+- **The fade on the copy's side** is stronger in the opening and the problems
+  (`vig` 0.2 to 0.45), as it was in the approved demo.
+- Brand guidelines sections 4.1, 4.2, 7.1, 7.3 and 10.0 describe the silk.
+
 ## 2026-11-29 · The assistant's launcher carries the n.abl mark (on `claude/modest-wright-2zlwat`)
 
 - **Ask a question (`components/AssistantMark.jsx`, `styles/components.css`,

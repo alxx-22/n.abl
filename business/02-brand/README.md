@@ -15,8 +15,8 @@ the typeface and the colour, and left the logo exactly as it was:
   text and labels, Bold 700 emphasis.
 - **Colour:** three lights on the espresso ground. **Ember** is the problem,
   **amber** is n.abl, **ice** is the AI at work. Gradients run warm to cool.
-- **Ground:** lit, not flat. Soft glows drawn as wisps, with grain, fluted glass
-  and aurora as the story moves on.
+- **Ground:** lit, not flat. Soft glows falling on dark silk, with grain, fluted
+  glass and aurora as the story moves on.
 - **Buttons:** frosted glass pills with the three colours glowing inside.
 
 The approved look is in one file you can open in a browser:

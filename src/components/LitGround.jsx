@@ -8,7 +8,7 @@ import { homeKeyframes, quietKeyframes, servicesKeyframes, stillKeyframes } from
 
    One fixed canvas under everything, drawn by ground/engine.js, with the
    grain over it. On the homepage the light follows the story section by
-   section (ground/story.js): the opening's wisps, warmth as the work is
+   section (ground/story.js): the opening's dark silk, warmth as the work is
    described, fluted glass while the film shows it being done, the reeds
    widening into an aurora through How we work, and a quiet close.
    Other services has a story of its own in the same order ('services');
