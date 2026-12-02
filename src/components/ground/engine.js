@@ -91,22 +91,25 @@ vec3 glowsL(vec2 uv){
 /* aurora: an amber curtain between an ember one and an ice one; temperature sets their strength */
 vec3 auroraL(vec2 uv){
   float asp=R.x/R.y; float x=uv.x*asp; float t=TA+Y*.00018;
-  vec3 L=vec3(0.);
+  vec3 L=vec3(0.); vec3 Li=vec3(0.);
   float hot=max(clamp(1.-P.x*1.25,0.,1.),EM.x)*mix(.6,1.,P.y), cool=clamp(P.x*1.25-.1,0.,1.)*mix(.6,1.,P.y);
   for(int i=0;i<3;i++){
     float fi=float(i);
     float w1=fbm(vec2(x*.7+fi*3.7+t*(1.+fi*.3),fi*1.7+t*.3));
     float w2=noise(vec2(x*2.3-t*1.5+fi*9.,fi));
-    float hem=X.y-.1+.5*(w1-.5)+.06*(w2-.5)+fi*.07+V*.07*sin(x*3.+T*.8+fi);
+    float hem=X.y-.1+.5*(w1-.5)+.06*(w2-.5)+fi*.07+step(1.5,fi)*.02+V*.07*sin(x*3.+T*.8+fi);
     float h=uv.y-hem;
     float below=exp(-pow(max(-h,0.)*13.,2.));
     float above=exp(-max(h,0.)*(fi<.5?EM.y:3.-fi*.6));
     float streak=.5+.5*noise(vec2(x*26.+fi*13.+t*3.,uv.y*.8+t*.2));
     streak=mix(1.,streak,smoothstep(0.,.22,h));
-    vec3 k=fi<.5?CE*hot:fi<1.5?CA*.95:mix(CD,CI,.55)*cool;
-    L+=k*below*above*streak*(.95-fi*.12);
+    vec3 k=fi<.5?CE*hot:fi<1.5?CA*.95:mix(CD,CI,.35)*1.5*cool;
+    vec3 add=k*below*above*streak*(.95-fi*.12);
+    if(fi>1.5) Li+=add; else L+=add;
   }
-  return L;
+  /* where the ice curtain is, the warm light under it dims, so the blue reads as blue rather than greying out */
+  float ib=clamp(dot(Li,vec3(.2126,.7152,.0722))*2.4,0.,1.);
+  return L*(1.-.6*ib)+Li;
 }
 vec3 scene(vec2 uv){
   vec3 L=vec3(0.);

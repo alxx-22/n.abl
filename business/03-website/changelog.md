@@ -19,6 +19,10 @@ repository, so any entry can be read in full with `git show <hash>`.
   silk a little lower, so the full-width words stay clear.
 - **The fade on the copy's side** is stronger in the opening and the problems
   (`vig` 0.2 to 0.45), as it was in the approved demo.
+- **The aurora's blue (`ground/engine.js` auroraL, `assets/aurora.svg`):** the ice
+  curtain read as grey where it lay over the amber one. It is now a deeper ice,
+  a little stronger, and the warm light under it dims where it falls, so it
+  reads as blue. The How we work cards' own aurora carries more ice to match.
 - Brand guidelines sections 4.1, 4.2, 7.1, 7.3 and 10.0 describe the silk.
 
 ## 2026-11-29 · The assistant's launcher carries the n.abl mark (on `claude/modest-wright-2zlwat`)

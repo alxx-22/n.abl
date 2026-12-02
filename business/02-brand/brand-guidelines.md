@@ -749,6 +749,7 @@ it and which parts to lift.
 | Wisps: the glows drawn through twice-warped noise, read as warm smoke ("grain gradient") | Dark silk: the same glows, in the same places and strengths, falling on dark silk folds and lit only where they are strong, so the opening is darker and the light has edges |
 | The fluted glass bends the smoke | The fluted glass bends the silk |
 | The pointer curls the wisps; touch does nothing | The pointer lifts the silk and the light follows; a finger does the same, gently, while it is down |
+| The aurora's ice curtain greys where it lies over the amber | A deeper, slightly stronger ice, and the warm light under it dims, so it stays blue |
 
 Unchanged: the eight glows and the story of where they sit, the fluted glass and
 its reed widths, the aurora from How we work to the close, the grain.

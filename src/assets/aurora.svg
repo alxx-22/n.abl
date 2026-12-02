@@ -37,8 +37,8 @@
     </linearGradient>
     <linearGradient id="ice" x1="0" y1="0" x2="1" y2="0">
       <stop offset="0" stop-color="#7CCBFF" stop-opacity="0"/>
-      <stop offset=".55" stop-color="#7CCBFF" stop-opacity=".05"/>
-      <stop offset="1" stop-color="#7CCBFF" stop-opacity=".2"/>
+      <stop offset=".55" stop-color="#7CCBFF" stop-opacity=".24"/>
+      <stop offset="1" stop-color="#5FB6F2" stop-opacity=".6"/>
     </linearGradient>
   </defs>
   <rect width="600" height="400" fill="#0E0C0A"/>
