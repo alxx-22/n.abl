@@ -236,3 +236,16 @@ export function quietKeyframes({ vh, maxY, portrait }) {
   const A = portrait ? portraitOf : (s) => s
   return ordered([[0, A(QUIET_TOP)], [Math.min(maxY, vh * 0.9), A(QUIET)]])
 }
+
+/* The client portal: the homepage's dark silk, with the opening's light round
+   the edges and its words in the middle, a little quieter once the client
+   scrolls into their quotes, projects and documents. */
+/* the small amber glow sits beside the homepage's headline; here the content
+   runs across the middle, so it is kept low to stay off the cards */
+const PORTAL_L = L.hero.map((r, i) => (i === 3 ? [r[0], r[1], r[2], r[3] * 0.4] : i === 4 ? [r[0], r[1], r[2], r[3] * 0.7] : r))
+const PORTAL_TOP = mk({ ...CALM, vig: 0.12, shd: 0.5, k: 0.92 }, PORTAL_L)
+const PORTAL = mk({ ...CALM, vig: 0.12, shd: 0.6, k: 0.8, drift: 0.3 }, dim(PORTAL_L, 0.85))
+export function portalKeyframes({ vh, maxY, portrait }) {
+  const A = portrait ? portraitOf : (s) => s
+  return ordered([[0, A(PORTAL_TOP)], [Math.min(maxY, vh * 0.9), A(PORTAL)]])
+}

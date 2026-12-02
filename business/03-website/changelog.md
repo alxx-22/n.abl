@@ -23,6 +23,11 @@ repository, so any entry can be read in full with `git show <hash>`.
   curtain read as grey where it lay over the amber one. It is now a deeper ice,
   a little stronger, and the warm light under it dims where it falls, so it
   reads as blue. The How we work cards' own aurora carries more ice to match.
+- **The client portal (`pages/Portal.jsx`, `ground/story.js` portalKeyframes):** the
+  sign-in and the signed-in pages had a low aurora along the top. They now have
+  the opening's dark silk, its light round the edges and the small amber glow
+  kept low so it stays off the cards, a little quieter once the client scrolls.
+  The legal pages keep their quiet aurora.
 - Brand guidelines sections 4.1, 4.2, 7.1, 7.3 and 10.0 describe the silk.
 
 ## 2026-11-29 · The assistant's launcher carries the n.abl mark (on `claude/modest-wright-2zlwat`)
