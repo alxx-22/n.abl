@@ -9,13 +9,17 @@ export default function Hero({ onBook }) {
   const heroRef = useRef(null)
   const reduced = useReducedMotion()
 
-  // Gentle parallax on the hero while it is still on screen.
+  // Gentle parallax on the hero while it is still on screen. Not on touch
+  // screens: there the browser scrolls the page on its own and the script's
+  // offset lands a frame behind it, so the words and the glass buttons (which
+  // re-blur what is behind them on every move) shook on the first scroll.
   useEffect(() => {
+    const touch = window.matchMedia('(hover: none), (pointer: coarse)').matches
     // Put the hero back where the layout says it goes. The drift is only ever
     // applied within the first viewport, so a visitor who turns the preference
     // on further down the page would otherwise find the hero still displaced
     // by a quarter of the scroll distance when they came back to the top.
-    if (reduced) {
+    if (reduced || touch) {
       if (heroRef.current) heroRef.current.style.transform = ''
       return
     }

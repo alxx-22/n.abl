@@ -3,6 +3,20 @@
 What has changed on the public site, newest first. Commit hashes are from this
 repository, so any entry can be read in full with `git show <hash>`.
 
+## 2026-12-04 · A steady hero on phones, and a one-colour main button (on `hero-steady`)
+
+- **The hero on touch screens (`sections/Hero.jsx`):** the title, words and
+  buttons drifted at a quarter of the scroll. On a phone the browser scrolls the
+  page itself and the script's offset landed a frame behind, so the hero shook
+  on the first scroll, the glass buttons worst of all as they re-blurred what
+  was behind them. The drift is now off wherever there is no hover or the
+  pointer is coarse; on a laptop it is unchanged.
+- **The main button (`styles/global.css`, BUTTONS and THE RING):** the ember,
+  amber and ice glowing inside the glass are gone. It is the second button's
+  clear pill, marked out by an amber hairline and a faint amber halo, with a
+  bold label; under the pointer its ring and glow are amber only. Ask a
+  question keeps the three-colour ring. Brand guidelines 6.1 and 10.0.
+
 ## 2026-12-02 · Dark silk in place of the smoke (on `dark-silk`)
 
 - **The ground behind the opening and the products (`components/ground/engine.js`,
