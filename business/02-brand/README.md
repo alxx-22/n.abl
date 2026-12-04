@@ -17,7 +17,7 @@ the typeface and the colour, and left the logo exactly as it was:
   **amber** is n.abl, **ice** is the AI at work. Gradients run warm to cool.
 - **Ground:** lit, not flat. Soft glows falling on dark silk, with grain, fluted
   glass and aurora as the story moves on.
-- **Buttons:** frosted glass pills with the three colours glowing inside.
+- **Buttons:** frosted glass pills; the main one marked out by an amber hairline.
 
 The approved look is in one file you can open in a browser:
 [`reference/nabl-scroll-story.html`](reference/nabl-scroll-story.html).

@@ -13,7 +13,7 @@ What changed, in one table. Section 10 has the full history.
 | Space Grotesk headlines, Inter Tight text, JetBrains Mono labels | **Manjari** for everything: Thin 100 headlines, Regular 400 text and labels, Bold 700 emphasis. JetBrains Mono only for keys and codes in the product. |
 | One accent, amber. "No gradients and no second accent." | **Three lights on the dark ground: ember, amber and ice.** Gradients run warm to cool. |
 | A flat espresso ground with a low cream bloom | **A lit ground.** Soft glows falling on dark silk, with grain, fluted glass and aurora as the scroll moves on. |
-| Filled amber buttons | **Frosted glass pills** with the three colours glowing softly inside. |
+| Filled amber buttons | **Frosted glass pills.** The main one marked out by an amber hairline. |
 
 The working reference for all of it is the scroll-story demo,
 [`reference/nabl-scroll-story.html`](reference/nabl-scroll-story.html). It is
@@ -589,19 +589,20 @@ the drawn artwork. It is not text and it is not a font fallback.
 
 ### 6.1 The main button
 
-**Frosted glass with light inside it.** The colour lives in the material, low and
-soft under the label, rather than in an outline or a fill.
+**The second button's glass, marked out in amber.** One colour throughout: the
+same clear pill as the second button (6.2), and what makes it the main one is
+small. Until 2026-12 it held ember, amber and ice glowing inside it.
 
 | Part | Setting |
 |---|---|
 | Shape | Fully rounded pill, minimum height 50 px, padding 0 1.55 rem |
 | Label | Cream 100, Manjari Bold 700, 15 px, centred as in 5.4 |
-| Glass | Cream from 0.10 at the top to 0.035 at the bottom, `backdrop-filter: blur(18px) saturate(140%)`, a cream hairline at 0.16, a 1 px inner highlight at the top |
-| Light inside | Three soft radial glows rising from below the label: ember on the left, amber in the middle, ice on the right, blurred 12 px, at 0.58 opacity |
-| Hover | The light rises and strengthens to 0.85, the hairline to 0.30, and a 90 px spot of white light at 0.14 follows the pointer across the glass |
+| Glass | Cream at 0.045, `backdrop-filter: blur(12px)`, a 1 px inner highlight at the top |
+| What marks it | An amber hairline at 0.55 in place of the cream one, and a faint amber halo (22 px, at 0.4) |
+| Hover | The hairline to amber at 0.85, an amber ring just outside it with one soft light travelling round it (amber, lifting to cream), an amber glow, and a 90 px spot of white light at 0.14 following the pointer |
 | Press | Moves down 1 px |
 
-No gradient outline. No solid fill. No ember-only or ice-only version.
+No colour inside the glass. No solid fill. No gradient outline.
 
 ### 6.2 The second button
 
@@ -751,6 +752,8 @@ it and which parts to lift.
 | The pointer curls the wisps; touch does nothing | The pointer lifts the silk and the light follows; a finger does the same, gently, while it is down |
 | The aurora's ice curtain greys where it lies over the amber | A deeper, slightly stronger ice, and the warm light under it dims, so it stays blue |
 | The client portal: a low aurora along the top | The client portal: the opening's dark silk, light round the edges, quieter as the client scrolls |
+| The main button: ember, amber and ice glowing inside the glass | The second button's clear glass with an amber hairline and halo; amber ring on hover (6.1) |
+| The hero drifts at a quarter of the scroll everywhere | Not on touch screens, where it shook on the first scroll |
 
 Unchanged: the eight glows and the story of where they sit, the fluted glass and
 its reed widths, the aurora from How we work to the close, the grain.

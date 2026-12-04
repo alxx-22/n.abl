@@ -292,11 +292,13 @@ p { text-wrap: pretty; }
    baseline, so it centres in the pill in every browser: Safari ignores the
    font's metric overrides, and without the trim its labels sat high.
 
-   The main button (.btn--primary) is frosted glass with light inside it:
-   ember, amber and ice glowing softly from below the label, a spot of
-   light following the pointer (--bx/--by, set by LitGround). No outline
-   gradient and no solid fill. .btn--accent, the amber fill, stays for the
-   app surfaces' working buttons.
+   The main button (.btn--primary) is the same frosted pill as the second
+   button (.btn--ghost), one colour throughout. What marks it as the main
+   one is small: an amber hairline in place of the cream one, a faint amber
+   halo, a bold label, and, under the pointer, an amber ring and a spot of
+   light following the pointer (--bx/--by, set by LitGround). It held
+   ember, amber and ice glowing inside it until 2026-12. .btn--accent, the
+   amber fill, stays for the app surfaces' working buttons.
    ============================================================ */
 .btn {
   display: inline-flex; align-items: center; justify-content: center; gap: var(--s-2);
@@ -331,26 +333,11 @@ p { text-wrap: pretty; }
   isolation: isolate;
   color: var(--cream-100);
   font-weight: 700;
-  background: linear-gradient(180deg, rgba(var(--cream-rgb), 0.10), rgba(var(--cream-rgb), 0.035));
-  border-color: rgba(var(--cream-rgb), 0.16);
-  -webkit-backdrop-filter: blur(18px) saturate(140%);
-  backdrop-filter: blur(18px) saturate(140%);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), inset 0 -12px 22px -14px rgba(0, 0, 0, 0.55), 0 14px 34px -16px rgba(0, 0, 0, 0.75);
-}
-.btn--primary::before {
-  content: ''; position: absolute; inset: -60% -20%; z-index: -1; pointer-events: none;
-  background:
-    radial-gradient(34% 46% at 18% 92%, rgba(var(--ember-rgb), 0.9), transparent 70%),
-    radial-gradient(30% 44% at 52% 104%, rgba(var(--accent-rgb), 0.85), transparent 70%),
-    radial-gradient(34% 46% at 86% 92%, rgba(var(--ice-rgb), 0.8), transparent 70%);
-  background-repeat: no-repeat;
-  filter: blur(12px);
-  opacity: 0.58;
-  /* The light stays inside the glass. The button itself does not clip (its
-     ring sits outside it), so the light is cut to the button's own shape:
-     the inset is the button's edge measured inside this larger box. */
-  clip-path: inset(calc(60% / 2.2) calc(20% / 1.4) round 999px);
-  transition: opacity 0.35s var(--ease), background-position 0.6s var(--ease);
+  background: rgba(var(--cream-rgb), 0.045);
+  border-color: rgba(var(--accent-rgb), 0.55);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 0 22px -8px rgba(var(--accent-rgb), 0.4);
 }
 .btn--primary::after {
   content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none; border-radius: inherit;
@@ -358,11 +345,9 @@ p { text-wrap: pretty; }
   opacity: 0;
   transition: opacity 0.3s var(--ease);
 }
-.btn--primary:not(:disabled):hover { border-color: rgba(var(--cream-rgb), 0.30); }
-/* the light rises: moved within its box, so the cut it is clipped to stays put */
-.btn--primary:not(:disabled):hover::before { opacity: 0.85; background-position: 0 -9px; }
+.btn--primary:not(:disabled):hover { border-color: rgba(var(--accent-rgb), 0.85); background: rgba(var(--cream-rgb), 0.07); }
 .btn--primary:not(:disabled):hover::after { opacity: 1; }
-@media (prefers-reduced-motion: reduce) { .btn--primary::before, .btn--primary::after { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .btn--primary::after { transition: none; } }
 
 /* ------------------------------------------------------------
    THE RING — the main calls to action, and Ask a question
@@ -419,12 +404,16 @@ p { text-wrap: pretty; }
 @media (hover: hover) {
   :is(.btn, .assistant-fab):not(:disabled):hover > .ring { opacity: 1; transform: none; }
   :is(.btn, .assistant-fab):not(:disabled):hover > .ring > i::before { animation-play-state: running; }
-  /* and a low glow stays on the glass itself */
+  /* and a low glow stays on the glass itself, amber only */
   .btn--primary:has(> .ring):not(:disabled):hover {
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), inset 0 -12px 22px -14px rgba(0, 0, 0, 0.55),
-                0 0 30px -6px rgba(var(--accent-rgb), 0.38), 0 0 50px -12px rgba(var(--ice-rgb), 0.32);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 0 30px -6px rgba(var(--accent-rgb), 0.45);
   }
 }
+/* On the main button the ring is one colour too: amber, lifting to cream
+   where the light passes. Ask a question keeps the brand's three. */
+.btn--primary > .ring { filter: drop-shadow(0 0 4px rgba(var(--accent-rgb), 0.55)) drop-shadow(0 0 12px rgba(var(--accent-rgb), 0.25)); }
+.btn--primary > .ring::after { background: linear-gradient(100deg, rgba(var(--accent-rgb), 0.6), rgba(239, 226, 198, 0.5) 50%, rgba(var(--accent-rgb), 0.6)); }
+.btn--primary > .ring > i::before { background: linear-gradient(90deg, rgb(var(--accent-rgb)), rgb(255, 241, 216) 50%, rgb(var(--accent-rgb))); }
 @media (prefers-reduced-motion: reduce) {
   :is(.btn, .assistant-fab) > .ring { transition: opacity 0.2s linear; transform: none; }
   :is(.btn, .assistant-fab) > .ring > i { display: none; }
