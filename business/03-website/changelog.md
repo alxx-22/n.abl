@@ -3,6 +3,23 @@
 What has changed on the public site, newest first. Commit hashes are from this
 repository, so any entry can be read in full with `git show <hash>`.
 
+## 2026-12-05 · Half the words: "deals" lit, and every section cut to the point (on `sales-reframe`)
+
+- **"deals" in the headline (`Hero.jsx`, `home.css` .hero__em):** Regular weight
+  against the Thin around it, in the warm light (ember into amber into cream)
+  clipped to the letters, with a slow sweep of light through it and a soft bloom.
+  Still with reduced motion.
+- **The product chapters (`products/data.js`, `Products.jsx`):** each is now the
+  customer's sentence, one line on what it does, and three outcomes of a few words.
+  The "Use it for" lists are gone; the animation beside each shows the rest. On a
+  laptop the chapters keep their height, so the animations keep their pace.
+- **Everything else cut to one line where it can be:** How we work ("You bring
+  the problem. We handle the rest.", steps of five to nine words), the cases (each
+  line one short sentence), pricing ("Pay once to build. Monthly to run it.",
+  four points a tier), other services, contact, and the founder ribbon's
+  proof lines (his bio's first sentence unchanged).
+- The words a visitor reads on the homepage roughly halve.
+
 ## 2026-12-05 · A copy review of the homepage: sharper, plainer, no stock phrases (on `sales-reframe`)
 
 Every line a visitor reads was checked, except the founder ribbon, and rewritten

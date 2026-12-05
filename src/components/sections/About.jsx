@@ -29,10 +29,10 @@ const LINKEDIN = 'https://www.linkedin.com/in/alexander-alton-cohen-688018304'
 /* the proof: what was built, the figure it moved, where. `short` is what a
    phone shows, so the ribbon stays about a screen tall there. */
 const PROOF = [
-  { big: '$11.8m', what: 'Attach Wizard', line: 'Additional services revenue at HPE from a sales tool he built on his own initiative. It found upgrade deals the reps could not see, and now runs as its own platform, with agents that bring the next deal to the seller.', short: 'Services revenue at HPE from a sales tool he built. Now its own agentic platform.' },
-  { big: '+60%', what: 'The 1% Club', line: 'Year-on-year growth in priority services upsell from the incentive programme he created and ran for the sales team.', short: 'Priority services upsell, year on year, from his incentive programme.' },
-  { big: '256 hrs', what: 'In one quarter', line: 'Saved for sellers by automated reporting and an AI assistant that answers performance questions and logs meetings in plain English.', short: 'Saved for sellers by his reporting automation and AI assistant.' },
-  { big: '3', what: 'Awards', line: 'Intern Innovation Award, Q1 CSLV Innovation Award and Power BI Guru Award.', short: 'For innovation and analytics.' },
+  { big: '$11.8m', what: 'Attach Wizard', line: 'Services revenue at HPE from a sales tool he built. Now its own agentic platform.', short: 'Services revenue at HPE from a sales tool he built. Now its own agentic platform.' },
+  { big: '+60%', what: 'The 1% Club', line: 'Priority services upsell, year on year, from the incentive programme he created.', short: 'Priority services upsell, year on year, from his incentive programme.' },
+  { big: '256 hrs', what: 'In one quarter', line: 'Saved for sellers by his reporting automation and AI assistant.', short: 'Saved for sellers by his reporting automation and AI assistant.' },
+  { big: '3', what: 'Awards', line: 'Intern Innovation, Q1 CSLV Innovation and Power BI Guru.', short: 'For innovation and analytics.' },
 ]
 
 export default function About() {
@@ -56,10 +56,9 @@ export default function About() {
                 Enterprise, one of the world&rsquo;s leading AI, cloud and networking companies.
               </p>
               <p>
-                Right now he is building an agentic account insight and management platform for
-                sellers across the UK, Ireland, Middle East and Africa, piloting ahead of a proposed
-                global rollout. The same thinking goes into what we build for your team, at
-                start-up speed.
+                Now he&rsquo;s building an agentic account platform for sellers across the UK,
+                Ireland, Middle East and Africa, ahead of a proposed global rollout. Your team gets
+                the same, at start-up speed.
               </p>
             </div>
           </Reveal>

@@ -60,6 +60,25 @@
   text-wrap: balance;
   margin-bottom: var(--s-6);
 }
+/* "deals": the word the headline turns on. Regular weight against the
+   Thin around it, in the warm light (ember into amber into cream, clipped
+   to the letters), with a slow sweep of light passing through it and a
+   soft bloom. Still under reduced motion. */
+.hero__em {
+  font-weight: 400;
+  background: linear-gradient(100deg, var(--ember-400) 0%, var(--accent-400) 30%, var(--calm-mid) 50%, var(--accent-400) 70%, var(--ember-400) 100%);
+  background-size: 250% 100%;
+  background-position: 0% 50%;
+  -webkit-background-clip: text;
+          background-clip: text;
+  -webkit-text-fill-color: transparent;
+  color: transparent;
+  filter: drop-shadow(0 0 22px rgba(var(--accent-rgb), 0.35));
+  animation: hero-em 7s var(--ease) infinite;
+}
+@keyframes hero-em { 0%, 100% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } }
+@media (prefers-reduced-motion: reduce) { .hero__em { animation: none; background-position: 30% 50%; } }
+
 .hero__sub { font-size: var(--t-lede); color: var(--cream-300); max-width: 50ch; margin-bottom: var(--s-7); }
 /* room for the main button's ring (global.css, THE RING) to circle it without touching its neighbour */
 .hero__cta { display: flex; gap: var(--s-3) 18px; flex-wrap: wrap; }

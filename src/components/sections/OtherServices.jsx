@@ -13,9 +13,9 @@ import { CategoryGlyph } from '../Visuals.jsx'
    the structure changed: training is part of the retainer now.
    ============================================================ */
 export const OTHER = [
-  { glyph: 'time', name: 'Automation', body: 'The steps that repeat between your systems, set up once and left to run.' },
-  { glyph: 'data', name: 'Data & Analytics', body: 'Clean numbers, and reports you can make decisions from.' },
-  { glyph: 'build', name: 'Web', body: 'Sites that do the work: booking, ordering, payments and accounts.' },
+  { glyph: 'time', name: 'Automation', body: 'Repeat steps between your systems, set up once.' },
+  { glyph: 'data', name: 'Data & Analytics', body: 'Clean numbers you can decide from.' },
+  { glyph: 'build', name: 'Web', body: 'Sites that book, sell and take payment.' },
 ]
 
 export default function OtherServices() {
@@ -29,8 +29,8 @@ export default function OtherServices() {
           <Reveal delay={0.06}>
             <h2 className="section__title other__title">Not everything needs AI<span className="dot" /></h2>
             <p className="section__sub prose">
-              Sometimes the right answer is an automation, a dashboard or a better website. We
-              build those too, and we&rsquo;ll tell you when that is all you need.
+              Sometimes the answer is an automation, a dashboard or a better website. We build
+              those too.
             </p>
             <Link to="/services" className="btn btn--ghost other__link"><span className="lbl">See other services</span></Link>
           </Reveal>

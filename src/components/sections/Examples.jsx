@@ -26,27 +26,27 @@ export const CASES = [
     provenance: 'illustrative',
     client: null,
     capability: 'Call co-pilot',
-    problem: 'New reps lose deals to the same three objections.',
-    fix: 'A co-pilot on every call that flags the objection and shows the answer your best rep would give.',
-    result: 'Objections answered on the call, and the notes and follow-up written before the next one.',
+    problem: 'New reps lose deals to the same objections.',
+    fix: 'A co-pilot that answers them live.',
+    result: 'Objections handled, follow-ups written.',
     tools: ['Call co-pilot', 'Zoom and Teams', 'CRM'],
   },
   {
     provenance: 'illustrative',
     client: null,
     capability: 'Agentic CRM',
-    problem: 'The pipeline lives in a spreadsheet the founder updates on Sundays.',
-    fix: 'A CRM set up for their stages, with agents that log every call and email and set the next step.',
-    result: 'A pipeline that’s current every morning, and no deal goes quiet unnoticed.',
+    problem: 'The pipeline lives in the founder’s spreadsheet.',
+    fix: 'A CRM whose agents log every call and email.',
+    result: 'A pipeline that’s current every morning.',
     tools: ['Agentic CRM', 'Email', 'Calendar'],
   },
   {
     provenance: 'illustrative',
     client: null,
     capability: 'AI agent',
-    problem: 'Overdue invoices and renewals get chased when someone remembers.',
-    fix: 'An agent that checks the ledger and the renewals every morning and drafts reminders for approval.',
-    result: 'Nothing overdue slips through, and the founder approves in one tap.',
+    problem: 'Invoices get chased when someone remembers.',
+    fix: 'An agent that checks every morning.',
+    result: 'Nothing slips. You approve in one tap.',
     tools: ['AI agent', 'Accounts', 'Email'],
   },
 ]
@@ -71,9 +71,7 @@ export default function Examples() {
         {anyIllustrative && (
           <Reveal delay={0.12}>
             <p className="section__sub prose">
-              The kind of job we take on, and what we build for it. These are{' '}
-              <em>illustrative</em> examples, not client work: we only name clients with their
-              written permission.
+              The kind of job we take on. <em>Illustrative</em>, not client work.
             </p>
           </Reveal>
         )}

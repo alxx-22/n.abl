@@ -37,15 +37,15 @@ function StepIcon({ kind }) {
 
 export const STEPS = [
   { n: '01', title: 'Listen', scene: listen, icon: 'listen', label: 'Discovery call',
-    body: 'Tell us where your team’s time goes, and which deals and tasks get dropped.' },
+    body: 'Tell us where the time goes.' },
   { n: '02', title: 'Map', scene: map, icon: 'map', label: 'Process map',
-    body: 'We look at how your team sells and works today: the calls, the pipeline, the inbox and the tools around them.' },
+    body: 'We see how your team works today.' },
   { n: '03', title: 'Build', scene: buildIt, icon: 'build', label: 'Build and test',
-    body: 'We build it for your process and your tone, test it on your real cases, and agree the checks it must pass before launch.' },
+    body: 'Built for your process, tested on your real cases.' },
   { n: '04', title: 'Launch', scene: launch, icon: 'launch', label: 'Go live',
-    body: 'It goes live next to your team. A person approves its work until you’re happy to let it run.' },
+    body: 'Live next to your team, with a person checking its work.' },
   { n: '05', title: 'Run and improve', scene: improve, icon: 'improve', label: 'Every month',
-    body: 'Every month we check it, tune it and add to it. You get a report, and time with us.' },
+    body: 'Checked, tuned and added to, every month.' },
 ].map((s) => ({
   ...s,
   note: 'what happens',
@@ -83,8 +83,7 @@ export default function Process() {
         </Reveal>
         <Reveal delay={0.12}>
           <p className="section__sub prose">
-            You don&rsquo;t need to know what AI can do. You need to know where your team&rsquo;s
-            time goes. We take it from there.
+            You bring the problem. We handle the rest.
           </p>
         </Reveal>
 

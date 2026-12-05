@@ -28,37 +28,36 @@ import { Chapter } from '../Journey.jsx'
 export const TIERS = [
   {
     name: 'Essentials',
-    for: 'One AI tool, run and maintained.',
+    for: 'One AI tool, run for you.',
     f2f: 'A review with us every quarter',
     items: [
       'Hosting, monitoring and fixes',
-      'Updates as the underlying models change',
-      'Tuning from real conversations',
-      'A monthly report on what it did',
-      'Support by email',
+      'Kept current as the models change',
+      'A monthly report',
+      'Email support',
     ],
   },
   {
     name: 'Growth',
-    for: 'Several tools, improved every month.',
+    for: 'Several tools, improved monthly.',
     f2f: 'A session with us every month',
     featured: true,
     items: [
       'Everything in Essentials',
-      'Improvements and new automations each month',
-      'Setup and training for your team',
-      'Support by phone and email',
+      'New improvements every month',
+      'Training for your team',
+      'Phone and email support',
     ],
   },
   {
     name: 'Partner',
-    for: 'AI across your business, with us as your AI team.',
+    for: 'We act as your AI team.',
     f2f: 'Regular sessions, planned around you',
     items: [
       'Everything in Growth',
-      'A plan for what we build next, agreed with you',
-      'New builds within an agreed allowance',
-      'Training whenever your team changes',
+      'A plan for what we build next',
+      'New builds within an allowance',
+      'Training as your team grows',
     ],
   },
 ]
@@ -69,13 +68,12 @@ export default function Pricing() {
       <div className="shell">
         <Chapter index={4}>What it costs</Chapter>
         <Reveal delay={0.06}>
-          <h2 className="section__title">A fixed price to build, a monthly fee to run it<span className="dot" /></h2>
+          <h2 className="section__title">Pay once to build. Monthly to run it<span className="dot" /></h2>
         </Reveal>
         <Reveal delay={0.12}>
           <p className="section__sub prose">
-            AI needs looking after: the models change, and so does your business. So every build
-            comes with a monthly retainer. We host it, fix it and improve it, and you get time with
-            us. The higher the tier, the more of both.
+            AI needs looking after. Every build comes with a monthly retainer: we host it, fix it
+            and improve it.
           </p>
         </Reveal>
 
@@ -83,10 +81,9 @@ export default function Pricing() {
           <EdgeCard className="card-pad setup section__body">
             <span className="price__kind">To start</span>
             <div className="setup__row">
-              <h3 className="price__title">A fixed price to design, build and launch it</h3>
+              <h3 className="price__title">A fixed price to build and launch</h3>
               <p className="price__body">
-                Scoped in writing and agreed before any work starts. It covers mapping the job,
-                building it, testing it on your real cases and going live.
+                Scoped in writing before any work starts.
               </p>
             </div>
           </EdgeCard>
@@ -116,8 +113,7 @@ export default function Pricing() {
 
         <Reveal delay={0.1}>
           <p className="tiers__note">
-            Support, training and small changes are all part of the retainer. No credits, and no
-            invoice for a question. Prices are set on the discovery call, once we know what you need.
+            Support and small changes included. Prices set on the discovery call.
           </p>
         </Reveal>
       </div>

@@ -54,7 +54,7 @@ export default function Hero({ onBook }) {
             card. */}
         <span className="eyebrow hero__eyebrow">AI for B2B start-up sales teams</span>
         <h1 className="hero__title">
-          Close deals, not tabs<span className="dot" />
+          Close <span className="hero__em">deals</span>, not tabs<span className="dot" />
         </h1>
         <p className="hero__sub">
           We build AI into your sales team. It takes on the admin, the follow-ups and the

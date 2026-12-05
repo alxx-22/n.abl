@@ -59,9 +59,7 @@ export default function Products() {
         </Reveal>
         <Reveal delay={0.12}>
           <p className="section__sub prose">
-            For sales teams: the call, the pipeline and the admin behind them. For hospitality:
-            the phone and the bookings. None of it comes off a shelf. Each is set up for your
-            process, and you can start with any one.
+            Sales first, then hospitality. Start with any one.
           </p>
         </Reveal>
       </div>
@@ -103,11 +101,8 @@ export default function Products() {
                   <h3 id={`product-${p.id}-title`} className="product__title">{p.title}<span className="dot" /></h3>
                   <p className="product__quote"><span className="q">&ldquo;</span>{p.quote}<span className="q">&rdquo;</span></p>
                   <p className="product__body">{p.body}</p>
+                  {/* one short list of outcomes: the animation beside it shows the rest (2026-12) */}
                   <div className="product__lists">
-                    <div className="product__list product__list--uses">
-                      <h4 className="product__k">Use it for</h4>
-                      <ul>{p.uses.map((x) => <li key={x}>{x}</li>)}</ul>
-                    </div>
                     <div className="product__list product__list--gets">
                       <h4 className="product__k">What you get</h4>
                       <ul>{p.gets.map((x) => <li key={x}>{x}</li>)}</ul>
