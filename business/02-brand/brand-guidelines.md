@@ -684,7 +684,9 @@ Each product reads in one pass, top to bottom:
    capitals. **Time or money, never a bare percentage**: "60%" could be any
    figure to someone skimming, "3 days" cannot. Where the source gives a
    percentage, the page turns it into the time it means and the source line
-   says so (for example "Salesforce, State of Sales 2026 · 60% of rep time").
+   says so: "3 days a week", from "Salesforce, State of Sales 2026 · 60% of
+   rep time". The words stay short: the unit carries "a week" or "a year", the
+   line only what is being counted.
    Published research only, each source checked in the original (voice and
    tone, section 8); the list is in `src/components/products/data.js`.
 5. **Off your team's plate**: three tasks that go, small (15 px), each struck

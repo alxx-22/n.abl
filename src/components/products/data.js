@@ -14,7 +14,8 @@ import { voice, chat, documents, office, copilot, crm, knowledge, bespoke } from
    (the name and one line), what the problem costs (one figure, in time or
    money, never a bare percentage a skim reader can't place), and what comes
    off the team's plate, struck through in ember the way "tabs" is in the
-   headline. One line in ice keeps what stays in the team's hands.
+   headline. The figure's words are as short as they can be: the unit says
+   "3 days a week", the line only what is being counted. One line in ice keeps what stays in the team's hands.
 
    THE FIGURES are published research, never ours, each with its source on
    the page (voice-and-tone.md, section 8: we never invent a statistic).
@@ -23,7 +24,7 @@ import { voice, chat, documents, office, copilot, crm, knowledge, bespoke } from
    Checked against the original in 2026-12:
    - 3 days: Salesforce, State of Sales, 7th edition (2026; 4,050 sales
      professionals, Aug to Sep 2025), p. 9: reps spend 60% of their time
-     not selling. 60% of a five-day week is three days.
+     not selling. 60% of a five-day week is three days a week.
    - $12.9m: Gartner, on its data quality page: poor data quality costs
      organisations at least USD 12.9m a year on average (Gartner research,
      2020). A large-company average, so it is stated as an average.
@@ -44,7 +45,7 @@ import { voice, chat, documents, office, copilot, crm, knowledge, bespoke } from
      average AP organisation takes 9.2 days to process a single invoice.
    - 10 hours: Atlassian, State of Teams 2025 (12,000 knowledge workers and
      200 executives): leaders and teams spend 25% of their time searching
-     for answers. 25% of a 40-hour week is ten hours.
+     for answers. 25% of a 40-hour week is ten hours a week.
    - GBP 0: ours, not research: the discovery call is free (Hero.jsx).
 
    They are examples, not a menu, in the order the assistant knows them:
@@ -66,14 +67,14 @@ export const PRODUCTS = [
     n: '01', id: 'copilot', side: 'right', scene: copilot,
     title: 'Sales co-pilot', label: 'For sales teams',
     body: 'It hears the objection, shows your rep the answer, and writes the follow-up.',
-    stat: { kind: 'time', num: '3', unit: 'days', line: 'of every five-day week a rep spends on work that isn’t selling.', src: 'Salesforce, State of Sales 2026 · 60% of rep time' },
+    stat: { kind: 'time', num: '3', unit: 'days a week', line: 'a rep spends on work that isn’t selling.', src: 'Salesforce, State of Sales 2026 · 60% of rep time' },
     off: ['Writing up call notes', 'Drafting the follow-up', 'Hunting for answers mid-call'],
   },
   {
     n: '02', id: 'crm', side: 'right', scene: crm,
     title: 'Agentic CRM', label: 'For sales teams',
     body: 'A CRM that updates itself, set up for how your team sells.',
-    stat: { kind: 'money', num: '$12.9m', unit: 'a year', line: 'is what poor-quality data costs the average organisation, at least.', src: 'Gartner research, 2020' },
+    stat: { kind: 'money', num: '$12.9m', unit: 'a year', line: 'lost to bad data by the average organisation.', src: 'Gartner research, 2020' },
     off: ['Logging calls and emails', 'Updating deal stages', 'Remembering the next step'],
     keep: 'Nothing sent without your approval',
   },
@@ -81,14 +82,14 @@ export const PRODUCTS = [
     n: '03', id: 'office', side: 'left', scene: office,
     title: 'Back-office agent', label: 'For sales and operations',
     body: 'The admin behind every deal, done before your team logs on.',
-    stat: { kind: 'time', num: '86', unit: 'hours', line: 'a year spent chasing late payment, for each UK business it hits.', src: 'Department for Business and Trade, 2025' },
+    stat: { kind: 'time', num: '86', unit: 'hours a year', line: 'spent chasing late payments, per UK business affected.', src: 'Department for Business and Trade, 2025' },
     off: ['Chasing invoices and renewals', 'Building the weekly numbers', 'Setting up new customers'],
   },
   {
     n: '04', id: 'voice', side: 'right', scene: voice,
     title: 'Voice receptionist', label: 'For hospitality',
     body: 'Answers every call and takes the booking, day or night.',
-    stat: { kind: 'ratio', num: '1 in 3', unit: 'calls', line: 'goes unanswered at peak service, as restaurants report it.', src: 'Maple, 1.2m US restaurant calls, 2023–25' },
+    stat: { kind: 'ratio', num: '1 in 3', unit: 'calls missed', line: 'at peak times, restaurants report.', src: 'Maple, 1.2m US restaurant calls, 2023–25' },
     off: ['Missed calls at peak', 'Bookings taken by hand', 'Chasing deposits'],
     keep: 'Try it on your own venue first',
   },
@@ -96,7 +97,7 @@ export const PRODUCTS = [
     n: '05', id: 'chat', side: 'right', scene: chat,
     title: 'Chat and messaging', label: 'For sales and hospitality',
     body: 'Replies in seconds on your website, WhatsApp and Instagram.',
-    stat: { kind: 'time', num: '42', unit: 'hours', line: 'the average business took to answer a lead from its website.', src: 'Harvard Business Review, 2011' },
+    stat: { kind: 'time', num: '42', unit: 'hours', line: 'to answer a website lead, on average.', src: 'Harvard Business Review, 2011' },
     off: ['Leads left waiting overnight', 'The same questions, answered again', 'Back and forth to book a call'],
     keep: 'A person steps in when needed',
   },
@@ -104,7 +105,7 @@ export const PRODUCTS = [
     n: '06', id: 'documents', side: 'left', scene: documents,
     title: 'Document AI', label: 'For finance and operations',
     body: 'Reads the paperwork and enters it for you.',
-    stat: { kind: 'time', num: '9.2', unit: 'days', line: 'for the average accounts team to process one invoice.', src: 'Ardent Partners, AP Metrics 2025' },
+    stat: { kind: 'time', num: '9.2', unit: 'days', line: 'to process one invoice, on average.', src: 'Ardent Partners, AP Metrics 2025' },
     off: ['Retyping names, amounts and dates', 'Checking each one against the order', 'Fixing entry errors'],
     keep: 'Only the unclear ones left for a person',
   },
@@ -112,7 +113,7 @@ export const PRODUCTS = [
     n: '07', id: 'knowledge', side: 'left', scene: knowledge,
     title: 'Knowledge assistant', label: 'For any team',
     body: 'Answers from your own documents, with the source.',
-    stat: { kind: 'time', num: '10', unit: 'hours', line: 'of a 40-hour week go on searching for answers.', src: 'Atlassian, State of Teams 2025 · 25% of time' },
+    stat: { kind: 'time', num: '10', unit: 'hours a week', line: 'spent searching for answers.', src: 'Atlassian, State of Teams 2025 · 25% of time' },
     off: ['Digging through folders', 'Asking around for the price', 'Two answers to one question'],
     keep: 'Every answer shows its source',
   },
@@ -120,7 +121,7 @@ export const PRODUCTS = [
     n: '08', id: 'bespoke', side: 'right', scene: bespoke,
     title: 'Built for you', label: 'For anything else',
     body: 'One job eating your team’s time? We’ll build for it, or tell you AI can’t.',
-    stat: { kind: 'money', num: '£0', unit: '', line: 'to find out whether AI can take it on. The first call is free.' },
+    stat: { kind: 'money', num: '£0', unit: '', line: 'to find out if AI can do it. The first call is free.' },
     off: ['The job nobody wants', 'Copying between systems', 'The spreadsheet only one person understands'],
     keep: 'Made for how you already work',
   },
