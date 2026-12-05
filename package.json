@@ -36,7 +36,8 @@
     "test:portal-assistant": "node scripts/e2e-portal-assistant.mjs",
     "knowledge:services": "node scripts/build-service-knowledge.mjs",
     "bundle:edge": "node scripts/bundle-edge.mjs",
-    "test:reels": "node scripts/check-reels.mjs"
+    "test:reels": "node scripts/check-reels.mjs",
+    "test:assistant": "node scripts/check-assistant.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "2.106.2",

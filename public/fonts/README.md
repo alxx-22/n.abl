@@ -14,6 +14,7 @@ fonts and is served with them.
 | JetBrains Mono | `JetBrainsMono-latin.woff2`, `JetBrainsMono-latin-ext.woff2` | 400 to 500, variable | not recorded | Google Fonts | `JetBrainsMono-OFL.txt` |
 | Space Grotesk | `SpaceGrotesk-latin.woff2`, `SpaceGrotesk-latin-ext.woff2` | 400 to 700, variable | not recorded | Google Fonts | `SpaceGrotesk-OFL.txt` |
 | Inter Tight | `InterTight-latin.woff2`, `InterTight-latin-ext.woff2` | 400 to 600, variable | not recorded | Google Fonts | `InterTight-OFL.txt` |
+| Instrument Serif | `InstrumentSerif-Italic-latin.woff2` | 400 italic, static | Fontsource `@fontsource/instrument-serif` 5.2.8 (npm) | npm registry | `InstrumentSerif-OFL.txt` |
 
 Manjari is the brand typeface from the 2026-11 revision. The site no longer
 requests Space Grotesk or Inter Tight; their files stay because the launch films

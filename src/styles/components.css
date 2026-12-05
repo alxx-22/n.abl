@@ -714,7 +714,7 @@ a:hover > .nabl-logo .nabl-logo__dot {
     border-color: rgba(var(--cream-rgb), 0.28);
     transform: translateY(-2px);
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 12px 34px rgba(0, 0, 0, .42),
-                0 0 30px -6px rgba(var(--accent-rgb), 0.4), 0 0 50px -12px rgba(var(--ice-rgb), 0.34);
+                0 0 30px -6px rgba(var(--accent-rgb), 0.35);
   }
 }
 .assistant-fab:active { transform: translateY(0); }
@@ -726,39 +726,17 @@ a:hover > .nabl-logo .nabl-logo__dot {
 }
 
 /* ---------- THE ASSISTANT'S MARK (AssistantMark.jsx) ----------
-   n.abl's mark on its favicon tile, and the round ice dot that means AI at
-   work. The tile is the favicon's: espresso, a 22% corner, the mark inset as
-   favicon.svg insets it. A cream hairline gives it an edge on the dark glass
-   of the launcher, the way the brand's cards have one. */
-.mark-tile {
-  position: relative; flex: none; display: block;
-  width: 32px; height: 32px; border-radius: 22%;
-  background: #0E0C0A;
-  box-shadow: inset 0 0 0 1px rgba(var(--cream-rgb), 0.16), 0 2px 10px rgba(0, 0, 0, 0.35);
-  transition: box-shadow .4s var(--ease);
-}
-.mark-tile svg { display: block; width: 100%; height: 100%; overflow: visible; }
-.mark-tile__n { fill: none; stroke: var(--cream-200); stroke-width: 13; stroke-linecap: butt; }
-.mark-tile__dot { fill: var(--accent-400); }
-/* the full stop's soft bloom, the one glow the logo is allowed (guidelines 2.7, 10) */
-.mark-tile__bloom { fill: var(--accent-400); opacity: .55; transition: opacity .4s var(--ease); }
-/* the live dot: round and ice, as on the live chips. It sits between the
-   mark and the words, a little closer to both than the launcher's gap. */
-.mark-live {
-  flex: none; display: block;
-  width: 6px; height: 6px; margin: 0 -2px 0 -1px; border-radius: 50%;
-  background: var(--ice-300);
-  box-shadow: 0 0 7px 1px rgba(var(--ice-rgb), 0.7);
-  transition: box-shadow .4s var(--ease);
-  /* twice as the launcher settles, then steady */
-  animation: live-pulse 1.6s var(--ease) 1.6s 2;
-}
-/* while an answer is being written: the AI at work */
-.assistant-fab--busy .mark-live { animation: live-pulse 1.6s var(--ease) infinite; }
+   A speech bubble in the site's line, with the amber square full stop inside
+   it. No tile, no glow, no live dot (2026-12). While an answer is being
+   written, the full stop blinks like a text cursor. */
+.amark { flex: none; display: block; width: 30px; height: 30px; margin-left: 4px; }
+.amark svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.amark__bubble { fill: rgba(var(--cream-rgb), 0.04); stroke: var(--cream-200); stroke-width: 1.5; stroke-linejoin: round; transition: stroke .25s var(--ease); }
+.amark__stop { fill: var(--accent-400); }
+@keyframes amark-cursor { 0%, 45% { opacity: 1; } 50%, 95% { opacity: 0; } 100% { opacity: 1; } }
+.assistant-fab--busy .amark__stop { animation: amark-cursor 1s steps(1, end) infinite; }
 @media (hover: hover) {
-  .assistant-fab:hover .mark-tile { box-shadow: inset 0 0 0 1px rgba(var(--cream-rgb), 0.26), 0 2px 12px rgba(0, 0, 0, 0.4); }
-  .assistant-fab:hover .mark-tile__bloom { opacity: .95; }
-  .assistant-fab:hover .mark-live { box-shadow: 0 0 9px 2px rgba(var(--ice-rgb), 0.85); }
+  .assistant-fab:hover .amark__bubble { stroke: var(--cream-100); }
 }
 
 .assistant {
@@ -1021,8 +999,7 @@ a:hover > .nabl-logo .nabl-logo__dot {
   .assistant__handoff .btn,
   .assistant-fab,
   .assistant-fab__label,
-  .mark-live,
-  .assistant-fab--busy .mark-live { animation: none; }
+  .assistant-fab--busy .amark__stop { animation: none; }
   .assistant-fab:hover { transform: none; }
   .assistant__form .btn:disabled { transform: none; }
   .assistant__msg--busy i { animation: none; opacity: .6; }

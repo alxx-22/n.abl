@@ -479,8 +479,15 @@ One family does everything:
 | Card and step titles | **Regular 400** | About 1.3 to 1.65 rem, word spacing −0.04em. Cream 100. |
 | Emphasis and the main button's label | **Bold 700** | The main button's label is cream 100, Bold, 15 px. |
 
-There is no italic. There is no weight between 100 and 400 or between 400 and
-700. Asking for 300, 500 or 600 gets a synthesised or substituted weight, which
+There is no italic in Manjari. There is no weight between 100 and 400 or between 400 and
+700.
+
+**One exception (2026-12): the homepage headline's turned word.** In *Close
+deals, not tabs*, the word *deals* is set in **Instrument Serif Italic** (SIL
+Open Font License, self-hosted beside Manjari), at 1.12 times the line's size,
+in the warm light (ember into amber into cream, clipped to the letters) with a
+slow sweep through it. It is one word in one place, the word the headline turns
+on. It is not a second brand face: nothing else on the site uses it. Asking for 300, 500 or 600 gets a synthesised or substituted weight, which
 looks wrong next to the drawn wordmark.
 
 **JetBrains Mono stays for one job only:** keys and codes in the product, such as
@@ -631,17 +638,18 @@ the page and cool at the end.
 
 ### 6.6 The assistant's launcher
 
-The "Ask a question" pill carries two marks, both from this document:
+The "Ask a question" pill carries one mark (2026-12): **a speech bubble** in
+the site's line (cream 200, 1.5 px, rounded), with **n.abl's amber square full
+stop** inside it. A question, and n.abl's answer to it. It says what the button
+does and whose it is.
 
-- **The favicon tile**, at 32 px: n.abl's mark exactly as `favicon.svg` draws
-  it, the one form made to work at this size (2.6). It has a cream hairline at
-  0.16 so the tile has an edge on the dark glass of the pill, as a card does.
-  Under the pointer, only the full stop's bloom rises. The mark never moves.
-- **The live dot** beside it: the round ice dot for AI at work (3.2), as on a
-  live chip. It pulses twice when the launcher appears, then holds steady, and
-  pulses for as long as an answer is being written.
+Nothing glows and nothing pulses. The only movement: while an answer is being
+written, the full stop blinks like a text cursor, and it holds still under
+reduced motion. Under the pointer the bubble's line brightens to cream 100.
 
-No sparkle, no orb. Both said "AI" in shapes that belong to nobody.
+No sparkle, no orb, no live dot. The first two said "AI" in shapes that belong
+to nobody; the favicon tile with a pulsing ice dot, used until 2026-12, read as
+decoration rather than as a button.
 
 ---
 
@@ -756,6 +764,8 @@ it and which parts to lift.
 | The closing chapters: the aurora alone over bare espresso | The silk under the aurora from How we work to the close, so no screen is flat espresso |
 | Cards on the lit page: espresso glass at 0.62 | Lighter glass at 0.5 under a cream wash with a 16 px blur, so the light shows through as colour; the footer the same at 0.55 |
 | The main button: ember, amber and ice glowing inside the glass | The second button's clear glass with an amber hairline and halo; amber ring on hover (6.1) |
+| Manjari for everything | Manjari for everything but one word: *deals* in the homepage headline, in Instrument Serif Italic (5.1) |
+| The assistant's launcher: the favicon tile and a pulsing ice dot | A speech bubble in the site's line with the amber full stop inside; no glow, no dot (6.6) |
 | The hero drifts at a quarter of the scroll everywhere | Not on touch screens, where it shook on the first scroll |
 
 Unchanged: the eight glows and the story of where they sit, the fluted glass and

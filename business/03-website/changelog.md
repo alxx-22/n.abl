@@ -3,6 +3,34 @@
 What has changed on the public site, newest first. Commit hashes are from this
 repository, so any entry can be read in full with `git show <hash>`.
 
+## 2026-12-05 · Figures, not quotes; "deals" in a serif; a new assistant behind a new icon (on `sales-reframe`)
+
+- **Each product leads with a published figure (`products/data.js`,
+  `Products.jsx`, `products.css`):** in place of the customer's sentence, a
+  number in ember, a short line and its source. Six are from Salesforce's *State
+  of Sales*, 7th edition (2026), read in the original (pages in the data file's
+  comment); the voice receptionist's is Maple's merchant-reported 33% of calls
+  missed at peak (a vendor's figure, labelled as such); the chat's is the HBR
+  2011 lead-response finding, widely quoted but not read in the original, which
+  is paywalled. None is n.abl's own.
+- **"deals" in Instrument Serif Italic** (`public/fonts`, OFL, self-hosted),
+  still in the warm light. Brand guidelines 5.1 records the one exception.
+- **The assistant answers in two steps (`worker/index.ts`):** a small model
+  (Gemini Flash-Lite) picks the knowledge sections a question needs, then Gemini
+  3.8 Flash with thinking on (falling back through the older Flashes as each
+  day's free allowance runs out) writes from only those. Every number in a reply
+  must be in the knowledge or the visitor's words, or the reply is rewritten
+  once, then replaced with an offer of the call. Groq stays as the fallback. The
+  live assistant had been failing on Groq's per-minute limit after a few quick
+  questions, and answering broadly. `npm run test:assistant` checks the whole
+  path against scripted replies. It needs a `GEMINI_API_KEY` Worker secret;
+  until then it runs on Groq. The privacy notice now names Google (Gemini API)
+  as the processor, with Groq as a backup.
+- **The assistant's launcher (`AssistantMark.jsx`, `components.css`):** a speech
+  bubble in the site's line with the amber full stop inside. The favicon tile and
+  the pulsing ice dot are gone; the full stop blinks like a cursor while an answer
+  is written.
+
 ## 2026-12-05 · Half the words: "deals" lit, and every section cut to the point (on `sales-reframe`)
 
 - **"deals" in the headline (`Hero.jsx`, `home.css` .hero__em):** Regular weight

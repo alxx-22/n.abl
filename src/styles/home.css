@@ -60,12 +60,19 @@
   text-wrap: balance;
   margin-bottom: var(--s-6);
 }
-/* "deals": the word the headline turns on. Regular weight against the
-   Thin around it, in the warm light (ember into amber into cream, clipped
-   to the letters), with a slow sweep of light passing through it and a
-   soft bloom. Still under reduced motion. */
+/* "deals": the word the headline turns on. Instrument Serif Italic against
+   the Thin sans around it (2026-12), in the warm light (ember into amber into
+   cream, clipped to the letters), with a slow sweep of light passing through
+   it and a soft bloom. Still under reduced motion. */
 .hero__em {
+  font-family: 'Instrument Serif', Georgia, serif;
+  font-style: italic;
   font-weight: 400;
+  letter-spacing: -0.01em;
+  /* the serif sits a touch small beside Manjari's tall x-height */
+  font-size: 1.12em;
+  line-height: 0;
+  padding-right: 0.06em;
   background: linear-gradient(100deg, var(--ember-400) 0%, var(--accent-400) 30%, var(--calm-mid) 50%, var(--accent-400) 70%, var(--ember-400) 100%);
   background-size: 250% 100%;
   background-position: 0% 50%;

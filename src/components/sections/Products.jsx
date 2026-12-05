@@ -99,7 +99,12 @@ export default function Products() {
                 <div className="product__text" data-shield=".85">
                   <span className="eyebrow">{p.n} · {p.label}</span>
                   <h3 id={`product-${p.id}-title`} className="product__title">{p.title}<span className="dot" /></h3>
-                  <p className="product__quote"><span className="q">&ldquo;</span>{p.quote}<span className="q">&rdquo;</span></p>
+                  {/* a published figure that shows the problem is real, with its source (products/data.js) */}
+                  <div className="product__stat">
+                    <span className="product__big">{p.stat.big}</span>
+                    <p className="product__line">{p.stat.line}</p>
+                    <p className="product__src">{p.stat.src}</p>
+                  </div>
                   <p className="product__body">{p.body}</p>
                   {/* one short list of outcomes: the animation beside it shows the rest (2026-12) */}
                   <div className="product__lists">

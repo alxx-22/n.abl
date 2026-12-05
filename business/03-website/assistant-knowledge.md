@@ -134,9 +134,9 @@ The shape, which can be said:
 - **Then a monthly retainer.** We run it, look after it and keep improving it.
   Support, training and small changes are included: there are no credits and
   no invoice for a question.
-- **Three levels of retainer**: Essentials (one solution, looked after, with a
-  review each quarter), Growth (several solutions improved every month, with a
-  session with us every month) and Partner (AI across the business, with
+- **Three levels of retainer**: Essentials (one AI tool, run for them, with a
+  review each quarter), Growth (several tools improved every month, with a
+  session with us every month) and Partner (we act as their AI team, with
   regular sessions planned around them). Face-to-face time with us grows with
   the level.
 
@@ -171,10 +171,11 @@ the team.
 ## Questions the assistant will get, and the honest answer
 
 **"Can you show me examples of work you've done?"**
-Not yet, honestly. n.abl is new; the film and the examples on the site show the
-kind of thing we build, and the examples are labelled as illustrative because
-that is what they are. Say that plainly — it is far better
-than implying a track record that does not exist.
+Not as n.abl yet, honestly: n.abl is new, and the examples on the site are
+labelled illustrative because that is what they are. The founder's own track
+record is real and on the site: the sales tooling he built at HPE (see "Who
+builds it"). Say both plainly, and never present his HPE results as n.abl
+client work.
 
 **"How much does a typical project cost?"**
 See pricing above. There is no number to give.
