@@ -451,8 +451,8 @@
 .case__tools { display: flex; flex-wrap: wrap; gap: var(--s-2); margin-top: var(--s-4); }
 
 /* ---------- The founder ribbon ----------
-   Its own band straight after the hero: a glass strip across the full
-   width, the trio line along its top edge, the light showing through it.
+   Its own band between the cases and the price: a glass strip across the
+   full width, the trio line along its top edge, the light showing through it.
    Who builds it on one side, the proof on the other. */
 .ribbon {
   position: relative;
@@ -491,7 +491,6 @@
 .ribbon__idtext { flex: 1 1 14rem; min-width: 0; }
 .ribbon__name { margin: 0; font-size: var(--t-lg); color: var(--cream-100); line-height: 1.2; }
 .ribbon__role { margin: 4px 0 0; font-size: var(--t-sm); color: var(--cream-300); line-height: 1.4; }
-.ribbon__edu { margin: 2px 0 0; font-size: var(--t-sm); color: var(--cream-600); line-height: 1.4; }
 .ribbon__link { display: inline-flex; align-items: center; gap: 0.35em; min-height: 44px; color: var(--accent-300); font-size: var(--t-sm); }
 .ribbon__link:hover { color: var(--accent-200); }
 .ribbon__proof { min-width: 0; }

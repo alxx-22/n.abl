@@ -3,10 +3,13 @@ import { Reveal } from '../ui/index.jsx'
 /* ============================================================
    THE FOUNDER RIBBON: who builds it, and what he has already built
 
-   Its own band, straight after the hero (2026-12), because for a start-up
-   sales team the strongest reason to listen is that the person who builds
-   their tools has already built sales tooling inside a global business,
-   and it paid. It used to be a short About near the foot of the page.
+   Its own band, between the cases and the price (2026-12). A visitor asks
+   "what do I get?" first, so the hero and the products come first; "can
+   they deliver?" comes as they weigh it up, so the proof sits where that
+   question arrives: straight after the cases, which are illustrative, and
+   just before the price. It is real evidence at the point of decision. It
+   was briefly straight after the hero, which put who we are ahead of what
+   we do.
 
    Every figure here is Alex's own, from his CV and LinkedIn, and none is
    n.abl client work (brand voice-and-tone.md, section 8: we never invent
@@ -16,9 +19,8 @@ import { Reveal } from '../ui/index.jsx'
    was built for a sales team, not what we run on. HPE is named twice
    only, by Alex's choice: where he works, and the Attach Wizard result.
 
-   Degree wording: his CV has BSc Mathematics at Nottingham Trent,
-   2023 to 2027. "Mathematician" and "Mathematics, Nottingham Trent
-   University" are true either side of graduation; say "graduate" once it is.
+   Wording as Alex set it in 2026-12: "mathematics graduate", no university
+   named, and two years' experience building AI tools for enterprise sales.
 
    The heading is a real h2, and #about stays the anchor the footer links to.
    ============================================================ */
@@ -49,15 +51,15 @@ export default function About() {
           <Reveal delay={0.12}>
             <div className="ribbon__body prose">
               <p>
-                n.abl is founded by Alex Cohen, a mathematician who builds AI for sales teams at
-                Hewlett Packard Enterprise, one of the world&rsquo;s leading AI, cloud and
-                networking companies.
+                n.abl is founded by Alex Cohen, a mathematics graduate with two years&rsquo;
+                experience building AI tools for enterprise sales teams at Hewlett Packard
+                Enterprise, one of the world&rsquo;s leading AI, cloud and networking companies.
               </p>
               <p>
-                He builds the tools sellers use across the UK, Ireland, Middle East and Africa:
-                today, an agentic account insight and management platform, piloting across the
-                region ahead of a proposed global rollout. The same thinking goes into what we build for
-                your team, at start-up speed.
+                Right now he is building an agentic account insight and management platform for
+                sellers across the UK, Ireland, Middle East and Africa, piloting ahead of a proposed
+                global rollout. The same thinking goes into what we build for your team, at
+                start-up speed.
               </p>
             </div>
           </Reveal>
@@ -67,7 +69,6 @@ export default function About() {
               <div className="ribbon__idtext">
                 <p className="ribbon__name">Alex Cohen</p>
                 <p className="ribbon__role">Founder, n.abl</p>
-                <p className="ribbon__edu">Mathematics, Nottingham Trent University</p>
               </div>
               <a className="ribbon__link" href={LINKEDIN} target="_blank" rel="noopener noreferrer">
                 LinkedIn <span aria-hidden="true">&#8599;</span>

@@ -88,11 +88,11 @@ export default function Home() {
 
       <main>
         <Hero onBook={() => book('cta_primary')} />
-        {/* who builds it, and the proof, before what we build */}
-        <About />
         <Products />
         <Process />
         <Examples />
+        {/* the real proof, after the illustrative cases and before the price */}
+        <About />
         <Pricing />
         <OtherServices />
         <Contact onBook={() => book('cta_final')} />

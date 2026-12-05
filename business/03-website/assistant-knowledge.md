@@ -31,9 +31,10 @@ The line we use: **AI, built into your business.**
 
 ## Who builds it
 
-n.abl's founder is Alex Cohen, a mathematician (Mathematics, Nottingham Trent
-University) who builds AI for sales teams at Hewlett Packard Enterprise, as an
-Innovations & Programs Developer in its UKIMEA services sales organisation. There
+n.abl's founder is Alex Cohen, a mathematics graduate with two years'
+experience building AI tools for enterprise sales teams at Hewlett Packard
+Enterprise, as an Innovations & Programs Developer in its UKIMEA services sales
+organisation. There
 he is building an agentic account insight and management platform for sellers,
 piloting across UKIMEA ahead of a proposed global rollout.
 
