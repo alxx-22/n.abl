@@ -3,6 +3,30 @@
 What has changed on the public site, newest first. Commit hashes are from this
 repository, so any entry can be read in full with `git show <hash>`.
 
+## 2026-12-05 · An assistant that answers in seconds; strikes through the middle; a calmer phone scroll
+
+- **Assistant speed (`worker/index.ts`):** live answers took 17 to 62 seconds.
+  Timed against the API, Gemini 3.6, 3.7 and 3.8 Flash took each request and
+  never answered on the free tier, and the Worker waited 15 seconds on each.
+  The writer is now 3.5 Flash then the Flash-Lites; a slow model gets 4 seconds
+  before the next starts alongside it; one 10-second budget covers the Gemini
+  attempt, so the worst wait is about 16 seconds and the usual 2 to 5. Replies
+  carry a Server-Timing header (stage and milliseconds only). The writer no
+  longer says "no" to a tool the knowledge does not mention, never mentions
+  "the reference", and em dashes are taken out of replies.
+- **Strikes (`home.css`, `products.css`, `tokens.css`):** a touch more orange
+  (`--strike-400`), and drawn by the browser's own line-through on a
+  transparent copy of the words, so they cross the middle of the letters in
+  Safari too (it ignores the font's metric overrides, and the old lines sat on
+  the baseline on an iPhone). 1 px on the product lists.
+- **Phones (`products/stage.js`):** no fold into the amber square and no trail
+  down the left edge; each product's card rises into place and stays.
+- **Copy:** the CRM figure reads "the average company loses to bad data."
+- **Privacy notice:** the assistant section now says Google and Groq process
+  messages as our processors, do not use them to train models, and that Google
+  keeps them for a limited time to detect misuse; the transfer line points at
+  each provider's safeguards. Last updated 5 December 2026.
+
 ## 2026-12-05 · Figures, not quotes; "deals" in a serif; a new assistant behind a new icon (on `sales-reframe`)
 
 - **Each product leads with a published figure (`products/data.js`,
