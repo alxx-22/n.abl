@@ -126,7 +126,7 @@ export default function Products() {
                     <h4 className="product__k">Off your team’s plate</h4>
                     <ul>
                       {p.off.map((x, i) => (
-                        <li key={x} style={{ '--i': i }}><span className="product__x">{x}</span></li>
+                        <li key={x} style={{ '--i': i }}><span className="product__x" data-x={x}><span>{x}</span></span></li>
                       ))}
                     </ul>
                     {p.keep && <p className="product__keep"><KeepIcon />{p.keep}</p>}

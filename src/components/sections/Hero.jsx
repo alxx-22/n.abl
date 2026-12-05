@@ -49,14 +49,14 @@ export default function Hero({ onBook }) {
             first second. The headline is the whole offer in four words, a
             turn on "close": the reps close deals, the AI handles the tabs of
             admin, CRM and reports around them (2026-12). "tabs" is struck through
-            with an ember line that draws across once the headline is up: the
+            with an orange line that draws across once the headline is up: the
             thing that goes. The paragraph says
             what we do and where, and nothing else. The brand line, "AI,
             built into your business", stays in the footer and on the social
             card. */}
         <span className="eyebrow hero__eyebrow">AI for B2B start-up sales teams</span>
         <h1 className="hero__title">
-          Close <span className="hero__em">deals</span>, not <span className="hero__x">tabs</span><span className="dot" />
+          Close <span className="hero__em">deals</span>, not <span className="hero__x" data-x="tabs"><span>tabs</span></span><span className="dot" />
         </h1>
         <p className="hero__sub">
           We build AI into your sales team. It takes on the admin, the follow-ups and the

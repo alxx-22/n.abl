@@ -20,10 +20,13 @@
    one movement.
 
    NARROW (phones): each product's animation sits in the page above its
-   words. It plays as it passes up the screen, blooms out of the square as
-   it arrives and folds back into it as it leaves at the top; the square
-   then runs down the left edge of the screen and lands where the next
-   product blooms. The same story, without pinning anything over the words.
+   words, in its own card, and stays there like the words do. It rises a
+   little and fades in as it comes up the screen, then plays as it passes.
+   There is no hand-over on a phone (2026-12): the card folding into the
+   square at the top, and the square running down the left edge to the
+   next one, read as clutter on a small screen, and because a card only
+   reached full size near the middle of the screen, the page showed an
+   empty frame under each product's words.
 
    Either way the loop stops when nothing is moving and only runs while the
    chapters are near the screen. With reduced motion there is no scrubbing,
@@ -239,58 +242,23 @@ export function createProductStage({ track, stage, items, reduced = false, narro
     vh = window.innerHeight
     const live = !RM
     let busy = false
-    /* where each animation's centre is on the screen (s: 0 at the top, 1 at
-       the bottom), and in the overlay the square is drawn in (at) */
-    const st = stage.getBoundingClientRect()
-    const rects = boxes.map((b) => b.getBoundingClientRect())
-    const s = rects.map((r) => (r.top + r.height / 2) / vh)
-    const at = rects.map((r) => [r.left + r.width / 2 - st.left, r.top + r.height / 2 - st.top])
+    /* where each animation's centre is on the screen: 0 at the top, 1 at the bottom */
+    const s = boxes.map((b) => { const r = b.getBoundingClientRect(); return (r.top + r.height / 2) / vh })
 
     for (let i = 0; i < N; i++) {
       // a box anywhere near the screen gets its scene built
       if (s[i] > -0.6 && s[i] < 1.8) ensure(i)
-      let vis = 1, k = 1, blur = 0
-      if (live) {
-        const bloom = i === 0 ? ss(seg(s[i], 1.05, 0.7)) : ss(seg(s[i], 0.78, 0.5))
-        const fold = i === N - 1 ? 0 : ss(seg(s[i], 0.2, -0.05))
-        vis = bloom * (1 - fold)
-        k = lerp(0.16, 1, bloom) * lerp(1, 0.16, fold)
-        blur = COARSE ? 0 : (1 - bloom) * 8 + fold * 8
-      }
-      const show = vis > 0.002
-      showBox(i, show)
-      if (!show) continue
-      place(i, vis, k, 0, blur)
-      // the box itself is what blooms and folds here, so it does not also lean
+      // Comes in as its centre rises from just below the screen to three
+      // quarters of the way down it, when the whole card is in view; from
+      // there it stays, and leaves by scrolling off the top like the words.
+      const enter = live ? ss(seg(s[i], 1.12, 0.78)) : 1
+      showBox(i, enter > 0.002)
+      if (enter <= 0.002) continue
+      place(i, enter, lerp(0.96, 1, enter), (1 - enter) * 28, 0)
       if (live && leanTo(i, dt, false)) busy = true
-      scrub(i, seg(s[i], 0.78, 0.05))
+      scrub(i, seg(s[i], 0.85, 0.1))
     }
-
-    /* The square: from the box folding at the top, out to the left edge, down
-       it beside the words (and behind them), and in to the box blooming
-       below. It belongs to whichever pair is mid-way. */
-    let shown = false
-    if (live) {
-      const gx = 7
-      for (let i = 0; i < N - 1 && !shown; i++) {
-        // from the moment box i starts to fold to the moment box i + 1 starts to bloom
-        const a0 = 0.2, b0 = 0.74
-        const ki = (a0 - s[i]) / Math.max(1e-3, (a0 - s[i]) + (s[i + 1] - b0))
-        if (s[i] > a0 || s[i + 1] < b0 - 0.02) continue
-        const k = clamp01(ki)
-        const A = at[i], B = at[i + 1]
-        const h = Math.min(140, Math.max(40, (B[1] - A[1]) * 0.18))
-        const G1 = [gx, A[1] + h], G2 = [gx, B[1] - h]
-        const P2 = [
-          [A, [A[0], A[1] + h * 0.7], [gx, A[1] + h * 0.3], G1],
-          [G1, [gx, lerp(G1[1], G2[1], 0.33)], [gx, lerp(G1[1], G2[1], 0.66)], G2],
-          [G2, [gx, B[1] - h * 0.3], [B[0], B[1] - h * 0.7], B],
-        ]
-        const pres = ss(seg(k, 0, 0.12)) * (1 - ss(seg(k, 0.9, 1)))
-        if (pres > 0.002) { showSeed(P2, pres, ss(k)); shown = true }
-      }
-    }
-    if (!shown) hideSeed()
+    hideSeed()
     return busy
   }
 

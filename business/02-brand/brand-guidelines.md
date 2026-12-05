@@ -489,12 +489,16 @@ in the warm light (ember into amber into cream, clipped to the letters) with a
 slow sweep through it. It is one word in one place, the word the headline turns
 on. It is not a second brand face: nothing else on the site uses it.
 
-**And the word that goes (2026-12): *tabs* is struck through.** An ember line
-(the problem's colour, 3.2), 0.065 em thick, draws across the word left to
-right just after the headline lands, and the word dims to cream 400 behind it.
-The same strike marks what each product takes off a team's plate (6.7), so the
-headline's idea carries down the page. It is drawn, not a text decoration: a
-screen reader still reads "tabs". Asking for 300, 500 or 600 gets a synthesised or substituted weight, which
+**And the word that goes (2026-12): *tabs* is struck through.** An orange line
+(`--strike-400`, #FF6A2E: the problem's ember, 3.2, turned a touch towards
+amber, because pure ember read red as a thin line on a phone), 0.065 em thick,
+draws across the word left to right just after the headline lands, and the
+word dims to cream 400 behind it. The same strike marks what each product
+takes off a team's plate (6.7), so the headline's idea carries down the page.
+The line is the browser's own line-through on a transparent copy of the word
+laid over it, so the font decides where the middle of its letters is: a line
+placed by percentage sat on the baseline in Safari, which ignores the font's
+metric overrides. A screen reader still reads "tabs" once. Asking for 300, 500 or 600 gets a synthesised or substituted weight, which
 looks wrong next to the drawn wordmark.
 
 **JetBrains Mono stays for one job only:** keys and codes in the product, such as
@@ -690,7 +694,8 @@ Each product reads in one pass, top to bottom:
    Published research only, each source checked in the original (voice and
    tone, section 8); the list is in `src/components/products/data.js`.
 5. **Off your team's plate**: three tasks that go, small (15 px), each struck
-   through in ember as the list comes into view, like *tabs* in the headline.
+   through in the strike orange as the list comes into view, like *tabs* in
+   the headline. The line is 1 px here, so the words stay readable through it.
    Where something stays in the team's hands it gets one line in ice with a
    tick, such as "Nothing sent without your approval".
 
@@ -724,13 +729,17 @@ On the website each product is a chapter (`src/components/sections/Products.jsx`
   crosses the page when the subject changes. Not alternating for its own sake.
 - **The hand-over is the full stop.** The leaving product folds into the amber
   square, the square travels down, and the next product blooms out of it. The
-  trail it leaves runs ember to ice, bottom to top, like every gradient.
+  trail it leaves runs ember to ice, bottom to top, like every gradient. On a
+  desk only: on a phone the fold, the square and its trail read as clutter.
 - **Under a mouse the animation leans towards the pointer**, at most 7°, with a
   very soft light where the pointer is and a little shade on the far side.
   Nothing else responds to hover; it is felt, not seen.
-- On a phone the animation is pinned in a band under the nav and the words
-  scroll up beneath it. With reduced motion each product shows the outcome of
-  its animation as a still, and changes as its words arrive.
+- On a phone each product's animation sits in its own glass card above its
+  words and scrolls with the page. It rises a few pixels and fades in as it
+  comes up the screen, plays as it passes, and leaves by scrolling off the
+  top; no hand-over, and never an empty frame waiting for a card to grow.
+  With reduced motion each product shows the outcome of its animation as a
+  still.
 
 ### 7.3 Pace
 
@@ -810,8 +819,9 @@ it and which parts to lift.
 | Manjari for everything | Manjari for everything but one word: *deals* in the homepage headline, in Instrument Serif Italic (5.1) |
 | The assistant's launcher: the favicon tile and a pulsing ice dot | A speech bubble in the site's line with the amber full stop inside; no glow, no dot (6.6) |
 | The assistant opens as a panel above the pill, with a glowing ring | The pill grows into the window and folds back into it on closing (6.6) |
-| Each product led with a percentage and a quote-sized line | A figure in time or money in its own card, an icon per product, and the tasks that go struck through in ember (6.7) |
-| "tabs" plain in the headline | Struck through by an ember line that draws across it (5.1) |
+| Each product led with a percentage and a quote-sized line | A figure in time or money in its own card, an icon per product, and the tasks that go struck through in orange (6.7) |
+| "tabs" plain in the headline | Struck through by an orange line that draws across it (5.1) |
+| On a phone, each product's card folded into the amber square and the square ran down the left edge to the next | The card rises into place and stays; the hand-over is a desktop thing (7.2) |
 | The hero drifts at a quarter of the scroll everywhere | Not on touch screens, where it shook on the first scroll |
 
 Unchanged: the eight glows and the story of where they sit, the fluted glass and

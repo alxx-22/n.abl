@@ -74,7 +74,7 @@ export const PRODUCTS = [
     n: '02', id: 'crm', side: 'right', scene: crm,
     title: 'Agentic CRM', label: 'For sales teams',
     body: 'A CRM that updates itself, set up for how your team sells.',
-    stat: { kind: 'money', num: '$12.9m', unit: 'a year', line: 'lost to bad data by the average organisation.', src: 'Gartner research, 2020' },
+    stat: { kind: 'money', num: '$12.9m', unit: 'a year', line: 'the average company loses to bad data.', src: 'Gartner research, 2020' },
     off: ['Logging calls and emails', 'Updating deal stages', 'Remembering the next step'],
     keep: 'Nothing sent without your approval',
   },
