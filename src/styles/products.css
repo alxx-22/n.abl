@@ -107,7 +107,7 @@
 /* ---------- one chapter, read top to bottom (2026-12) ----------
    1. the icon and eyebrow, 2. the name, 3. one line on what it does, in
    the biggest body type on the card, 4. the figure, in a card of its own,
-   5. what comes off the team's plate, small, struck through in ember like
+   5. what comes off the team's plate, small, struck through in orange like
    "tabs" in the headline, and one line in ice for what stays theirs. */
 .product__eyebrow { display: flex; align-items: center; gap: 14px; }
 /* the icon carries the amber square, so the eyebrow's own is dropped */
@@ -189,33 +189,46 @@
 }
 .product__off ul { display: grid; gap: 0; }
 .product__off li { padding: 7px 0; font-size: 15px; line-height: 1.45; color: var(--cream-300); }
-/* the strike is a background, so it follows the words onto a second line */
-.product__x {
-  background: linear-gradient(var(--ember-400), var(--ember-400)) 0 58% / 0% 1.5px no-repeat;
-  -webkit-box-decoration-break: clone; box-decoration-break: clone;
-  transition:
-    background-size .6s var(--ease) calc(.3s + var(--i, 0) * .16s),
-    color .6s var(--ease) calc(.3s + var(--i, 0) * .16s);
+/* The strike is the browser's line-through on a transparent copy of the
+   words in the same grid cell, as on "tabs" in the headline (home.css says
+   why: a line placed by percentage sat on the baseline in Safari). The copy
+   wraps exactly as the words do, so a second line is struck too; it is
+   uncovered left to right as the list comes into view. */
+.product__x { display: inline-grid; }
+.product__x > span, .product__x::after { grid-area: 1 / 1; }
+.product__x > span { transition: color .6s var(--ease) calc(.3s + var(--i, 0) * .16s); }
+.product__x::after {
+  content: attr(data-x);
+  content: attr(data-x) / '';
+  color: transparent;
+  -webkit-text-decoration-line: line-through; text-decoration-line: line-through;
+  -webkit-text-decoration-color: var(--strike-400); text-decoration-color: var(--strike-400);
+  /* thin, so the words stay readable through it (2026-12: 1.5px hid them on a phone) */
+  text-decoration-thickness: 1px;
+  clip-path: inset(-4px 100% -4px 0);
+  transition: clip-path .6s var(--ease) calc(.3s + var(--i, 0) * .16s);
+  pointer-events: none; user-select: none;
 }
-.product__off.in .product__x { background-size: 100% 1.5px; color: var(--cream-400); }
+.product__off.in .product__x > span { color: var(--cream-400); }
+.product__off.in .product__x::after { clip-path: inset(-4px -2px); }
 .product__keep {
   display: flex; align-items: center; gap: 10px;
   margin: 12px 0 0; font-size: 15px; line-height: 1.4; color: var(--ice-300);
 }
 .kicon { width: 22px; height: 22px; border-radius: 50%; color: var(--ice-300); background: rgba(var(--ice-rgb), 0.12); border: 1px solid rgba(var(--ice-rgb), 0.35); }
 .kicon svg { width: 13px; height: 13px; stroke-width: 2.2; }
-@media (prefers-reduced-motion: reduce) { .product__x { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .product__x > span, .product__x::after { transition: none; } }
 
 /* ---------- the animation's place on a phone (hidden on a wide screen) ---------- */
 .product__visual { display: none; }
 
 /* ---------- a phone, and a narrow window ----------
    Nothing is pinned over the words. Each product's animation sits in the
-   page above them, inside a soft glass frame, and the stage layer above
-   the chapters only carries the square between one product and the next. */
+   page above them, inside a soft glass frame, and rises into place as it
+   comes up the screen (stage.js). The square and its trail are a desktop
+   hand-over only; on a phone the stage layer is left empty. */
 @media (max-width: 980px) {
   .products__head { padding-bottom: 0; }
-  /* the square runs beside the words, behind them and behind the cards */
   .products__stage { z-index: 0; }
   .pv, .pv__count { display: none; }
   .product { min-height: 0; display: block; padding-block: clamp(2.5rem, 7svh, 4rem); }
@@ -225,8 +238,8 @@
     margin: 0 auto 2rem;
   }
   /* The glass the animation sits behind: dark, a hairline, a little of the
-     light behind it. It is the part that blooms and folds, so the whole card
-     shrinks into the square rather than leaving an empty frame behind. */
+     light behind it. The whole card is what rises and fades in, so there is
+     never an empty frame on the page. */
   .product__visual .pv__tilt {
     position: absolute; inset: 0; overflow: hidden;
     border-radius: 24px;

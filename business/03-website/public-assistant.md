@@ -166,10 +166,19 @@ be putting a number in front of strangers that is not a price.
 
 ## Privacy
 
-Visitor questions go to Groq in the United States. The privacy notice says so,
-names Groq as a processor, and states the transfer basis. It also says what is
-*not* sent, which is everything else: no name, no email, no prior
-correspondence, nothing from any client account.
+Visitor questions go to Google (Gemini API) in the United States, and to Groq
+if Gemini fails. The privacy notice says so, names both as processors, and says
+neither uses visitor messages to train models; Google keeps them for a limited
+time to detect misuse. That rests on Google's Gemini API terms (effective 23
+March 2026): for a developer in the UK, the paid-service data terms apply to the
+free quota too, and Google processes under its processor data processing
+addendum. Groq's services agreement and DPA say the same of Groq. The notice
+also says what is *not* sent, which is everything else: no name, no email, no
+prior correspondence, nothing from any client account.
+
+The same Google terms say only paid services may be used for an app offered to
+users in the UK, EEA or Switzerland, which this assistant is. Until billing is
+on for the Google project the key belongs to, the site is outside that term.
 
 If the model or provider changes, that section changes with it.
 

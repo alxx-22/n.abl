@@ -58,6 +58,11 @@
   --ember-400:   #FF5A36;   /* the problem            */
   --ember-600:   #C9381A;   /* ember on light grounds */
   --ember-rgb:   255, 90, 54;
+  /* The strike through words that go ("tabs", the jobs off the team's
+     plate): ember turned a touch towards amber (2026-12). Pure ember read
+     red as a thin line through words on a phone. Struck text only. */
+  --strike-400:  #FF6A2E;
+  --strike-rgb:  255, 106, 46;
   /* Deepened in 2026-12: the paler #A9DCFF / #7CCBFF read as washed out,
      on the lit ground and as text. */
   --ice-300:     #5CB8FF;   /* ice as text: labels, markers (9:1 on the ground) */
