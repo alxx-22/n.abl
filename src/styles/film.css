@@ -24,8 +24,8 @@
      for the AI at work and what it has done; the amber square for n.abl;
      the ember square for the problem, and anything waiting on a person.
    - Lists are rows divided by hairlines, not boxes.
-   - The main button is frosted glass with the three lights inside it; the
-     second is clear glass.
+   - The main button is the second button's clear glass, marked out in
+     amber (2026-12); the second is clear glass.
    - Documents are frosted glass, not paper.
    Colour is never body copy: the words stay cream, and the three colours
    are labels, markers, lines and light.
@@ -42,16 +42,16 @@
   /* cream, as tokens.css: 100 headings, 200 text, 300 ledes, 400 quiet, 600 the faintest text allowed */
   --c100: #FBF6EC; --c200: #F0E7D8; --c300: #DED2C0; --c400: #C8BBA8; --c600: #9A8F80;
   --a300: #F2C57E; --a400: #E9AC57;
-  --ice: #7CCBFF; --ice300: #A9DCFF; --ice-rgb: 124, 203, 255;
+  --ice: #3AA8FF; --ice300: #5CB8FF; --ice-rgb: 58, 168, 255;
   --ember: #FF5A36; --ember300: #FF8F70; --coral-rgb: 255, 90, 54;
-  --trio: linear-gradient(90deg, #FF5A36, #E9AC57 42%, #EFE2C6 68%, #7CCBFF);
+  --trio: linear-gradient(90deg, #FF5A36, #E9AC57 42%, #EFE2C6 68%, #3AA8FF);
   /* the glass the panels are made of, and the darker glass set into them */
   /* Firm glass: the scenes cannot blur what is behind them (they live in a
      3D space where the browser will not), so the glass is tinted deep
      enough to read as frosted rather than as clear film over the light. */
-  --glass: linear-gradient(180deg, rgba(240, 231, 216, .085), rgba(240, 231, 216, .024) 55%, rgba(240, 231, 216, .012)), rgba(17, 14, 12, .84);
+  --glass: linear-gradient(180deg, rgba(240, 231, 216, .09), rgba(240, 231, 216, .03) 55%, rgba(240, 231, 216, .015)), rgba(17, 14, 12, .7);
   --glass-in: linear-gradient(170deg, rgba(240, 231, 216, .055), rgba(240, 231, 216, .015)), rgba(8, 7, 6, .34);
-  --glass-deep: linear-gradient(180deg, rgba(240, 231, 216, .075), rgba(240, 231, 216, .02) 55%), rgba(17, 14, 12, .95);
+  --glass-deep: linear-gradient(180deg, rgba(240, 231, 216, .08), rgba(240, 231, 216, .025) 55%), rgba(17, 14, 12, .84);
   --hair: rgba(240, 231, 216, .13);
   --hair-2: rgba(240, 231, 216, .2);
   --rule: rgba(240, 231, 216, .08);
@@ -256,6 +256,32 @@
 .r-run .task.done .ring, .r-run .task.run .ring, .c-step .test.done .ring, .c-step .test.run .ring { opacity: .3; }
 .r-run .task .res { font: 400 15px/1 var(--sans); letter-spacing: .1em; text-transform: uppercase; color: var(--ice300); white-space: nowrap; text-align: right; opacity: 0; }
 
+/* ---------- the agentic CRM: the team's pipeline, kept by its agent ---------- */
+.c-crm { width: 760px; }
+.c-crm .board { position: relative; height: 278px; }
+.c-crm .col { position: absolute; top: 0; bottom: 0; width: 222px; }
+.c-crm .col + .col::before { content: ''; position: absolute; left: -9px; top: 4px; bottom: 0; width: 1.5px; background: var(--rule); }
+.c-crm .ch { display: flex; justify-content: space-between; align-items: center; padding: 2px 4px 0; font: 400 15px/1 var(--sans); letter-spacing: .1em; text-transform: uppercase; color: var(--c600); }
+.c-crm .ch b { font-weight: 400; color: var(--c300); }
+.c-crm .deal { position: absolute; left: 0; top: 0; width: 222px; padding: 16px 18px 14px; border-radius: 18px; background: var(--glass-in); border: 1.5px solid var(--hair); transition: border-color .3s, box-shadow .3s; }
+.c-crm .deal .nm { font: 400 24px/1.1 var(--sans); color: var(--c100); white-space: nowrap; }
+.c-crm .deal .v { margin-top: 6px; font: 100 32px/1 var(--display); color: var(--c200); }
+.f-small .c-crm .deal .v { font-weight: 400; }
+.c-crm .deal .ln { display: flex; align-items: center; gap: 9px; margin-top: 12px; font: 400 14px/1.2 var(--sans); letter-spacing: .07em; text-transform: uppercase; color: var(--c600); white-space: nowrap; }
+.c-crm .deal .ln i { width: 8px; height: 8px; flex: none; margin-top: -2px; background: rgba(240, 231, 216, .3); }
+.c-crm .deal .ln.ice { color: var(--ice300); }
+.c-crm .deal .ln.ice i { border-radius: 50%; background: var(--ice); box-shadow: 0 0 10px var(--ice); }
+.c-crm .deal .ln.ember { color: var(--ember300); }
+.c-crm .deal .ln.ember i { background: var(--ember); box-shadow: 0 0 10px rgba(var(--coral-rgb), .7); }
+.c-crm .deal.lit { border-color: rgba(var(--ice-rgb), .55); box-shadow: 0 0 26px -6px rgba(var(--ice-rgb), .4); }
+.c-crm .deal.quiet { border-color: rgba(var(--coral-rgb), .55); box-shadow: 0 0 26px -8px rgba(var(--coral-rgb), .45); }
+.c-crm .deal.moving { box-shadow: 0 26px 50px -20px rgba(0, 0, 0, .85), 0 0 30px -6px rgba(var(--ice-rgb), .45); }
+.c-crm .ask { margin-top: 20px; }
+/* what has just happened, arriving above the panel: a call has ended */
+.c-evt { position: absolute; left: 50%; top: 50%; display: inline-flex; align-items: center; gap: 12px; padding: 15px 24px 13px; border-radius: 999px; white-space: nowrap;
+  background: var(--glass-deep); border: 1.5px solid rgba(var(--ice-rgb), .45); box-shadow: var(--hi), var(--drop); font: 400 21px/1 var(--sans); color: var(--c100); }
+.c-evt i { width: 10px; height: 10px; flex: none; margin-top: -2px; border-radius: 50%; background: var(--ice); box-shadow: 0 0 12px var(--ice); }
+
 /* ---------- waiting on a person, and the two buttons ---------- */
 .r-run .ask { margin-top: 18px; padding: 22px 22px 20px 24px; border-radius: 22px; opacity: 0;
   background: linear-gradient(180deg, rgba(240, 231, 216, .06), rgba(240, 231, 216, .02)); border: 1.5px solid rgba(var(--coral-rgb), .32); }
@@ -271,26 +297,17 @@
   font: 400 22px/1 var(--sans); color: var(--c100);
   border: 1.5px solid rgba(240, 231, 216, .15); background: rgba(240, 231, 216, .035); box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, .06);
 }
-/* the main button: frosted glass with the three lights inside it */
+/* the main button: the second button's clear glass, marked out in amber, as on the site */
 .r-run .ask .yes, .c-review .yes, .s-win .yes {
   position: relative; isolation: isolate; overflow: hidden;
   display: inline-flex; align-items: center; gap: 10px; height: 58px; padding: 3px 28px 0; border-radius: 999px; white-space: nowrap;
   font: 700 22px/1 var(--sans); color: var(--c100);
-  background: linear-gradient(180deg, rgba(240, 231, 216, .1), rgba(240, 231, 216, .035));
-  border: 1.5px solid rgba(240, 231, 216, .18);
-  box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, .12), inset 0 -12px 22px -14px rgba(0, 0, 0, .55);
+  background: rgba(240, 231, 216, .045);
+  border: 1.5px solid rgba(233, 172, 87, .6);
+  box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, .07), 0 0 22px -8px rgba(233, 172, 87, .45);
 }
-.r-run .ask .yes::before, .c-review .yes::before, .s-win .yes::before {
-  content: ''; position: absolute; inset: -60% -20%; z-index: -1; pointer-events: none;
-  background:
-    radial-gradient(34% 48% at 18% 90%, rgba(255, 90, 54, .9), transparent 70%),
-    radial-gradient(30% 46% at 52% 100%, rgba(233, 172, 87, .85), transparent 70%),
-    radial-gradient(34% 48% at 86% 90%, rgba(124, 203, 255, .8), transparent 70%);
-  filter: blur(12px); opacity: .72;
-}
-/* pressed: the light rises inside the glass, as it does on the site under the pointer */
-.r-run .ask .yes.pressed, .c-review .yes.pressed, .s-win .yes.pressed { border-color: rgba(240, 231, 216, .3); }
-.r-run .ask .yes.pressed::before, .c-review .yes.pressed::before, .s-win .yes.pressed::before { opacity: .95; transform: translateY(-9%); }
+/* pressed: the amber comes up, as it does on the site under the pointer */
+.r-run .ask .yes.pressed, .c-review .yes.pressed, .s-win .yes.pressed { border-color: rgba(233, 172, 87, .95); background: rgba(233, 172, 87, .12); }
 .c-review .yes .b { display: none; align-items: center; gap: 10px; }
 .c-review .yes .b svg { color: var(--ice300); margin-top: -3px; }
 .c-review .yes.pressed .a { display: none; }

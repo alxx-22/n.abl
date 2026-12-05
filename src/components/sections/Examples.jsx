@@ -25,28 +25,28 @@ export const CASES = [
   {
     provenance: 'illustrative',
     client: null,
-    capability: 'Voice AI',
-    problem: 'Calls go unanswered whenever everyone is with a client.',
-    fix: 'An AI receptionist that answers, books the appointment and takes the deposit.',
-    result: 'Every call answered, and the booking in the diary with the deposit paid.',
-    tools: ['Voice AI', 'Booking system', 'Payments'],
+    capability: 'Call co-pilot',
+    problem: 'New reps lose deals to the same objections.',
+    fix: 'A co-pilot that answers them live.',
+    result: 'Objections handled, follow-ups written.',
+    tools: ['Call co-pilot', 'Zoom and Teams', 'CRM'],
   },
   {
     provenance: 'illustrative',
     client: null,
-    capability: 'Document AI',
-    problem: 'Supplier invoices are keyed in by hand every Friday.',
-    fix: 'AI reads each invoice, matches it to the order and drafts the entry.',
-    result: 'Friday’s keying becomes a short check of the ones it flagged.',
-    tools: ['Document AI', 'Accounts software'],
+    capability: 'Agentic CRM',
+    problem: 'The pipeline lives in the founder’s spreadsheet.',
+    fix: 'A CRM whose agents log every call and email.',
+    result: 'A pipeline that’s current every morning.',
+    tools: ['Agentic CRM', 'Email', 'Calendar'],
   },
   {
     provenance: 'illustrative',
     client: null,
     capability: 'AI agent',
-    problem: 'Overdue invoices get chased when someone remembers.',
-    fix: 'An agent that checks the ledger every morning and drafts reminders for approval.',
-    result: 'Nothing overdue slips through, and the owner approves in one tap.',
+    problem: 'Invoices get chased when someone remembers.',
+    fix: 'An agent that checks every morning.',
+    result: 'Nothing slips. You approve in one tap.',
     tools: ['AI agent', 'Accounts', 'Email'],
   },
 ]
@@ -66,15 +66,12 @@ export default function Examples() {
       <div className="shell">
         <Chapter index={3}>In practice</Chapter>
         <Reveal delay={0.06}>
-          <h2 className="section__title">From problem to working AI<span className="dot" /></h2>
+          <h2 className="section__title">Three jobs, start to finish<span className="dot" /></h2>
         </Reveal>
         {anyIllustrative && (
           <Reveal delay={0.12}>
             <p className="section__sub prose">
-              The kind of job we take on, and what gets built to take it off your hands. Cards
-              marked <em>illustrative</em> are examples rather than client work — we
-              name clients only with written permission, and not before there is
-              something worth naming.
+              The kind of job we take on. <em>Illustrative</em>, not client work.
             </p>
           </Reveal>
         )}

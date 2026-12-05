@@ -3,6 +3,130 @@
 What has changed on the public site, newest first. Commit hashes are from this
 repository, so any entry can be read in full with `git show <hash>`.
 
+## 2026-12-05 · Figures, not quotes; "deals" in a serif; a new assistant behind a new icon (on `sales-reframe`)
+
+- **Each product leads with a published figure (`products/data.js`,
+  `Products.jsx`, `products.css`):** in place of the customer's sentence, a
+  number in ember, a short line and its source. Six are from Salesforce's *State
+  of Sales*, 7th edition (2026), read in the original (pages in the data file's
+  comment); the voice receptionist's is Maple's merchant-reported 33% of calls
+  missed at peak (a vendor's figure, labelled as such); the chat's is the HBR
+  2011 lead-response finding, widely quoted but not read in the original, which
+  is paywalled. None is n.abl's own.
+- **"deals" in Instrument Serif Italic** (`public/fonts`, OFL, self-hosted),
+  still in the warm light. Brand guidelines 5.1 records the one exception.
+- **The assistant answers in two steps (`worker/index.ts`):** a small model
+  (Gemini Flash-Lite) picks the knowledge sections a question needs, then Gemini
+  3.8 Flash with thinking on (falling back through the older Flashes as each
+  day's free allowance runs out) writes from only those. Every number in a reply
+  must be in the knowledge or the visitor's words, or the reply is rewritten
+  once, then replaced with an offer of the call. Groq stays as the fallback. The
+  live assistant had been failing on Groq's per-minute limit after a few quick
+  questions, and answering broadly. `npm run test:assistant` checks the whole
+  path against scripted replies. It needs a `GEMINI_API_KEY` Worker secret;
+  until then it runs on Groq. The privacy notice now names Google (Gemini API)
+  as the processor, with Groq as a backup.
+- **The assistant's launcher (`AssistantMark.jsx`, `components.css`):** a speech
+  bubble in the site's line with the amber full stop inside. The favicon tile and
+  the pulsing ice dot are gone; the full stop blinks like a cursor while an answer
+  is written.
+
+## 2026-12-05 · Half the words: "deals" lit, and every section cut to the point (on `sales-reframe`)
+
+- **"deals" in the headline (`Hero.jsx`, `home.css` .hero__em):** Regular weight
+  against the Thin around it, in the warm light (ember into amber into cream)
+  clipped to the letters, with a slow sweep of light through it and a soft bloom.
+  Still with reduced motion.
+- **The product chapters (`products/data.js`, `Products.jsx`):** each is now the
+  customer's sentence, one line on what it does, and three outcomes of a few words.
+  The "Use it for" lists are gone; the animation beside each shows the rest. On a
+  laptop the chapters keep their height, so the animations keep their pace.
+- **Everything else cut to one line where it can be:** How we work ("You bring
+  the problem. We handle the rest.", steps of five to nine words), the cases (each
+  line one short sentence), pricing ("Pay once to build. Monthly to run it.",
+  four points a tier), other services, contact, and the founder ribbon's
+  proof lines (his bio's first sentence unchanged).
+- The words a visitor reads on the homepage roughly halve.
+
+## 2026-12-05 · A copy review of the homepage: sharper, plainer, no stock phrases (on `sales-reframe`)
+
+Every line a visitor reads was checked, except the founder ribbon, and rewritten
+where it was vague, repeated or borrowed.
+
+- **The headline** is the whole offer in four words, *Close deals, not tabs*: a
+  turn on "close", the reps closing deals while the AI handles the tabs of admin,
+  CRM and reports around them. It replaces *AI, built into your business*, which
+  could have been any agency's; the brand line stays in the footer and on the
+  social card. The paragraph under it says what we do and where, in two short
+  sentences: *We build AI into your sales team. It takes on the admin, the
+  follow-ups and the reporting, so your people spend their day selling.*
+- **One stock phrase, eight times:** "built around you / your business / how you
+  work" is down to the CRM's "set up for how your team sells". The hero and the
+  footer no longer repeat the same two-part tagline; the hero note says what the
+  price is ("Fixed price to build. Looked after every month.").
+- **Banned and corporate words gone:** "solution" (twice in pricing), "monthly
+  partnership", and the footer's *Innovation · Automation · Optimisation*.
+- **Clichés gone:** "a second pair of ears", "slips through the cracks",
+  "set-and-forget", "finding their feet", "in the loop".
+- **Hedges gone:** "What this can look like" is now *What we build, sales first*;
+  "AI can probably take it on" is "usually".
+- **Vague nouns made specific:** Document AI picks out "the names, amounts and
+  dates" rather than "what matters".
+- **Product labels say who it's for** ("For sales teams", "For hospitality"),
+  instead of repeating the product's name above it. "Useful for" is "Use it for".
+- **Section titles say the thing:** *Five steps to live, then we run it*, *Three
+  jobs, start to finish*, *A fixed price to build, a monthly fee to run it*.
+- **The contact line says the limit:** we'll tell you what AI can take off your
+  team, "and what it can't".
+- The one em dash on the page, in the cases' note, is gone.
+
+## 2026-12-05 · Sales teams first: the agentic CRM, a deeper blue, lighter glass and who you'll work with (on `sales-reframe`)
+
+- **Who the site is for (`sections/Hero.jsx`, `index.html`, `pages/Home.jsx`,
+  `assistant-knowledge.md`):** the sales teams of small B2B start-ups, in
+  software and in services, first; hospitality second, with the voice
+  receptionist and the booking platform. The hero, the page title and
+  description, the structured data, the footer, the contact line, How we
+  work's second step, Other services and the assistant all say so.
+- **The products, in a new order (`products/data.js`):** Sales co-pilot,
+  Agentic CRM, Back-office agent, then Voice receptionist (now named for
+  hospitality), Chat and messaging, Document AI, Knowledge assistant and
+  Built for you. The co-pilot now writes the notes and follow-up after the
+  call; the back-office agent runs the admin around the deals.
+- **The agentic CRM, new (`film/cards.js` crm, `styles/film.css` THE AGENTIC
+  CRM):** a chapter and an animation of its own. A call ends; the agent logs it
+  against the deal, carries the deal across to Proposal with its next step,
+  finds one that has gone quiet, drafts the follow-up and waits for approval.
+- **The cases (`sections/Examples.jsx`):** the co-pilot, the CRM and the
+  back-office agent, all still marked illustrative.
+- **A deeper blue (`styles/tokens.css` and every place the old hex was written
+  out):** ice 400 `#7CCBFF` to `#3AA8FF`, ice 300 `#A9DCFF` to `#5CB8FF`. The old
+  blue read as washed out, as text and in the light. Still 7.6:1 and 9.1:1 on
+  the ground.
+- **No flat espresso (`ground/story.js`, `global.css`, `components.css`,
+  `home.css`, `film.css`):** the silk now runs under the aurora from How we work
+  to the close; the cards, the featured price, the footer and the animations'
+  panels are lighter glass, so the light shows through them. The animations'
+  main button matches the site's one-colour main button.
+- **Who builds it: the founder ribbon (`sections/About.jsx`, `home.css` THE
+  FOUNDER RIBBON):** its own glass band between the cases and the price, where
+  "can they deliver?" is asked, under "Sales tooling, proven in enterprise". Alex
+  as founder, a mathematics graduate with two years' experience building AI tools
+  for enterprise sales teams at Hewlett Packard Enterprise, and what he is
+  building there now; then the proof,
+  all from his CV and LinkedIn. HPE is named only where he works and on the
+  Attach Wizard result: USD 11.8m in
+  additional services revenue from Attach Wizard, priority services upsell up 60%
+  year on year from the 1% Club, 256 hours saved in one quarter, and three awards.
+  Nothing names n.abl's own internal tools. On a phone it is about a screen tall:
+  the figures two by two, a line each. The assistant knows the same facts, and
+  that none of them is n.abl client work.
+- **The products' copy:** each chapter now leads with what the team gets (the
+  co-pilot puts the answer in front of the rep while there is time to use it;
+  the CRM's agents do the updating so the reps don't have to), within the house
+  voice: no superlatives, no invented figures.
+- Brand guidelines 3.1 and 10.0.
+
 ## 2026-12-04 · A steady hero on phones, and a one-colour main button (on `hero-steady`)
 
 - **The hero on touch screens (`sections/Hero.jsx`):** the title, words and

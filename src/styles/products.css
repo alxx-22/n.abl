@@ -101,40 +101,110 @@
   display: flex; align-items: center;
 }
 .product__shell { width: 100%; }
-.product__text { width: min(42%, 480px); padding-block: 12vh; }
+.product__text { width: min(44%, 500px); padding-block: 12vh; }
 .product--left .product__text { margin-left: auto; }
+
+/* ---------- one chapter, read top to bottom (2026-12) ----------
+   1. the icon and eyebrow, 2. the name, 3. one line on what it does, in
+   the biggest body type on the card, 4. the figure, in a card of its own,
+   5. what comes off the team's plate, small, struck through in ember like
+   "tabs" in the headline, and one line in ice for what stays theirs. */
+.product__eyebrow { display: flex; align-items: center; gap: 14px; }
+/* the icon carries the amber square, so the eyebrow's own is dropped */
+.product__eyebrow .eyebrow::before { display: none; }
+
+/* the icons: one line weight with the assistant's mark, amber square inside */
+.picon, .sicon, .kicon { flex: none; display: grid; place-items: center; }
+.picon svg, .sicon svg, .kicon svg {
+  fill: none; stroke: currentColor; stroke-width: 1.5;
+  stroke-linecap: round; stroke-linejoin: round;
+}
+.picon {
+  width: 46px; height: 46px; border-radius: 14px; color: var(--cream-200);
+  background: linear-gradient(180deg, rgba(var(--cream-rgb), 0.08), rgba(var(--cream-rgb), 0.02));
+  border: 1px solid var(--line-strong);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 10px 26px -16px rgba(0, 0, 0, 0.9);
+}
+.picon svg { width: 24px; height: 24px; }
+.picon__stop { fill: var(--accent-400); stroke: none; }
+.picon__knob { fill: var(--bg); }
+
 .product__title {
-  margin-top: 20px;
+  margin-top: 18px;
   font-size: clamp(2.6rem, 1.5rem + 3.2vw, 4.5rem);
   font-weight: 100; line-height: 1.02;
   letter-spacing: var(--track-display); word-spacing: var(--word-display);
 }
-.product__quote {
-  margin-top: 22px;
-  font-size: var(--t-xl); line-height: 1.3;
-  letter-spacing: 0; word-spacing: -0.04em;
-  color: var(--cream-100);
+/* what it does: the line a reader takes away, so it is the largest text
+   after the name, and clearly larger than the list under it */
+.product__body {
+  margin: 16px 0 0; max-width: 30ch;
+  font-size: var(--t-xl); line-height: 1.4; color: var(--cream-100);
 }
-.product__quote .q { color: var(--ember-300); }
-.product__body { margin-top: 16px; font-size: var(--t-lede); line-height: 1.6; color: var(--cream-300); max-width: 46ch; }
-.product__lists { margin-top: 34px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px; }
+
+/* the figure: the problem's cost in time or money, ember (guidelines 3.2) */
+.product__stat {
+  margin-top: 30px; max-width: 27rem;
+  padding: 18px 22px 16px;
+  border-radius: 20px;
+  /* a dark base under the tint, so the light behind the page never shows
+     through the words (no blur: it re-renders on every scroll on a phone) */
+  background:
+    linear-gradient(135deg, rgba(var(--ember-rgb), 0.13), rgba(var(--ember-rgb), 0.03) 55%, rgba(var(--cream-rgb), 0.02)),
+    rgba(17, 14, 12, 0.78);
+  border: 1px solid rgba(var(--ember-rgb), 0.24);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 22px 50px -30px rgba(0, 0, 0, 0.85);
+}
+/* the unit drops under the number rather than overflow a narrow phone */
+.product__figure { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin: 0; }
+.sicon { align-self: center; width: 40px; height: 40px; border-radius: 12px; color: var(--ember-300); background: rgba(var(--ember-rgb), 0.1); }
+.sicon svg { width: 24px; height: 24px; }
+.sicon .picon__fill { fill: var(--ember-400); stroke: var(--ember-400); }
+.product__num {
+  /* regular, not the display Thin: the figure is what a skim reader
+     stops on, so it carries more weight than the name above it */
+  font-weight: 400; line-height: 0.95;
+  font-size: clamp(2.8rem, 2rem + 2.2vw, 4rem);
+  letter-spacing: -0.035em;
+  font-variant-numeric: lining-nums;
+  background: linear-gradient(100deg, var(--ember-400), var(--accent-400));
+  -webkit-background-clip: text; background-clip: text;
+  -webkit-text-fill-color: transparent; color: transparent;
+  white-space: nowrap;
+}
+.product__unit { font-size: var(--t-xl); color: var(--cream-100); white-space: nowrap; }
+.product__line { margin: 10px 0 0; font-size: 15px; line-height: 1.5; color: var(--cream-200); max-width: 36ch; }
+.product__src {
+  margin: 10px 0 0; font-size: 0.68rem; line-height: 1.4;
+  letter-spacing: var(--track-label); text-transform: uppercase; color: var(--cream-600);
+}
+
+/* off the plate: the tasks that go, struck through as the list arrives */
+.product__off { margin-top: 30px; max-width: 27rem; }
 .product__k {
-  font-size: 0.72rem; font-weight: 400; line-height: 1.3;
+  font-size: 0.72rem; font-weight: 400; line-height: 1.3; color: var(--cream-400);
   letter-spacing: var(--track-label); word-spacing: 0; text-transform: uppercase;
-  padding-bottom: 12px; margin-bottom: 4px;
+  padding-bottom: 10px; margin-bottom: 4px;
   border-bottom: 1px solid var(--line);
 }
-/* what it does is n.abl's work, amber; what you get is the result, ice */
-.product__list--uses .product__k { color: var(--accent-300); }
-.product__list--gets .product__k { color: var(--ice-300); }
-.product__list ul { display: grid; gap: 2px; }
-.product__list li {
-  display: grid; grid-template-columns: 14px minmax(0, 1fr); align-items: baseline;
-  padding: 8px 0; font-size: 15px; line-height: 1.5; color: var(--cream-200);
+.product__off ul { display: grid; gap: 0; }
+.product__off li { padding: 7px 0; font-size: 15px; line-height: 1.45; color: var(--cream-300); }
+/* the strike is a background, so it follows the words onto a second line */
+.product__x {
+  background: linear-gradient(var(--ember-400), var(--ember-400)) 0 58% / 0% 1.5px no-repeat;
+  -webkit-box-decoration-break: clone; box-decoration-break: clone;
+  transition:
+    background-size .6s var(--ease) calc(.3s + var(--i, 0) * .16s),
+    color .6s var(--ease) calc(.3s + var(--i, 0) * .16s);
 }
-.product__list li::before { content: ''; width: 6px; height: 6px; transform: translateY(-1px); }
-.product__list--uses li::before { background: var(--accent-400); }
-.product__list--gets li::before { background: var(--ice-400); border-radius: 50%; box-shadow: 0 0 8px rgba(var(--ice-rgb), 0.6); }
+.product__off.in .product__x { background-size: 100% 1.5px; color: var(--cream-400); }
+.product__keep {
+  display: flex; align-items: center; gap: 10px;
+  margin: 12px 0 0; font-size: 15px; line-height: 1.4; color: var(--ice-300);
+}
+.kicon { width: 22px; height: 22px; border-radius: 50%; color: var(--ice-300); background: rgba(var(--ice-rgb), 0.12); border: 1px solid rgba(var(--ice-rgb), 0.35); }
+.kicon svg { width: 13px; height: 13px; stroke-width: 2.2; }
+@media (prefers-reduced-motion: reduce) { .product__x { transition: none; } }
 
 /* ---------- the animation's place on a phone (hidden on a wide screen) ---------- */
 .product__visual { display: none; }
@@ -169,8 +239,9 @@
   .product__visual .f-ground, .product__visual .f-vignette { display: none; }
   .product__text, .product--left .product__text { width: 100%; margin-left: 0; padding-block: 0; }
   .product__title { font-size: clamp(2.3rem, 1.6rem + 3.4vw, 3rem); margin-top: 16px; }
-  .product__quote { font-size: 1.2rem; }
-  .product__lists { grid-template-columns: 1fr; gap: 22px; margin-top: 28px; }
+  .product__body { font-size: 1.2rem; }
+  .product__stat, .product__off { max-width: none; margin-top: 24px; }
+  .product__stat { padding: 16px 18px 14px; }
 }
 
 /* ---------- reduced motion: no pinning tricks, each product beside its still ---------- */

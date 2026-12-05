@@ -15,13 +15,12 @@ export default function Footer({ home = true }) {
           <div>
             <SectionLink id="hero" home={home} className="brand" aria-label="n.abl home"><Logo size={22} /></SectionLink>
             <p className="footer__tag">
-              AI, built into your business. AI implementation for small and
-              mid-sized businesses.
+              AI, built into your business. For start-up sales teams, and for
+              hospitality.
             </p>
-            {/* The mnemonic, restored as a strapline. It is brand framing —
-                what people remember us by — and never the service structure,
-                which is the problem set on the page above. */}
-            <p className="footer__pillars">Innovation · Automation · Optimisation</p>
+            {/* The Innovation · Automation · Optimisation strapline was taken
+                off the site in 2026-12: three abstract nouns that told a
+                visitor nothing (business/03-website/changelog.md). */}
           </div>
 
           <div>
@@ -52,7 +51,7 @@ export default function Footer({ home = true }) {
             <Link to="/team" className="footer__teamdot" aria-label="Team access">.</Link>
             abl. All rights reserved.
           </span>
-          <span>Built around your business. Looked after every month.</span>
+          <span>Nottinghamshire and Warwickshire, UK.</span>
         </div>
       </div>
 

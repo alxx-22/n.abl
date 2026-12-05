@@ -53,9 +53,54 @@
   line-height: 1;
   letter-spacing: var(--track-display);
   word-spacing: var(--word-display);
-  max-width: 11.5ch;
+  /* sized so the headline sits on one or two lines on a laptop and leaves
+     the buttons on the first screen (2026-12) */
+  font-size: clamp(3.3rem, 1.4rem + 6vw, 7rem);
+  max-width: 15ch;
+  text-wrap: balance;
   margin-bottom: var(--s-6);
 }
+/* "deals": the word the headline turns on. Instrument Serif Italic against
+   the Thin sans around it (2026-12), in the warm light (ember into amber into
+   cream, clipped to the letters), with a slow sweep of light passing through
+   it and a soft bloom. Still under reduced motion. */
+.hero__em {
+  font-family: 'Instrument Serif', Georgia, serif;
+  font-style: italic;
+  font-weight: 400;
+  letter-spacing: -0.01em;
+  /* the serif sits a touch small beside Manjari's tall x-height */
+  font-size: 1.12em;
+  line-height: 0;
+  padding-right: 0.06em;
+  background: linear-gradient(100deg, var(--ember-400) 0%, var(--accent-400) 30%, var(--calm-mid) 50%, var(--accent-400) 70%, var(--ember-400) 100%);
+  background-size: 250% 100%;
+  background-position: 0% 50%;
+  -webkit-background-clip: text;
+          background-clip: text;
+  -webkit-text-fill-color: transparent;
+  color: transparent;
+  filter: drop-shadow(0 0 22px rgba(var(--accent-rgb), 0.35));
+  animation: hero-em 7s var(--ease) infinite;
+}
+@keyframes hero-em { 0%, 100% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } }
+/* "tabs", struck through: the one thing in the headline that goes. An ember
+   line (the brand's colour for the problem, guidelines 3.2) draws across
+   left to right once the headline has landed, and the word dims behind it.
+   The line is a pseudo-element, so the word is still read out as "tabs". */
+.hero__x { position: relative; color: var(--cream-400); animation: hero-x-dim .5s var(--ease) 1.1s backwards; }
+.hero__x::after {
+  content: ''; position: absolute; left: -0.05em; right: -0.05em; top: 52%;
+  height: 0.065em; border-radius: 0.03em;
+  background: var(--ember-400);
+  box-shadow: 0 0 14px rgba(var(--ember-rgb), 0.45);
+  transform-origin: 0 50%;
+  animation: hero-x-draw .55s var(--ease) 1.1s backwards;
+}
+@keyframes hero-x-draw { from { transform: scaleX(0); } }
+@keyframes hero-x-dim { from { color: var(--cream-100); } }
+@media (prefers-reduced-motion: reduce) { .hero__em { animation: none; background-position: 30% 50%; } .hero__x, .hero__x::after { animation: none; } }
+
 .hero__sub { font-size: var(--t-lede); color: var(--cream-300); max-width: 50ch; margin-bottom: var(--s-7); }
 /* room for the main button's ring (global.css, THE RING) to circle it without touching its neighbour */
 .hero__cta { display: flex; gap: var(--s-3) 18px; flex-wrap: wrap; }
@@ -378,7 +423,7 @@
 .tier--featured {
   border-color: transparent;
   background:
-    linear-gradient(rgba(23, 19, 16, 0.9), rgba(23, 19, 16, 0.9)) padding-box,
+    linear-gradient(rgba(23, 19, 16, 0.58), rgba(23, 19, 16, 0.58)) padding-box,
     var(--grad-trio) border-box;
   box-shadow: 0 30px 80px -40px rgba(var(--accent-rgb), 0.35);
 }
@@ -450,22 +495,79 @@
 .case__def--result { color: var(--cream-100); }
 .case__tools { display: flex; flex-wrap: wrap; gap: var(--s-2); margin-top: var(--s-4); }
 
-/* ---------- About ---------- */
-.about { display: grid; gap: var(--s-6); }
-@media (min-width: 900px) { .about { grid-template-columns: 1.05fr 0.95fr; gap: var(--s-8) } }
-/* A hairline statement, with a warm-to-cool rule beside it, rising. */
-.about__quote {
-  font-family: var(--font-display); font-weight: 100;
-  font-size: clamp(1.95rem, 1.4rem + 1.7vw, 2.9rem); line-height: 1.12;
-  letter-spacing: var(--track-display); word-spacing: var(--word-display);
-  color: var(--cream-100);
-  border-left: 1px solid transparent;
-  border-image: linear-gradient(0deg, var(--ember-400), var(--accent-400) 42%, var(--calm-mid) 68%, var(--ice-400)) 1;
-  padding-left: var(--s-5);
+/* ---------- The founder ribbon ----------
+   Its own band between the cases and the price: a glass strip across the
+   full width, the trio line along its top edge, the light showing through it.
+   Who builds it on one side, the proof on the other. */
+.ribbon {
+  position: relative;
+  padding-block: clamp(3.5rem, 6vw, 5.5rem);
+  background: linear-gradient(180deg, rgba(var(--cream-rgb), 0.045), rgba(var(--cream-rgb), 0.01)), rgba(14, 12, 10, 0.42);
+  -webkit-backdrop-filter: blur(14px) saturate(120%);
+  backdrop-filter: blur(14px) saturate(120%);
+  border-block: 1px solid var(--line);
 }
-.about__body p + p { margin-top: var(--s-4); }
-.about__body { color: var(--cream-400); }
-.about__based { color: var(--cream-600); font-size: var(--t-sm); }
+.ribbon::before {
+  content: ''; position: absolute; left: 0; right: 0; top: -1px; height: 1px; pointer-events: none;
+  background: var(--grad-trio); opacity: 0.85;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 18%, #000 82%, transparent);
+          mask-image: linear-gradient(90deg, transparent, #000 18%, #000 82%, transparent);
+}
+.ribbon__inner { display: grid; gap: var(--s-7); align-items: start; }
+@media (min-width: 980px) { .ribbon__inner { grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr); gap: var(--s-8); } }
+.ribbon__who { display: flex; flex-direction: column; gap: var(--s-4); min-width: 0; }
+.ribbon__title {
+  font-family: var(--font-display); font-weight: 100;
+  font-size: clamp(2rem, 1.4rem + 2vw, 3.1rem); line-height: 1.05;
+  letter-spacing: var(--track-display); word-spacing: var(--word-display);
+  color: var(--cream-100); margin: 0; text-wrap: balance;
+}
+.ribbon__body { color: var(--cream-300); }
+.ribbon__body p + p { margin-top: var(--s-3); }
+.ribbon__id { display: flex; align-items: center; gap: var(--s-4); flex-wrap: wrap; margin-top: var(--s-2); padding-top: var(--s-4); border-top: 1px solid var(--line); }
+.ribbon__mono {
+  width: 52px; height: 52px; flex: none; border-radius: 50%;
+  display: grid; place-items: center;
+  font-size: var(--t-sm); letter-spacing: 0.04em; color: var(--cream-100);
+  background: rgba(var(--cream-rgb), 0.04);
+  border: 1px solid rgba(var(--accent-rgb), 0.55);
+  box-shadow: 0 0 22px -8px rgba(var(--accent-rgb), 0.45);
+}
+.ribbon__idtext { flex: 1 1 14rem; min-width: 0; }
+.ribbon__name { margin: 0; font-size: var(--t-lg); color: var(--cream-100); line-height: 1.2; }
+.ribbon__role { margin: 4px 0 0; font-size: var(--t-sm); color: var(--cream-300); line-height: 1.4; }
+.ribbon__link { display: inline-flex; align-items: center; gap: 0.35em; min-height: 44px; color: var(--accent-300); font-size: var(--t-sm); }
+.ribbon__link:hover { color: var(--accent-200); }
+.ribbon__proof { min-width: 0; }
+.ribbon__proofhead { margin: 0 0 var(--s-4); font-size: 0.72rem; letter-spacing: var(--track-label); text-transform: uppercase; color: var(--ice-300); }
+.ribbon__grid { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-3); grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); }
+.ribbon__item {
+  display: flex; flex-direction: column; gap: 6px; min-width: 0;
+  padding: var(--s-5); border-radius: 18px;
+  background: linear-gradient(180deg, rgba(var(--cream-rgb), 0.05), rgba(var(--cream-rgb), 0.012)), rgba(19, 16, 14, 0.5);
+  border: 1px solid var(--line);
+}
+.ribbon__item:first-child { border-color: rgba(var(--accent-rgb), 0.5); box-shadow: 0 0 30px -14px rgba(var(--accent-rgb), 0.5); }
+.ribbon__big {
+  font-family: var(--font-display); font-weight: 100;
+  font-size: clamp(2.3rem, 1.8rem + 1.6vw, 3.2rem); line-height: 1; color: var(--cream-100);
+  font-variant-numeric: tabular-nums; white-space: nowrap;
+}
+.ribbon__what { font-size: 0.72rem; letter-spacing: var(--track-label); text-transform: uppercase; color: var(--accent-300); margin-top: 4px; }
+.ribbon__line { font-size: var(--t-sm); color: var(--cream-300); line-height: 1.5; }
+.ribbon__short { display: none; font-size: 0.8rem; color: var(--cream-300); line-height: 1.45; }
+/* on a phone: two by two, a line each, so the ribbon stays about a screen tall */
+@media (max-width: 640px) {
+  .ribbon { padding-block: var(--s-7); }
+  .ribbon__inner { gap: var(--s-6); }
+  .ribbon__body p + p { display: none; }
+  .ribbon__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-2); }
+  .ribbon__item { padding: var(--s-4); border-radius: 14px; gap: 4px; }
+  .ribbon__big { font-size: 1.9rem; }
+  .ribbon__what { font-size: 0.66rem; }
+  .ribbon__line { display: none; }
+  .ribbon__short { display: block; }
+}
 
 /* ---------- Contact ---------- */
 .contact { text-align: center; overflow: hidden; position: relative; }

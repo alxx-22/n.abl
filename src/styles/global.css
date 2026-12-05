@@ -183,14 +183,15 @@ p { text-wrap: pretty; }
 .edge:hover::before { opacity: 1; }
 
 /* On a lit page (the canvas behind it, see LitGround) the cards are glass
-   over the light: espresso at 0.62 with a blur, so their text keeps its
-   contrast whatever the light does behind them. The app surfaces keep the
-   solid surface above. */
+   over the light: espresso at 0.5 under a faint cream wash, with a strong
+   blur, so the light shows through as colour while their text keeps its
+   contrast. Lighter than the 0.62 it was until 2026-12, which read as solid.
+   The app surfaces keep the solid surface above. */
 .lit .edge {
   border-radius: 18px;
-  background: rgba(19, 16, 14, 0.62);
-  -webkit-backdrop-filter: blur(10px);
-  backdrop-filter: blur(10px);
+  background: linear-gradient(180deg, rgba(var(--cream-rgb), 0.05), rgba(var(--cream-rgb), 0.012)), rgba(19, 16, 14, 0.5);
+  -webkit-backdrop-filter: blur(16px) saturate(120%);
+  backdrop-filter: blur(16px) saturate(120%);
 }
 .lit .edge:hover { box-shadow: 0 18px 50px -24px rgba(0, 0, 0, 0.8); }
 .edge--lift:hover { transform: translateY(-4px); }
@@ -364,7 +365,7 @@ p { text-wrap: pretty; }
    its glow show without it.
    ------------------------------------------------------------ */
 /* scoped to the buttons: the scenes have status rings of their own */
-:is(.btn, .assistant-fab) > .ring {
+.btn > .ring {
   position: absolute; inset: -6px; border-radius: 999px; pointer-events: none; z-index: 1;
   opacity: 0; transform: scale(0.94);
   filter: drop-shadow(0 0 4px rgba(var(--accent-rgb), 0.55)) drop-shadow(0 0 12px rgba(var(--ice-rgb), 0.3));
@@ -372,22 +373,22 @@ p { text-wrap: pretty; }
 }
 /* the whole ring, soft: the brand gradient end to end; and the line the
    light travels, a hair wider, cut to the same shape */
-:is(.btn, .assistant-fab) > .ring::after, :is(.btn, .assistant-fab) > .ring > i {
+.btn > .ring::after, .btn > .ring > i {
   content: ''; position: absolute; inset: 0; border-radius: inherit;
   -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
   -webkit-mask-composite: xor;
           mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
           mask-composite: exclude;
 }
-:is(.btn, .assistant-fab) > .ring::after {
+.btn > .ring::after {
   padding: 1.5px;
   background: linear-gradient(100deg, rgba(var(--ember-rgb), 0.6), rgba(var(--accent-rgb), 0.6) 38%, rgba(239, 226, 198, 0.5) 62%, rgba(var(--ice-rgb), 0.6));
 }
-:is(.btn, .assistant-fab) > .ring > i { padding: 2px; }
+.btn > .ring > i { padding: 2px; }
 /* the light itself: long along the line and soft at both ends, its
    strength falling away like a bell, warm behind and cool ahead. Taller
    than the ring, so it lights the rounded ends as fully as the sides. */
-:is(.btn, .assistant-fab) > .ring > i::before {
+.btn > .ring > i::before {
   content: ''; position: absolute; left: 0; top: 0;
   width: max(130px, 62%); height: 220%;
   offset-path: inset(1px round 999px);
@@ -399,11 +400,11 @@ p { text-wrap: pretty; }
 }
 @keyframes ring-travel { from { offset-distance: 0%; } to { offset-distance: 100%; } }
 @supports not (offset-path: inset(0 round 1px)) {
-  :is(.btn, .assistant-fab) > .ring > i { display: none; }
+  .btn > .ring > i { display: none; }
 }
 @media (hover: hover) {
-  :is(.btn, .assistant-fab):not(:disabled):hover > .ring { opacity: 1; transform: none; }
-  :is(.btn, .assistant-fab):not(:disabled):hover > .ring > i::before { animation-play-state: running; }
+  .btn:not(:disabled):hover > .ring { opacity: 1; transform: none; }
+  .btn:not(:disabled):hover > .ring > i::before { animation-play-state: running; }
   /* and a low glow stays on the glass itself, amber only */
   .btn--primary:has(> .ring):not(:disabled):hover {
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 0 30px -6px rgba(var(--accent-rgb), 0.45);
@@ -415,8 +416,8 @@ p { text-wrap: pretty; }
 .btn--primary > .ring::after { background: linear-gradient(100deg, rgba(var(--accent-rgb), 0.6), rgba(239, 226, 198, 0.5) 50%, rgba(var(--accent-rgb), 0.6)); }
 .btn--primary > .ring > i::before { background: linear-gradient(90deg, rgb(var(--accent-rgb)), rgb(255, 241, 216) 50%, rgb(var(--accent-rgb))); }
 @media (prefers-reduced-motion: reduce) {
-  :is(.btn, .assistant-fab) > .ring { transition: opacity 0.2s linear; transform: none; }
-  :is(.btn, .assistant-fab) > .ring > i { display: none; }
+  .btn > .ring { transition: opacity 0.2s linear; transform: none; }
+  .btn > .ring > i { display: none; }
 }
 
 .btn--accent {

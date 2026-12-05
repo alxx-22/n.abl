@@ -99,7 +99,7 @@ export function track(name, section = null) {
    stays correct if the section order changes again. */
 const ORDER = [
   'hero', 'see-it-work', 'what-we-do', 'how-we-work',
-  'cases', 'pricing', 'other-services', 'about', 'contact',
+  'cases', 'about', 'pricing', 'other-services', 'contact',
 ]
 
 export function observeDepth() {

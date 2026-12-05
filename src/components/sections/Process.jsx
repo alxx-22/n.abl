@@ -37,15 +37,15 @@ function StepIcon({ kind }) {
 
 export const STEPS = [
   { n: '01', title: 'Listen', scene: listen, icon: 'listen', label: 'Discovery call',
-    body: 'Tell us where the time goes, and what slips through the cracks.' },
+    body: 'Tell us where the time goes.' },
   { n: '02', title: 'Map', scene: map, icon: 'map', label: 'Process map',
-    body: 'We look at how the work happens today: the calls, the inbox, the paperwork and the systems around them.' },
-  { n: '03', title: 'Build around you', scene: buildIt, icon: 'build', label: 'Build and test',
-    body: 'We design the AI to fit your process and your tone, test it on your real cases, and agree the checks it has to pass.' },
+    body: 'We see how your team works today.' },
+  { n: '03', title: 'Build', scene: buildIt, icon: 'build', label: 'Build and test',
+    body: 'Built for your process, tested on your real cases.' },
   { n: '04', title: 'Launch', scene: launch, icon: 'launch', label: 'Go live',
-    body: 'It goes live alongside your team, with a person in the loop until you trust it.' },
+    body: 'Live next to your team, with a person checking its work.' },
   { n: '05', title: 'Run and improve', scene: improve, icon: 'improve', label: 'Every month',
-    body: 'Every month we look after it, tune it and add to it. You get a report, and time with us.' },
+    body: 'Checked, tuned and added to, every month.' },
 ].map((s) => ({
   ...s,
   note: 'what happens',
@@ -79,11 +79,11 @@ export default function Process() {
       <div className="shell">
         <Chapter index={2}>How we work</Chapter>
         <Reveal delay={0.06}>
-          <h2 className="section__title">Built around you, then kept running<span className="dot" /></h2>
+          <h2 className="section__title">Five steps to live, then we run it<span className="dot" /></h2>
         </Reveal>
         <Reveal delay={0.12}>
           <p className="section__sub prose">
-            You never have to arrive knowing what you need, or what AI can do. That part is our job.
+            You bring the problem. We handle the rest.
           </p>
         </Reveal>
 

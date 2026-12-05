@@ -3,6 +3,7 @@ import { Reveal, useReducedMotion } from '../ui/index.jsx'
 import { Chapter } from '../Journey.jsx'
 import { PRODUCTS } from '../products/data.js'
 import { createProductStage } from '../products/stage.js'
+import { ProductIcon, StatIcon, KeepIcon } from '../products/icons.jsx'
 
 /* ============================================================
    02 — WHAT IT CAN DO: one chapter per product
@@ -55,12 +56,11 @@ export default function Products() {
       <div className="shell products__head">
         <Chapter index={1}>What it can do</Chapter>
         <Reveal delay={0.06}>
-          <h2 id="products-title" className="section__title">What this can look like in your business<span className="dot" /></h2>
+          <h2 id="products-title" className="section__title">What we build, sales first<span className="dot" /></h2>
         </Reveal>
         <Reveal delay={0.12}>
           <p className="section__sub prose">
-            Which of these sounds familiar? None of them is a product off the shelf. Each is
-            built around the way you already work, and each is where a conversation starts.
+            Sales first, then hospitality. Start with any one.
           </p>
         </Reveal>
       </div>
@@ -80,7 +80,7 @@ export default function Products() {
                 <stop offset="0" stopColor="#FF5A36" />
                 <stop offset="0.45" stopColor="#E9AC57" />
                 <stop offset="0.75" stopColor="#EFE2C6" />
-                <stop offset="1" stopColor="#7CCBFF" />
+                <stop offset="1" stopColor="#3AA8FF" />
               </linearGradient>
             </defs>
             <path d="" fill="none" stroke="url(#pv-trail)" strokeWidth="1.5" strokeLinecap="round" />
@@ -97,21 +97,40 @@ export default function Products() {
                 <div className="product__visual" aria-hidden="true">
                   <div className="pv__tilt"><div className="pv__host" /></div>
                 </div>
+                {/* One pass, top to bottom (2026-12): what it is, what the
+                    problem costs, what comes off the team's plate. The name
+                    and its line are the biggest type; the figure is the
+                    thing a skim reader stops on; the struck list is small. */}
                 <div className="product__text" data-shield=".85">
-                  <span className="eyebrow">{p.n} · {p.label}</span>
-                  <h3 id={`product-${p.id}-title`} className="product__title">{p.title}<span className="dot" /></h3>
-                  <p className="product__quote"><span className="q">&ldquo;</span>{p.quote}<span className="q">&rdquo;</span></p>
-                  <p className="product__body">{p.body}</p>
-                  <div className="product__lists">
-                    <div className="product__list product__list--uses">
-                      <h4 className="product__k">Useful for</h4>
-                      <ul>{p.uses.map((x) => <li key={x}>{x}</li>)}</ul>
-                    </div>
-                    <div className="product__list product__list--gets">
-                      <h4 className="product__k">What you get</h4>
-                      <ul>{p.gets.map((x) => <li key={x}>{x}</li>)}</ul>
-                    </div>
+                  <div className="product__eyebrow">
+                    <ProductIcon name={p.id} />
+                    <span className="eyebrow">{p.n} · {p.label}</span>
                   </div>
+                  <h3 id={`product-${p.id}-title`} className="product__title">{p.title}<span className="dot" /></h3>
+                  <p className="product__body">{p.body}</p>
+
+                  {/* a published figure, in time or money, with its source (products/data.js) */}
+                  <div className={`product__stat product__stat--${p.stat.kind}`}>
+                    <p className="product__figure">
+                      <StatIcon kind={p.stat.kind} />
+                      <span className="product__num">{p.stat.num}</span>
+                      {p.stat.unit && <span className="product__unit">{p.stat.unit}</span>}
+                    </p>
+                    <p className="product__line">{p.stat.line}</p>
+                    {p.stat.src && <p className="product__src">{p.stat.src}</p>}
+                  </div>
+
+                  {/* what goes, struck through like "tabs" in the headline;
+                      the lines draw across as the list comes into view */}
+                  <Reveal className="product__off">
+                    <h4 className="product__k">Off your team’s plate</h4>
+                    <ul>
+                      {p.off.map((x, i) => (
+                        <li key={x} style={{ '--i': i }}><span className="product__x">{x}</span></li>
+                      ))}
+                    </ul>
+                    {p.keep && <p className="product__keep"><KeepIcon />{p.keep}</p>}
+                  </Reveal>
                 </div>
               </div>
             </article>

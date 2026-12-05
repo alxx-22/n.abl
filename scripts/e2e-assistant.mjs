@@ -63,29 +63,47 @@ try {
   await page.goto(BASE, { waitUntil: 'networkidle' })
   await page.waitForTimeout(500)
 
-  check('the launcher is present', Boolean(await page.$('.assistant-fab')))
+  check('the launcher is present', Boolean(await page.$('.ask-pill')))
 
-  await page.click('.assistant-fab')
-  await page.waitForTimeout(400)
+  /* The launcher becomes the window: it hides under it while it is open, and
+     the question box has the focus so the visitor can type straight away. */
+  await page.click('.ask-pill')
+  await page.waitForTimeout(700)
   check('opening it shows the panel', Boolean(await page.$('#site-assistant')))
+  check('and the launcher steps aside under it', Boolean(await page.$('.ask-pill.ask-pill--away')))
+  check('and the question box has the focus',
+    await page.evaluate(() => document.activeElement?.matches('#site-assistant textarea')))
   const opener = await page.evaluate(() => document.querySelector('.assistant__log')?.innerText || '')
   check('and it says up front that it will hand over when it cannot answer',
-    /pass it to the team|can't answer/i.test(opener))
+    /pass it to the team|can't answer|can’t answer/i.test(opener))
 
-  /* Closing has to be animated too, which means the panel outlives the click.
-     Unmounting on the same tick would read as the box being deleted rather
-     than put away. Done here, before the handoff opens a dialog over the
-     page and takes the launcher out of reach. */
-  await page.click('.assistant-fab')
+  /* Closing is animated: the window folds back into the launcher's outline,
+     so it outlives the click. Then the launcher is back at once, with the
+     focus, not after a delay. Done here, before the handoff opens a dialog
+     over the page. */
+  await page.click('#site-assistant .ask-head__close')
   await page.waitForTimeout(60)
-  check('closing keeps the panel on screen to animate out',
-    Boolean(await page.$('#site-assistant.assistant--closing')))
-  await page.waitForTimeout(500)
+  check('closing keeps the panel on screen to fold away',
+    Boolean(await page.$('#site-assistant')))
+  await page.waitForTimeout(550)
   check('and then it is gone', (await page.$$('#site-assistant')).length === 0)
-  await page.click('.assistant-fab')
-  await page.waitForTimeout(450)
+  const back = await page.evaluate(() => {
+    const p = document.querySelector('.ask-pill')
+    return { opacity: Number(getComputedStyle(p).opacity), focused: document.activeElement === p }
+  })
+  check('and the launcher is back straight away', back.opacity > 0.95, String(back.opacity))
+  check('with the focus returned to it', back.focused)
+
+  await page.click('.ask-pill')
+  await page.waitForTimeout(700)
+  await page.keyboard.press('Escape')
+  await page.waitForTimeout(650)
+  check('Esc closes it too', (await page.$$('#site-assistant')).length === 0)
+
+  await page.click('.ask-pill')
+  await page.waitForTimeout(700)
   check('and it opens again afterwards, not stuck half-closed',
-    Boolean(await page.$('#site-assistant')) && !(await page.$('.assistant--closing')))
+    Boolean(await page.$('#site-assistant')) && !(await page.$('.ask-pill:not(.ask-pill--away)')))
 
   /* The box is a textarea so that shift+Enter can break a line and the height
      can follow the text. Measure it empty, then with enough text to wrap. */
@@ -109,40 +127,25 @@ try {
   check('and shrinks again when the text does', shrunkHeight < grownHeight - 4,
     `${grownHeight} -> ${shrunkHeight}`)
 
-  /* The launcher carries n.abl's own mark on its favicon tile, the n and the
-     amber full stop, and beside it the round ice dot the brand uses for AI
-     at work. */
-  check('the launcher carries the n.abl mark',
-    Boolean(await page.$('.assistant-fab .mark-tile svg .mark-tile__n'))
-      && Boolean(await page.$('.assistant-fab .mark-tile .mark-tile__dot')))
-  check('and the round ice dot for the AI beside it', Boolean(await page.$('.assistant-fab .mark-live')))
-
-  /* The mark holds still: under the pointer only the full stop's bloom, the
-     one glow the logo is allowed, comes up. The dot pulses twice as the
-     launcher arrives and then rests; while an answer is being written it
-     keeps pulsing. */
-  const markState = () => page.evaluate(() => ({
-    bloom: Number(getComputedStyle(document.querySelector('.assistant-fab .mark-tile__bloom')).opacity),
-    pulses: getComputedStyle(document.querySelector('.assistant-fab .mark-live')).animationIterationCount,
-  }))
-  await page.mouse.move(5, 5)
-  await page.waitForTimeout(500)
-  const resting = await markState()
-  await page.hover('.assistant-fab')
-  await page.waitForTimeout(600)
-  const hovered = await markState()
-  check('and its full stop blooms under the pointer', hovered.bloom > resting.bloom + 0.2,
-    `${resting.bloom} -> ${hovered.bloom}`)
-  check('and the dot pulses a set number of times at rest', resting.pulses === '2', resting.pulses)
-  const busyPulses = await page.evaluate(() => {
-    const fab = document.querySelector('.assistant-fab')
-    fab.classList.add('assistant-fab--busy')
-    const n = getComputedStyle(fab.querySelector('.mark-live')).animationIterationCount
-    fab.classList.remove('assistant-fab--busy')
-    return n
+  /* The mark is a speech bubble with n.abl's amber full stop in it. There is
+     no live dot and no glow. While an answer is being written the full stop
+     in the window's header blinks like a text cursor, and only then. */
+  check('the launcher carries the speech bubble and the amber full stop',
+    Boolean(await page.$('.ask-pill .amark .amark__bubble'))
+      && Boolean(await page.$('.ask-pill .amark .amark__stop')))
+  check('and no live dot anywhere', (await page.$$('.mark-live, .mark-tile')).length === 0)
+  const blink = await page.evaluate(() => {
+    const panel = document.querySelector('#site-assistant')
+    const stop = panel.querySelector('.ask-head .amark__stop')
+    const idle = getComputedStyle(stop).animationName
+    panel.classList.add('ask-panel--busy')
+    const busy = getComputedStyle(stop).animationName
+    panel.classList.remove('ask-panel--busy')
+    return { idle, busy }
   })
-  check('and keeps pulsing while an answer is being written', busyPulses === 'infinite', busyPulses)
-  check('and no disclaimer paragraph in the panel — the legal pages carry that',
+  check('the header full stop holds still at rest', blink.idle === 'none', blink.idle)
+  check('and blinks while an answer is being written', blink.busy === 'amark-cursor', blink.busy)
+  check('and no disclaimer paragraph in the panel, the legal pages carry that',
     (await page.$$('#site-assistant .assistant__note')).length === 0)
 
   await page.click('#site-assistant button[type=submit]')

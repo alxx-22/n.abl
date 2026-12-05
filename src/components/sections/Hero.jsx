@@ -46,17 +46,21 @@ export default function Hero({ onBook }) {
       <div className="shell hero__inner" ref={heroRef}>
         {/* The descriptor is the eyebrow, not the headline. It names the
             category, so a visitor knows what kind of business this is in the
-            first second; the promise is what they leave with. The headline
-            is the reel's end card, so the film and the site say the same
-            thing in the same words. */}
-        <span className="eyebrow hero__eyebrow">AI implementation for small and mid-sized businesses</span>
+            first second. The headline is the whole offer in four words, a
+            turn on "close": the reps close deals, the AI handles the tabs of
+            admin, CRM and reports around them (2026-12). "tabs" is struck through
+            with an ember line that draws across once the headline is up: the
+            thing that goes. The paragraph says
+            what we do and where, and nothing else. The brand line, "AI,
+            built into your business", stays in the footer and on the social
+            card. */}
+        <span className="eyebrow hero__eyebrow">AI for B2B start-up sales teams</span>
         <h1 className="hero__title">
-          AI, built into your business<span className="dot" />
+          Close <span className="hero__em">deals</span>, not <span className="hero__x">tabs</span><span className="dot" />
         </h1>
         <p className="hero__sub">
-          We build AI around the way your business already works. It answers the calls and
-          messages, reads the paperwork and handles the admin, and we keep it running and
-          improving, month after month.
+          We build AI into your sales team. It takes on the admin, the follow-ups and the
+          reporting, so your people spend their day selling.
         </p>
         <div className="hero__cta">
           {/* The label sits in its own span so it can be trimmed to its
@@ -67,7 +71,7 @@ export default function Hero({ onBook }) {
           </button>
           <a className="btn btn--ghost" href="#see-it-work" onClick={() => track('cta_secondary')}><span className="lbl">See it work</span></a>
         </div>
-        <p className="hero__note">Built around you. Looked after every month.</p>
+        <p className="hero__note">Fixed price to build. Looked after every month.</p>
       </div>
       <a href="#see-it-work" className="hero__scroll" aria-label="Scroll to content">
         <span className="hero__scroll-word" aria-hidden="true">Scroll</span>

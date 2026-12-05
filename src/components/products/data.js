@@ -1,4 +1,4 @@
-import { voice, chat, documents, office, copilot, knowledge, bespoke } from '../film/cards.js'
+import { voice, chat, documents, office, copilot, crm, knowledge, bespoke } from '../film/cards.js'
 
 /* ============================================================
    THE PRODUCTS — what AI can take off a business's hands
@@ -10,14 +10,47 @@ import { voice, chat, documents, office, copilot, knowledge, bespoke } from '../
    the rest of the page could be reached, and the grid of wipe cards that
    listed them again underneath.
 
-   The copy is the cards' copy, carried over whole: the customer's own
-   sentence, and what we would build for it. "Useful for" and "What you
-   get" are new, and every line in them is drawn from words the site or
-   business/03-website/assistant-knowledge.md already says: the film's
-   captions, the cases' results, the assistant's descriptions. No number
-   and no client appears, by the rules in business/03-website/copy-deck.md.
+   Each chapter reads in one pass (2026-12, second version): what it is
+   (the name and one line), what the problem costs (one figure, in time or
+   money, never a bare percentage a skim reader can't place), and what comes
+   off the team's plate, struck through in ember the way "tabs" is in the
+   headline. The figure's words are as short as they can be: the unit says
+   "3 days a week", the line only what is being counted. One line in ice keeps what stays in the team's hands.
 
-   They are examples, not a menu, in the order the assistant knows them.
+   THE FIGURES are published research, never ours, each with its source on
+   the page (voice-and-tone.md, section 8: we never invent a statistic).
+   Where the source gives a percentage, the page turns it into the time it
+   means and says so in the source line; the arithmetic is the only step.
+   Checked against the original in 2026-12:
+   - 3 days: Salesforce, State of Sales, 7th edition (2026; 4,050 sales
+     professionals, Aug to Sep 2025), p. 9: reps spend 60% of their time
+     not selling. 60% of a five-day week is three days a week.
+   - $12.9m: Gartner, on its data quality page: poor data quality costs
+     organisations at least USD 12.9m a year on average (Gartner research,
+     2020). A large-company average, so it is stated as an average.
+   - 86 hours: "Late Payments Research", London Economics for the
+     Department for Business and Trade and the Small Business Commissioner
+     (July 2025), headline findings: staff time chasing late payment,
+     on average 86 hours a year per business affected.
+   - 1 in 3: Maple, "The State of Restaurant Phone Communication" (Dec
+     2025): restaurants miss 33% of calls at peak, merchant-reported, 1.2m
+     US calls Dec 2023 to Nov 2025. A vendor's figure; the source says so.
+   - 42 hours: Harvard Business Review, "The Short Life of Online Sales
+     Leads" (Oldroyd, McElheran, Elkington, March 2011): the average
+     response time to a web lead. NOT read in the original (paywalled);
+     quoted consistently in these terms by secondary sources. Check it
+     before relying on it, or swap it.
+   - 9.2 days: Ardent Partners, "Accounts Payable Metrics that Matter in
+     2025" (as published by its sponsor, Thomson Reuters, April 2025): the
+     average AP organisation takes 9.2 days to process a single invoice.
+   - 10 hours: Atlassian, State of Teams 2025 (12,000 knowledge workers and
+     200 executives): leaders and teams spend 25% of their time searching
+     for answers. 25% of a 40-hour week is ten hours a week.
+   - GBP 0: ours, not research: the discovery call is free (Hero.jsx).
+
+   They are examples, not a menu, in the order the assistant knows them:
+   sales first (the call, the pipeline, the admin behind them), then the
+   phone and the bookings for hospitality, then the rest (2026-12).
 
    `side` is where the product's animation sits; the words take the other
    half. They pair up, staying on one side while one product leads into a
@@ -31,116 +64,65 @@ import { voice, chat, documents, office, copilot, knowledge, bespoke } from '../
    ============================================================ */
 export const PRODUCTS = [
   {
-    n: '01', id: 'voice', side: 'right', scene: voice,
-    title: 'Voice receptionist', label: 'Voice AI',
-    quote: 'We miss calls whenever we’re busy.',
-    body: 'An AI that answers your phone, day or night. It takes bookings, moves appointments, answers questions and tells you what happened.',
-    uses: [
-      'Calls that come in while everyone is with a customer',
-      'Evenings, early mornings and weekends',
-      'Bookings, changes and cancellations',
-      'Questions about orders, opening hours and prices',
-    ],
-    gets: [
-      'Every call answered, in your tone',
-      'The booking in the diary, with the deposit taken',
-      'A note of what happened on every call',
-      'A person can always take over',
-    ],
+    n: '01', id: 'copilot', side: 'right', scene: copilot,
+    title: 'Sales co-pilot', label: 'For sales teams',
+    body: 'It hears the objection, shows your rep the answer, and writes the follow-up.',
+    stat: { kind: 'time', num: '3', unit: 'days a week', line: 'a rep spends on work that isn’t selling.', src: 'Salesforce, State of Sales 2026 · 60% of rep time' },
+    off: ['Writing up call notes', 'Drafting the follow-up', 'Hunting for answers mid-call'],
   },
   {
-    n: '02', id: 'chat', side: 'right', scene: chat,
-    title: 'Chat and messaging', label: 'Chat AI',
-    quote: 'It’s the same five questions, all day.',
-    body: 'Answers on your website and messaging apps in your tone, books people in, and hands over to a person when it should.',
-    uses: [
-      'Your website chat, WhatsApp and Instagram',
-      'Voice notes as well as typed messages',
-      'Bookings, deposits and reminders',
-      'Enquiries that arrive after hours',
-    ],
-    gets: [
-      'An answer in seconds, at any hour',
-      'Bookings made in the conversation',
-      'A person brought in when it needs one',
-    ],
+    n: '02', id: 'crm', side: 'right', scene: crm,
+    title: 'Agentic CRM', label: 'For sales teams',
+    body: 'A CRM that updates itself, set up for how your team sells.',
+    stat: { kind: 'money', num: '$12.9m', unit: 'a year', line: 'lost to bad data by the average organisation.', src: 'Gartner research, 2020' },
+    off: ['Logging calls and emails', 'Updating deal stages', 'Remembering the next step'],
+    keep: 'Nothing sent without your approval',
   },
   {
-    n: '03', id: 'documents', side: 'left', scene: documents,
-    title: 'Document AI', label: 'Document AI',
-    quote: 'Someone types every invoice in by hand.',
-    body: 'Reads invoices, forms and delivery notes, pulls out what matters and files it, with a person checking anything it is unsure of.',
-    uses: [
-      'Supplier invoices and delivery notes',
-      'Forms, applications and orders, in any layout',
-      'Paperwork that arrives by email or as a photo',
-    ],
-    gets: [
-      'What matters pulled out and filed where it goes',
-      'Each one checked against its order',
-      'Only the ones it is unsure of left for a person',
-    ],
+    n: '03', id: 'office', side: 'left', scene: office,
+    title: 'Back-office agent', label: 'For sales and operations',
+    body: 'The admin behind every deal, done before your team logs on.',
+    stat: { kind: 'time', num: '86', unit: 'hours a year', line: 'spent chasing late payments, per UK business affected.', src: 'Department for Business and Trade, 2025' },
+    off: ['Chasing invoices and renewals', 'Building the weekly numbers', 'Setting up new customers'],
   },
   {
-    n: '04', id: 'office', side: 'left', scene: office,
-    title: 'Back-office agent', label: 'AI agent',
-    quote: 'The admin eats our evenings.',
-    body: 'Chases what is overdue, updates the records and prepares the numbers, and asks before anything goes out.',
-    uses: [
-      'Overdue invoices and reminders',
-      'Keeping the records up to date',
-      'Preparing the numbers each week',
-    ],
-    gets: [
-      'The admin run every morning',
-      'Nothing sent until you approve it',
-      'A report back every week',
-    ],
+    n: '04', id: 'voice', side: 'right', scene: voice,
+    title: 'Voice receptionist', label: 'For hospitality',
+    body: 'Answers every call and takes the booking, day or night.',
+    stat: { kind: 'ratio', num: '1 in 3', unit: 'calls missed', line: 'at peak times, restaurants report.', src: 'Maple, 1.2m US restaurant calls, 2023–25' },
+    off: ['Missed calls at peak', 'Bookings taken by hand', 'Chasing deposits'],
+    keep: 'Try it on your own venue first',
   },
   {
-    n: '05', id: 'copilot', side: 'right', scene: copilot,
-    title: 'Sales co-pilot', label: 'Call co-pilot',
-    quote: 'We lose deals on the call, not before it.',
-    body: 'Listens in, transcribes and translates live, spots the objection and suggests what to say next.',
-    uses: [
-      'Sales calls and video meetings',
-      'Calls in another language',
-      'The objections that come up every time',
-    ],
-    gets: [
-      'A live transcript, translated as you talk',
-      'The objection flagged while there is time to answer it',
-      'A suggestion of what to say next',
-    ],
+    n: '05', id: 'chat', side: 'right', scene: chat,
+    title: 'Chat and messaging', label: 'For sales and hospitality',
+    body: 'Replies in seconds on your website, WhatsApp and Instagram.',
+    stat: { kind: 'time', num: '42', unit: 'hours', line: 'to answer a website lead, on average.', src: 'Harvard Business Review, 2011' },
+    off: ['Leads left waiting overnight', 'The same questions, answered again', 'Back and forth to book a call'],
+    keep: 'A person steps in when needed',
   },
   {
-    n: '06', id: 'knowledge', side: 'right', scene: knowledge,
-    title: 'Knowledge assistant', label: 'AI assistant',
-    quote: 'The answer’s in there somewhere. Nobody can find it.',
-    body: 'Answers your team’s questions from your own documents, and shows exactly where it found the answer.',
-    uses: [
-      'The staff handbook, policies and procedures',
-      'Terms, price lists and product details',
-      'New starters finding their feet',
-    ],
-    gets: [
-      'Answers from your own documents',
-      'The source shown with every answer',
-      'The same answer, whoever asks',
-    ],
+    n: '06', id: 'documents', side: 'left', scene: documents,
+    title: 'Document AI', label: 'For finance and operations',
+    body: 'Reads the paperwork and enters it for you.',
+    stat: { kind: 'time', num: '9.2', unit: 'days', line: 'to process one invoice, on average.', src: 'Ardent Partners, AP Metrics 2025' },
+    off: ['Retyping names, amounts and dates', 'Checking each one against the order', 'Fixing entry errors'],
+    keep: 'Only the unclear ones left for a person',
   },
   {
-    n: '07', id: 'bespoke', side: 'left', scene: bespoke,
-    title: 'Built for you', label: 'Your process',
-    quote: 'Our business doesn’t fit a template.',
-    body: 'Most of what we build starts with one job that eats time. If it is repetitive, rules-based or buried in paperwork, AI can probably take it on. We build it around how you already work, and we will tell you honestly if it can’t.',
-    uses: [
-      'Anything repetitive, rules-based or buried in paperwork',
-      'Work that runs across several of your systems',
-    ],
-    gets: [
-      'Built around how you already work',
-      'An honest answer if AI is the wrong tool',
-    ],
+    n: '07', id: 'knowledge', side: 'left', scene: knowledge,
+    title: 'Knowledge assistant', label: 'For any team',
+    body: 'Answers from your own documents, with the source.',
+    stat: { kind: 'time', num: '10', unit: 'hours a week', line: 'spent searching for answers.', src: 'Atlassian, State of Teams 2025 · 25% of time' },
+    off: ['Digging through folders', 'Asking around for the price', 'Two answers to one question'],
+    keep: 'Every answer shows its source',
+  },
+  {
+    n: '08', id: 'bespoke', side: 'right', scene: bespoke,
+    title: 'Built for you', label: 'For anything else',
+    body: 'One job eating your team’s time? We’ll build for it, or tell you AI can’t.',
+    stat: { kind: 'money', num: '£0', unit: '', line: 'to find out if AI can do it. The first call is free.' },
+    off: ['The job nobody wants', 'Copying between systems', 'The spreadsheet only one person understands'],
+    keep: 'Made for how you already work',
   },
 ]

@@ -18,7 +18,7 @@
 
 import { CHECK, E, P, bell, blurIn, count, createStage, dotsPulse, drawRim, h, icon, lerp, pop, put, ringPill, rise, rng, vis, words } from './stage.js'
 
-const WHITE = '247,242,234', ICE = '124,203,255', AMB = '233,172,87', CORAL = '255,90,54'
+const WHITE = '247,242,234', ICE = '58,168,255', AMB = '233,172,87', CORAL = '255,90,54'
 
 /* The interface in every scene is the brand's own (film.css, THE PIECES).
    n.abl is marked the way the brand marks it, with the amber square; a
@@ -281,6 +281,73 @@ export const office = cardScene(7.5, (s, { dur }) => {
     st.classList.toggle('wait', wait); st.classList.toggle('done', fin); st.classList.toggle('live', !wait && !fin)
   }
 }, { W: 800, H: 640 })
+
+/* ---------- agentic CRM: the call logged, the deal moved on, the quiet one chased ----------
+   The team's own pipeline, in three of its stages. A call ends: the agent
+   logs it against the deal, moves the deal on to Proposal with its next
+   step, and the column counts follow. Then it finds a deal that has gone
+   quiet, drafts the follow-up, and waits for a person to approve it. */
+export const crm = cardScene(8, (s, { dur }) => {
+  const sp = specks(s, 27)
+  const COLW = 222, GAP = 17, TOP = 50, ROW = 114
+  const cx = i => i * (COLW + GAP), sy = k => TOP + k * ROW
+  const run = h('div', 'r-run c-crm', s.cam, `
+    <div class="hd"><span class="av">${MK}</span><div><div class="t">Pipeline</div><div class="s">Agentic CRM · your stages</div></div><span class="st live">Agent working</span></div>
+    <div class="board">${['Discovery', 'Proposal', 'Negotiation'].map((c, i) => `<div class="col" style="left:${cx(i)}px"><div class="ch"><span>${c}</span><b></b></div></div>`).join('')}</div>
+    <div class="ask"><div class="q">Brightway has gone quiet. Send the drafted follow-up?</div><div class="btns"><span class="no">Not yet</span><span class="yes">Approve and send</span></div></div>`)
+  const board = run.querySelector('.board'), counts = [...run.querySelectorAll('.ch b')]
+  const st = run.querySelector('.st'), ask = run.querySelector('.ask'), yes = ask.querySelector('.yes')
+  const deal = (name, value) => {
+    const e = h('div', 'deal', board, `<div class="nm">${name}</div><div class="v">${value}</div><div class="ln"><i></i><span></span></div>`)
+    return { e, ln: e.querySelector('.ln'), tx: e.querySelector('.ln span') }
+  }
+  const north = deal('Northwind', '£18k'), orbit = deal('Orbit Labs', '£6k'), bright = deal('Brightway', '£9k'), halcyon = deal('Halcyon', '£24k')
+  const line = (d, text, tone = '') => {
+    if (d.tx.textContent !== text) d.tx.textContent = text
+    d.ln.classList.toggle('ice', tone === 'ice'); d.ln.classList.toggle('ember', tone === 'ember')
+  }
+  const evt = h('div', 'c-evt', s.cam, `<i></i><span>Call ended · Northwind · 32 min</span>`)
+  const tEvt = .4, tLog = 1.15, tMove = [1.85, 2.6], tNext = 2.75, tQuiet = 3.3, tAsk = 3.85, tPress = 5.3, tDone = 5.7
+  const cam = drift(s, [[0, 0, -26, -30, 7, -5], [tAsk, 0, 4, 0, 4, -2], [dur, 0, 16, 14, 2, 3]])
+  return t => {
+    sp(t); cam(t); loopLens(s, t, dur)
+    put(run, { y: 24, o: 1 })
+    // the call that has just ended arrives above the pipeline, then goes
+    const ep = P(t, tEvt, tEvt + .35, E.out), eg = P(t, tMove[0], tMove[0] + .4)
+    put(evt, { y: -300 + 18 * (1 - ep), o: ep * (1 - eg), blur: (1 - ep) * 8 })
+    // Northwind: logged, then carried across to Proposal, under Brightway
+    const mv = P(t, tMove[0], tMove[1], E.io), lift = bell(t, tMove[0], tMove[0] + .3, tMove[1] + .1)
+    north.e.style.transform = `translate(${(cx(0) + (cx(1) - cx(0)) * mv).toFixed(1)}px,${(sy(0) + (sy(1) - sy(0)) * mv - 10 * lift).toFixed(1)}px) scale(${(1 + .04 * lift).toFixed(4)})`
+    north.e.classList.toggle('moving', lift > .02); north.e.style.zIndex = '2'
+    line(north, t >= tNext ? 'Next: proposal Thu' : t >= tLog ? 'Call logged' : 'Call today 2:30', t >= tLog ? 'ice' : '')
+    north.e.classList.toggle('lit', t >= tLog && t < tNext + .8)
+    // Orbit Labs moves up into the space it leaves
+    const up = P(t, tMove[0] + .35, tMove[1] + .2, E.io)
+    orbit.e.style.transform = `translate(${cx(0)}px,${(sy(1) + (sy(0) - sy(1)) * up).toFixed(1)}px)`
+    line(orbit, 'Demo booked Mon', '')
+    // Brightway: gone quiet, then followed up once approved
+    bright.e.style.transform = `translate(${cx(1)}px,${sy(0)}px)`
+    const quiet = t >= tQuiet && t < tPress
+    line(bright, t >= tPress ? 'Followed up today' : quiet ? 'Quiet 12 days' : 'Proposal sent', t >= tPress ? 'ice' : quiet ? 'ember' : '')
+    bright.e.classList.toggle('quiet', quiet)
+    halcyon.e.style.transform = `translate(${cx(2)}px,${sy(0)}px)`
+    line(halcyon, 'With their legal', '')
+    const moved = t >= tMove[1] - .2
+    ;[moved ? 1 : 2, moved ? 2 : 1, 1].forEach((n, i) => { if (counts[i].textContent !== String(n)) counts[i].textContent = String(n) })
+    // the ask, and the approval
+    const ap = P(t, tAsk, tAsk + .35, E.out)
+    ask.style.opacity = ap.toFixed(3); ask.style.transform = `translateY(${((1 - ap) * 16).toFixed(1)}px)`
+    const press = bell(t, tPress, tPress + .06, tPress + .3)
+    yes.style.transform = `scale(${(1 - .06 * press).toFixed(4)})`
+    yes.style.boxShadow = `${BTN_IN}, 0 0 ${(18 + 50 * press).toFixed(0)}px rgba(${AMB},${(.12 + .4 * press).toFixed(2)})`
+    yes.classList.toggle('pressed', t >= tPress)
+    ask.classList.toggle('ok', t >= tPress)
+    const wait = t >= tAsk && t < tPress, fin = t >= tDone
+    const label = fin ? 'Up to date' : wait ? 'Waiting for you' : 'Agent working'
+    if (st.textContent !== label) st.textContent = label
+    st.classList.toggle('wait', wait); st.classList.toggle('done', fin); st.classList.toggle('live', !wait && !fin)
+  }
+}, { W: 840, H: 720 })
 
 /* ---------- 05 co-pilot: on the call, translated, the objection caught ----------
    Stacked to fit a card of any shape: the call and its badge, what the
@@ -736,7 +803,7 @@ export const buildIt = cardScene(7.5, (s, { dur }) => {
     st.textContent = done ? 'Ready' : 'Testing'
     st.classList.toggle('done', done)
     const g = bell(t, tPass + .9, tPass + 1, tPass + 2)
-    pass.style.boxShadow = `0 0 ${(20 + 50 * g).toFixed(0)}px rgba(124,203,255,${(.15 + .35 * g).toFixed(2)})`
+    pass.style.boxShadow = `0 0 ${(20 + 50 * g).toFixed(0)}px rgba(58,168,255,${(.15 + .35 * g).toFixed(2)})`
   }
 }, STEP)
 

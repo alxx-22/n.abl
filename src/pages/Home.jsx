@@ -74,7 +74,7 @@ export default function Home() {
   useEffect(() => observeDepth(), [])
 
   // Coming back from another page, the tab should say this page again.
-  useEffect(() => { document.title = 'n.abl — AI implementation for small and mid-sized businesses' }, [])
+  useEffect(() => { document.title = 'n.abl — AI implementation for start-up sales teams' }, [])
 
   return (
     <div className="lit">
@@ -91,9 +91,10 @@ export default function Home() {
         <Products />
         <Process />
         <Examples />
+        {/* the real proof, after the illustrative cases and before the price */}
+        <About />
         <Pricing />
         <OtherServices />
-        <About />
         <Contact onBook={() => book('cta_final')} />
       </main>
 

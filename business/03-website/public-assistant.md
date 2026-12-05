@@ -8,14 +8,27 @@ bundled into the Worker at build time. This file is about the plumbing.
 
 ---
 
-## What it is, in one diagram
+## What it is, in one diagram (2026-12)
 
 ```
-visitor → /api/chat/public → Worker → Groq (llama-3.3-70b)
+visitor → /api/chat/public → Worker ─┬─ 1. reader: Gemini Flash-Lite picks ≤3 knowledge sections
+                                      ├─ 2. writer: Gemini 3.8 Flash (then older Flashes) answers
+                                      │      from those sections only, thinking on
+                                      ├─ 3. check: every number must be in the knowledge or the
+                                      │      visitor's words; one rewrite, then a safe reply
+                                      └─ fallback: Groq, one call, if Gemini is unset or spent
                                ↑
                     knowledge.generated.ts
-                    (bundled from assistant-knowledge.md at build)
+                    (bundled from assistant-knowledge.md at build, split into sections)
 ```
+
+Why two calls and not one: sending the whole knowledge file with every
+question gave broad answers and, on Groq's 6,000 tokens a minute, ran out
+after a few quick questions. The reader's call is about 500 tokens; the
+writer sees two core sections and the few the reader picked. Why not a
+Gemini Live model: those are for real-time voice and use several times the
+tokens; a text box wants a text model. `npm run test:assistant` checks all of
+it against scripted replies, with no key and no network.
 
 No Supabase client, no service key, no database binding. It cannot leak client
 data because nothing in its path can fetch any. That is structural, not
@@ -46,7 +59,17 @@ applied to it.
 
 ## Turning it on
 
-**1. A Groq key.** console.groq.com, free, no card. Then:
+**1. A Gemini key (the main path).** aistudio.google.com, a key in its own
+project with no billing set up. In the Cloudflare dashboard: Workers & Pages →
+the site's Worker → Settings → Variables and Secrets → Add → type *Secret*,
+name `GEMINI_API_KEY`. Or `npx wrangler secret put GEMINI_API_KEY`. Without it
+the assistant answers on Groq, as before.
+
+Free-tier allowances (AI Studio, 28 Sep 2026): Flash-Lite 500 a day, each
+Flash model 20 a day. The writer walks 3.8 → 3.7 → 3.6 → 3.5 Flash, then
+Flash-Lite, so about 80 replies a day get a Flash and the rest Flash-Lite.
+
+**Groq, the fallback.** console.groq.com, free, no card. Then:
 
 ```bash
 npx wrangler secret put GROQ_API_KEY

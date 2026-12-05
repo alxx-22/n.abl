@@ -280,13 +280,13 @@ deep step for light grounds. Amber keeps its existing tokens under `--accent-*`.
 | **Amber 400** | `--accent-400` | `#E9AC57` | **The accent.** The dot, links, focus, emphasis on dark | 9.76:1 | 8.99:1 | 9.41:1 |
 | Amber 500 | `--accent-500` | `#D9922F` | Mid step, fills | — | — | — |
 | Amber 600 | `--accent-600` | `#B87718` | Amber on light grounds | 5.29:1 | 4.87:1 | — |
-| Ice 300 | `--ice-300` | `#A9DCFF` | Ice as text on dark: live and result labels | 13.36:1 | 12.30:1 | 12.87:1 |
-| **Ice 400** | `--ice-400` | `#7CCBFF` | **Ice.** Live states, the cool light in the ground | 11.01:1 | 10.14:1 | 10.61:1 |
+| Ice 300 | `--ice-300` | `#5CB8FF` | Ice as text on dark: live and result labels | 9.07:1 | 8.35:1 | 8.12:1 |
+| **Ice 400** | `--ice-400` | `#3AA8FF` | **Ice.** Live states, the cool light in the ground | 7.65:1 | 7.04:1 | 6.84:1 |
 | Ice 600 | `--ice-600` | `#3E8FCC` | Ice on light grounds, large text and marks only | 5.58:1 | 5.14:1 | — |
 | Calm mid | `--calm-mid` | `#EFE2C6` | The cream that amber passes through on its way to ice | 15.21:1 | — | — |
 
 RGB channels for building glows at an alpha: `--accent-rgb` is `233, 172, 87`,
-`--ember-rgb` is `255, 90, 54`, `--ice-rgb` is `124, 203, 255`, `--cream-rgb` is
+`--ember-rgb` is `255, 90, 54`, `--ice-rgb` is `58, 168, 255`, `--cream-rgb` is
 `240, 231, 216`.
 
 **Status.** Unchanged.
@@ -479,8 +479,22 @@ One family does everything:
 | Card and step titles | **Regular 400** | About 1.3 to 1.65 rem, word spacing −0.04em. Cream 100. |
 | Emphasis and the main button's label | **Bold 700** | The main button's label is cream 100, Bold, 15 px. |
 
-There is no italic. There is no weight between 100 and 400 or between 400 and
-700. Asking for 300, 500 or 600 gets a synthesised or substituted weight, which
+There is no italic in Manjari. There is no weight between 100 and 400 or between 400 and
+700.
+
+**One exception (2026-12): the homepage headline's turned word.** In *Close
+deals, not tabs*, the word *deals* is set in **Instrument Serif Italic** (SIL
+Open Font License, self-hosted beside Manjari), at 1.12 times the line's size,
+in the warm light (ember into amber into cream, clipped to the letters) with a
+slow sweep through it. It is one word in one place, the word the headline turns
+on. It is not a second brand face: nothing else on the site uses it.
+
+**And the word that goes (2026-12): *tabs* is struck through.** An ember line
+(the problem's colour, 3.2), 0.065 em thick, draws across the word left to
+right just after the headline lands, and the word dims to cream 400 behind it.
+The same strike marks what each product takes off a team's plate (6.7), so the
+headline's idea carries down the page. It is drawn, not a text decoration: a
+screen reader still reads "tabs". Asking for 300, 500 or 600 gets a synthesised or substituted weight, which
 looks wrong next to the drawn wordmark.
 
 **JetBrains Mono stays for one job only:** keys and codes in the product, such as
@@ -631,17 +645,54 @@ the page and cool at the end.
 
 ### 6.6 The assistant's launcher
 
-The "Ask a question" pill carries two marks, both from this document:
+The "Ask a question" pill carries one mark (2026-12): **a speech bubble** in
+the site's line (cream 200, 1.5 px, rounded), with **n.abl's amber square full
+stop** inside it. A question, and n.abl's answer to it. It says what the button
+does and whose it is.
 
-- **The favicon tile**, at 32 px: n.abl's mark exactly as `favicon.svg` draws
-  it, the one form made to work at this size (2.6). It has a cream hairline at
-  0.16 so the tile has an edge on the dark glass of the pill, as a card does.
-  Under the pointer, only the full stop's bloom rises. The mark never moves.
-- **The live dot** beside it: the round ice dot for AI at work (3.2), as on a
-  live chip. It pulses twice when the launcher appears, then holds steady, and
-  pulses for as long as an answer is being written.
+Nothing glows and nothing pulses. The only movement: while an answer is being
+written, the full stop blinks like a text cursor, and it holds still under
+reduced motion. Under the pointer the bubble's line brightens to cream 100.
 
-No sparkle, no orb. Both said "AI" in shapes that belong to nobody.
+No sparkle, no orb, no live dot. The first two said "AI" in shapes that belong
+to nobody; the favicon tile with a pulsing ice dot, used until 2026-12, read as
+decoration rather than as a button.
+
+**The launcher becomes the window.** On a click the pill grows into the chat
+window from the corner it sits in (the window's outline is animated from the
+pill's to its own, 0.46 s), and the words rise in once the shape has landed.
+Closing runs it backwards and the pill is back at once. Ways out: the close
+button, Esc, and on a phone a tap on the dimmed page behind. There is never a
+window with a separate "close" pill parked under it. Under reduced motion it
+opens and closes at once.
+
+### 6.7 The product chapters
+
+Each product reads in one pass, top to bottom:
+
+1. **Its icon and eyebrow.** The icon is drawn in the assistant mark's line
+   (cream 200, 1.5 px, round ends, 24-unit box) on a small glass tile, with the
+   amber square full stop where the work happens: the end of the headset's
+   mic, the card moving down the pipeline. One family; never a stock set.
+2. **The name**, Manjari Thin, with the full stop.
+3. **One line on what it does**, in the largest body type on the card
+   (`--t-xl`, cream 100). It is clearly larger than anything below it.
+4. **The figure**, in a card of its own with an ember tint: a small mark for
+   what it measures (a clock for time, a note for money, three squares with
+   one lit for "1 in 3"), the number in Manjari Regular in the warm light, its
+   unit in cream, one line saying what it counts, and the source in small
+   capitals. **Time or money, never a bare percentage**: "60%" could be any
+   figure to someone skimming, "3 days" cannot. Where the source gives a
+   percentage, the page turns it into the time it means and the source line
+   says so: "3 days a week", from "Salesforce, State of Sales 2026 · 60% of
+   rep time". The words stay short: the unit carries "a week" or "a year", the
+   line only what is being counted.
+   Published research only, each source checked in the original (voice and
+   tone, section 8); the list is in `src/components/products/data.js`.
+5. **Off your team's plate**: three tasks that go, small (15 px), each struck
+   through in ember as the list comes into view, like *tabs* in the headline.
+   Where something stays in the team's hands it gets one line in ice with a
+   tick, such as "Nothing sent without your approval".
 
 ---
 
@@ -752,7 +803,15 @@ it and which parts to lift.
 | The pointer curls the wisps; touch does nothing | The pointer lifts the silk and the light follows; a finger does the same, gently, while it is down |
 | The aurora's ice curtain greys where it lies over the amber | A deeper, slightly stronger ice, and the warm light under it dims, so it stays blue |
 | The client portal: a low aurora along the top | The client portal: the opening's dark silk, light round the edges, quieter as the client scrolls |
+| Ice 300 `#A9DCFF` and ice 400 `#7CCBFF`: pale, washed out as text and in the light | Ice 300 `#5CB8FF` and ice 400 `#3AA8FF`: a deeper, clearer blue, still well above AA on every dark surface (3.1) |
+| The closing chapters: the aurora alone over bare espresso | The silk under the aurora from How we work to the close, so no screen is flat espresso |
+| Cards on the lit page: espresso glass at 0.62 | Lighter glass at 0.5 under a cream wash with a 16 px blur, so the light shows through as colour; the footer the same at 0.55 |
 | The main button: ember, amber and ice glowing inside the glass | The second button's clear glass with an amber hairline and halo; amber ring on hover (6.1) |
+| Manjari for everything | Manjari for everything but one word: *deals* in the homepage headline, in Instrument Serif Italic (5.1) |
+| The assistant's launcher: the favicon tile and a pulsing ice dot | A speech bubble in the site's line with the amber full stop inside; no glow, no dot (6.6) |
+| The assistant opens as a panel above the pill, with a glowing ring | The pill grows into the window and folds back into it on closing (6.6) |
+| Each product led with a percentage and a quote-sized line | A figure in time or money in its own card, an icon per product, and the tasks that go struck through in ember (6.7) |
+| "tabs" plain in the headline | Struck through by an ember line that draws across it (5.1) |
 | The hero drifts at a quarter of the scroll everywhere | Not on touch screens, where it shook on the first scroll |
 
 Unchanged: the eight glows and the story of where they sit, the fluted glass and

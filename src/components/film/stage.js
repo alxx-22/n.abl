@@ -101,7 +101,7 @@ export function ringPill(parent, w, hgt, html, { rim = '' } = {}) {
     // amber to cream to ice, rising from the bottom left
     const id = `rim${++RIMS}`
     const defs = document.createElementNS(ns, 'defs')
-    defs.innerHTML = `<linearGradient id="${id}" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#E9AC57"/><stop offset=".55" stop-color="#EFE2C6"/><stop offset="1" stop-color="#7CCBFF"/></linearGradient>`
+    defs.innerHTML = `<linearGradient id="${id}" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#E9AC57"/><stop offset=".55" stop-color="#EFE2C6"/><stop offset="1" stop-color="#3AA8FF"/></linearGradient>`
     svg.insertBefore(defs, svg.firstChild)
     e._rim.style.stroke = `url(#${id})`
   }
@@ -136,7 +136,7 @@ export function centreOf(e, box, bx, by) {
    sits in a flex row (a badge, a label, an ask bar) was drawn many times
    too large on iPhone, and stretched its pill into a circle round it. */
 export const svgSize = (w, h = w) => `width:${w}px;height:${h}px;flex:none;display:block;overflow:visible`
-export const CHECK = (c = '#A9DCFF', s = 16) => `<svg width="${s}" height="${s}" viewBox="0 0 16 16" style="${svgSize(s)}"><path d="M3.2 8.4l3 3 6.6-7" fill="none" stroke="${c}" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>`
+export const CHECK = (c = '#5CB8FF', s = 16) => `<svg width="${s}" height="${s}" viewBox="0 0 16 16" style="${svgSize(s)}"><path d="M3.2 8.4l3 3 6.6-7" fill="none" stroke="${c}" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>`
 /* the wordmark, from public/brand/wordmark.svg: same paths, same 13-unit stroke */
 export const WORDMARK = () => `<svg viewBox="0 0 273 100">
   <g fill="none" stroke="#FBF6EC" stroke-width="13" stroke-linecap="butt">

@@ -131,12 +131,34 @@ if (wrong.length) {
   process.exit(1)
 }
 
+/* The sections, for the assistant's two-step answer (worker/index.ts): a
+   small first call reads the question and picks the sections it needs, and
+   only those go to the call that writes the reply. Split on the "## "
+   headings; the part above the first heading is guidance for editors and the
+   Worker's own prompt carries its rules, so it is not a section. */
+const slug = (t) => t.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
+const sections = knowledge.split(/^## /m).slice(1).map((chunk) => {
+  const nl = chunk.indexOf('\n')
+  const title = chunk.slice(0, nl).trim()
+  const text = chunk.slice(nl + 1).trim().replace(/\n---\s*$/, '').trim()
+  const hint = text.replace(/[*_`#>-]/g, '').replace(/\s+/g, ' ').trim().slice(0, 110)
+  return { id: slug(title), title, hint, text }
+})
+for (const need of ['what-n-abl-is', 'getting-in-touch']) {
+  if (!sections.some((s) => s.id === need)) {
+    console.error(`\n  The assistant knowledge file has no "${need}" section, and the Worker always sends it.\n  Rename it back, or change CORE in worker/index.ts.\n`)
+    process.exit(1)
+  }
+}
+
 mkdirSync(dirname(OUT), { recursive: true })
 writeFileSync(OUT, `/* GENERATED — do not edit.
    Source: business/03-website/assistant-knowledge.md
    Regenerate: node scripts/build-knowledge.mjs
 */
 export const KNOWLEDGE = ${JSON.stringify(knowledge)}
+
+export const KNOWLEDGE_SECTIONS: { id: string; title: string; hint: string; text: string }[] = ${JSON.stringify(sections, null, 1)}
 `)
 
-console.log(`  assistant knowledge: ${knowledge.length.toLocaleString()} chars (~${Math.round(knowledge.length / 4).toLocaleString()} tokens), under the ${MAX_CHARS.toLocaleString()} ceiling`)
+console.log(`  assistant knowledge: ${knowledge.length.toLocaleString()} chars (~${Math.round(knowledge.length / 4).toLocaleString()} tokens) in ${sections.length} sections, under the ${MAX_CHARS.toLocaleString()} ceiling`)

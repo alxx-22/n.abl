@@ -213,7 +213,7 @@ export function createGround(canvas, { reduced = false, shields: shieldSel = '[d
     gl.vertexAttribPointer(a, 2, gl.FLOAT, false, 0, 0)
     UNIFORMS.forEach((n) => { U[n] = gl.getUniformLocation(prog, n) })
     gl.uniform3fv(U.C0, rgb('#0E0C0A')); gl.uniform3fv(U.CE, rgb('#FF5A36')); gl.uniform3fv(U.CA, rgb('#E9AC57'))
-    gl.uniform3fv(U.CI, rgb('#7CCBFF')); gl.uniform3fv(U.CD, rgb('#3E8FCC')); gl.uniform3fv(U.C3, rgb('#F0E7D8'))
+    gl.uniform3fv(U.CI, rgb('#3AA8FF')); gl.uniform3fv(U.CD, rgb('#3E8FCC')); gl.uniform3fv(U.C3, rgb('#F0E7D8'))
     gl.uniform1fv(U.GM, new Float32Array(GWARM))
   }
   initGL()
