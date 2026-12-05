@@ -46,17 +46,19 @@ export default function Hero({ onBook }) {
       <div className="shell hero__inner" ref={heroRef}>
         {/* The descriptor is the eyebrow, not the headline. It names the
             category, so a visitor knows what kind of business this is in the
-            first second; the headline is the pain a sales team already feels
-            (2026-12). The brand line, "AI, built into your business", stays
-            in the footer and on the social card. */}
+            first second. The headline is the whole offer in four words, a
+            turn on "close": the reps close deals, the AI handles the tabs of
+            admin, CRM and reports around them (2026-12). The paragraph says
+            what we do and where, and nothing else. The brand line, "AI,
+            built into your business", stays in the footer and on the social
+            card. */}
         <span className="eyebrow hero__eyebrow">AI for B2B start-up sales teams</span>
         <h1 className="hero__title">
-          Your reps should be selling, not typing<span className="dot" />
+          Close deals, not tabs<span className="dot" />
         </h1>
         <p className="hero__sub">
-          We build the AI your sales team works with: a co-pilot on every call, a CRM that
-          updates itself, and agents that clear the admin behind every deal. Then we run it,
-          fix it and improve it, every month.
+          We build AI into your sales team. It takes on the admin, the follow-ups and the
+          reporting, so your people spend their day selling.
         </p>
         <div className="hero__cta">
           {/* The label sits in its own span so it can be trimmed to its

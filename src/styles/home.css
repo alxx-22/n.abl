@@ -53,10 +53,9 @@
   line-height: 1;
   letter-spacing: var(--track-display);
   word-spacing: var(--word-display);
-  /* "Your reps should be selling, not typing" (2026-12) is longer than the
-     old line: a little smaller and wider, so it sits on two lines on a
-     laptop and leaves the buttons on the first screen */
-  font-size: clamp(2.6rem, 1.2rem + 5vw, 6rem);
+  /* sized so the headline sits on one or two lines on a laptop and leaves
+     the buttons on the first screen (2026-12) */
+  font-size: clamp(3.3rem, 1.4rem + 6vw, 7rem);
   max-width: 15ch;
   text-wrap: balance;
   margin-bottom: var(--s-6);

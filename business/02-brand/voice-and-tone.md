@@ -52,8 +52,7 @@ proposal. Full detail in [`brand-promise.md`](brand-promise.md).
 
 **On the website (2026-12):** the strapline is no longer shown. In a copy review
 it read as three abstract nouns that told a visitor nothing, and the homepage now
-leads with the sales team's problem instead: *Your reps should be selling, not
-typing.* The brand line, *AI, built into your business*, stays in the footer and
+leads with the whole offer in four words instead: *Close deals, not tabs.* The brand line, *AI, built into your business*, stays in the footer and
 on the social card.
 
 ---

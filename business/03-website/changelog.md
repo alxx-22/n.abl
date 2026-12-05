@@ -8,11 +8,13 @@ repository, so any entry can be read in full with `git show <hash>`.
 Every line a visitor reads was checked, except the founder ribbon, and rewritten
 where it was vague, repeated or borrowed.
 
-- **The headline** is the sales team's problem, *Your reps should be selling,
-  not typing*, in place of *AI, built into your business*, which could have been
-  any agency's. The brand line stays in the footer and on the social card. The
-  headline is a little smaller and wider so it sits on two lines with the buttons
-  on the first screen.
+- **The headline** is the whole offer in four words, *Close deals, not tabs*: a
+  turn on "close", the reps closing deals while the AI handles the tabs of admin,
+  CRM and reports around them. It replaces *AI, built into your business*, which
+  could have been any agency's; the brand line stays in the footer and on the
+  social card. The paragraph under it says what we do and where, in two short
+  sentences: *We build AI into your sales team. It takes on the admin, the
+  follow-ups and the reporting, so your people spend their day selling.*
 - **One stock phrase, eight times:** "built around you / your business / how you
   work" is down to the CRM's "set up for how your team sells". The hero and the
   footer no longer repeat the same two-part tagline; the hero note says what the
