@@ -3,6 +3,7 @@ import { Reveal, useReducedMotion } from '../ui/index.jsx'
 import { Chapter } from '../Journey.jsx'
 import { PRODUCTS } from '../products/data.js'
 import { createProductStage } from '../products/stage.js'
+import { ProductIcon, StatIcon, KeepIcon } from '../products/icons.jsx'
 
 /* ============================================================
    02 — WHAT IT CAN DO: one chapter per product
@@ -96,23 +97,40 @@ export default function Products() {
                 <div className="product__visual" aria-hidden="true">
                   <div className="pv__tilt"><div className="pv__host" /></div>
                 </div>
+                {/* One pass, top to bottom (2026-12): what it is, what the
+                    problem costs, what comes off the team's plate. The name
+                    and its line are the biggest type; the figure is the
+                    thing a skim reader stops on; the struck list is small. */}
                 <div className="product__text" data-shield=".85">
-                  <span className="eyebrow">{p.n} · {p.label}</span>
+                  <div className="product__eyebrow">
+                    <ProductIcon name={p.id} />
+                    <span className="eyebrow">{p.n} · {p.label}</span>
+                  </div>
                   <h3 id={`product-${p.id}-title`} className="product__title">{p.title}<span className="dot" /></h3>
-                  {/* a published figure that shows the problem is real, with its source (products/data.js) */}
-                  <div className="product__stat">
-                    <span className="product__big">{p.stat.big}</span>
-                    <p className="product__line">{p.stat.line}</p>
-                    <p className="product__src">{p.stat.src}</p>
-                  </div>
                   <p className="product__body">{p.body}</p>
-                  {/* one short list of outcomes: the animation beside it shows the rest (2026-12) */}
-                  <div className="product__lists">
-                    <div className="product__list product__list--gets">
-                      <h4 className="product__k">What you get</h4>
-                      <ul>{p.gets.map((x) => <li key={x}>{x}</li>)}</ul>
-                    </div>
+
+                  {/* a published figure, in time or money, with its source (products/data.js) */}
+                  <div className={`product__stat product__stat--${p.stat.kind}`}>
+                    <p className="product__figure">
+                      <StatIcon kind={p.stat.kind} />
+                      <span className="product__num">{p.stat.num}</span>
+                      {p.stat.unit && <span className="product__unit">{p.stat.unit}</span>}
+                    </p>
+                    <p className="product__line">{p.stat.line}</p>
+                    {p.stat.src && <p className="product__src">{p.stat.src}</p>}
                   </div>
+
+                  {/* what goes, struck through like "tabs" in the headline;
+                      the lines draw across as the list comes into view */}
+                  <Reveal className="product__off">
+                    <h4 className="product__k">Off your team’s plate</h4>
+                    <ul>
+                      {p.off.map((x, i) => (
+                        <li key={x} style={{ '--i': i }}><span className="product__x">{x}</span></li>
+                      ))}
+                    </ul>
+                    {p.keep && <p className="product__keep"><KeepIcon />{p.keep}</p>}
+                  </Reveal>
                 </div>
               </div>
             </article>

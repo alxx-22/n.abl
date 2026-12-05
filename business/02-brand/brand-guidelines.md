@@ -487,7 +487,14 @@ deals, not tabs*, the word *deals* is set in **Instrument Serif Italic** (SIL
 Open Font License, self-hosted beside Manjari), at 1.12 times the line's size,
 in the warm light (ember into amber into cream, clipped to the letters) with a
 slow sweep through it. It is one word in one place, the word the headline turns
-on. It is not a second brand face: nothing else on the site uses it. Asking for 300, 500 or 600 gets a synthesised or substituted weight, which
+on. It is not a second brand face: nothing else on the site uses it.
+
+**And the word that goes (2026-12): *tabs* is struck through.** An ember line
+(the problem's colour, 3.2), 0.065 em thick, draws across the word left to
+right just after the headline lands, and the word dims to cream 400 behind it.
+The same strike marks what each product takes off a team's plate (6.7), so the
+headline's idea carries down the page. It is drawn, not a text decoration: a
+screen reader still reads "tabs". Asking for 300, 500 or 600 gets a synthesised or substituted weight, which
 looks wrong next to the drawn wordmark.
 
 **JetBrains Mono stays for one job only:** keys and codes in the product, such as
@@ -651,6 +658,40 @@ No sparkle, no orb, no live dot. The first two said "AI" in shapes that belong
 to nobody; the favicon tile with a pulsing ice dot, used until 2026-12, read as
 decoration rather than as a button.
 
+**The launcher becomes the window.** On a click the pill grows into the chat
+window from the corner it sits in (the window's outline is animated from the
+pill's to its own, 0.46 s), and the words rise in once the shape has landed.
+Closing runs it backwards and the pill is back at once. Ways out: the close
+button, Esc, and on a phone a tap on the dimmed page behind. There is never a
+window with a separate "close" pill parked under it. Under reduced motion it
+opens and closes at once.
+
+### 6.7 The product chapters
+
+Each product reads in one pass, top to bottom:
+
+1. **Its icon and eyebrow.** The icon is drawn in the assistant mark's line
+   (cream 200, 1.5 px, round ends, 24-unit box) on a small glass tile, with the
+   amber square full stop where the work happens: the end of the headset's
+   mic, the card moving down the pipeline. One family; never a stock set.
+2. **The name**, Manjari Thin, with the full stop.
+3. **One line on what it does**, in the largest body type on the card
+   (`--t-xl`, cream 100). It is clearly larger than anything below it.
+4. **The figure**, in a card of its own with an ember tint: a small mark for
+   what it measures (a clock for time, a note for money, three squares with
+   one lit for "1 in 3"), the number in Manjari Regular in the warm light, its
+   unit in cream, one line saying what it counts, and the source in small
+   capitals. **Time or money, never a bare percentage**: "60%" could be any
+   figure to someone skimming, "3 days" cannot. Where the source gives a
+   percentage, the page turns it into the time it means and the source line
+   says so (for example "Salesforce, State of Sales 2026 · 60% of rep time").
+   Published research only, each source checked in the original (voice and
+   tone, section 8); the list is in `src/components/products/data.js`.
+5. **Off your team's plate**: three tasks that go, small (15 px), each struck
+   through in ember as the list comes into view, like *tabs* in the headline.
+   Where something stays in the team's hands it gets one line in ice with a
+   tick, such as "Nothing sent without your approval".
+
 ---
 
 ## 7. Motion
@@ -766,6 +807,9 @@ it and which parts to lift.
 | The main button: ember, amber and ice glowing inside the glass | The second button's clear glass with an amber hairline and halo; amber ring on hover (6.1) |
 | Manjari for everything | Manjari for everything but one word: *deals* in the homepage headline, in Instrument Serif Italic (5.1) |
 | The assistant's launcher: the favicon tile and a pulsing ice dot | A speech bubble in the site's line with the amber full stop inside; no glow, no dot (6.6) |
+| The assistant opens as a panel above the pill, with a glowing ring | The pill grows into the window and folds back into it on closing (6.6) |
+| Each product led with a percentage and a quote-sized line | A figure in time or money in its own card, an icon per product, and the tasks that go struck through in ember (6.7) |
+| "tabs" plain in the headline | Struck through by an ember line that draws across it (5.1) |
 | The hero drifts at a quarter of the scroll everywhere | Not on touch screens, where it shook on the first scroll |
 
 Unchanged: the eight glows and the story of where they sit, the fluted glass and

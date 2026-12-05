@@ -84,7 +84,22 @@
   animation: hero-em 7s var(--ease) infinite;
 }
 @keyframes hero-em { 0%, 100% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } }
-@media (prefers-reduced-motion: reduce) { .hero__em { animation: none; background-position: 30% 50%; } }
+/* "tabs", struck through: the one thing in the headline that goes. An ember
+   line (the brand's colour for the problem, guidelines 3.2) draws across
+   left to right once the headline has landed, and the word dims behind it.
+   The line is a pseudo-element, so the word is still read out as "tabs". */
+.hero__x { position: relative; color: var(--cream-400); animation: hero-x-dim .5s var(--ease) 1.1s backwards; }
+.hero__x::after {
+  content: ''; position: absolute; left: -0.05em; right: -0.05em; top: 52%;
+  height: 0.065em; border-radius: 0.03em;
+  background: var(--ember-400);
+  box-shadow: 0 0 14px rgba(var(--ember-rgb), 0.45);
+  transform-origin: 0 50%;
+  animation: hero-x-draw .55s var(--ease) 1.1s backwards;
+}
+@keyframes hero-x-draw { from { transform: scaleX(0); } }
+@keyframes hero-x-dim { from { color: var(--cream-100); } }
+@media (prefers-reduced-motion: reduce) { .hero__em { animation: none; background-position: 30% 50%; } .hero__x, .hero__x::after { animation: none; } }
 
 .hero__sub { font-size: var(--t-lede); color: var(--cream-300); max-width: 50ch; margin-bottom: var(--s-7); }
 /* room for the main button's ring (global.css, THE RING) to circle it without touching its neighbour */
