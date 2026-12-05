@@ -213,12 +213,14 @@ copy of the conversation.
 ## Notes for whoever edits this
 
 **Which model answers this, and why it is not the same as the client one.**
-The public assistant runs on Groq's free tier — 14,400 requests a day against
-Workers AI's ~357 at this knowledge-file size, which matters when the audience
-is anyone who finds the site. It sees no client data, only anonymous visitor
+The public assistant runs on Gemini's free tier (3.5 Flash writes, Flash-Lite
+picks the sections and takes over when 3.5 Flash is slow or its 20-a-day
+allowance is spent), with Groq's free tier as the fallback. The newer Flash
+models (3.6 to 3.8) are left out on purpose: on the free tier they took
+requests and never answered. It sees no client data, only anonymous visitor
 questions, so the sub-processor argument that keeps the *client* assistant on
-Cloudflare does not apply here. Visitor questions do leave for Groq, and the
-privacy notice should say so before this goes live.
+Cloudflare does not apply here. Visitor questions do leave for Google and
+Groq, and the privacy notice has to say so accurately.
 
 
 - Anything added here is public the moment it is pushed.
