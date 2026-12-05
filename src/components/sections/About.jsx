@@ -13,7 +13,8 @@ import { Reveal } from '../ui/index.jsx'
    results; these are real, and attributed to where they happened). The
    Attach Wizard figure is the current one he gave in 2026-12: USD 11.8m.
    Nothing here names n.abl's own internal tools: a prospect cares what
-   was built for a sales team, not what we run on.
+   was built for a sales team, not what we run on. HPE is named twice
+   only, by Alex's choice: where he works, and the Attach Wizard result.
 
    Degree wording: his CV has BSc Mathematics at Nottingham Trent,
    2023 to 2027. "Mathematician" and "Mathematics, Nottingham Trent
@@ -26,10 +27,10 @@ const LINKEDIN = 'https://www.linkedin.com/in/alexander-alton-cohen-688018304'
 /* the proof: what was built, the figure it moved, where. `short` is what a
    phone shows, so the ribbon stays about a screen tall there. */
 const PROOF = [
-  { big: '$11.8m', what: 'Attach Wizard', line: 'Additional services revenue from a sales tool he built on his own initiative. It found upgrade deals the reps could not see, and now runs as its own platform, with agents that bring the next deal to the seller.', short: 'Services revenue from a sales tool he built. Now its own agentic platform.' },
+  { big: '$11.8m', what: 'Attach Wizard', line: 'Additional services revenue at HPE from a sales tool he built on his own initiative. It found upgrade deals the reps could not see, and now runs as its own platform, with agents that bring the next deal to the seller.', short: 'Services revenue at HPE from a sales tool he built. Now its own agentic platform.' },
   { big: '+60%', what: 'The 1% Club', line: 'Year-on-year growth in priority services upsell from the incentive programme he created and ran for the sales team.', short: 'Priority services upsell, year on year, from his incentive programme.' },
   { big: '256 hrs', what: 'In one quarter', line: 'Saved for sellers by automated reporting and an AI assistant that answers performance questions and logs meetings in plain English.', short: 'Saved for sellers by his reporting automation and AI assistant.' },
-  { big: '3', what: 'Awards', line: 'Intern Innovation Award, Q1 CSLV Innovation Award and Power BI Guru Award.', short: 'For innovation and analytics at HPE.' },
+  { big: '3', what: 'Awards', line: 'Intern Innovation Award, Q1 CSLV Innovation Award and Power BI Guru Award.', short: 'For innovation and analytics.' },
 ]
 
 export default function About() {
@@ -42,7 +43,7 @@ export default function About() {
           </Reveal>
           <Reveal delay={0.06}>
             <h2 id="about-title" className="ribbon__title">
-              Sales tooling, proven inside HPE<span className="dot" />
+              Sales tooling, proven in enterprise<span className="dot" />
             </h2>
           </Reveal>
           <Reveal delay={0.12}>
@@ -53,9 +54,9 @@ export default function About() {
                 networking companies.
               </p>
               <p>
-                In HPE&rsquo;s UKIMEA services sales organisation he builds the tools sellers use:
-                today, an agentic account insight and management platform, piloting across UKIMEA
-                ahead of a proposed global rollout. The same thinking goes into what we build for
+                He builds the tools sellers use across the UK, Ireland, Middle East and Africa:
+                today, an agentic account insight and management platform, piloting across the
+                region ahead of a proposed global rollout. The same thinking goes into what we build for
                 your team, at start-up speed.
               </p>
             </div>
@@ -65,7 +66,7 @@ export default function About() {
               <span className="ribbon__mono" aria-hidden="true">AC</span>
               <div className="ribbon__idtext">
                 <p className="ribbon__name">Alex Cohen</p>
-                <p className="ribbon__role">Founder, n.abl · Innovations &amp; Programs Developer, HPE</p>
+                <p className="ribbon__role">Founder, n.abl</p>
                 <p className="ribbon__edu">Mathematics, Nottingham Trent University</p>
               </div>
               <a className="ribbon__link" href={LINKEDIN} target="_blank" rel="noopener noreferrer">
@@ -77,7 +78,7 @@ export default function About() {
 
         <Reveal delay={0.1}>
           <div className="ribbon__proof">
-            <p className="ribbon__proofhead">Proof, from inside HPE</p>
+            <p className="ribbon__proofhead">Proof, from enterprise sales</p>
             <ul className="ribbon__grid">
               {PROOF.map((p) => (
                 <li key={p.what} className="ribbon__item">

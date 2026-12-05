@@ -33,9 +33,11 @@ repository, so any entry can be read in full with `git show <hash>`.
   main button matches the site's one-colour main button.
 - **Who builds it: the founder ribbon (`sections/About.jsx`, `home.css` THE
   FOUNDER RIBBON):** its own glass band straight after the hero, where the old
-  About sat near the foot of the page. Alex as founder, a mathematician who builds
-  AI for sales teams at Hewlett Packard Enterprise, and what he is building there
-  now; then the proof, all from his CV and LinkedIn and all at HPE: USD 11.8m in
+  About sat near the foot of the page, under "Sales tooling, proven in
+  enterprise". Alex as founder, a mathematician who builds AI for sales teams at
+  Hewlett Packard Enterprise, and what he is building there now; then the proof,
+  all from his CV and LinkedIn. HPE is named only where he works and on the
+  Attach Wizard result: USD 11.8m in
   additional services revenue from Attach Wizard, priority services upsell up 60%
   year on year from the 1% Club, 256 hours saved in one quarter, and three awards.
   Nothing names n.abl's own internal tools. On a phone it is about a screen tall:
