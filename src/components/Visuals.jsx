@@ -38,7 +38,7 @@ export function CategoryGlyph({ kind }) {
       <linearGradient id={gid} x1="6" y1="58" x2="58" y2="6" gradientUnits="userSpaceOnUse">
         <stop offset="0" stopColor="#E9AC57" />
         <stop offset="0.5" stopColor="#EFE2C6" />
-        <stop offset="1" stopColor="#7CCBFF" />
+        <stop offset="1" stopColor="#3AA8FF" />
       </linearGradient>
     </defs>
   ) : null

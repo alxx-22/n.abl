@@ -49,14 +49,14 @@ export default function Hero({ onBook }) {
             first second; the promise is what they leave with. The headline
             is the reel's end card, so the film and the site say the same
             thing in the same words. */}
-        <span className="eyebrow hero__eyebrow">AI implementation for small and mid-sized businesses</span>
+        <span className="eyebrow hero__eyebrow">AI for B2B start-up sales teams</span>
         <h1 className="hero__title">
           AI, built into your business<span className="dot" />
         </h1>
         <p className="hero__sub">
-          We build AI around the way your business already works. It answers the calls and
-          messages, reads the paperwork and handles the admin, and we keep it running and
-          improving, month after month.
+          We build AI around the way your sales team already sells: a co-pilot on every call,
+          a CRM that keeps itself up to date, and agents that clear the admin behind every
+          deal. We keep it running and improving, month after month.
         </p>
         <div className="hero__cta">
           {/* The label sits in its own span so it can be trimmed to its

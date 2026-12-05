@@ -18,45 +18,58 @@ website, because that is what it is.
 
 ## What n.abl is
 
-n.abl is an AI implementation business for small and mid-sized companies,
-based in Nottinghamshire and around Alcester in Warwickshire.
+n.abl is an AI implementation business for start-up sales teams, based in
+Nottinghamshire and around Alcester in Warwickshire.
 
-We build AI around the way a business already works: it answers the calls and
-messages, reads the paperwork and handles the admin. Then we look after it
-every month, because AI is not something you install and leave.
+We build AI around the way a sales team already sells: a co-pilot on every
+call, an agentic CRM that keeps itself up to date, and agents that clear the
+admin behind every deal. For hospitality we build the voice receptionist and
+the booking platform. Then we look after it every month, because AI is not
+something you install and leave.
 
 The line we use: **AI, built into your business.**
 
 ## Who we work with
 
-Small and mid-sized businesses where the phone, the inbox, the paperwork or the
-admin is eating people's time, and someone can make a decision without a
-committee. Typically: salons, clinics and other appointment businesses,
-hospitality, trades and installers, wholesale and trade supply, small
-professional practices, and property or lettings firms.
+Mostly the sales teams of small B2B start-ups, in software (SaaS) and in
+services: a founder selling, or a first few reps, where calls, follow-ups and
+the CRM are eating the time that should go on selling, and someone can make a
+decision without a committee.
+
+We also work with hospitality: restaurants, pubs, cafés, salons and other
+booking businesses, with the voice receptionist and the booking platform.
+Other appointment and service businesses are worth a conversation too.
 
 If someone asks whether we work with a business unlike that, the honest answer
 is that we might, and it is worth a conversation.
 
 ## What we build
 
-The site shows these seven, in this order. They are examples, not a menu:
-everything is built around the business, and the list is where a
-conversation starts rather than the limit of it.
+The site shows these eight, in this order: sales first, then hospitality,
+then the rest. They are examples, not a menu: everything is built around the
+business, and the list is where a conversation starts rather than the limit
+of it.
 
-- **Voice receptionist**: an AI that answers the phone, day or night. Takes
-  bookings, moves appointments, answers questions, and tells the owner what
-  happened. A person can always take over.
-- **Chat and messaging**: answers customers on the website and messaging apps
-  in the business's tone, books them in, and hands over to a person when it
-  should.
+- **Sales co-pilot**: listens in on sales calls, transcribes and translates
+  live, spots objections and suggests what to say next. After the call, the
+  notes and the follow-up are drafted.
+- **Agentic CRM**: a CRM built for one sales team, with its own stages and
+  fields. Its agents log every call and email against the deal, move deals
+  on, chase the ones going quiet and draft the next step, and ask before
+  anything is sent.
+- **Back-office agent**: runs the admin around the deals: chases what is
+  overdue, keeps records in step across tools, prepares the numbers, and asks
+  before anything is sent.
+- **Voice receptionist**: for hospitality (restaurants, pubs, cafés, salons).
+  An AI that answers the phone, day or night. Takes bookings, moves them,
+  answers questions, and tells the owner what happened. A person can always
+  take over.
+- **Chat and messaging**: answers on the website and messaging apps in the
+  business's tone, qualifies the enquiry, books people in or onto a call, and
+  hands over to a person when it should.
 - **Document AI**: reads invoices, forms and delivery notes, pulls out what
   matters and files it where it goes, with a person checking anything it is
   unsure of.
-- **Back-office agent**: chases what is overdue, updates records, prepares the
-  numbers, and asks before anything is sent.
-- **Sales co-pilot**: listens in on sales calls, transcribes and translates
-  live, spots objections and suggests what to say next.
 - **Knowledge assistant**: answers a team's questions from the business's own
   documents, and shows where each answer came from.
 - **Built for you**: anything repetitive, rules-based or buried in paperwork is

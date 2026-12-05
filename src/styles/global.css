@@ -183,14 +183,15 @@ p { text-wrap: pretty; }
 .edge:hover::before { opacity: 1; }
 
 /* On a lit page (the canvas behind it, see LitGround) the cards are glass
-   over the light: espresso at 0.62 with a blur, so their text keeps its
-   contrast whatever the light does behind them. The app surfaces keep the
-   solid surface above. */
+   over the light: espresso at 0.5 under a faint cream wash, with a strong
+   blur, so the light shows through as colour while their text keeps its
+   contrast. Lighter than the 0.62 it was until 2026-12, which read as solid.
+   The app surfaces keep the solid surface above. */
 .lit .edge {
   border-radius: 18px;
-  background: rgba(19, 16, 14, 0.62);
-  -webkit-backdrop-filter: blur(10px);
-  backdrop-filter: blur(10px);
+  background: linear-gradient(180deg, rgba(var(--cream-rgb), 0.05), rgba(var(--cream-rgb), 0.012)), rgba(19, 16, 14, 0.5);
+  -webkit-backdrop-filter: blur(16px) saturate(120%);
+  backdrop-filter: blur(16px) saturate(120%);
 }
 .lit .edge:hover { box-shadow: 0 18px 50px -24px rgba(0, 0, 0, 0.8); }
 .edge--lift:hover { transform: translateY(-4px); }

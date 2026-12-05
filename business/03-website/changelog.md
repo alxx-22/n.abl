@@ -3,6 +3,39 @@
 What has changed on the public site, newest first. Commit hashes are from this
 repository, so any entry can be read in full with `git show <hash>`.
 
+## 2026-12-05 · Sales teams first: the agentic CRM, a deeper blue, lighter glass and who you'll work with (on `sales-reframe`)
+
+- **Who the site is for (`sections/Hero.jsx`, `index.html`, `pages/Home.jsx`,
+  `assistant-knowledge.md`):** the sales teams of small B2B start-ups, in
+  software and in services, first; hospitality second, with the voice
+  receptionist and the booking platform. The hero, the page title and
+  description, the structured data, the footer, the contact line, How we
+  work's second step, Other services and the assistant all say so.
+- **The products, in a new order (`products/data.js`):** Sales co-pilot,
+  Agentic CRM, Back-office agent, then Voice receptionist (now named for
+  hospitality), Chat and messaging, Document AI, Knowledge assistant and
+  Built for you. The co-pilot now writes the notes and follow-up after the
+  call; the back-office agent runs the admin around the deals.
+- **The agentic CRM, new (`film/cards.js` crm, `styles/film.css` THE AGENTIC
+  CRM):** a chapter and an animation of its own. A call ends; the agent logs it
+  against the deal, carries the deal across to Proposal with its next step,
+  finds one that has gone quiet, drafts the follow-up and waits for approval.
+- **The cases (`sections/Examples.jsx`):** the co-pilot, the CRM and the
+  back-office agent, all still marked illustrative.
+- **A deeper blue (`styles/tokens.css` and every place the old hex was written
+  out):** ice 400 `#7CCBFF` to `#3AA8FF`, ice 300 `#A9DCFF` to `#5CB8FF`. The old
+  blue read as washed out, as text and in the light. Still 7.6:1 and 9.1:1 on
+  the ground.
+- **No flat espresso (`ground/story.js`, `global.css`, `components.css`,
+  `home.css`, `film.css`):** the silk now runs under the aurora from How we work
+  to the close; the cards, the featured price, the footer and the animations'
+  panels are lighter glass, so the light shows through them. The animations'
+  main button matches the site's one-colour main button.
+- **Who you'll work with (`sections/About.jsx`):** Alex, as founder, with the
+  role on the email signature, the software n.abl runs on, where n.abl is based and a link
+  to LinkedIn; the founder is in the structured data too.
+- Brand guidelines 3.1 and 10.0.
+
 ## 2026-12-04 · A steady hero on phones, and a one-colour main button (on `hero-steady`)
 
 - **The hero on touch screens (`sections/Hero.jsx`):** the title, words and

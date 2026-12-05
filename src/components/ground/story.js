@@ -15,7 +15,7 @@
    amber, 5-7 ice. Every point in the story gives each one a place, a size
    and a strength, and scrolling carries them from one layout to the next. */
 export const NG = 8
-export const GCOL = ['#FF5A36', '#FF5A36', '#FF5A36', '#E9AC57', '#E9AC57', '#7CCBFF', '#7CCBFF', '#7CCBFF']
+export const GCOL = ['#FF5A36', '#FF5A36', '#FF5A36', '#E9AC57', '#E9AC57', '#3AA8FF', '#3AA8FF', '#3AA8FF']
 /* how far each glow trails a fast scroll (parallax) */
 export const DEPTH = [1, 0.6, 0.85, 1.2, 0.7, 0.9, 0.55, 1.1]
 /* each warm glow's place on the ember (0) to amber (1) scale; ice is -1 */
@@ -68,11 +68,11 @@ const L = {
    puts colour above and below it. */
 const CALM = { drift: 0.22, pace: 1, shd: 0, vig: 0.45, tone: 0.45, hp: 0.3, sat: 1, k: 1, heat: 0.3 }
 
-/* THE RULE: the silk seen bare belongs to the
-   homepage's opening alone. Everywhere else the ground is one of the two
-   materials: the fluted glass, with the light seen through its reeds, or
-   the aurora on its own (g 0). Between the two, the silk stays low while
-   the glass gives way. */
+/* THE RULE: the silk carries the light everywhere: bare in the opening,
+   seen through the fluted glass while the products show the work, and under
+   the aurora from How we work to the close, so no screen of the page is
+   flat espresso (2026-12; until then the closing chapters were the aurora
+   alone, with bare dark beneath its hem). */
 export const ST = {
   hero: mk(CALM, L.hero),
   /* the warmth while the problems are read, already seen through the glass */
@@ -89,15 +89,15 @@ export const ST = {
   glassCards: mk({ f: 1, heat: 0.2, k: 0.85 }, L.cards),
   step1: mk({ f: 1, fw: 26, k: 0.92 }, L.step1),
   step2: mk({ f: 0.9, fw: 46 }, L.step2),
-  step3: mk({ tau: 0.7, spread: 0.65, f: 0.6, fw: 96, g: 0.4, a: 0.6, cy: 0.7, k: 0.88 }, dim(L.step2, 0.75)),
-  step4: mk({ tau: 0.84, spread: 0.6, f: 0.1, fw: 150, g: 0.06, a: 1, cy: 0.74, k: 0.8 }, dim(L.step2, 0.5)),
-  step5: mk({ tau: 0.94, spread: 0.5, f: 0, g: 0, a: 1, cy: 0.76, k: 0.78 }, dim(L.step2, 0.4)),
-  cases: mk({ tau: 0.9, spread: 0.55, g: 0, a: 1, cy: 0.8, k: 0.74 }, dim(L.step2, 0.4)),
+  step3: mk({ tau: 0.7, spread: 0.65, f: 0.6, fw: 96, g: 0.55, a: 0.6, cy: 0.7, k: 0.88 }, dim(L.step2, 0.85)),
+  step4: mk({ tau: 0.84, spread: 0.6, f: 0.1, fw: 150, g: 0.55, a: 1, cy: 0.74, k: 0.82 }, dim(L.step2, 0.8)),
+  step5: mk({ tau: 0.94, spread: 0.5, f: 0, g: 0.6, a: 1, cy: 0.76, k: 0.8 }, dim(L.step2, 0.75)),
+  cases: mk({ tau: 0.9, spread: 0.55, g: 0.6, a: 1, cy: 0.8, k: 0.78 }, dim(L.cards, 0.75)),
   /* from the prices to the conversation the aurora holds, warming and
      sinking as the page closes */
-  pricing: mk({ tau: 0.72, spread: 0.7, g: 0, a: 1, cy: 0.82, k: 0.76 }, L.pricing),
-  settle: mk({ tau: 0.6, spread: 0.65, g: 0, a: 1, cy: 0.72, k: 0.72 }, dim(L.contact, 1.2)),
-  contact: mk({ tau: 0.5, spread: 0.55, g: 0, a: 1, cy: 0.5, k: 0.82 }, L.contact),
+  pricing: mk({ tau: 0.72, spread: 0.7, g: 0.65, a: 1, cy: 0.82, k: 0.8 }, dim(L.pricing, 1.9)),
+  settle: mk({ tau: 0.6, spread: 0.65, g: 0.65, a: 1, cy: 0.72, k: 0.78 }, dim(L.contact, 1.9)),
+  contact: mk({ tau: 0.5, spread: 0.55, g: 0.6, a: 1, cy: 0.5, k: 0.84 }, dim(L.contact, 1.6)),
 }
 
 /* The products (sections/Products.jsx): fluted glass behind each one, the

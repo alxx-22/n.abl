@@ -280,13 +280,13 @@ deep step for light grounds. Amber keeps its existing tokens under `--accent-*`.
 | **Amber 400** | `--accent-400` | `#E9AC57` | **The accent.** The dot, links, focus, emphasis on dark | 9.76:1 | 8.99:1 | 9.41:1 |
 | Amber 500 | `--accent-500` | `#D9922F` | Mid step, fills | — | — | — |
 | Amber 600 | `--accent-600` | `#B87718` | Amber on light grounds | 5.29:1 | 4.87:1 | — |
-| Ice 300 | `--ice-300` | `#A9DCFF` | Ice as text on dark: live and result labels | 13.36:1 | 12.30:1 | 12.87:1 |
-| **Ice 400** | `--ice-400` | `#7CCBFF` | **Ice.** Live states, the cool light in the ground | 11.01:1 | 10.14:1 | 10.61:1 |
+| Ice 300 | `--ice-300` | `#5CB8FF` | Ice as text on dark: live and result labels | 9.07:1 | 8.35:1 | 8.12:1 |
+| **Ice 400** | `--ice-400` | `#3AA8FF` | **Ice.** Live states, the cool light in the ground | 7.65:1 | 7.04:1 | 6.84:1 |
 | Ice 600 | `--ice-600` | `#3E8FCC` | Ice on light grounds, large text and marks only | 5.58:1 | 5.14:1 | — |
 | Calm mid | `--calm-mid` | `#EFE2C6` | The cream that amber passes through on its way to ice | 15.21:1 | — | — |
 
 RGB channels for building glows at an alpha: `--accent-rgb` is `233, 172, 87`,
-`--ember-rgb` is `255, 90, 54`, `--ice-rgb` is `124, 203, 255`, `--cream-rgb` is
+`--ember-rgb` is `255, 90, 54`, `--ice-rgb` is `58, 168, 255`, `--cream-rgb` is
 `240, 231, 216`.
 
 **Status.** Unchanged.
@@ -752,6 +752,9 @@ it and which parts to lift.
 | The pointer curls the wisps; touch does nothing | The pointer lifts the silk and the light follows; a finger does the same, gently, while it is down |
 | The aurora's ice curtain greys where it lies over the amber | A deeper, slightly stronger ice, and the warm light under it dims, so it stays blue |
 | The client portal: a low aurora along the top | The client portal: the opening's dark silk, light round the edges, quieter as the client scrolls |
+| Ice 300 `#A9DCFF` and ice 400 `#7CCBFF`: pale, washed out as text and in the light | Ice 300 `#5CB8FF` and ice 400 `#3AA8FF`: a deeper, clearer blue, still well above AA on every dark surface (3.1) |
+| The closing chapters: the aurora alone over bare espresso | The silk under the aurora from How we work to the close, so no screen is flat espresso |
+| Cards on the lit page: espresso glass at 0.62 | Lighter glass at 0.5 under a cream wash with a 16 px blur, so the light shows through as colour; the footer the same at 0.55 |
 | The main button: ember, amber and ice glowing inside the glass | The second button's clear glass with an amber hairline and halo; amber ring on hover (6.1) |
 | The hero drifts at a quarter of the scroll everywhere | Not on touch screens, where it shook on the first scroll |
 

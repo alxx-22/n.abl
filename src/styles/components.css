@@ -295,11 +295,11 @@ a:hover > .nabl-logo .nabl-logo__dot {
   padding: var(--s-8) 0 var(--s-5);
   position: relative;
 }
-/* over the lit ground the footer is a dark glass shelf, so the light settles behind it */
+/* over the lit ground the footer is a glass shelf, the light still showing through it */
 .lit .footer {
-  background: rgba(14, 12, 10, 0.86);
-  -webkit-backdrop-filter: blur(10px);
-  backdrop-filter: blur(10px);
+  background: linear-gradient(180deg, rgba(var(--cream-rgb), 0.04), rgba(var(--cream-rgb), 0.01)), rgba(14, 12, 10, 0.55);
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
 }
 .footer__grid {
   display: grid; gap: var(--s-6);

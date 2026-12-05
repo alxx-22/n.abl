@@ -378,7 +378,7 @@
 .tier--featured {
   border-color: transparent;
   background:
-    linear-gradient(rgba(23, 19, 16, 0.9), rgba(23, 19, 16, 0.9)) padding-box,
+    linear-gradient(rgba(23, 19, 16, 0.58), rgba(23, 19, 16, 0.58)) padding-box,
     var(--grad-trio) border-box;
   box-shadow: 0 30px 80px -40px rgba(var(--accent-rgb), 0.35);
 }
@@ -465,7 +465,26 @@
 }
 .about__body p + p { margin-top: var(--s-4); }
 .about__body { color: var(--cream-400); }
-.about__based { color: var(--cream-600); font-size: var(--t-sm); }
+.about__lead { display: flex; flex-direction: column; gap: var(--s-5); min-width: 0; }
+/* who: a glass card, the way the site shows a person (2026-12) */
+.about__card { align-self: start; padding: var(--s-6); min-width: 0; }
+.about__who { display: flex; align-items: center; gap: var(--s-4); padding-bottom: var(--s-5); border-bottom: 1px solid var(--line); }
+.about__mono {
+  width: 56px; height: 56px; flex: none; border-radius: 50%;
+  display: grid; place-items: center;
+  font-size: var(--t-base); letter-spacing: 0.04em; color: var(--cream-100);
+  background: rgba(var(--cream-rgb), 0.04);
+  border: 1px solid rgba(var(--accent-rgb), 0.55);
+  box-shadow: 0 0 22px -8px rgba(var(--accent-rgb), 0.45);
+}
+.about__name { margin: 0; font-size: var(--t-xl); color: var(--cream-100); line-height: 1.1; }
+.about__role { margin: 6px 0 0; font-size: 0.72rem; letter-spacing: var(--track-label); text-transform: uppercase; color: var(--accent-300); }
+.about__facts { display: flex; flex-direction: column; margin: 0; }
+.about__facts > div { display: grid; grid-template-columns: 5.5rem minmax(0, 1fr); gap: var(--s-3); padding: var(--s-4) 0; border-bottom: 1px solid var(--line-faint); }
+.about__facts dt { font-size: 0.72rem; letter-spacing: var(--track-label); text-transform: uppercase; color: var(--ice-300); padding-top: 0.25em; }
+.about__facts dd { margin: 0; color: var(--cream-200); font-size: var(--t-sm); line-height: 1.5; }
+.about__link { display: inline-flex; align-items: center; gap: 0.4em; margin-top: var(--s-5); min-height: 24px; color: var(--accent-300); font-size: var(--t-sm); }
+.about__link:hover { color: var(--accent-200); }
 
 /* ---------- Contact ---------- */
 .contact { text-align: center; overflow: hidden; position: relative; }

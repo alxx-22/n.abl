@@ -15,8 +15,8 @@ export default function Footer({ home = true }) {
           <div>
             <SectionLink id="hero" home={home} className="brand" aria-label="n.abl home"><Logo size={22} /></SectionLink>
             <p className="footer__tag">
-              AI, built into your business. AI implementation for small and
-              mid-sized businesses.
+              AI, built into your business. AI implementation for start-up sales
+              teams, and for hospitality.
             </p>
             {/* The mnemonic, restored as a strapline. It is brand framing —
                 what people remember us by — and never the service structure,

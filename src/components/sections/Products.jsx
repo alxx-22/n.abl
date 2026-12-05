@@ -59,8 +59,9 @@ export default function Products() {
         </Reveal>
         <Reveal delay={0.12}>
           <p className="section__sub prose">
-            Which of these sounds familiar? None of them is a product off the shelf. Each is
-            built around the way you already work, and each is where a conversation starts.
+            Sales comes first: the call, the pipeline and the admin behind them. For
+            hospitality, the phone and the bookings. None of it is off the shelf. Each is built
+            around the way your team already works, and each is where a conversation starts.
           </p>
         </Reveal>
       </div>
@@ -80,7 +81,7 @@ export default function Products() {
                 <stop offset="0" stopColor="#FF5A36" />
                 <stop offset="0.45" stopColor="#E9AC57" />
                 <stop offset="0.75" stopColor="#EFE2C6" />
-                <stop offset="1" stopColor="#7CCBFF" />
+                <stop offset="1" stopColor="#3AA8FF" />
               </linearGradient>
             </defs>
             <path d="" fill="none" stroke="url(#pv-trail)" strokeWidth="1.5" strokeLinecap="round" />

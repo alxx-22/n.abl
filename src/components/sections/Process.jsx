@@ -39,7 +39,7 @@ export const STEPS = [
   { n: '01', title: 'Listen', scene: listen, icon: 'listen', label: 'Discovery call',
     body: 'Tell us where the time goes, and what slips through the cracks.' },
   { n: '02', title: 'Map', scene: map, icon: 'map', label: 'Process map',
-    body: 'We look at how the work happens today: the calls, the inbox, the paperwork and the systems around them.' },
+    body: 'We look at how your team sells and works today: the calls, the pipeline, the inbox and the systems around them.' },
   { n: '03', title: 'Build around you', scene: buildIt, icon: 'build', label: 'Build and test',
     body: 'We design the AI to fit your process and your tone, test it on your real cases, and agree the checks it has to pass.' },
   { n: '04', title: 'Launch', scene: launch, icon: 'launch', label: 'Go live',
