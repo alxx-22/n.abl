@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect } from 'react'
 import { SUPABASE_URL } from '../lib/supabaseConfig.js'
-import AssistantMark from './AssistantMark.jsx'
+import AssistantShell from './AssistantShell.jsx'
 
 /* The assistant inside the client portal.
 
@@ -34,11 +34,9 @@ const KIND_LABEL = {
 }
 
 export default function PortalAssistant({ accessKey, clientName }) {
-  const [open, setOpen] = useState(false)
-  const [closing, setClosing] = useState(false)
   const [messages, setMessages] = useState([{
     role: 'assistant',
-    content: `Ask me about your account — quotes, projects, meetings, what we hold. If I can't answer, or you need something done, I'll raise it with the team for you.`,
+    content: `Ask me about your account: quotes, projects, meetings, what we hold. If I can’t answer, or you need something done, I’ll raise it with the team for you.`,
   }])
   const [input, setInput] = useState('')
   const [busy, setBusy] = useState(false)
@@ -47,7 +45,6 @@ export default function PortalAssistant({ accessKey, clientName }) {
   const endRef = useRef(null)
   const inputRef = useRef(null)
 
-  useEffect(() => { if (open) setTimeout(() => inputRef.current?.focus(), 120) }, [open])
   useEffect(() => { endRef.current?.scrollIntoView({ block: 'end', behavior: 'smooth' }) }, [messages, busy, proposal])
 
   function grow(el) {
@@ -57,15 +54,6 @@ export default function PortalAssistant({ accessKey, clientName }) {
   }
   useEffect(() => { grow(inputRef.current) }, [input])
 
-  /* Matches the exit animation in components.css. A timer rather than
-     onAnimationEnd, because reduced motion removes the animation and the
-     event would never fire. */
-  const CLOSE_MS = 340
-  function toggle() {
-    if (!open) { setOpen(true); return }
-    setClosing(true)
-    setTimeout(() => { setOpen(false); setClosing(false) }, CLOSE_MS)
-  }
 
   /* Read the body as text and parse it here rather than calling res.json().
 
@@ -173,45 +161,14 @@ export default function PortalAssistant({ accessKey, clientName }) {
   }
 
   return (
-    <>
-      <button
-        type="button"
-        className={`assistant-fab ${open ? 'assistant-fab--open' : ''} ${busy ? 'assistant-fab--busy' : ''}`}
-        aria-expanded={open}
-        aria-controls="portal-assistant"
-        onClick={toggle}
-      >
-        <span className="ring" aria-hidden="true"><i /></span>
-        <AssistantMark />
-        <span key={open ? 'close' : 'ask'} className="assistant-fab__label">
-          {open ? 'Close' : 'Ask about your account'}
-        </span>
-      </button>
-
-      {open && (
-        <div
-          className={`assistant assistant--portal ${closing ? 'assistant--closing' : ''} ${busy ? 'assistant--thinking' : ''}`}
-          id="portal-assistant"
-          role="dialog"
-          aria-label={`Ask about ${clientName || 'your account'}`}
-        >
-          {/* the glow while it answers, as on the public site */}
-          <span className="assistant__glow" aria-hidden="true"><i /><i /><i /><i /><i /></span>
+    <AssistantShell id="portal-assistant" label="Ask about your account" title={clientName ? `Ask about ${clientName}` : 'Ask about your account'} sub="Your quotes, projects and meetings" busy={busy} wide>
+      {() => (
+        <>
           <div className="assistant__log">
             {messages.map((m, i) => (
-              <p
-                key={i}
-                className={`assistant__msg assistant__msg--${m.role}`}
-                style={i < 3 ? { animationDelay: `${0.06 + i * 0.07}s` } : undefined}
-              >
-                {m.content}
-              </p>
+              <p key={i} className={`assistant__msg assistant__msg--${m.role}`}>{m.content}</p>
             ))}
-            {busy && (
-              <p className="assistant__msg assistant__msg--assistant assistant__msg--busy">
-                <i /><i /><i />
-              </p>
-            )}
+            {busy && <p className="assistant__msg assistant__msg--assistant assistant__msg--busy" aria-label="Writing an answer"><i /></p>}
 
             {proposal && (
               <div className="assistant__handoff assistant__proposal">
@@ -253,12 +210,12 @@ export default function PortalAssistant({ accessKey, clientName }) {
               aria-label="Your question"
               maxLength={1000}
             />
-            <button type="submit" className="btn btn--accent btn--sm" disabled={busy || !input.trim()}>
-              Send
+            <button type="submit" className="ask-send" disabled={busy || !input.trim()} aria-label="Send">
+              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12h13M13 6l6 6-6 6" /></svg>
             </button>
           </form>
-        </div>
+        </>
       )}
-    </>
+    </AssistantShell>
   )
 }

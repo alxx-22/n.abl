@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from 'react'
-import AssistantMark from './AssistantMark.jsx'
+import AssistantShell from './AssistantShell.jsx'
 
 /* The assistant on the public site.
 
@@ -26,15 +26,10 @@ const ASSISTANT_URL = import.meta.env.VITE_ASSISTANT_URL || '/api/chat/public'
 
 const OPENER = {
   role: 'assistant',
-  content: "Ask me anything about n.abl — what we do, how we price, whether we'd be a fit. If I can't answer I'll pass it to the team.",
+  content: "Ask me about n.abl: what we build, how we price it, whether we’d be a fit. If I can’t answer, I’ll pass it to the team.",
 }
 
 export default function SiteAssistant({ onHandoff }) {
-  const [open, setOpen] = useState(false)
-  /* The panel has to outlive the click that closes it, or there is nothing
-     left on screen to animate. `closing` keeps it mounted for the length of
-     the exit and then it goes. */
-  const [closing, setClosing] = useState(false)
   const [messages, setMessages] = useState([OPENER])
   const [input, setInput] = useState('')
   const [busy, setBusy] = useState(false)
@@ -42,17 +37,6 @@ export default function SiteAssistant({ onHandoff }) {
   const endRef = useRef(null)
   const inputRef = useRef(null)
 
-  useEffect(() => { if (open) setTimeout(() => inputRef.current?.focus(), 120) }, [open])
-
-  /* A timer rather than onAnimationEnd: under prefers-reduced-motion the
-     animation is removed entirely and the event would never fire, leaving the
-     panel stuck open. CLOSE_MS matches the animation in components.css. */
-  const CLOSE_MS = 340
-  function toggle() {
-    if (!open) { setOpen(true); return }
-    setClosing(true)
-    setTimeout(() => { setOpen(false); setClosing(false) }, CLOSE_MS)
-  }
   useEffect(() => { endRef.current?.scrollIntoView({ block: 'end', behavior: 'smooth' }) }, [messages, busy])
 
   /* Grow the box to fit what has been typed, up to a point. Height is reset to
@@ -106,52 +90,15 @@ export default function SiteAssistant({ onHandoff }) {
   }
 
   return (
-    <>
-      <button
-        type="button"
-        className={`assistant-fab ${open ? 'assistant-fab--open' : ''} ${busy ? 'assistant-fab--busy' : ''}`}
-        aria-expanded={open}
-        aria-controls="site-assistant"
-        onClick={toggle}
-      >
-        <span className="ring" aria-hidden="true"><i /></span>
-        <AssistantMark />
-        {/* Keyed so React swaps the node rather than the text: the label then
-            replays its entrance and the two words cross-fade instead of
-            snapping. */}
-        <span key={open ? 'close' : 'ask'} className="assistant-fab__label">
-          {open ? 'Close' : 'Ask a question'}
-        </span>
-      </button>
-
-      {open && (
-        <div
-          className={`assistant ${closing ? 'assistant--closing' : ''} ${busy ? 'assistant--thinking' : ''}`}
-          id="site-assistant"
-          role="dialog"
-          aria-label="Ask n.abl a question"
-        >
-          {/* the glow while it answers (components.css): five soft lights
-              that travel the edge together as one swell */}
-          <span className="assistant__glow" aria-hidden="true"><i /><i /><i /><i /><i /></span>
+    <AssistantShell id="site-assistant" label="Ask a question" title="Ask n.abl" sub="Answers from what’s on this site" busy={busy}>
+      {(close) => (
+        <>
           <div className="assistant__log">
             {messages.map((m, i) => (
-              <p
-                key={i}
-                className={`assistant__msg assistant__msg--${m.role}`}
-                /* Only the first few need staggering — that is the panel
-                   opening. After that there is one new message at a time and
-                   the delay would just be a lag. */
-                style={i < 3 ? { animationDelay: `${0.06 + i * 0.07}s` } : undefined}
-              >
-                {m.content}
-              </p>
+              <p key={i} className={`assistant__msg assistant__msg--${m.role}`}>{m.content}</p>
             ))}
-            {busy && (
-              <p className="assistant__msg assistant__msg--assistant assistant__msg--busy">
-                <i /><i /><i />
-              </p>
-            )}
+            {/* while it writes: the amber full stop, blinking where the reply will be */}
+            {busy && <p className="assistant__msg assistant__msg--assistant assistant__msg--busy" aria-label="Writing an answer"><i /></p>}
 
             {handoff && (
               <div className="assistant__handoff">
@@ -159,7 +106,7 @@ export default function SiteAssistant({ onHandoff }) {
                   ? 'Shall I open the form so you can book a call?'
                   : 'Shall I pass this to the team?'}</p>
                 <button type="button" className="btn btn--primary btn--sm"
-                  onClick={() => { onHandoff?.(handoff.enquiry); toggle(); setHandoff(null) }}>
+                  onClick={() => { const e = handoff.enquiry; setHandoff(null); close(); onHandoff?.(e) }}>
                   <span className="lbl">{handoff.intent === 'book_call' ? 'Book a call' : 'Ask the team'}</span>
                 </button>
               </div>
@@ -174,22 +121,21 @@ export default function SiteAssistant({ onHandoff }) {
               rows={1}
               value={input}
               onChange={(e) => setInput(e.target.value)}
-              /* Enter sends, shift+Enter breaks the line — what a chat box is
+              /* Enter sends, shift+Enter breaks the line: what a chat box is
                  expected to do, and the reason this is a textarea at all. */
               onKeyDown={(e) => {
                 if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send() }
               }}
-              placeholder="What do you do?"
+              placeholder="Ask about pricing, the CRM…"
               aria-label="Your question"
               maxLength={1000}
             />
-            <button type="submit" className="btn btn--primary btn--sm" disabled={busy || !input.trim()}>
-              <span className="lbl">Send</span>
+            <button type="submit" className="ask-send" disabled={busy || !input.trim()} aria-label="Send">
+              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12h13M13 6l6 6-6 6" /></svg>
             </button>
           </form>
-
-        </div>
+        </>
       )}
-    </>
+    </AssistantShell>
   )
 }

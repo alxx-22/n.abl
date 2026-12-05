@@ -596,7 +596,7 @@ async function run() {
        same origin, served by the same Worker as the page. There is no build
        flag to forget. If the key behind it is missing, the Worker answers with
        a sentence rather than an error, which is tested in e2e-assistant. */
-    check('the assistant is on the marketing page', Boolean(await page.$('.assistant-fab')))
+    check('the assistant is on the marketing page', Boolean(await page.$('.ask-pill')))
 
     check('no runtime errors on the marketing page', errors.length === 0, errors.join('; '))
     await page.close()

@@ -68,7 +68,7 @@ try {
 
   await page.goto(`${BASE}/portal`, { waitUntil: 'networkidle' })
   await page.waitForTimeout(600)
-  check('signed out, there is no assistant', (await page.$$('.assistant-fab')).length === 0)
+  check('signed out, there is no assistant', (await page.$$('.ask-pill')).length === 0)
 
   /* Sign in with a pasted key carrying whitespace, which is what happens when
      someone copies it out of an email. The input uppercases as you type but
@@ -78,9 +78,9 @@ try {
   await page.click('.auth-form button')
   await page.waitForTimeout(1200)
 
-  check('signing in shows the assistant', Boolean(await page.$('.assistant-fab')))
+  check('signing in shows the assistant', Boolean(await page.$('.ask-pill')))
 
-  await page.click('.assistant-fab')
+  await page.click('.ask-pill')
   await page.waitForTimeout(500)
   check('opening it shows the panel', Boolean(await page.$('#portal-assistant')))
 

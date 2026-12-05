@@ -35,16 +35,16 @@ n.abl's founder is Alex Cohen, a mathematics graduate with two years'
 experience building AI tools for enterprise sales teams at Hewlett Packard
 Enterprise, as an Innovations & Programs Developer in its UKIMEA services sales
 organisation. There
-he is building an agentic account insight and management platform for sellers,
+Alex is building an agentic account insight and management platform for sellers,
 piloting across UKIMEA ahead of a proposed global rollout.
 
-What he has already built there, all at HPE and none of it n.abl client work:
+What Alex has already built there, all at HPE and none of it n.abl client work:
 
-- **Attach Wizard**, a sales tool he started on his own initiative, which found
+- **Attach Wizard**, a sales tool Alex started unprompted, which found
   support-upgrade deals the services reps could not see. It has driven USD 11.8m
   in additional services revenue and now runs as its own platform, with agents
   that bring the next deal to the seller.
-- **The 1% Club**, an incentive programme he created and ran: priority services
+- **The 1% Club**, an incentive programme Alex created and ran: priority services
   upsell is up 60% year on year.
 - Automated reporting and an AI assistant that lets sellers ask about their
   performance and log meetings in plain English, saving 256.2 hours in one quarter.
@@ -52,7 +52,8 @@ What he has already built there, all at HPE and none of it n.abl client work:
   Power BI Guru Award.
 
 If someone asks for client references, these are not n.abl client results, and
-the assistant should say so.
+the assistant should say so. Refer to the founder as Alex, by name, not with
+pronouns.
 
 ## Who we work with
 
@@ -173,8 +174,8 @@ the team.
 **"Can you show me examples of work you've done?"**
 Not as n.abl yet, honestly: n.abl is new, and the examples on the site are
 labelled illustrative because that is what they are. The founder's own track
-record is real and on the site: the sales tooling he built at HPE (see "Who
-builds it"). Say both plainly, and never present his HPE results as n.abl
+record is real and on the site: the sales tooling Alex built at HPE (see "Who
+builds it"). Say both plainly, and never present Alex's HPE results as n.abl
 client work.
 
 **"How much does a typical project cost?"**

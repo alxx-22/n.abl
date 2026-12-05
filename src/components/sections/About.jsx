@@ -1,7 +1,7 @@
 import { Reveal } from '../ui/index.jsx'
 
 /* ============================================================
-   THE FOUNDER RIBBON: who builds it, and what he has already built
+   THE FOUNDER RIBBON: who builds it, and what has already been built
 
    Its own band, between the cases and the price (2026-12). A visitor asks
    "what do I get?" first, so the hero and the products come first; "can
@@ -11,13 +11,15 @@ import { Reveal } from '../ui/index.jsx'
    was briefly straight after the hero, which put who we are ahead of what
    we do.
 
-   Every figure here is Alex's own, from his CV and LinkedIn, and none is
+   Every figure here is Alex's own, from the CV and LinkedIn, and none is
    n.abl client work (brand voice-and-tone.md, section 8: we never invent
    results; these are real, and attributed to where they happened). The
-   Attach Wizard figure is the current one he gave in 2026-12: USD 11.8m.
+   Attach Wizard figure is the current one Alex gave in 2026-12: USD 11.8m.
    Nothing here names n.abl's own internal tools: a prospect cares what
    was built for a sales team, not what we run on. HPE is named twice
-   only, by Alex's choice: where he works, and the Attach Wizard result.
+   only, by Alex's choice: where Alex works, and the Attach Wizard result.
+
+   No pronouns in the copy: it uses the name instead.
 
    Wording as Alex set it in 2026-12: "mathematics graduate", no university
    named, and two years' experience building AI tools for enterprise sales.
@@ -29,9 +31,9 @@ const LINKEDIN = 'https://www.linkedin.com/in/alexander-alton-cohen-688018304'
 /* the proof: what was built, the figure it moved, where. `short` is what a
    phone shows, so the ribbon stays about a screen tall there. */
 const PROOF = [
-  { big: '$11.8m', what: 'Attach Wizard', line: 'Services revenue at HPE from a sales tool he built. Now its own agentic platform.', short: 'Services revenue at HPE from a sales tool he built. Now its own agentic platform.' },
-  { big: '+60%', what: 'The 1% Club', line: 'Priority services upsell, year on year, from the incentive programme he created.', short: 'Priority services upsell, year on year, from his incentive programme.' },
-  { big: '256 hrs', what: 'In one quarter', line: 'Saved for sellers by his reporting automation and AI assistant.', short: 'Saved for sellers by his reporting automation and AI assistant.' },
+  { big: '$11.8m', what: 'Attach Wizard', line: 'Services revenue at HPE from the sales tool Alex built. Now its own agentic platform.', short: 'Services revenue at HPE from the sales tool Alex built. Now its own agentic platform.' },
+  { big: '+60%', what: 'The 1% Club', line: 'Priority services upsell, year on year, from an incentive programme Alex created.', short: 'Priority services upsell, year on year, from Alex’s incentive programme.' },
+  { big: '256 hrs', what: 'In one quarter', line: 'Saved for sellers by the reporting automation and AI assistant Alex built.', short: 'Saved for sellers by Alex’s reporting automation and AI assistant.' },
   { big: '3', what: 'Awards', line: 'Intern Innovation, Q1 CSLV Innovation and Power BI Guru.', short: 'For innovation and analytics.' },
 ]
 
@@ -56,7 +58,7 @@ export default function About() {
                 Enterprise, one of the world&rsquo;s leading AI, cloud and networking companies.
               </p>
               <p>
-                Now he&rsquo;s building an agentic account platform for sellers across the UK,
+                Alex is now building an agentic account platform for sellers across the UK,
                 Ireland, Middle East and Africa, ahead of a proposed global rollout. Your team gets
                 the same, at start-up speed.
               </p>
