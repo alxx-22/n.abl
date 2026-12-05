@@ -28,7 +28,7 @@ import { Chapter } from '../Journey.jsx'
 export const TIERS = [
   {
     name: 'Essentials',
-    for: 'One AI solution, looked after.',
+    for: 'One AI tool, run and maintained.',
     f2f: 'A review with us every quarter',
     items: [
       'Hosting, monitoring and fixes',
@@ -40,23 +40,23 @@ export const TIERS = [
   },
   {
     name: 'Growth',
-    for: 'Several solutions, improved every month.',
+    for: 'Several tools, improved every month.',
     f2f: 'A session with us every month',
     featured: true,
     items: [
       'Everything in Essentials',
       'Improvements and new automations each month',
-      'Onboarding and training for your team',
+      'Setup and training for your team',
       'Support by phone and email',
     ],
   },
   {
     name: 'Partner',
-    for: 'AI across the business, with us as your AI team.',
+    for: 'AI across your business, with us as your AI team.',
     f2f: 'Regular sessions, planned around you',
     items: [
       'Everything in Growth',
-      'A roadmap we plan together',
+      'A plan for what we build next, agreed with you',
       'New builds within an agreed allowance',
       'Training whenever your team changes',
     ],
@@ -69,13 +69,13 @@ export default function Pricing() {
       <div className="shell">
         <Chapter index={4}>What it costs</Chapter>
         <Reveal delay={0.06}>
-          <h2 className="section__title">One build, then a monthly partnership<span className="dot" /></h2>
+          <h2 className="section__title">A fixed price to build, a monthly fee to run it<span className="dot" /></h2>
         </Reveal>
         <Reveal delay={0.12}>
           <p className="section__sub prose">
-            AI isn&rsquo;t set-and-forget. So every build comes with a retainer: we run it, look
-            after it and keep improving it, and you get time with us. The more we do together,
-            the more of that time you get.
+            AI needs looking after: the models change, and so does your business. So every build
+            comes with a monthly retainer. We host it, fix it and improve it, and you get time with
+            us. The higher the tier, the more of both.
           </p>
         </Reveal>
 
@@ -86,7 +86,7 @@ export default function Pricing() {
               <h3 className="price__title">A fixed price to design, build and launch it</h3>
               <p className="price__body">
                 Scoped in writing and agreed before any work starts. It covers mapping the job,
-                building the AI around it, testing it on your real cases and going live.
+                building it, testing it on your real cases and going live.
               </p>
             </div>
           </EdgeCard>

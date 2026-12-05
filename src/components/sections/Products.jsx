@@ -55,13 +55,13 @@ export default function Products() {
       <div className="shell products__head">
         <Chapter index={1}>What it can do</Chapter>
         <Reveal delay={0.06}>
-          <h2 id="products-title" className="section__title">What this can look like in your business<span className="dot" /></h2>
+          <h2 id="products-title" className="section__title">What we build, sales first<span className="dot" /></h2>
         </Reveal>
         <Reveal delay={0.12}>
           <p className="section__sub prose">
             For sales teams: the call, the pipeline and the admin behind them. For hospitality:
-            the phone and the bookings. Nothing here is off the shelf. Each one is built around
-            how your team already works, and any of them is a good place to start.
+            the phone and the bookings. None of it comes off a shelf. Each is set up for your
+            process, and you can start with any one.
           </p>
         </Reveal>
       </div>
@@ -105,7 +105,7 @@ export default function Products() {
                   <p className="product__body">{p.body}</p>
                   <div className="product__lists">
                     <div className="product__list product__list--uses">
-                      <h4 className="product__k">Useful for</h4>
+                      <h4 className="product__k">Use it for</h4>
                       <ul>{p.uses.map((x) => <li key={x}>{x}</li>)}</ul>
                     </div>
                     <div className="product__list product__list--gets">

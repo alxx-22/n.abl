@@ -3,6 +3,36 @@
 What has changed on the public site, newest first. Commit hashes are from this
 repository, so any entry can be read in full with `git show <hash>`.
 
+## 2026-12-05 · A copy review of the homepage: sharper, plainer, no stock phrases (on `sales-reframe`)
+
+Every line a visitor reads was checked, except the founder ribbon, and rewritten
+where it was vague, repeated or borrowed.
+
+- **The headline** is the sales team's problem, *Your reps should be selling,
+  not typing*, in place of *AI, built into your business*, which could have been
+  any agency's. The brand line stays in the footer and on the social card. The
+  headline is a little smaller and wider so it sits on two lines with the buttons
+  on the first screen.
+- **One stock phrase, eight times:** "built around you / your business / how you
+  work" is down to the CRM's "set up for how your team sells". The hero and the
+  footer no longer repeat the same two-part tagline; the hero note says what the
+  price is ("Fixed price to build. Looked after every month.").
+- **Banned and corporate words gone:** "solution" (twice in pricing), "monthly
+  partnership", and the footer's *Innovation · Automation · Optimisation*.
+- **Clichés gone:** "a second pair of ears", "slips through the cracks",
+  "set-and-forget", "finding their feet", "in the loop".
+- **Hedges gone:** "What this can look like" is now *What we build, sales first*;
+  "AI can probably take it on" is "usually".
+- **Vague nouns made specific:** Document AI picks out "the names, amounts and
+  dates" rather than "what matters".
+- **Product labels say who it's for** ("For sales teams", "For hospitality"),
+  instead of repeating the product's name above it. "Useful for" is "Use it for".
+- **Section titles say the thing:** *Five steps to live, then we run it*, *Three
+  jobs, start to finish*, *A fixed price to build, a monthly fee to run it*.
+- **The contact line says the limit:** we'll tell you what AI can take off your
+  team, "and what it can't".
+- The one em dash on the page, in the cases' note, is gone.
+
 ## 2026-12-05 · Sales teams first: the agentic CRM, a deeper blue, lighter glass and who you'll work with (on `sales-reframe`)
 
 - **Who the site is for (`sections/Hero.jsx`, `index.html`, `pages/Home.jsx`,

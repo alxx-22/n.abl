@@ -53,7 +53,12 @@
   line-height: 1;
   letter-spacing: var(--track-display);
   word-spacing: var(--word-display);
-  max-width: 11.5ch;
+  /* "Your reps should be selling, not typing" (2026-12) is longer than the
+     old line: a little smaller and wider, so it sits on two lines on a
+     laptop and leaves the buttons on the first screen */
+  font-size: clamp(2.6rem, 1.2rem + 5vw, 6rem);
+  max-width: 15ch;
+  text-wrap: balance;
   margin-bottom: var(--s-6);
 }
 .hero__sub { font-size: var(--t-lede); color: var(--cream-300); max-width: 50ch; margin-bottom: var(--s-7); }

@@ -46,17 +46,17 @@ export default function Hero({ onBook }) {
       <div className="shell hero__inner" ref={heroRef}>
         {/* The descriptor is the eyebrow, not the headline. It names the
             category, so a visitor knows what kind of business this is in the
-            first second; the promise is what they leave with. The headline
-            is the reel's end card, so the film and the site say the same
-            thing in the same words. */}
+            first second; the headline is the pain a sales team already feels
+            (2026-12). The brand line, "AI, built into your business", stays
+            in the footer and on the social card. */}
         <span className="eyebrow hero__eyebrow">AI for B2B start-up sales teams</span>
         <h1 className="hero__title">
-          AI, built into your business<span className="dot" />
+          Your reps should be selling, not typing<span className="dot" />
         </h1>
         <p className="hero__sub">
-          More time selling, less time typing. We build AI around the way your team already
-          sells: a co-pilot on every call, a CRM that updates itself, and agents that clear the
-          admin behind every deal. Then we keep it running and improving, month after month.
+          We build the AI your sales team works with: a co-pilot on every call, a CRM that
+          updates itself, and agents that clear the admin behind every deal. Then we run it,
+          fix it and improve it, every month.
         </p>
         <div className="hero__cta">
           {/* The label sits in its own span so it can be trimmed to its
@@ -67,7 +67,7 @@ export default function Hero({ onBook }) {
           </button>
           <a className="btn btn--ghost" href="#see-it-work" onClick={() => track('cta_secondary')}><span className="lbl">See it work</span></a>
         </div>
-        <p className="hero__note">Built around you. Looked after every month.</p>
+        <p className="hero__note">Fixed price to build. Looked after every month.</p>
       </div>
       <a href="#see-it-work" className="hero__scroll" aria-label="Scroll to content">
         <span className="hero__scroll-word" aria-hidden="true">Scroll</span>

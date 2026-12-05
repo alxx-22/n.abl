@@ -14,7 +14,7 @@ import { CategoryGlyph } from '../Visuals.jsx'
    ============================================================ */
 export const OTHER = [
   { glyph: 'time', name: 'Automation', body: 'The steps that repeat between your systems, set up once and left to run.' },
-  { glyph: 'data', name: 'Data & Analytics', body: 'Your numbers cleaned up, then reporting you can make a decision from.' },
+  { glyph: 'data', name: 'Data & Analytics', body: 'Clean numbers, and reports you can make decisions from.' },
   { glyph: 'build', name: 'Web', body: 'Sites that do the work: booking, ordering, payments and accounts.' },
 ]
 
@@ -29,8 +29,8 @@ export default function OtherServices() {
           <Reveal delay={0.06}>
             <h2 className="section__title other__title">Not everything needs AI<span className="dot" /></h2>
             <p className="section__sub prose">
-              We still build the ordinary things well. Sometimes the right answer is an
-              automation, a dashboard or a better website, and we will say so.
+              Sometimes the right answer is an automation, a dashboard or a better website. We
+              build those too, and we&rsquo;ll tell you when that is all you need.
             </p>
             <Link to="/services" className="btn btn--ghost other__link"><span className="lbl">See other services</span></Link>
           </Reveal>

@@ -27,7 +27,7 @@ export const CASES = [
     client: null,
     capability: 'Call co-pilot',
     problem: 'New reps lose deals to the same three objections.',
-    fix: 'A co-pilot on every call that flags the objection and suggests the answer your best rep would give.',
+    fix: 'A co-pilot on every call that flags the objection and shows the answer your best rep would give.',
     result: 'Objections answered on the call, and the notes and follow-up written before the next one.',
     tools: ['Call co-pilot', 'Zoom and Teams', 'CRM'],
   },
@@ -36,8 +36,8 @@ export const CASES = [
     client: null,
     capability: 'Agentic CRM',
     problem: 'The pipeline lives in a spreadsheet the founder updates on Sundays.',
-    fix: 'A CRM built around their stages, with agents that log every call and email and set the next step.',
-    result: 'A pipeline that is current every morning, and no deal goes quiet unnoticed.',
+    fix: 'A CRM set up for their stages, with agents that log every call and email and set the next step.',
+    result: 'A pipeline that’s current every morning, and no deal goes quiet unnoticed.',
     tools: ['Agentic CRM', 'Email', 'Calendar'],
   },
   {
@@ -66,15 +66,14 @@ export default function Examples() {
       <div className="shell">
         <Chapter index={3}>In practice</Chapter>
         <Reveal delay={0.06}>
-          <h2 className="section__title">From problem to working AI<span className="dot" /></h2>
+          <h2 className="section__title">Three jobs, start to finish<span className="dot" /></h2>
         </Reveal>
         {anyIllustrative && (
           <Reveal delay={0.12}>
             <p className="section__sub prose">
-              The kind of job we take on, and what gets built to take it off your hands. Cards
-              marked <em>illustrative</em> are examples rather than client work — we
-              name clients only with written permission, and not before there is
-              something worth naming.
+              The kind of job we take on, and what we build for it. These are{' '}
+              <em>illustrative</em> examples, not client work: we only name clients with their
+              written permission.
             </p>
           </Reveal>
         )}

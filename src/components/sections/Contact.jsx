@@ -25,8 +25,8 @@ export default function Contact({ onBook }) {
         </Reveal>
         <Reveal delay={0.08}>
           <p className="contact__sub">
-            A free 30-minute conversation about your calls, your pipeline and the admin
-            around them, and whether AI can take some of it off your team&rsquo;s hands.
+            A free 30-minute call. Tell us where your team&rsquo;s time goes, and we&rsquo;ll tell
+            you what AI can take off them, and what it can&rsquo;t.
           </p>
         </Reveal>
         <Reveal delay={0.16}>
