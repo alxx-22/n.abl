@@ -1,85 +1,94 @@
 import { Reveal } from '../ui/index.jsx'
 
 /* ============================================================
-   10 — ABOUT: who you'll work with
+   THE FOUNDER RIBBON: who builds it, and what he has already built
 
-   Who is behind n.abl, said plainly, because a start-up handing its sales
-   team's tools to an outside firm wants to know who builds them. Every
-   line is checkable: the name and role are the ones on Alex's email
-   signature (public/email-signature), the software named is in this
-   repository (the voice receptionist and booking platform in
-   demo-products, n.abl's own CRM and client portal, this site), and where
-   n.abl is based is business/README.md. No years, no client names and no
-   results that are not written down and agreed (business/17-proof-and-
-   case-studies).
+   Its own band, straight after the hero (2026-12), because for a start-up
+   sales team the strongest reason to listen is that the person who builds
+   their tools has already built sales tooling inside a global business,
+   and it paid. It used to be a short About near the foot of the page.
 
-   It keeps what this band said before (2026-12): built around the
-   business, no lock-in, a person in the loop, and an honest no when AI
-   is the wrong answer.
+   Every figure here is Alex's own, from his CV and LinkedIn, and none is
+   n.abl client work (brand voice-and-tone.md, section 8: we never invent
+   results; these are real, and attributed to where they happened). The
+   Attach Wizard figure is the current one he gave in 2026-12: USD 11.8m.
+   Nothing here names n.abl's own internal tools: a prospect cares what
+   was built for a sales team, not what we run on.
 
-   The heading is a real h2: the section had no heading once, which left a
-   hole in the document outline and an unnamed landmark.
+   Degree wording: his CV has BSc Mathematics at Nottingham Trent,
+   2023 to 2027. "Mathematician" and "Mathematics, Nottingham Trent
+   University" are true either side of graduation; say "graduate" once it is.
+
+   The heading is a real h2, and #about stays the anchor the footer links to.
    ============================================================ */
 const LINKEDIN = 'https://www.linkedin.com/in/alexander-alton-cohen-688018304'
 
+/* the proof: what was built, the figure it moved, where. `short` is what a
+   phone shows, so the ribbon stays about a screen tall there. */
+const PROOF = [
+  { big: '$11.8m', what: 'Attach Wizard', line: 'Additional services revenue from a sales tool he built on his own initiative. It found upgrade deals the reps could not see, and now runs as its own platform, with agents that bring the next deal to the seller.', short: 'Services revenue from a sales tool he built. Now its own agentic platform.' },
+  { big: '+60%', what: 'The 1% Club', line: 'Year-on-year growth in priority services upsell from the incentive programme he created and ran for the sales team.', short: 'Priority services upsell, year on year, from his incentive programme.' },
+  { big: '256 hrs', what: 'In one quarter', line: 'Saved for sellers by automated reporting and an AI assistant that answers performance questions and logs meetings in plain English.', short: 'Saved for sellers by his reporting automation and AI assistant.' },
+  { big: '3', what: 'Awards', line: 'Intern Innovation Award, Q1 CSLV Innovation Award and Power BI Guru Award.', short: 'For innovation and analytics at HPE.' },
+]
+
 export default function About() {
   return (
-    <section id="about" className="section section--alt" aria-labelledby="about-title">
-      <div className="shell about">
-        <div className="about__lead">
+    <section id="about" className="ribbon" aria-labelledby="about-title">
+      <div className="shell ribbon__inner">
+        <div className="ribbon__who">
           <Reveal>
-            <span className="eyebrow">Who you&rsquo;ll work with</span>
+            <span className="eyebrow">Who builds it</span>
           </Reveal>
           <Reveal delay={0.06}>
-            <h2 id="about-title" className="about__quote">
-              Built by the people you speak to<span className="dot" />
+            <h2 id="about-title" className="ribbon__title">
+              Sales tooling, proven inside HPE<span className="dot" />
             </h2>
           </Reveal>
           <Reveal delay={0.12}>
-            <div className="about__body prose">
+            <div className="ribbon__body prose">
               <p>
-                n.abl was founded by Alex Cohen, a developer who builds the software n.abl runs on:
-                the voice receptionist and the booking platform behind it, n.abl&rsquo;s own CRM
-                and client portal, and this site. So the people who hear how your team sells are
-                the people who build for it, and who look after it afterwards.
+                n.abl is founded by Alex Cohen, a mathematician who builds AI for sales teams at
+                Hewlett Packard Enterprise, one of the world&rsquo;s leading AI, cloud and
+                networking companies.
               </p>
               <p>
-                No reseller agreements and no lock-in to one platform. We use whichever models and
-                tools fit the job, and what we build connects to the systems your team already pays
-                for: your CRM, your calendar, your inbox, your phone line. A person stays in the
-                loop wherever a mistake would matter. And if AI isn&rsquo;t the right answer,
-                we&rsquo;ll say so.
+                In HPE&rsquo;s UKIMEA services sales organisation he builds the tools sellers use:
+                today, an agentic account insight and management platform, piloting across UKIMEA
+                ahead of a proposed global rollout. The same thinking goes into what we build for
+                your team, at start-up speed.
               </p>
             </div>
           </Reveal>
-        </div>
-        <Reveal delay={0.16}>
-          <aside className="about__card edge" aria-label="About Alex Cohen">
-            <div className="about__who">
-              <span className="about__mono" aria-hidden="true">AC</span>
-              <div>
-                <p className="about__name">Alex Cohen</p>
-                <p className="about__role">Founder, n.abl</p>
+          <Reveal delay={0.16}>
+            <div className="ribbon__id">
+              <span className="ribbon__mono" aria-hidden="true">AC</span>
+              <div className="ribbon__idtext">
+                <p className="ribbon__name">Alex Cohen</p>
+                <p className="ribbon__role">Founder, n.abl · Innovations &amp; Programs Developer, HPE</p>
+                <p className="ribbon__edu">Mathematics, Nottingham Trent University</p>
               </div>
+              <a className="ribbon__link" href={LINKEDIN} target="_blank" rel="noopener noreferrer">
+                LinkedIn <span aria-hidden="true">&#8599;</span>
+              </a>
             </div>
-            <dl className="about__facts">
-              <div>
-                <dt>By day</dt>
-                <dd>UKIMEA Innovations &amp; Programs Lead Developer at Hewlett Packard Enterprise</dd>
-              </div>
-              <div>
-                <dt>Builds</dt>
-                <dd>The voice receptionist and booking platform, n.abl&rsquo;s CRM and client portal, and this site</dd>
-              </div>
-              <div>
-                <dt>Based</dt>
-                <dd>Nottingham, Warwickshire and Bristol, working with teams beyond them</dd>
-              </div>
-            </dl>
-            <a className="about__link" href={LINKEDIN} target="_blank" rel="noopener noreferrer">
-              Alex on LinkedIn <span aria-hidden="true">&#8599;</span>
-            </a>
-          </aside>
+          </Reveal>
+        </div>
+
+        <Reveal delay={0.1}>
+          <div className="ribbon__proof">
+            <p className="ribbon__proofhead">Proof, from inside HPE</p>
+            <ul className="ribbon__grid">
+              {PROOF.map((p) => (
+                <li key={p.what} className="ribbon__item">
+                  <span className="ribbon__big">{p.big}</span>
+                  <span className="ribbon__what">{p.what}</span>
+                  <span className="ribbon__line">{p.line}</span>
+                  <span className="ribbon__short">{p.short}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
         </Reveal>
       </div>
     </section>

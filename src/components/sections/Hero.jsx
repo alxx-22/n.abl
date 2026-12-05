@@ -54,9 +54,9 @@ export default function Hero({ onBook }) {
           AI, built into your business<span className="dot" />
         </h1>
         <p className="hero__sub">
-          We build AI around the way your sales team already sells: a co-pilot on every call,
-          a CRM that keeps itself up to date, and agents that clear the admin behind every
-          deal. We keep it running and improving, month after month.
+          More time selling, less time typing. We build AI around the way your team already
+          sells: a co-pilot on every call, a CRM that updates itself, and agents that clear the
+          admin behind every deal. Then we keep it running and improving, month after month.
         </p>
         <div className="hero__cta">
           {/* The label sits in its own span so it can be trimmed to its

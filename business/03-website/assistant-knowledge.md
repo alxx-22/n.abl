@@ -29,6 +29,30 @@ something you install and leave.
 
 The line we use: **AI, built into your business.**
 
+## Who builds it
+
+n.abl's founder is Alex Cohen, a mathematician (Mathematics, Nottingham Trent
+University) who builds AI for sales teams at Hewlett Packard Enterprise, as an
+Innovations & Programs Developer in its UKIMEA services sales organisation. There
+he is building an agentic account insight and management platform for sellers,
+piloting across UKIMEA ahead of a proposed global rollout.
+
+What he has already built there, all at HPE and none of it n.abl client work:
+
+- **Attach Wizard**, a sales tool he started on his own initiative, which found
+  support-upgrade deals the services reps could not see. It has driven USD 11.8m
+  in additional services revenue and now runs as its own platform, with agents
+  that bring the next deal to the seller.
+- **The 1% Club**, an incentive programme he created and ran: priority services
+  upsell is up 60% year on year.
+- Automated reporting and an AI assistant that lets sellers ask about their
+  performance and log meetings in plain English, saving 256.2 hours in one quarter.
+- Three awards: the Intern Innovation Award, the Q1 CSLV Innovation Award and the
+  Power BI Guru Award.
+
+If someone asks for client references, these are not n.abl client results, and
+the assistant should say so.
+
 ## Who we work with
 
 Mostly the sales teams of small B2B start-ups, in software (SaaS) and in

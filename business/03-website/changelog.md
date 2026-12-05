@@ -31,9 +31,20 @@ repository, so any entry can be read in full with `git show <hash>`.
   to the close; the cards, the featured price, the footer and the animations'
   panels are lighter glass, so the light shows through them. The animations'
   main button matches the site's one-colour main button.
-- **Who you'll work with (`sections/About.jsx`):** Alex, as founder, with the
-  role on the email signature, the software n.abl runs on, where n.abl is based and a link
-  to LinkedIn; the founder is in the structured data too.
+- **Who builds it: the founder ribbon (`sections/About.jsx`, `home.css` THE
+  FOUNDER RIBBON):** its own glass band straight after the hero, where the old
+  About sat near the foot of the page. Alex as founder, a mathematician who builds
+  AI for sales teams at Hewlett Packard Enterprise, and what he is building there
+  now; then the proof, all from his CV and LinkedIn and all at HPE: USD 11.8m in
+  additional services revenue from Attach Wizard, priority services upsell up 60%
+  year on year from the 1% Club, 256 hours saved in one quarter, and three awards.
+  Nothing names n.abl's own internal tools. On a phone it is about a screen tall:
+  the figures two by two, a line each. The assistant knows the same facts, and
+  that none of them is n.abl client work.
+- **The products' copy:** each chapter now leads with what the team gets (the
+  co-pilot puts the answer in front of the rep while there is time to use it;
+  the CRM's agents do the updating so the reps don't have to), within the house
+  voice: no superlatives, no invented figures.
 - Brand guidelines 3.1 and 10.0.
 
 ## 2026-12-04 · A steady hero on phones, and a one-colour main button (on `hero-steady`)

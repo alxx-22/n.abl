@@ -166,7 +166,6 @@ export function homeKeyframes(page) {
   push(mid('cases'), ST.cases)
   push(mid('pricing'), ST.pricing)
   push(mid('other-services'), ST.settle)
-  push(mid('about'), ST.settle)
   const c = mid('contact')
   if (c != null) push(Math.min(maxY, c), ST.contact)
 

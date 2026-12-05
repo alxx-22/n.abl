@@ -59,9 +59,9 @@ export default function Products() {
         </Reveal>
         <Reveal delay={0.12}>
           <p className="section__sub prose">
-            Sales comes first: the call, the pipeline and the admin behind them. For
-            hospitality, the phone and the bookings. None of it is off the shelf. Each is built
-            around the way your team already works, and each is where a conversation starts.
+            For sales teams: the call, the pipeline and the admin behind them. For hospitality:
+            the phone and the bookings. Nothing here is off the shelf. Each one is built around
+            how your team already works, and any of them is a good place to start.
           </p>
         </Reveal>
       </div>
