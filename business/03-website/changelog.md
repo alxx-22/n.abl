@@ -3,6 +3,16 @@
 What has changed on the public site, newest first. Commit hashes are from this
 repository, so any entry can be read in full with `git show <hash>`.
 
+## 2026-12-07 · Who builds it: plainer proof
+
+- **Proof cards (`sections/About.jsx`):** "$11.8m new revenue, driven by an
+  agentic AI CRM"; "+60% portfolio revenue growth, year on year, on the most
+  valuable services in the portfolio, driven by AI-managed sales incentives
+  and coaching"; "560 hrs saved"; and "2 yrs enterprise experience, building
+  AI solutions for sales teams in enterprise businesses" in place of the
+  awards card. The two innovation awards move into the bio paragraph, which
+  phones show too. The assistant's knowledge matches.
+
 ## 2026-12-07 · Who builds it moves up, in a prospect's words; silk-lit product panels; smoother scrolling
 
 - **Who builds it (`sections/About.jsx`, `Home.jsx`):** the founder band now

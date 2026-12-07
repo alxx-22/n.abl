@@ -40,12 +40,13 @@ What Alex has already built there, all at HPE and none of it n.abl client work:
 
 - An agentic AI CRM that brings each seller the next deal to work on. It has
   driven USD 11.8m in new revenue.
-- AI-managed sales incentives and coaching: services sales are up 60% year on
-  year.
+- AI-managed sales incentives and coaching: revenue from the most valuable
+  services in the portfolio is up 60% year on year.
 - Automated reporting and an AI assistant that lets sellers ask about their
   performance and log meetings in plain English. Together they have saved 560
   hours, combined, across a sales team of 90 people.
 - Two awards for innovation, one of them as an intern.
+- Two years' enterprise experience building AI solutions for sales teams.
 
 HPE is named only as where these figures come from. Do not use HPE's internal
 names for tools, programmes, awards or regions.
