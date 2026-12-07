@@ -18,11 +18,13 @@ repository, so any entry can be read in full with `git show <hash>`.
 - **The product animations' panels (`film.css`):** no espresso. The
   panels were espresso glass with a cream outline and the trio line along
   the top, which read brown and muddy over the lit ground and let the light
-  wash out small text. They are now silk-lit neutral charcoal at 0.86: no
+  wash out small text. They are now silk-lit neutral charcoal at 0.96: no
   outline, a cream light from above, ember and ice glowing up from the
   bottom corners, an amber halo. The cards inside lose their outline too;
   chips, documents and pills are neutral rather than espresso. Chosen from
-  eight trial looks ("Silk", a little more see-through than trialled).
+  eight trial looks ("Silk"); tried at 0.86 first, which let the brightest
+  ice wash out the CRM and back-office text. Documents and sheets are as
+  dark.
 - **Smooth scrolling (`components/SmoothScroll.jsx`):** on the homepage, other
   services and the legal pages, a mouse wheel now glides rather than stepping
   100 px at a time, so everything tied to the scroll moves smoothly with it.
