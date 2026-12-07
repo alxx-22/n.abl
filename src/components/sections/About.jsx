@@ -31,10 +31,10 @@ const LINKEDIN = 'https://www.linkedin.com/in/alexander-alton-cohen-688018304'
 /* the proof: the figure, what it counts, and what moved it. `short` is
    what a phone shows, so the ribbon stays about a screen tall there. */
 const PROOF = [
-  { big: '$11.8m', what: 'New revenue', line: 'Driven by the agentic AI CRM Alex built for enterprise sellers.', short: 'Driven by the agentic AI CRM Alex built.' },
-  { big: '+60%', what: 'Services sales growth', line: 'Year on year, from AI-managed sales incentives and coaching that Alex designed.', short: 'Year on year, from AI-managed incentives and coaching.' },
+  { big: '$11.8m', what: 'New revenue', line: 'Driven by an agentic AI CRM.', short: 'Driven by an agentic AI CRM.' },
+  { big: '+60%', what: 'Portfolio revenue growth', line: 'Year on year, on the most valuable services in the portfolio, driven by AI-managed sales incentives and coaching.', short: 'Year on year, on the most valuable services.' },
   { big: '560 hrs', what: 'Saved for the team', line: 'Combined, across a sales team of 90 people, by the reporting automation and AI assistant Alex built.', short: 'Combined, across a sales team of 90 people.' },
-  { big: '2', what: 'Innovation awards', line: 'One of them won as an intern.', short: 'One of them won as an intern.' },
+  { big: '2 yrs', what: 'Enterprise experience', line: 'Building AI solutions for sales teams in enterprise businesses.', short: 'Building AI solutions for enterprise sales teams.' },
 ]
 
 export default function About() {
@@ -55,7 +55,8 @@ export default function About() {
               <p>
                 n.abl is founded by Alex Cohen, a mathematics graduate with two years&rsquo;
                 experience building AI tools for enterprise sales teams at Hewlett Packard
-                Enterprise, one of the world&rsquo;s leading AI, cloud and networking companies.
+                Enterprise, one of the world&rsquo;s leading AI, cloud and networking companies,
+                where Alex&rsquo;s work has won two innovation awards.
               </p>
               <p>
                 Alex is now building out that agentic AI CRM for sellers across the UK, Ireland,
