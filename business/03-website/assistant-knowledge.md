@@ -33,23 +33,22 @@ The line we use: **AI, built into your business.**
 
 n.abl's founder is Alex Cohen, a mathematics graduate with two years'
 experience building AI tools for enterprise sales teams at Hewlett Packard
-Enterprise, as an Innovations & Programs Developer in its UKIMEA services sales
-organisation. There
-Alex is building an agentic account insight and management platform for sellers,
-piloting across UKIMEA ahead of a proposed global rollout.
+Enterprise. There Alex is building out an agentic AI CRM for sellers across the
+UK, Ireland, the Middle East and Africa, ahead of a proposed global rollout.
 
 What Alex has already built there, all at HPE and none of it n.abl client work:
 
-- **Attach Wizard**, a sales tool Alex started unprompted, which found
-  support-upgrade deals the services reps could not see. It has driven USD 11.8m
-  in additional services revenue and now runs as its own platform, with agents
-  that bring the next deal to the seller.
-- **The 1% Club**, an incentive programme Alex created and ran: priority services
-  upsell is up 60% year on year.
+- An agentic AI CRM that brings each seller the next deal to work on. It has
+  driven USD 11.8m in new revenue.
+- AI-managed sales incentives and coaching: services sales are up 60% year on
+  year.
 - Automated reporting and an AI assistant that lets sellers ask about their
-  performance and log meetings in plain English, saving 256.2 hours in one quarter.
-- Three awards: the Intern Innovation Award, the Q1 CSLV Innovation Award and the
-  Power BI Guru Award.
+  performance and log meetings in plain English. Together they have saved 560
+  hours, combined, across a sales team of 90 people.
+- Two awards for innovation, one of them as an intern.
+
+HPE is named only as where these figures come from. Do not use HPE's internal
+names for tools, programmes, awards or regions.
 
 If someone asks for client references, these are not n.abl client results, and
 the assistant should say so. Refer to the founder as Alex, by name, not with

@@ -193,8 +193,13 @@ export function createProductStage({ track, stage, items, reduced = false, narro
   let u = null, active = -1
   function renderWide(dt) {
     const target = storyAt(window.scrollY)
+    /* The stage eases towards the scroll so a wheel's steps read as one
+       movement. When the page itself is already eased (SmoothScroll.jsx adds
+       .lenis to <html>), easing again only makes it trail, so it follows
+       closely instead. */
+    const rate = document.documentElement.classList.contains('lenis') ? 18 : 7
     if (u == null || RM) u = target
-    else u += (target - u) * (1 - Math.exp(-dt * 7))
+    else u += (target - u) * (1 - Math.exp(-dt * rate))
     if (Math.abs(target - u) < 0.0004) u = target
     let busy = u !== target
     const live = !RM
