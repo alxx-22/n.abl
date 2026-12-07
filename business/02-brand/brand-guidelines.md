@@ -698,6 +698,16 @@ Each product reads in one pass, top to bottom:
    the headline. The line is 1 px here, so the words stay readable through it.
    Where something stays in the team's hands it gets one line in ice with a
    tick, such as "Nothing sent without your approval".
+6. **The animation's panels** are silk-lit glass (2026-12): a neutral
+   charcoal at 0.86 alpha, never espresso, with no outline and no line along
+   the top. The shape comes from the light on it: a cream light falling from
+   above, ember glowing up from the bottom left and ice from the bottom right,
+   and a soft amber halo round it. Cards inside a panel have no outline
+   either, only a highlight along their top edge; a state (ice for done,
+   ember for waiting) still colours their edge. Labels and chips stay as in
+   6.3. The scenes cannot blur what is behind them (the browser will not
+   inside their 3D space), so the panel's own tint does that job: firm enough
+   that small text reads as clearly as on the page.
 
 ---
 
@@ -823,6 +833,7 @@ it and which parts to lift.
 | "tabs" plain in the headline | Struck through by an orange line that draws across it (5.1) |
 | On a phone, each product's card folded into the amber square and the square ran down the left edge to the next | The card rises into place and stays; the hand-over is a desktop thing (7.2) |
 | The hero drifts at a quarter of the scroll everywhere | Not on touch screens, where it shook on the first scroll |
+| The product animations' panels: espresso glass at 0.7 with a cream hairline and the trio line along the top | Silk-lit neutral charcoal at 0.86, no outline: a cream light from above, ember and ice from the bottom corners, an amber halo (6.7) |
 
 Unchanged: the eight glows and the story of where they sit, the fluted glass and
 its reed widths, the aurora from How we work to the close, the grain.

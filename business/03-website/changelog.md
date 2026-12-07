@@ -3,7 +3,7 @@
 What has changed on the public site, newest first. Commit hashes are from this
 repository, so any entry can be read in full with `git show <hash>`.
 
-## 2026-12-07 · Who builds it moves up, in a prospect's words; smoother scrolling
+## 2026-12-07 · Who builds it moves up, in a prospect's words; silk-lit product panels; smoother scrolling
 
 - **Who builds it (`sections/About.jsx`, `Home.jsx`):** the founder band now
   sits straight after the products, above "Five steps to live", so who would
@@ -15,6 +15,14 @@ repository, so any entry can be read in full with `git show <hash>`.
   as where the figures come from (the bio, and "Proof, from enterprise sales at
   HPE"). The assistant's knowledge says the same and is told not to use HPE's
   internal names.
+- **The product animations' panels (`film.css`):** no espresso. The
+  panels were espresso glass with a cream outline and the trio line along
+  the top, which read brown and muddy over the lit ground and let the light
+  wash out small text. They are now silk-lit neutral charcoal at 0.86: no
+  outline, a cream light from above, ember and ice glowing up from the
+  bottom corners, an amber halo. The cards inside lose their outline too;
+  chips, documents and pills are neutral rather than espresso. Chosen from
+  eight trial looks ("Silk", a little more see-through than trialled).
 - **Smooth scrolling (`components/SmoothScroll.jsx`):** on the homepage, other
   services and the legal pages, a mouse wheel now glides rather than stepping
   100 px at a time, so everything tied to the scroll moves smoothly with it.
