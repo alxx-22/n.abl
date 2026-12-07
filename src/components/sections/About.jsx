@@ -3,21 +3,21 @@ import { Reveal } from '../ui/index.jsx'
 /* ============================================================
    THE FOUNDER RIBBON: who builds it, and what has already been built
 
-   Its own band, between the cases and the price (2026-12). A visitor asks
-   "what do I get?" first, so the hero and the products come first; "can
-   they deliver?" comes as they weigh it up, so the proof sits where that
-   question arrives: straight after the cases, which are illustrative, and
-   just before the price. It is real evidence at the point of decision. It
-   was briefly straight after the hero, which put who we are ahead of what
-   we do.
+   Its own band, straight after the products and before How we work
+   (2026-12, Alex's call). A visitor asks "what do I get?" first, so the
+   hero and the products come first; "who would build it, and can they?"
+   comes next, before the five steps of how it gets built. It was earlier
+   after the cases, just before the price, and briefly straight after the
+   hero, which put who we are ahead of what we do.
 
-   Every figure here is Alex's own, from the CV and LinkedIn, and none is
-   n.abl client work (brand voice-and-tone.md, section 8: we never invent
-   results; these are real, and attributed to where they happened). The
-   Attach Wizard figure is the current one Alex gave in 2026-12: USD 11.8m.
-   Nothing here names n.abl's own internal tools: a prospect cares what
-   was built for a sales team, not what we run on. HPE is named twice
-   only, by Alex's choice: where Alex works, and the Attach Wizard result.
+   Every figure here is Alex's own and none is n.abl client work (brand
+   voice-and-tone.md, section 8: we never invent results; these are real,
+   and attributed to where they happened).
+
+   Written for a prospect, not for HPE (2026-12, Alex's call): no internal
+   names (no tool or programme names, no award titles, no region codes), and
+   HPE named only as the source the figures can be checked against: in the
+   bio, and once over the proof.
 
    No pronouns in the copy: it uses the name instead.
 
@@ -28,13 +28,13 @@ import { Reveal } from '../ui/index.jsx'
    ============================================================ */
 const LINKEDIN = 'https://www.linkedin.com/in/alexander-alton-cohen-688018304'
 
-/* the proof: what was built, the figure it moved, where. `short` is what a
-   phone shows, so the ribbon stays about a screen tall there. */
+/* the proof: the figure, what it counts, and what moved it. `short` is
+   what a phone shows, so the ribbon stays about a screen tall there. */
 const PROOF = [
-  { big: '$11.8m', what: 'Attach Wizard', line: 'Services revenue at HPE from the sales tool Alex built. Now its own agentic platform.', short: 'Services revenue at HPE from the sales tool Alex built. Now its own agentic platform.' },
-  { big: '+60%', what: 'The 1% Club', line: 'Priority services upsell, year on year, from an incentive programme Alex created.', short: 'Priority services upsell, year on year, from Alex’s incentive programme.' },
-  { big: '256 hrs', what: 'In one quarter', line: 'Saved for sellers by the reporting automation and AI assistant Alex built.', short: 'Saved for sellers by Alex’s reporting automation and AI assistant.' },
-  { big: '3', what: 'Awards', line: 'Intern Innovation, Q1 CSLV Innovation and Power BI Guru.', short: 'For innovation and analytics.' },
+  { big: '$11.8m', what: 'New revenue', line: 'Driven by the agentic AI CRM Alex built for enterprise sellers.', short: 'Driven by the agentic AI CRM Alex built.' },
+  { big: '+60%', what: 'Services sales growth', line: 'Year on year, from AI-managed sales incentives and coaching that Alex designed.', short: 'Year on year, from AI-managed incentives and coaching.' },
+  { big: '560 hrs', what: 'Saved for the team', line: 'Combined, across a sales team of 90 people, by the reporting automation and AI assistant Alex built.', short: 'Combined, across a sales team of 90 people.' },
+  { big: '2', what: 'Innovation awards', line: 'One of them won as an intern.', short: 'One of them won as an intern.' },
 ]
 
 export default function About() {
@@ -58,9 +58,9 @@ export default function About() {
                 Enterprise, one of the world&rsquo;s leading AI, cloud and networking companies.
               </p>
               <p>
-                Alex is now building an agentic account platform for sellers across the UK,
-                Ireland, Middle East and Africa, ahead of a proposed global rollout. Your team gets
-                the same, at start-up speed.
+                Alex is now building out that agentic AI CRM for sellers across the UK, Ireland,
+                the Middle East and Africa, ahead of a proposed global rollout. Your team gets the
+                same, at start-up speed.
               </p>
             </div>
           </Reveal>
@@ -80,7 +80,7 @@ export default function About() {
 
         <Reveal delay={0.1}>
           <div className="ribbon__proof">
-            <p className="ribbon__proofhead">Proof, from enterprise sales</p>
+            <p className="ribbon__proofhead">Proof, from enterprise sales at HPE</p>
             <ul className="ribbon__grid">
               {PROOF.map((p) => (
                 <li key={p.what} className="ribbon__item">

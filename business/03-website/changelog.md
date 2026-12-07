@@ -3,6 +3,35 @@
 What has changed on the public site, newest first. Commit hashes are from this
 repository, so any entry can be read in full with `git show <hash>`.
 
+## 2026-12-07 · Who builds it moves up, in a prospect's words; silk-lit product panels; smoother scrolling
+
+- **Who builds it (`sections/About.jsx`, `Home.jsx`):** the founder band now
+  sits straight after the products, above "Five steps to live", so who would
+  build it comes before how. The proof is written for a prospect, with no
+  internal names: "$11.8m new revenue, driven by the agentic AI CRM Alex
+  built"; "+60% services sales, year on year, from AI-managed sales incentives
+  and coaching"; "560 hrs saved, combined, across a sales team of 90 people";
+  two innovation awards. No tool, programme or award titles; HPE is named only
+  as where the figures come from (the bio, and "Proof, from enterprise sales at
+  HPE"). The assistant's knowledge says the same and is told not to use HPE's
+  internal names.
+- **The product animations' panels (`film.css`):** no espresso. The
+  panels were espresso glass with a cream outline and the trio line along
+  the top, which read brown and muddy over the lit ground and let the light
+  wash out small text. They are now silk-lit neutral charcoal at 0.96: no
+  outline, a cream light from above, ember and ice glowing up from the
+  bottom corners, an amber halo. The cards inside lose their outline too;
+  chips, documents and pills are neutral rather than espresso. Chosen from
+  eight trial looks ("Silk"); tried at 0.86 first, which let the brightest
+  ice wash out the CRM and back-office text. Documents and sheets are as
+  dark.
+- **Smooth scrolling (`components/SmoothScroll.jsx`):** on the homepage, other
+  services and the legal pages, a mouse wheel now glides rather than stepping
+  100 px at a time, so everything tied to the scroll moves smoothly with it.
+  Mouse and trackpad only; phones keep their own scrolling; off with reduced
+  motion; paused while a modal is open; anything that scrolls on its own (the
+  assistant's messages) keeps the wheel. Lenis 1.3.27, MIT.
+
 ## 2026-12-05 · An assistant that answers in seconds; strikes through the middle; a calmer phone scroll
 
 - **Assistant speed (`worker/index.ts`):** live answers took 17 to 62 seconds.

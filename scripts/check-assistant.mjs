@@ -206,6 +206,16 @@ await run('em dashes are taken out', [
   check('no em dash in the reply', !out.reply.includes('\u2014') && out.reply === 'Three levels, Essentials, Growth and Partner, all monthly.', out.reply)
 })
 
+// 16. talk of "the reference" is caught like an invented figure, and rewritten once
+await run('mention of the reference is rewritten', [
+  { match: 'gemini-3.5-flash-lite', body: gem({ sections: [] }) },
+  { match: 'gemini-3.5-flash:', body: gem({ reply: 'We do not state figures that are not written in our reference.', intent: 'answer' }) },
+  { match: 'gemini-3.5-flash:', body: gem({ reply: 'No one can promise a revenue figure, and we will not.', intent: 'answer' }) },
+], 'Can you guarantee a 30% increase?', env('k'), (out, c) => {
+  check('the visitor never hears about "the reference"', !/reference/i.test(out.reply) && /promise/.test(out.reply), out.reply)
+  check('the writer was told why', c[2] && c[2].body.systemInstruction.parts[0].text.includes('mentioned the reference'))
+})
+
 // 13. every Gemini model hangs: the whole attempt is capped, then Groq answers
 await run('the Gemini attempt is capped', [
   ...Array(6).fill(0).map(() => ({ match: 'generativelanguage', hang: true })),

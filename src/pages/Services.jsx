@@ -7,6 +7,7 @@ import { Reveal, EdgeCard } from '../components/ui/index.jsx'
 import { Chapter } from '../components/Journey.jsx'
 import { WipeGrid } from '../components/WipeCard.jsx'
 import LitGround from '../components/LitGround.jsx'
+import { useSmoothScroll } from '../components/SmoothScroll.jsx'
 import Capabilities from '../components/sections/Capabilities.jsx'
 import { automate, analyse, booking } from '../components/film/cards.js'
 import { track } from '../lib/analytics.js'
@@ -50,6 +51,7 @@ const OTHER_CASES = [
 ]
 
 export default function Services() {
+  useSmoothScroll()
   const [modalOpen, setModalOpen] = useState(false)
   useEffect(() => { document.title = 'Other services — n.abl' }, [])
   const book = () => { track('cta_services'); track('form_open'); setModalOpen(true) }

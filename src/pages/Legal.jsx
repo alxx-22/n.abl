@@ -4,6 +4,7 @@ import { Reveal } from '../components/ui/index.jsx'
 import Nav from '../components/layout/Nav.jsx'
 import Footer from '../components/layout/Footer.jsx'
 import LitGround from '../components/LitGround.jsx'
+import { useSmoothScroll } from '../components/SmoothScroll.jsx'
 import '../styles/legal.css'
 
 /* Drafts only. Every document renders the review notice — these have not
@@ -164,6 +165,7 @@ const nn = (i) => String(i + 1).padStart(2, '0')
    the one thing a reader must not miss.
    ============================================================ */
 export default function Legal({ doc }) {
+  useSmoothScroll()
   const key = DOCS[doc] ? doc : 'privacy'
   const d = DOCS[key]
   const sections = [...d.body.map(([heading]) => heading), 'Contact']

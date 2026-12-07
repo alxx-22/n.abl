@@ -6,6 +6,7 @@ import DiscoveryModal from '../components/DiscoveryModal.jsx'
 import SiteAssistant from '../components/SiteAssistant.jsx'
 import { JourneyRail } from '../components/Journey.jsx'
 import LitGround from '../components/LitGround.jsx'
+import { useSmoothScroll } from '../components/SmoothScroll.jsx'
 import { track, observeDepth } from '../lib/analytics.js'
 
 import Hero from '../components/sections/Hero.jsx'
@@ -59,6 +60,7 @@ function Intro() {
    each section sits with the markup that renders it.
    ============================================================ */
 export default function Home() {
+  useSmoothScroll()
   const [modalOpen, setModalOpen] = useState(false)
   const [prefill, setPrefill] = useState('')
 
@@ -89,10 +91,10 @@ export default function Home() {
       <main>
         <Hero onBook={() => book('cta_primary')} />
         <Products />
+        {/* who builds it, and the proof, before the five steps of how */}
+        <About />
         <Process />
         <Examples />
-        {/* the real proof, after the illustrative cases and before the price */}
-        <About />
         <Pricing />
         <OtherServices />
         <Contact onBook={() => book('cta_final')} />
