@@ -9,7 +9,7 @@ import '../styles/legal.css'
 
 /* Drafts only. Every document renders the review notice — these have not
    been reviewed by a solicitor and must not be relied on as-is. */
-const LAST_UPDATED = '5 December 2026'
+const LAST_UPDATED = '8 December 2026'
 
 const DOCS = {
   privacy: {
@@ -37,13 +37,14 @@ const DOCS = {
         'Using it is optional. Everything the assistant knows is also written on this site, and the discovery-call form goes nowhere near it. As with any chat box on any website, please do not type anything into it that you would not put in an email to someone you have not met.',
       ]],
       ['If we contacted you first', [
-        'If you received an email from us that you did not ask for, this section is the one that applies to you, and UK GDPR Article 14 is why it exists.',
-        'What we hold. Your company name, its registered and trading address, what it does, a business email address, and a note of why we thought the service was relevant to you. Where a name reaches us it is a business name or a role — we do not build a profile, we do not track you across the web, and we do not enrich our records from data brokers.',
-        'Where we got it. From registers the government publishes as open data for anyone to download — principally the Companies House register of companies and the Food Standards Agency food hygiene register — and from your own company website. We download the files those bodies publish for exactly this purpose. We do not buy or rent marketing lists, we do not obtain data from brokers, and we do not take data from any site whose terms forbid it.',
-        'How much of it. We hold register entries for tens of thousands of businesses across our region, because that is how the registers are published — as whole files, not as single lookups. Holding a public register entry is not the same as contacting you, and the two numbers are nothing like each other: we write to a small fraction of that list, chosen deliberately. If we have not written to you, all we hold is the entry the register already publishes about your company.',
-        'Why. To introduce a service we believe is relevant to your business. Our lawful basis is legitimate interests, and we have completed and recorded a written assessment weighing that interest against your rights before contacting anyone. It sets a cap on how many businesses we may approach and it is reviewed on a fixed date. We contact only registered companies, and only where we can say something specific about why we approached you.',
-        'How to stop it. Every message we send carries a one-click opt-out, and you can reply to any email or write to hello@nabl.agency asking us to stop. Your right to object to direct marketing is absolute — we do not weigh it, we do not ask you to reconsider, and there is no pause option. We honour it permanently, which means we keep a record of the fact that you objected so that we cannot contact you again by mistake. That record holds your contact details and nothing else, and suppressing you is the only thing it is ever used for.',
-        'How long. If you do not reply, we delete the record within six months. If you ask us to stop, the suppression record is kept indefinitely, because deleting it is what would allow us to contact you again.',
+        'If you received an email or a call from us that you did not ask for, this section is the one that applies to you, and UK GDPR Article 14 is why it exists.',
+        'Who we contact. People in a work role, usually a founder, a head of sales or a revenue operations lead, at UK limited companies, LLPs and PLCs whose business sells to other businesses. We do not send unsolicited marketing to sole traders, ordinary partnerships, or anyone at a personal address, and we do not send cold marketing by direct message on social media.',
+        'What we hold. Your name and job title and the company you hold it at; a business email address, either published by your company or worked out from the format your company uses (we check only that your company’s domain accepts email, never your mailbox); a business phone number if your company publishes one; a link to your public professional profile if we used it to confirm your role; the public reason we got in touch, such as a job advert for a sales role, a funding filing or a public post, with where and when we saw it; and a record of what we sent or said and any reply. Nothing about your life outside work. We do not build a profile, we do not track you across the web, and we do not buy lists or enrich our records from data brokers.',
+        'Where we got it. The Companies House register (your company, its legal form and its officers), your company’s own website, job adverts on public job boards (through the Reed and Adzuna services) and on companies’ own careers pages, public news, and public professional profiles and posts, including on LinkedIn.',
+        'Why. To introduce a service we believe is relevant to your role at this moment. Our lawful basis is legitimate interests. Before contacting anyone we completed and recorded a written assessment (LIA-2026-12-v3) weighing that interest against your rights. It limits how many people we may approach each month, requires a specific and current reason for every approach, and is reviewed on a fixed date. A person at n.abl reads and approves every message before it is sent.',
+        'Calls. Before we call a business number we check it against the Telephone Preference Service and the Corporate Telephone Preference Service, and against our own do-not-call list, and we do not call numbers registered on either service. Calls are made by a person, never by a recording or an automated system.',
+        'How to stop it. Reply to any email from us, say so on a call, or write to hello@nabl.agency, and we will not contact you again. Your right to object to direct marketing is absolute. We do not weigh it, we do not ask you to reconsider, and there is no pause option. We honour it permanently, which means we keep a record that you objected so that we cannot contact you again by mistake. That record holds your contact details and nothing else, and it is only ever used to stop us contacting you.',
+        'How long. If you do not reply, we delete what we hold about you within six months of our last contact. If you ask us to stop, the suppression record is kept indefinitely, because deleting it is what would allow us to contact you again.',
       ]],
       ['Lawful bases', [
         'Legitimate interests — responding to an enquiry you sent us, administering our own business records, and the business-to-business marketing described above.',
@@ -53,6 +54,7 @@ const DOCS = {
       ['Service providers', [
         'Supabase — hosts our database, authentication, private file storage and the anonymous website events described above. Our project is hosted in the EU (eu-north-1).',
         'Web3Forms — delivers submissions from the discovery-call form to our inbox.',
+        'IONOS — hosts our email, including messages we send to and receive from people we have approached.',
         'Cloudflare — serves this website and manages the domain\u2019s DNS. The site moved here from Netlify in August 2026.',
         'Google (Gemini API) — runs the AI models behind the assistant on this site, if you use it, with Groq as a backup. What is and is not sent to them is set out under “The assistant on this site” above.',
         'Each acts as a processor on our instructions. We do not permit them to use your data for their own purposes.',
@@ -63,7 +65,7 @@ const DOCS = {
       ]],
       ['How long we keep it', [
         'Enquiries that do not become engagements are deleted once the conversation has clearly ended.',
-        'Details of businesses we approached who did not reply are deleted within six months.',
+        'Details of people we approached who did not reply are deleted within six months of our last contact.',
         'Client records are kept for the life of the engagement and then for as long as we need them for legal, tax and accounting purposes.',
         'Documents in the client portal are held in private storage and are only ever served through short-lived signed links, generated fresh each time and never stored.',
       ]],
