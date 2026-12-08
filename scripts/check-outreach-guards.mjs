@@ -46,6 +46,7 @@ const {
   validatePromotion, validateClause, buildFacts, detectSignals, clampSettings, ENVELOPE,
   negotiate, validateReview, chooseDraft, registryBlock, quotaScope,
   tradingName, bannedIn, validateHook, validateLetter, fillLetter,
+  aiTells, lintEmail, validateEmail, PROOF_FACTS,
 } = await import(`file://${join(ROOT, 'supabase', 'functions', 'outreach-writer', 'guards.mjs')}`)
 
 let fail = 0
@@ -672,6 +673,90 @@ ok('an object body is read the same as a string',
   quotaScope(429, JSON.parse(DAY_429)) === 'day')
 ok('nothing else is a quota refusal at all',
   quotaScope(503, DAY_429) === 'none' && quotaScope(200, '') === 'none')
+
+console.log('\nTHE SHORT EMAIL: AI TELLS\n')
+/* The drafts that started PLAN-2026-12, and the marks people now read as
+   machine-written. Each must be caught on its own. */
+const tells = [
+  ['I came across Flowly on LinkedIn.', 'came across'],
+  ['I noticed you are hiring.', 'I noticed'],
+  ['I hope this finds you well.', 'I hope'],
+  ['We help teams — like yours — sell more.', 'em dash'],
+  ['Big news!', 'exclamation'],
+  ['Just following up on my last email.', 'following up'],
+  ['We leverage AI to streamline your pipeline.', 'leverage'],
+  ['It is a game-changer for sales.', 'game-changer'],
+  ['Unlock more pipeline.', 'unlock'],
+  ['In today\'s fast-paced market.', 'in today'],
+  ['It is not just a CRM but a teammate.', 'not just'],
+  ['It\'s not about tools, it\'s about time.', 'not X'],
+  ['Our tools are intuitive, powerful and seamless.', 'seamless'],
+  ['Faster, smarter and simpler selling.', 'three adjectives'],
+  ['Is that you? Or not?', 'more than one question'],
+  ['Quick question for you.', 'quick question'],
+  ['Great news 🚀', 'emoji'],
+]
+for (const [text, label] of tells) ok(`catches ${label}`, aiTells(text).length > 0, JSON.stringify(aiTells(text)))
+
+ok('a plain human sentence passes',
+  aiTells('Saw you\'re hiring two SDRs at {company}. Is that something you\'re seeing, or not really?').length === 0,
+  JSON.stringify(aiTells('Saw you\'re hiring two SDRs at {company}. Is that something you\'re seeing, or not really?')))
+ok('a list of nouns is not a triad of adjectives',
+  aiTells('Reps spend the afternoon on research, notes and updates.').length === 0)
+ok('a range with an unspaced en dash is not an em dash',
+  aiTells('Teams of 5–20 sellers.').length === 0)
+
+console.log('\nTHE SHORT EMAIL: SHAPE\n')
+const EMAIL_OK = {
+  subject: 'your two sdr roles',
+  body: [
+    'Hi {first_name},',
+    '',
+    'Saw you\'re hiring two SDRs at {company}.',
+    '',
+    'When we see that, the founder is usually still building the lists and writing the first emails, and the new reps inherit whatever that process is.',
+    '',
+    'We build the agent that does the research and keeps the CRM updated, so reps spend the afternoon on calls. I built the reporting automation and AI assistant for a 90-person sales team at HPE.',
+    '',
+    'Would it be a bad idea to show you what that looks like for a team your size?',
+  ].join('\n'),
+}
+const EMAIL_TRIGGER = 'Hiring two SDRs (posted on their careers page this week)'
+let e = validateEmail(EMAIL_OK, { trigger: EMAIL_TRIGGER })
+ok('the playbook example passes every check', e.ok, JSON.stringify(e.problems))
+
+e = validateEmail({ ...EMAIL_OK, subject: 'Quick Question About Your Sales Process Today' }, { trigger: EMAIL_TRIGGER })
+ok('a long title-case subject fails', !e.ok && e.problems.some((p) => /subject/.test(p)))
+
+e = validateEmail({ ...EMAIL_OK, body: EMAIL_OK.body.replace('two SDRs', '4 SDRs') }, { trigger: 'Hiring SDRs' })
+ok('a number not in the evidence fails', !e.ok && e.problems.some((p) => /number nobody supplied: 4/.test(p)), JSON.stringify(e.problems))
+e = validateEmail({ ...EMAIL_OK, body: EMAIL_OK.body.replace('two SDRs', '4 SDRs') }, { trigger: 'Hiring 4 SDRs' })
+ok('  …but passes when the evidence has it', e.ok, JSON.stringify(e.problems))
+ok('the published proof figures are always allowed', PROOF_FACTS.includes('90') && PROOF_FACTS.includes('560'))
+e = validateEmail({ ...EMAIL_OK, body: EMAIL_OK.body.replace('for a team your size', 'in 20 minutes') }, { trigger: EMAIL_TRIGGER })
+ok('a length of time is an offer, not a claim', e.ok, JSON.stringify(e.problems))
+
+e = validateEmail({ ...EMAIL_OK, body: EMAIL_OK.body + '\n\nMore here: https://nabl.agency' }, { trigger: EMAIL_TRIGGER })
+ok('a link in the body fails', !e.ok && e.problems.some((p) => /link/.test(p)))
+e = validateEmail({ ...EMAIL_OK, body: EMAIL_OK.body.replace('{company}', '{company_name}') }, { trigger: EMAIL_TRIGGER })
+ok('an unknown merge field fails', !e.ok && e.problems.some((p) => /merge field/.test(p)))
+e = validateEmail({ ...EMAIL_OK, body: EMAIL_OK.body.replace('Would it be a bad idea to show you what that looks like for a team your size?', 'Happy to show you what that looks like for a team your size.') }, { trigger: EMAIL_TRIGGER })
+ok('a first email that asks nothing fails', !e.ok && e.problems.some((p) => /asks nothing/.test(p)))
+e = validateEmail({ subject: '', body: 'Hi {first_name},\n\nI\'ll leave it here. If ramping the new reps ever comes up, reply "later" and I\'ll check back in the new year. Either way, good luck with the hires and the quarter ahead, it sounds like a busy one for the whole team.' }, { step: 3 })
+ok('a close-the-loop email may ask nothing', e.ok, JSON.stringify(e.problems))
+e = validateEmail({ ...EMAIL_OK, body: EMAIL_OK.body.replace('two SDRs', 'two business development reps') }, { trigger: 'Funding round announced by Companies House filing' })
+ok('a first email that drops its trigger fails', !e.ok && e.problems.some((p) => /trigger/.test(p)), JSON.stringify(e.problems))
+e = validateEmail({ ...EMAIL_OK, body: EMAIL_OK.body.replace('{company}', 'Flowly Ltd') }, { trigger: EMAIL_TRIGGER })
+ok('the legal suffix fails', !e.ok && e.problems.some((p) => /legal suffix/.test(p)))
+e = validateEmail({ ...EMAIL_OK, body: `${EMAIL_OK.body}\n\nKind regards` }, { trigger: EMAIL_TRIGGER })
+ok('a sign-off inside the body fails', !e.ok && e.problems.some((p) => /signs off/.test(p)))
+e = validateEmail({ ...EMAIL_OK, body: `${EMAIL_OK.body} ${'More words here to pad it out. '.repeat(12)}` }, { trigger: EMAIL_TRIGGER })
+ok('a long body fails', !e.ok && e.problems.some((p) => /too long/.test(p)))
+ok('the email word limits cannot be switched off by a setting',
+  clampSettings({ email_max_words: 100000 }).email_max_words === ENVELOPE.email_max_words[1] &&
+  clampSettings({ email_min_words: 0 }).email_min_words === ENVELOPE.email_min_words[0])
+ok('lintEmail lists every problem, not just the first',
+  lintEmail({ subject: 'Hello There Friend Of Mine Today', body: 'I hope you are well! I came across your site.' }).length >= 4)
 
 console.log(`\n${fail ? fail + ' failed' : 'all guard checks passed'}`)
 process.exit(fail ? 1 : 0)

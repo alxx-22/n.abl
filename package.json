@@ -16,6 +16,7 @@
     "test:seo:live": "node scripts/check-seo.mjs --live",
     "seo:report": "node scripts/seo-report.mjs",
     "test:outreach-guards": "node scripts/check-outreach-guards.mjs",
+    "lint:email": "node scripts/lint-email.mjs",
     "test:hooks": "node scripts/sourcing/hooks-test.mjs",
     "test:scan": "node scripts/sourcing/scan-test.mjs",
     "test:pull": "node scripts/sourcing/pull-test.mjs",

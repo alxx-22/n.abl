@@ -44,6 +44,11 @@ export const ENVELOPE = {
   prior_min_sample: [3, 500],
   letter_min_words: [50, 140],
   letter_max_words: [150, 400],
+  /* The short cold email (PLAN-2026-12 B6). Defaults are the low end, so
+     an unset row means a 35-to-90-word body: the target the playbook
+     sets, not a loophole. */
+  email_min_words: [35, 60],
+  email_max_words: [90, 120],
 }
 
 export const norm = (s) => String(s ?? '').replace(/\s+/g, ' ').trim().toLowerCase()
@@ -60,6 +65,7 @@ export function clampSettings(raw) {
   out.user_agent = ua || 'n.abl-research/1.0 (+https://nabl.agency)'
   if (out.min_words >= out.max_words) out.max_words = out.min_words + 10
   if (out.letter_min_words >= out.letter_max_words) out.letter_max_words = out.letter_min_words + 60
+  if (out.email_min_words >= out.email_max_words) out.email_max_words = out.email_min_words + 40
   return out
 }
 
@@ -593,6 +599,181 @@ export function validateLetter(raw, { clause, settings }) {
   }
 
   return { ok: true, body, paragraphs: paras }
+}
+
+/* ---------- the short email: AI tells (PLAN-2026-12) ---------- */
+/*
+   The first real sends are short plain-text emails to one named person
+   at a company, written to business/18-sales-conversation/playbook.md.
+   The complaint that started this was simple: the old drafts read like
+   a machine wrote them. These are the marks that give that away, as
+   rules a draft can fail rather than advice a model can ignore.
+
+   Separate from BANNED above on purpose. BANNED guards the register
+   letter, which may not hedge at all because it may only state what
+   was observed. A cold email is allowed an honest guess ("when we see
+   that, the founder is usually still building the lists"), so the
+   hedge rule does not carry over. Everything else that reads as a
+   template does.
+
+   Each entry is [pattern, what it reads as]. Exported so the content
+   drafter (Session A) and the CLI lint the same way.
+*/
+export const AI_TELLS = [
+  [/—|\s–\s|\s--\s/, 'an em dash, the commonest mark of machine-written text'],
+  [/!/, 'an exclamation mark'],
+  [/\p{Extended_Pictographic}/u, 'an emoji'],
+  [/\*\*[^*]+\*\*|__[^_]+__/, 'bold markup in a plain-text email'],
+  [/\bi\s+hope\b|\bhope\s+(?:this|you(?:'re|\s+are)?)\b/i, '"I hope", the stock opener'],
+  [/\b(?:came|stumbled)\s+across\b/i, '"came across", which narrates the research'],
+  [/\bi\s+(?:noticed|was\s+impressed)\b|\bcaught\s+my\s+eye\b/i, '"I noticed", the recognised automation opener'],
+  [/\breach(?:ing|ed)?\s+out\b/i, '"reaching out"'],
+  [/\bquick\s+question\b/i, '"quick question"'],
+  [/\b(?:just\s+)?(?:following|checking)\s+(?:up|in)\b|\bbump(?:ing)?\s+(?:this|it)\b/i, '"just following up", which adds nothing'],
+  [/\btouch(?:ing)?\s+base\b|\bcircle\s+back\b/i, 'corporate filler ("touch base", "circle back")'],
+  [/\bi\s+wanted\s+to\b|\bi'?d\s+love\s+to\b|\bexcited\s+to\b/i, 'eager filler ("I wanted to", "I\'d love to")'],
+  [/\bleverag(?:e|es|ed|ing)\b/i, '"leverage"'],
+  [/\bstreamlin(?:e|es|ed|ing)\b/i, '"streamline"'],
+  [/\bseamless(?:ly)?\b/i, '"seamless"'],
+  [/\bgame[\s-]?chang(?:er|ing)\b/i, '"game-changer"'],
+  [/\bunlock(?:s|ed|ing)?\b/i, '"unlock"'],
+  [/\belevat(?:e|es|ed|ing)\b/i, '"elevate"'],
+  [/\bempower(?:s|ed|ing)?\b/i, '"empower"'],
+  [/\brobust\b/i, '"robust"'],
+  [/\bcutting[\s-]edge\b/i, '"cutting-edge"'],
+  [/\brevolutioni[sz](?:e|es|ed|ing)\b/i, '"revolutionise"'],
+  [/\bsupercharg(?:e|es|ed|ing)\b/i, '"supercharge"'],
+  [/\bdelv(?:e|es|ing)\b/i, '"delve"'],
+  [/\blandscape\b/i, '"landscape"'],
+  [/\bin\s+today'?s\b|\bfast[\s-]paced\b/i, '"in today\'s fast-paced…"'],
+  [/\bsynerg(?:y|ies)\b|\btransformative\b|\bharness(?:es|ing)?\b/i, 'brochure words ("synergy", "transformative", "harness")'],
+  [/\bnot\s+(?:just|only|merely)\b[^.?\n]{1,80}?\bbut\b/i, 'the "not just X but Y" construction'],
+  [/\bit'?s\s+not\s+(?:about\s+)?[^.,;\n]{1,40}[,;]\s*it'?s\b/i, 'the "it\'s not X, it\'s Y" construction'],
+]
+
+/* Three adjectives in a row ("faster, smarter and simpler") is the other
+   rhythm people now read as generated. Without a parser the honest test
+   is the suffix: all three must look like adjectives, so a list of
+   nouns ("research, calls and CRM updates") passes. */
+const ADJ = /(?:ive|ful|less|able|ible|ous|ic|ent|ant|ary|er|est|ly)$/i
+function adjectiveTriad(text) {
+  const re = /\b([a-z]+),\s+([a-z]+),?\s+(?:and|or)\s+([a-z]+)\b/gi
+  for (const m of String(text ?? '').matchAll(re)) {
+    if ([m[1], m[2], m[3]].every((w) => w.length > 3 && ADJ.test(w))) return m[0]
+  }
+  return null
+}
+
+/* Every tell found, not just the first: the CLI shows a person the whole
+   list so one edit fixes the draft, and the writer stage records them. */
+export function aiTells(text) {
+  const t = String(text ?? '')
+  const found = []
+  for (const [re, why] of AI_TELLS) if (re.test(t)) found.push(why)
+  const triad = adjectiveTriad(t)
+  if (triad) found.push(`a run of three adjectives ("${triad}")`)
+  if ((t.match(/\?/g) ?? []).length > 1) found.push('more than one question')
+  return found
+}
+
+/* ---------- the short email: shape ---------- */
+/*
+   The rules from the playbook that a machine can hold a draft to. Taste
+   stays with Alex, who approves every send; this is what makes the draft
+   worth his time to read.
+
+   The footer (who we are, the company number, the opt-out line) is added
+   by the template and is not part of the body checked here, so its
+   words do not count and its link is allowed.
+
+   step: 1 is the first email, 2 the new-angle follow-up, 3 close the loop.
+   Steps 1 and 2 must ask exactly one question, because the question is
+   the call to action. Step 3 may ask none: "reply 'later'" is an ask.
+*/
+export const EMAIL_SLOTS = ['{first_name}', '{company}']
+
+/* The founder's published proof, worded as the site words it (About.jsx).
+   A number from here may appear in any email without per-lead evidence,
+   because it is about us, not them. Anything else must be in the
+   evidence. HPE is named only as where the figures come from. */
+export const PROOF_FACTS = [
+  '$11.8m new revenue driven by an agentic AI CRM (HPE)',
+  '+60% portfolio revenue growth year on year from AI-managed sales incentives and coaching (HPE)',
+  '560 hours saved, combined, across a sales team of 90 people, by reporting automation and an AI assistant Alex built (HPE)',
+  'two years building AI solutions for enterprise sales teams',
+].join('; ')
+
+/* Words that describe where a trigger was seen rather than what it is.
+   The body need not repeat them; it must repeat the thing itself. */
+const TRIGGER_FILLER = new Set(['this', 'that', 'their', 'they', 'with', 'from', 'have', 'week', 'month',
+  'page', 'posted', 'post', 'careers', 'board', 'site', 'website', 'listed', 'filing', 'announced', 'recently'])
+
+export function lintEmail(raw, { trigger = null, evidence = '', step = 1, settings } = {}) {
+  const problems = []
+  const subject = String(raw?.subject ?? '').trim()
+  const body = String(raw?.body ?? '').trim()
+  if (!body) return ['the email is empty']
+
+  const s = clampSettings(settings ?? {})
+
+  /* Subject: short, lower case, looks like it came from a colleague. */
+  if (step === 1) {
+    if (!subject) problems.push('no subject line')
+    else {
+      const sw = subject.split(/\s+/).length
+      if (sw > 5) problems.push(`subject is ${sw} words; keep it to 2 to 4`)
+      if (/[A-Z]/.test(subject.replace(/\{[^}]*\}/g, ''))) problems.push('subject has capitals; write it in lower case')
+      if (/^\s*(?:re|fwd?)\s*:/i.test(subject)) problems.push('subject fakes a thread ("re:")')
+    }
+  }
+
+  const words = body.replace(/\{[^}]*\}/g, 'x').split(/\s+/).filter(Boolean).length
+  if (words < s.email_min_words) problems.push(`too short to say anything (${words} words)`)
+  if (words > s.email_max_words) problems.push(`too long for a cold email (${words} words; aim for 50 to 90)`)
+
+  for (const why of aiTells(`${subject}\n${body}`)) problems.push(why)
+
+  const questions = (body.match(/\?/g) ?? []).length
+  if (step !== 3 && questions === 0) problems.push('asks nothing, so there is no easy way to reply')
+
+  if (/https?:\/\/|\bwww\.|\b[a-z0-9-]+\.(?:com|co\.uk|io|ai|agency|net|org)\b/i.test(body)) {
+    problems.push('has a link; the first emails go out with none')
+  }
+
+  const slot = body.match(/\{[^}]{0,40}\}/g)?.find((m) => !EMAIL_SLOTS.includes(m))
+  if (slot) problems.push(`left a merge field behind: ${slot}`)
+
+  if (/^\s*dear\b/i.test(body)) problems.push('"Dear…" is a letter, not an email to a founder')
+  if (/\b(?:kind|warm|best)\s+regards\b|\byours\s+(?:sincerely|faithfully)\b/i.test(body)) {
+    problems.push('signs off inside the body; the template signs it "Alex"')
+  }
+
+  const suffixed = body.match(/[A-Z][\w'&.]*(?:\s+[A-Z][\w'&.]*)*\s+(?:Ltd|Limited|PLC|LLP)\b/)
+  if (suffixed) problems.push(`uses the legal suffix in "${suffixed[0]}", which nobody calls their own company`)
+
+  /* A number the reader can check must have come from the evidence.
+     "20 minutes" is an offer, not a claim, so lengths of time pass. */
+  const material = `${evidence ?? ''} ${trigger ?? ''} ${PROOF_FACTS}`
+  const claims = body.replace(/\b\d{1,3}\s*(?:-|to)?\s*\d{0,3}\s*(?:min(?:ute)?s?|hours?|days?|weeks?)\b/gi, '')
+  const known = new Set(material.match(/\d+(?:[.,]\d+)?/g) ?? [])
+  const invented = (claims.match(/\d+(?:[.,]\d+)?/g) ?? []).filter((n) => !known.has(n))
+  if (invented.length) problems.push(`uses a number nobody supplied: ${invented.join(', ')}`)
+
+  /* The trigger is why this person and why now. Paraphrase is fine, so
+     the test is that most of its content words made it into the body. */
+  if (trigger && step === 1) {
+    const content = norm(trigger).split(/[^a-z0-9]+/).filter((w) => w.length >= 4 && !TRIGGER_FILLER.has(w))
+    const have = norm(body)
+    const hit = content.filter((w) => have.includes(w)).length
+    if (content.length && hit < Math.min(2, content.length)) problems.push('the trigger (why them, why now) is not in it')
+  }
+
+  return problems
+}
+
+export function validateEmail(raw, opts = {}) {
+  const problems = lintEmail(raw, opts)
+  return problems.length ? { ok: false, why: problems[0], problems } : { ok: true, problems: [] }
 }
 
 /* ---------- register facts, from rows ---------- */
