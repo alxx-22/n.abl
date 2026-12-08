@@ -59,7 +59,7 @@ import {
   runLookup, investigatorBody, readChecker, domainsInOutcome, linkedDomains, parseAvailability, archivedUrl, readArchivedUrl,
   pageVerdict, isDirectory, normaliseDomain, wideGuesses, settledInOutcome, sweepVerdict, readOrder,
 } from './lookup.mjs'
-import { buildSearchUrl, chAuthHeader, normaliseItem, admit, expandSic, unknownSic, DEFAULT_TYPES, CH_BASE, redactContactRoutes } from './puller.mjs'
+import { buildSearchUrl, chAuthHeader, normaliseItem, admit, expandSic, unknownSic, unitQuery, DEFAULT_TYPES, CH_BASE, CH_RESULT_CAP, redactContactRoutes } from './puller.mjs'
 import { FSA_BASE, fsaUrl, fsaRow, osmRow, overpassQuery, sitePhone } from './local.mjs'
 import { makeTerritoryFilter } from './lib.mjs'
 
@@ -337,15 +337,25 @@ async function registerExtras(cand: any, profile: any) {
 async function pull(plan: any, settings: any) {
   const start = Number(plan.start_index) || 0
   const types = Array.isArray(plan.company_types) && plan.company_types.length ? plan.company_types : [...DEFAULT_TYPES]
-  const unknown = unknownSic(plan.sic_codes ?? [])
+  /* A town target searches one town at a time. A UK-wide target (no
+     towns) searches one SIC code and one month of incorporation at a
+     time, "62012:2019-03", with no location at all (puller.mjs, unitQuery).
+     The cursor and the done list are keyed by whichever it is. */
+  const ukWide = typeof plan.unit === 'string' && plan.unit !== ''
+  const key: string = ukWide ? plan.unit : plan.town
+  const unit = ukWide ? unitQuery(plan.unit, { from: plan.incorporated_from, to: plan.incorporated_to }) : null
+  if (ukWide && !unit) throw new Error(`the pull plan gave a unit this function cannot read (${plan.unit}); nothing was searched`)
+  const unknown = unknownSic(ukWide ? [unit!.sic] : (plan.sic_codes ?? []))
   if (unknown.length) {
     throw new Error(`the target asks for SIC ${unknown.join(', ')}, which SIC 2007 does not have; fix the target and press Run again`)
   }
-  const url = buildSearchUrl({
-    location: plan.town, sicCodes: expandSic(plan.sic_codes ?? []), types,
-    since: plan.incorporated_from ?? undefined, until: plan.incorporated_to ?? undefined,
-    size: settings.pull_page_size, startIndex: start,
-  }, CH_URL)
+  const url = buildSearchUrl(ukWide
+    ? { sicCodes: unit!.sicCodes, types, since: unit!.since, until: unit!.until, size: settings.pull_page_size, startIndex: start }
+    : {
+      location: plan.town, sicCodes: expandSic(plan.sic_codes ?? []), types,
+      since: plan.incorporated_from ?? undefined, until: plan.incorporated_to ?? undefined,
+      size: settings.pull_page_size, startIndex: start,
+    }, CH_URL)
   const res = await fetch(url, {
     headers: { authorization: chAuthHeader(CH_KEY), accept: 'application/json' },
     signal: AbortSignal.timeout(20000),
@@ -361,10 +371,12 @@ async function pull(plan: any, settings: any) {
   const rows = []
   let refused = 0
   const why: Record<string, number> = {}
-  const areas = settings.territory_areas?.length ? settings.territory_areas : null
+  /* The territory is a town target's: a UK-wide target has none to keep to. */
+  const areas = !ukWide && settings.territory_areas?.length ? settings.territory_areas : null
+  const excludeSic = Array.isArray(plan.exclude_sic) ? plan.exclude_sic : []
   for (const item of items) {
     const c = normaliseItem(item, { pulledOn: today })
-    const a = c ? admit(c, { types, areas }) : { ok: false, why: 'not a company record' }
+    const a = c ? admit(c, { types, areas, excludeSic }) : { ok: false, why: 'not a company record' }
     if (!a.ok) {
       refused++
       const k = String(a.why).replace(/^postcode .* is outside .*/, 'registered office outside the territory').replace(/^SIC (\d+)(, \d+)*: /, '')
@@ -379,11 +391,20 @@ async function pull(plan: any, settings: any) {
     })
   }
   const next = start + items.length
-  const exhausted = !items.length || (typeof data.hits === 'number' && next >= data.hits)
+  /* The search serves no more than CH_RESULT_CAP of any one answer. A unit
+     is a month, so reaching it would mean a month with more companies of
+     one code than that: said in the run's note rather than read past. */
+  const hits = typeof data.hits === 'number' ? data.hits : null
+  const capped = hits !== null && hits > CH_RESULT_CAP
+  const exhausted = !items.length || (hits !== null && next >= Math.min(hits, CH_RESULT_CAP))
   const inserted = await rpc('prospect_insert_candidates', {
-    p_target_id: plan.target_id, p_town: plan.town, p_next_index: next, p_exhausted: exhausted, p_rows: rows,
+    p_target_id: plan.target_id, p_town: key, p_next_index: next, p_exhausted: exhausted, p_rows: rows,
   })
-  return { inserted, seen: items.length, refused, refused_why: why, town: plan.town, exhausted }
+  return {
+    inserted, seen: items.length, refused, refused_why: why, exhausted,
+    ...(ukWide ? { unit: key } : { town: key }),
+    ...(capped ? { note: `${key}: Companies House reports ${hits} companies, and serves only the first ${CH_RESULT_CAP}` } : {}),
+  }
 }
 
 /* A page of businesses from a source that is not Companies House: one
@@ -682,7 +703,7 @@ async function research(ctx: Ctx): Promise<StageResult> {
   /* Not trading, or cannot be trusted to pay: ended here, before a
      single model call or a single fetch of their site. */
   const extras = !onRegister || registerRefusal(profile) ? {} : await registerExtras(cand, profile)
-  const size = sizeVerdict((extras as any).accounts, cand.sic_codes)
+  const size = sizeVerdict((extras as any).accounts, cand.sic_codes, { min: settings.min_employees, max: settings.max_employees })
   const refusal = registerRefusal(profile) ?? size.refuse
   const register = registerLines(cand, { profile, officers, ...extras })
   const registerText = ['REGISTER', ...register.map((r) => `${r.key}: ${r.text}`)]
@@ -1103,7 +1124,7 @@ async function lookupOne(cfg: Cfg, settings: any, cand: any, move: Ctx['move'], 
     const refusal = registerRefusal(profile)
     if (refusal) return { found: null, why: refusal, steps: 0, model: null, skip: { status: 'refused', note: `Not looked for: ${refusal}.` } }
     const extras: any = await registerExtras(cand, profile).catch(() => ({}))
-    const size = sizeVerdict(extras?.accounts ?? null, cand.sic_codes)
+    const size = sizeVerdict(extras?.accounts ?? null, cand.sic_codes, { min: settings.min_employees, max: settings.max_employees })
     const small = size.refuse || size.caution
     if (small) return { found: null, why: small, steps: 0, model: null, skip: { status: 'no_fit', note: `Not looked for: ${small}.` } }
     staff = Number.isFinite(extras?.accounts?.employees) ? extras.accounts.employees : null

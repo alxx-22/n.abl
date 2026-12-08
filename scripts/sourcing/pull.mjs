@@ -29,6 +29,8 @@
      --areas NG,B49        postcode areas to enforce afterwards (the API's
                            location match is free text, so this is the check)
      --sic 43210,432       SIC codes; a prefix expands to every code under it
+     --exclude-sic 62011   SIC codes or prefixes never let in (a target's
+                           leave-out list); none by default
      --since / --until     incorporated between, YYYY-MM-DD
      --types ltd,llp       company types (default ltd,llp — see puller.mjs)
      --name <text>         company name includes
@@ -52,7 +54,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import {
   CH_BASE, CH_LIMIT, DEFAULT_TYPES, buildSearchUrl, expandSic, createRateLimiter,
-  pullPages, normaliseItem, admit, existingKeys, dedupe,
+  pullPages, normaliseItem, admit, sicPrefixes, existingKeys, dedupe,
   prospectBatch, validateVerdicts, applyVerdicts, VERDICTS, resolveKeys, mask, ChKeyRejected,
 } from './puller.mjs'
 import { areasFrom } from './lib.mjs'
@@ -75,6 +77,7 @@ const JUDGE = has('--judge')
 const LIMIT = Math.max(1, Math.min(5000, Number(arg('--limit', 200)) || 200))
 const TYPES = list(arg('--types')).length ? list(arg('--types')).map((t) => t.toLowerCase()) : [...DEFAULT_TYPES]
 const AREAS = arg('--areas') ? areasFrom(arg('--areas')) : null
+const EXCLUDE = sicPrefixes(list(arg('--exclude-sic')))
 const ONLY = list(arg('--only')).map((v) => v.toLowerCase())
 const TODAY = new Date().toISOString().slice(0, 10)
 
@@ -137,7 +140,7 @@ const existing = loadExisting()
 say(`\n  LEAD PULL${DRY ? ' — dry run, nothing requested, nothing written' : ''}\n`)
 say(`  request   ${buildSearchUrl({ ...query, size: Math.min(LIMIT, 1000), startIndex: 0 }, BASE)}`)
 if (query.sicCodes.length) say(`  sic       ${query.sicCodes.length} code${query.sicCodes.length === 1 ? '' : 's'}${list(arg('--sic')).some((s) => s.replace(/\D/g, '').length < 5) ? ' (prefixes expanded)' : ''}`)
-say(`  types     ${TYPES.join(', ')}${AREAS ? `   areas ${AREAS.join(',')}` : ''}   limit ${LIMIT}`)
+say(`  types     ${TYPES.join(', ')}${AREAS ? `   areas ${AREAS.join(',')}` : ''}${EXCLUDE.length ? `   leaving out ${EXCLUDE.join(',')}` : ''}   limit ${LIMIT}`)
 say(`  keys      COMPANIES_HOUSE_API_KEY  ${mask(keys.ch)}`)
 say(`            GEMINI_DISCOVERY_API_KEY ${mask(keys.gemini)}${JUDGE ? '' : '   (not needed without --judge)'}`)
 say(`  dedupe    against ${existing.records.length} record${existing.records.length === 1 ? '' : 's'}${existing.sources.length ? ':' : ' — nothing saved yet'}`)
@@ -194,7 +197,7 @@ const shaped = pulled.items.map((it) => normaliseItem(it, { pulledOn: TODAY }))
 const refused = {}
 const admitted = []
 for (const c of shaped) {
-  const verdict = admit(c, { types: TYPES, areas: AREAS })
+  const verdict = admit(c, { types: TYPES, areas: AREAS, excludeSic: EXCLUDE })
   if (verdict.ok) { admitted.push(c); continue }
   /* Grouped by reason, with the postcode taken out so forty companies
      outside the area are one line rather than forty. */
@@ -267,7 +270,7 @@ for (let n = 2; fs.existsSync(out); n++) out = path.join(DIR, `candidates-${TODA
 fs.writeFileSync(out, JSON.stringify({
   snapshot: TODAY,
   source: 'companies_house_api',
-  query: { ...query, areas: AREAS, limit: LIMIT, judged: JUDGE, only: ONLY },
+  query: { ...query, areas: AREAS, exclude_sic: EXCLUDE, limit: LIMIT, judged: JUDGE, only: ONLY },
   areas: AREAS || [],
   generated_at: new Date().toISOString(),
   count: final.length,

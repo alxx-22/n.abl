@@ -74,6 +74,12 @@ export const ENVELOPE = {
   /* The research loop: tool calls allowed per business, and seconds. */
   lookup_max_steps: [3, 20],
   lookup_seconds: [60, 300],
+  /* The ICP's size band, against the filed average headcount (the only
+     number the register has). Over the most: refused. Under the least: a
+     caution, because a filed headcount often leaves the founders out.
+     business/01-positioning/ideal-customer-profile.md: 5 to about 200. */
+  min_employees: [0, 50],
+  max_employees: [10, 1000],
 }
 
 export const STAGES = ['research', 'signals', 'sales', 'specialists']
@@ -86,6 +92,10 @@ export function clampSettings(raw) {
   }
   if (!Number.isFinite(Number(raw?.caution_ceiling)) || raw?.caution_ceiling === null) out.caution_ceiling = 35
   if (!Number.isFinite(Number(raw?.sector_ceiling)) || raw?.sector_ceiling === null) out.sector_ceiling = 30
+  if (!Number.isFinite(Number(raw?.min_employees)) || raw?.min_employees === null) out.min_employees = 5
+  if (!Number.isFinite(Number(raw?.max_employees)) || raw?.max_employees === null) out.max_employees = 250
+  /* A band upside down would refuse everyone: the top never sits below the bottom. */
+  out.max_employees = Math.max(out.max_employees, out.min_employees)
   const reserve = raw?.stage_reserve_ms && typeof raw.stage_reserve_ms === 'object' ? raw.stage_reserve_ms : {}
   out.stage_reserve_ms = {}
   for (const s of STAGES) {
@@ -918,16 +928,24 @@ export function registerCautions(profile) {
 }
 
 /** The ICP's size rules, applied to the filed average headcount - the
-    only number the register has. Over 50: not for us. One or two: not
-    for us unless a professional practice, whose own time is the thing we
-    would save (ICP section 3), so a caution rather than a refusal. */
-const PROFESSIONAL_SIC = /^(66220|69\d{3}|70229|71\d{3}|74\d{3}|78109)$/
-export function sizeVerdict(accounts, sicCodes = []) {
+    only number the register has. Over `max`: not for us. Under `min`: a
+    caution rather than a refusal, because the filed figure often leaves
+    the founders out. The bounds are the min_employees and max_employees
+    settings (clampSettings gives 5 and 250 when unset).
+
+    A professional practice (accountants, architects, consultants) is not
+    cautioned for being small: its own time is the thing we would save.
+    That exception is the old local ICP's and only matters for the targets
+    that predate December 2026; recruitment (78109) was in it and is not
+    any more, because it is now one of the four niches, with the same
+    five-person floor as the rest. */
+const PROFESSIONAL_SIC = /^(66220|69\d{3}|70229|71\d{3}|74\d{3})$/
+export function sizeVerdict(accounts, sicCodes = [], { min = 5, max = 250 } = {}) {
   const n = accounts?.employees
   if (n === null || n === undefined || !Number.isFinite(n)) return { refuse: null, caution: null }
-  if (n > 50) return { refuse: `its filed accounts give ${n} employees, over the 50 we serve`, caution: null }
+  if (n > max) return { refuse: `its filed accounts give ${n} employees, over the ${max} we serve`, caution: null }
   const professional = (Array.isArray(sicCodes) ? sicCodes : []).some((c) => PROFESSIONAL_SIC.test(String(c)))
-  if (n <= 2 && !professional) return { refuse: null, caution: `its filed accounts give ${n === 0 ? 'no employees beyond its directors' : `${n} employee${n === 1 ? '' : 's'}`}, below the size we serve` }
+  if (n < min && !professional) return { refuse: null, caution: `its filed accounts give ${n === 0 ? 'no employees beyond its directors' : `${n} employee${n === 1 ? '' : 's'}`}, below the ${min} we serve` }
   return { refuse: null, caution: null }
 }
 

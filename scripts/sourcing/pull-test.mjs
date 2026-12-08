@@ -22,7 +22,7 @@
 import {
   CH_BASE, CH_LIMIT, CH_PAGE_MAX, DEFAULT_TYPES, NON_TRADING_SIC,
   chAuthHeader, describeSic, expandSic, buildSearchUrl, createRateLimiter, pullPages, ChKeyRejected,
-  normaliseItem, admit, existingKeys, dedupe,
+  normaliseItem, admit, sicPrefixes, unitQuery, ukUnits, CH_RESULT_CAP, COMPETITOR_SIC, existingKeys, dedupe,
   prospectBatch, PROSPECT_SYSTEM, VERDICTS, contactRouteIn, validateVerdicts, applyVerdicts,
   resolveKeys, mask,
 } from './puller.mjs'
@@ -146,11 +146,69 @@ section('WHO IS LET IN')
     ok(`SIC ${code} refused — ${why}`, !admit(c({ sic_codes: [code] })).ok)
   }
   ok('a non-trading code anywhere in the list refuses it', !admit(c({ sic_codes: ['43210', '99999'] })).ok)
-  ok('no postcode is refused: territory cannot be checked', !admit(c({ registered_office_address: { postal_code: '' } })).ok)
+  const noPostcode = c({ registered_office_address: { postal_code: '' } })
+  ok('no postcode is refused when there is a territory to check', !admit(noPostcode, { areas: ['NG'] }).ok)
+  ok('…and let in without one: a UK-wide pull has no territory', admit(noPostcode).ok)
   ok('outside --areas is refused', !admit(c({}), { areas: ['B49'] }).ok)
   ok('inside --areas is admitted', admit(c({}), { areas: ['NG'] }).ok)
   const r = admit(c({ company_status: 'liquidation' }))
   ok('a refusal says why, in words', typeof r.why === 'string' && r.why.includes('liquidation'), r.why)
+}
+
+/* ================================================================ */
+section('THE LEAVE-OUT LIST — software and IT firms are customers now')
+
+{
+  const c = (over) => normaliseItem(item(over), { pulledOn: '2026-12-08' })
+  for (const code of Object.keys(COMPETITOR_SIC)) {
+    ok(`SIC ${code} is let in by default`, admit(c({ sic_codes: [code] })).ok)
+  }
+  const out = admit(c({ sic_codes: ['62012'] }), { excludeSic: ['62012'] })
+  ok('a code on the target’s leave-out list is refused', !out.ok)
+  ok('  …and the reason names the list', /leave-out list/.test(out.why ?? ''), out.why)
+  ok('a prefix leaves out every code under it', !admit(c({ sic_codes: ['62090'] }), { excludeSic: ['620'] }).ok)
+  ok('one listed code anywhere in the company’s codes refuses it', !admit(c({ sic_codes: ['70229', '63120'] }), { excludeSic: ['63120'] }).ok)
+  ok('a code not on the list is let in', admit(c({ sic_codes: ['58290'] }), { excludeSic: ['62012'] }).ok)
+  ok('the old seven, as a list, refuse what they always did',
+    !admit(c({ sic_codes: ['62020'] }), { excludeSic: Object.keys(COMPETITOR_SIC) }).ok)
+  ok('a blank or short entry is dropped, never matched against everything',
+    sicPrefixes(['', ' ', '6', 'x', '62012', '620', '62012']).join() === '62012,620')
+  ok('  …so a list of nothing usable leaves nothing out', admit(c({ sic_codes: ['43210'] }), { excludeSic: ['', '4'] }).ok)
+}
+
+/* ================================================================ */
+section('UK-WIDE — one SIC code and one month of incorporation at a time')
+
+{
+  const q = unitQuery('62012:2019-03')
+  ok('a unit reads as its code and month', q && q.sic === '62012' && q.month === '2019-03', JSON.stringify(q))
+  ok('  …searching that month only', q.since === '2019-03-01' && q.until === '2019-03-31', `${q.since}..${q.until}`)
+  ok('  …for that code', q.sicCodes.join() === '62012')
+  ok('February in a leap year ends on the 29th', unitQuery('62012:2024-02').until === '2024-02-29')
+  ok('a prefix unit expands like any SIC box', unitQuery('620:2019-03').sicCodes.every((x) => x.startsWith('620')) && unitQuery('620:2019-03').sicCodes.length > 1)
+  const clamp = unitQuery('62012:2012-01', { from: '2012-01-15', to: '2024-12-31' })
+  ok('the target’s own dates clamp the month', clamp.since === '2012-01-15' && clamp.until === '2012-01-31', `${clamp.since}..${clamp.until}`)
+  ok('a month wholly outside the target’s dates is nothing to search', unitQuery('62012:2011-12', { from: '2012-01-01' }) === null)
+  for (const bad of ['62012:2019', '62012', 'Nottingham', '62012:2019-13', ':2019-03', '6:2019-03', '62012:2019-3', null]) {
+    ok(`malformed unit ${JSON.stringify(bad)} is refused, not guessed at`, unitQuery(bad) === null)
+  }
+  ok('a town never reads as a unit (towns have no digits)', unitQuery('Beeston') === null)
+
+  const u = ukUnits(['62012', '58290'], { from: '2012-01-01', to: '2024-12-31' })
+  ok('one search per code per month', u.length === 2 * 13 * 12, String(u.length))
+  ok('newest month first, codes in the target’s order', u[0] === '62012:2024-12' && u[1] === '58290:2024-12' && u[2] === '62012:2024-11', u.slice(0, 3).join())
+  ok('…down to the first month', u.at(-1) === '58290:2012-01', u.at(-1))
+  ok('every unit is one unitQuery can read', u.every((x) => unitQuery(x, { from: '2012-01-01', to: '2024-12-31' })))
+  ok('no end date means up to this month', ukUnits(['62012'], { from: '2026-01-01', today: new Date('2026-12-08') }).length === 12)
+  ok('no start date means 2010', ukUnits(['62012'], { to: '2010-12-31' }).length === 12)
+  ok('no codes, no UK-wide search', ukUnits([], { from: '2020-01-01' }).length === 0)
+  ok('dates the wrong way round, no search', ukUnits(['62012'], { from: '2020-01-01', to: '2019-01-01' }).length === 0)
+  ok('duplicate codes count once', ukUnits(['62012', '62012'], { from: '2020-01-01', to: '2020-12-31' }).length === 12)
+  ok('the result cap is the documented 10,000', CH_RESULT_CAP === 10000)
+
+  const url = new URL(buildSearchUrl({ sicCodes: q.sicCodes, since: q.since, until: q.until, size: 50 }))
+  ok('a UK-wide search sends no location at all', !url.searchParams.has('location'))
+  ok('  …and the month as incorporated_from and _to', url.searchParams.get('incorporated_from') === '2019-03-01' && url.searchParams.get('incorporated_to') === '2019-03-31')
 }
 
 /* ================================================================ */

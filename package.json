@@ -21,6 +21,7 @@
     "test:scan": "node scripts/sourcing/scan-test.mjs",
     "test:pull": "node scripts/sourcing/pull-test.mjs",
     "test:prospector": "node scripts/check-prospector.mjs",
+    "test:prospect-targets": "node scripts/check-prospect-targets.mjs",
     "test:tps": "node scripts/check-tps.mjs",
     "test:service-knowledge": "node scripts/build-service-knowledge.mjs --check",
     "sourcing:observe": "node --env-file-if-exists=.env.local scripts/sourcing/observe.mjs",

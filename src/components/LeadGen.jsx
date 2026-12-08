@@ -5,7 +5,7 @@ import ArgumentTranscript from './ArgumentTranscript.jsx'
 import { SplitView, RecordBar, SectionTabs, SectionPanel, Sheet, usePickScroll } from './ui/Workspace.jsx'
 /* The same SIC table and checks the edge function pulls with, so what the
    form says a code covers is exactly what will be asked for. */
-import { expandSic, unknownSic, describeSic } from '../../supabase/functions/lead-prospector/puller.mjs'
+import { expandSic, unknownSic, describeSic, ukUnits, sicPrefixes } from '../../supabase/functions/lead-prospector/puller.mjs'
 /* And the same councils, food types, kinds and places the other two
    sources are pulled with. */
 import { FSA_AUTHORITIES, FSA_TYPES, OSM_KINDS, OSM_AREAS, checkSourceQuery } from '../../supabase/functions/lead-prospector/local.mjs'
@@ -88,7 +88,7 @@ const pullWhy = (run) => {
 
 /* Where a target looks. */
 const SOURCES = [
-  { id: 'companies_house', label: 'Companies House', lead: 'Limited companies and LLPs on the register, by town and SIC code.' },
+  { id: 'companies_house', label: 'Companies House', lead: 'Limited companies and LLPs on the register, by SIC code: across the whole UK, or in the towns you name.' },
   { id: 'fsa', label: 'Food hygiene register', lead: 'Cafés, takeaways, pubs and caterers the councils inspect — sole traders and partnerships included. Food Standards Agency data, Open Government Licence.' },
   { id: 'osm', label: 'OpenStreetMap', lead: 'Salons, garages, gyms and other high-street businesses people have mapped — sole traders included. © OpenStreetMap contributors, ODbL.' },
 ]
@@ -102,6 +102,7 @@ const blankDraft = (t) => {
     source: (t && t.source) || 'companies_house',
     towns: t && (!t.source || t.source === 'companies_house') ? (t.towns || []).join(', ') : '',
     sic: t ? (t.sic_codes || []).join(', ') : '',
+    exclude: t ? (t.exclude_sic || []).join(', ') : '',
     from: (t && t.incorporated_from) || '',
     to: (t && t.incorporated_to) || '',
     authorities: Array.isArray(q.authorities) ? q.authorities.map(Number) : [],
@@ -125,11 +126,12 @@ function problemWith(d) {
     return c.ok ? '' : c.why[0].toUpperCase() + c.why.slice(1)
   }
   const towns = list(d.towns)
-  if (!towns.length) return 'Add at least one town or city'
   if (towns.some((t) => /[0-9]/.test(t))) return 'A town, not a postcode'
   if (list(d.sic).some((s) => !/^[0-9]{2,5}$/.test(s))) return 'SIC codes are two to five digits'
+  if (!towns.length && !list(d.sic).length) return 'Add SIC codes to search the whole UK, or name towns'
   const unknown = unknownSic(list(d.sic))
   if (unknown.length) return `SIC 2007 has no ${unknown.join(', ')}`
+  if (list(d.exclude).some((s) => !/^[0-9]{2,5}$/.test(s))) return 'SIC codes to leave out are two to five digits'
   if (d.from && d.to && d.from > d.to) return 'Incorporated from is after incorporated to'
   return ''
 }
@@ -144,6 +146,25 @@ function SicCovers({ value }) {
   return (
     <span className="lg-covers">
       Covers {all.length} code{all.length === 1 ? '' : 's'}: {shown.join('; ')}{all.length > shown.length ? `; and ${all.length - shown.length} more` : ''}
+    </span>
+  )
+}
+
+/* How many searches a UK-wide target makes: one per SIC code per month
+   of incorporation (puller.mjs ukUnits, the order the pull reads them). */
+function UkCovers({ draft }) {
+  if (list(draft.towns).length) return null
+  const codes = list(draft.sic)
+  if (!codes.length || unknownSic(codes).length) return null
+  const units = ukUnits(codes, { from: draft.from || null, to: draft.to || null })
+  if (!units.length) return null
+  const n = new Set(units.map((u) => u.split(':')[0])).size
+  const months = units.length / n
+  const years = Math.round(months / 12)
+  return (
+    <span className="lg-covers">
+      UK-wide: {n} code{n === 1 ? '' : 's'} × {months} months
+      {years > 1 ? ` (about ${years} years)` : ''} = {num(units.length)} searches, newest month first.
     </span>
   )
 }
@@ -506,6 +527,7 @@ export default function LeadGen() {
     p_name: draft.name.trim(),
     p_towns: ch ? list(draft.towns) : [],
     p_sic_codes: ch ? list(draft.sic) : [],
+    p_exclude_sic: ch ? sicPrefixes(list(draft.exclude)) : [],
     p_incorporated_from: (ch && draft.from) || null,
     p_incorporated_to: (ch && draft.to) || null,
     p_source: draft.source,
@@ -626,15 +648,25 @@ export default function LeadGen() {
               )}
               {ch && (<>
               <label>
-                <span>Towns or cities, comma separated</span>
-                <input className="input" type="text" value={draft.towns} placeholder="Nottingham, Derby"
+                <span>Towns or cities, comma separated — optional</span>
+                <input className="input" type="text" value={draft.towns} placeholder="Leave empty for the whole UK"
                   onChange={(e) => setDraft({ ...draft, towns: e.target.value })} />
+                {!list(draft.towns).length && (
+                  <span className="lg-covers">Leave empty to search the whole UK, one SIC code and month of incorporation at a time.</span>
+                )}
               </label>
               <label>
                 <span>SIC codes or prefixes, comma separated — blank for any</span>
                 <input className="input" type="text" inputMode="numeric" value={draft.sic} placeholder="432, 43991"
                   onChange={(e) => setDraft({ ...draft, sic: e.target.value })} />
                 <SicCovers value={draft.sic} />
+                <UkCovers draft={draft} />
+              </label>
+              <label>
+                <span>Leave out SIC codes, comma separated — optional</span>
+                <input className="input" type="text" inputMode="numeric" value={draft.exclude} placeholder="62011, 63120"
+                  onChange={(e) => setDraft({ ...draft, exclude: e.target.value })} />
+                <span className="lg-covers">A company with any of these codes, or codes starting with them, is never pulled.</span>
               </label>
               <div className="lg-form__dates">
                 <label>

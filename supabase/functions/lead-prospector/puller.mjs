@@ -104,9 +104,13 @@ export const NON_TRADING_SIC = Object.freeze({
   '98200': 'private household, not a business',
 })
 
-/* SIC codes that mean "not somebody we sell to" - business/10-lead-sourcing/
-   targets.md, from who-we-sell-to.md. An IT, software or web firm would be
-   buying from a competitor, so any one of these codes refuses it. */
+/* The codes the old local targets refused as "in our line of work" (the
+   East Midlands ICP, before December 2026). The UK-wide ICP sells TO
+   software houses and IT firms, so nothing applies this list by default
+   any more: each target carries its own leave-out list (exclude_sic), and
+   migration 202612080001 copied these seven onto every target that
+   existed before, so those behave exactly as they did. Kept here as the
+   record of that list, and for a script that wants it. */
 export const COMPETITOR_SIC = Object.freeze({
   '62011': 'publishes software', '62012': 'develops software', '62020': 'IT consultancy',
   '62030': 'manages computer facilities', '62090': 'IT services', '63110': 'data processing and hosting',
@@ -311,25 +315,118 @@ export function normaliseItem(item, { pulledOn, sourceDetail = 'Companies House 
 
     The API was already asked for active companies of the allowed types.
     This checks again, because a filter you did not apply yourself is a
-    filter you are trusting. */
-export function admit(c, { types = DEFAULT_TYPES, areas = null } = {}) {
+    filter you are trusting.
+
+    `excludeSic` is the target's own leave-out list: whole codes or
+    prefixes ("620" leaves out every 620xx). A company with ANY code on it
+    is refused, the same way a non-trading code refuses it.
+
+    A postcode is only needed to check a territory. A UK-wide target has
+    none, so a company whose registered office has no postcode (an
+    overseas office, or a register gap) is still let in. */
+export function admit(c, { types = DEFAULT_TYPES, areas = null, excludeSic = [] } = {}) {
   if (!c) return { ok: false, why: 'not a company record' }
   if (c.company_status && c.company_status !== 'active') return { ok: false, why: `status is ${c.company_status}` }
   if (c.company_type && !types.includes(c.company_type)) return { ok: false, why: `type ${c.company_type} is not one we pull` }
   if (!c.company) return { ok: false, why: 'no company name' }
-  if (!c.postcode) return { ok: false, why: 'no registered office postcode, so territory cannot be checked' }
+  const territory = Array.isArray(areas) && areas.length > 0
+  if (territory && !c.postcode) return { ok: false, why: 'no registered office postcode, so territory cannot be checked' }
   const codes = (c.sic || []).map((s) => String(s).replace(/\D.*$/, ''))
   const dead = codes.find((code) => NON_TRADING_SIC[code])
   if (dead) return { ok: false, why: `SIC ${dead}: ${NON_TRADING_SIC[dead]}` }
-  const rival = codes.find((code) => COMPETITOR_SIC[code])
-  if (rival) return { ok: false, why: `SIC ${rival}: ${COMPETITOR_SIC[rival]}, so it is in our line of work` }
+  const leaveOut = sicPrefixes(excludeSic)
+  const left = codes.find((code) => leaveOut.some((p) => code.startsWith(p)))
+  if (left) return { ok: false, why: `SIC ${left} is on this target's leave-out list` }
   if (codes.length && codes.every((code) => VEHICLE_SIC[code])) {
     return { ok: false, why: `SIC ${codes.join(', ')}: ${VEHICLE_SIC[codes[0]]}, with no trading activity listed` }
   }
-  if (areas && areas.length && !makeTerritoryFilter(areas)(c.postcode)) {
+  if (territory && !makeTerritoryFilter(areas)(c.postcode)) {
     return { ok: false, why: `postcode ${c.postcode} is outside ${areas.join(',')}` }
   }
   return { ok: true }
+}
+
+/** A leave-out list, cleaned: digits only, two to five of them, no repeats.
+    Anything else is dropped rather than matched, because an empty string
+    would be a prefix of every code and leave out the whole register. */
+export function sicPrefixes(list) {
+  const out = []
+  for (const raw of Array.isArray(list) ? list : []) {
+    const p = String(raw ?? '').replace(/\D/g, '')
+    if (p.length >= 2 && p.length <= 5 && !out.includes(p)) out.push(p)
+  }
+  return out
+}
+
+/* ---------- UK-wide: one SIC code and one month at a time ----------
+
+   A target with no towns searches the whole UK. Asked in one go, the
+   advanced search would answer for every company in the country with that
+   code, and it serves at most CH_RESULT_CAP of any one answer: IT
+   consultancy (62020) alone gains tens of thousands of companies a year.
+   So the search is cut into units of one code and one month of
+   incorporation, "62020:2019-03", each small enough to read to the end.
+   The unit is what the cursor and the "done" list are keyed by, exactly as
+   a town is for a town target; a unit always has digits in it and a town
+   never does (prospect_save_target refuses one that does), so the two can
+   never be mistaken for each other.
+
+   The order is prospect_pull_plan's, mirrored here so the editor can say
+   how many searches a target makes: the unit read least far first, then
+   the newest month, then the codes in the order the target lists them. */
+
+export const CH_RESULT_CAP = 10_000
+
+/* Where a UK-wide target's years start when it does not say. The ICP's
+   companies are young; a 2009 company is not a seed-stage start-up. */
+export const UK_FROM_DEFAULT = '2010-01-01'
+
+const UNIT = /^(\d{2,5}):(\d{4})-(\d{2})$/
+const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/
+const day = (v) => (typeof v === 'string' && ISO_DAY.test(v.slice(0, 10)) ? v.slice(0, 10) : null)
+const lastOfMonth = (y, m) => new Date(Date.UTC(y, m, 0)).toISOString().slice(0, 10)
+
+/** "62012:2019-03" -> the advanced-search filters for that unit: the code
+    (a prefix expanded, as for any target) and the month, clamped to the
+    target's own incorporation dates. Null for anything malformed, and for
+    a month the target's dates leave nothing of. */
+export function unitQuery(unit, { from = null, to = null } = {}, table = SIC_2007) {
+  const m = UNIT.exec(String(unit ?? ''))
+  if (!m) return null
+  const [, sic, ys, ms] = m
+  const y = Number(ys), mo = Number(ms)
+  if (mo < 1 || mo > 12) return null
+  let since = `${ys}-${ms}-01`
+  let until = lastOfMonth(y, mo)
+  const f = day(from), t = day(to)
+  if (f && f > since) since = f
+  if (t && t < until) until = t
+  if (since > until) return null
+  const sicCodes = expandSic([sic], table)
+  if (!sicCodes.length) return null
+  return { sic, month: `${ys}-${ms}`, sicCodes, since, until }
+}
+
+/** Every unit a UK-wide target covers, in the order a fresh target reads
+    them (newest month first, codes in the target's order). `today` stands
+    in for "now" when the target has no end date. */
+export function ukUnits(sicCodes, { from = null, to = null, today = new Date() } = {}) {
+  const codes = []
+  for (const raw of Array.isArray(sicCodes) ? sicCodes : []) {
+    const s = String(raw ?? '').replace(/\D/g, '')
+    if (s.length >= 2 && s.length <= 5 && !codes.includes(s)) codes.push(s)
+  }
+  const f = day(from) ?? UK_FROM_DEFAULT
+  const t = day(to) ?? today.toISOString().slice(0, 10)
+  if (!codes.length || f > t) return []
+  const months = []
+  let y = Number(t.slice(0, 4)), mo = Number(t.slice(5, 7))
+  const fy = Number(f.slice(0, 4)), fm = Number(f.slice(5, 7))
+  while (y > fy || (y === fy && mo >= fm)) {
+    months.push(`${y}-${String(mo).padStart(2, '0')}`)
+    if (--mo === 0) { mo = 12; y-- }
+  }
+  return months.flatMap((month) => codes.map((s) => `${s}:${month}`))
 }
 
 /* ---------- not writing twice to the same business ----------

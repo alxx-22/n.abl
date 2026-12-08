@@ -263,3 +263,17 @@ regulatory failure and it is also just rude.
 It is a careful reading of published guidance by the people building the system.
 The same rule as `04-legal` and `07-crm` applies: never say, write or imply
 otherwise.
+
+---
+
+## Changelog (December 2026 refurb, `business/PLAN-2026-12.md` Session B)
+
+- **8 Dec, B0.** Added an AI-tell linter and a short-email validator (`outreach-writer/guards.mjs`, `npm run lint:email`). The CRM now sends from the signed-in mailbox and lints every email before approval. Also: the LIA v3 draft, the privacy notice for named business contacts, the UK-wide ICP and the "talk to one person" playbook. Nothing has been sent.
+- **8 Dec, B1.** The prospector can search the whole UK. A Companies House target with no towns is searched one SIC code and one month of incorporation at a time.
+  - Each target has its own leave-out list in place of the hard-coded "competitor" codes.
+  - The size band is set by `min_employees` (5) and `max_employees` (250).
+  - The territory is cleared.
+  - The old East Midlands and food-register targets are stopped and set aside, but not deleted.
+  - Four UK-wide targets are added, one per niche, and none is running.
+  - Migration `202612080001`; checked by `npm run test:prospect-targets`.
+  - **Not yet applied live.** Applying it, deploying `lead-prospector` and the first pull each wait for Alex's OK. The pull also needs the Companies House key.

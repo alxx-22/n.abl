@@ -1,0 +1,355 @@
+/* ============================================================
+   UK-wide prospect targets: behavioural check of migration
+   202612080001_prospect_uk_wide_by_sic_and_year.sql.
+
+   Stands up a throwaway PostgreSQL cluster, builds the prospector's
+   tables as they are on the live CRM project, seeds them with targets
+   like the ones there now (twelve East Midlands town targets and a food
+   hygiene target that is still running), applies the migration TWICE,
+   and then checks what it is supposed to do:
+
+     - the old targets are stopped and set aside, and keep their old filter
+     - the territory is cleared and the size band is set
+     - four UK-wide targets exist, and none of them is running
+     - a UK-wide target is pulled one SIC code and one month at a time,
+       in exactly the order puller.mjs ukUnits gives the editor
+     - a finished unit is skipped; a unit is never written as a town
+     - a town target still works
+     - saving refuses what it should, and keeps what it should
+     - nobody signed out can call any of it
+
+   Why stub tables and not the full migration history: the history cannot
+   be replayed on a clean database. Nineteen files depend on live tables
+   that were never put in a migration (the same gap check-compliance-
+   schema.mjs describes for the portal tables). So the tables here are
+   built with the columns read from the live project on 8 December 2026.
+
+   Needs PostgreSQL server binaries locally (initdb, pg_ctl, psql).
+   Nothing here touches the live project.
+
+   Usage: node scripts/check-prospect-targets.mjs
+   ============================================================ */
+
+import { execFileSync } from 'node:child_process'
+import { mkdtempSync, rmSync, writeFileSync, existsSync, readdirSync, chmodSync, readFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join, dirname } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { ukUnits } from '../supabase/functions/lead-prospector/puller.mjs'
+
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
+const MIGRATION = '202612080001_prospect_uk_wide_by_sic_and_year.sql'
+const PORT = 55437
+let pass = 0, fail = 0
+const line = (s) => console.log(s)
+const ok = (n) => { pass++; line(`  ✓ ${n}`) }
+const bad = (n, d = '') => { fail++; line(`  ✗ ${n}${d ? ` — ${d}` : ''}`) }
+const check = (n, cond, d = '') => (cond ? ok(n) : bad(n, d))
+
+function pgBin() {
+  for (const r of ['/usr/lib/postgresql', '/usr/local/pgsql', '/usr/pgsql']) {
+    if (!existsSync(r)) continue
+    for (const v of readdirSync(r).sort().reverse()) {
+      const b = join(r, v, 'bin')
+      if (existsSync(join(b, 'initdb'))) return b
+    }
+  }
+  if (existsSync('/usr/bin/initdb')) return '/usr/bin'
+  return null
+}
+const BIN = pgBin()
+if (!BIN) {
+  line('\n  · PostgreSQL server binaries not found — skipping.')
+  line('    This check needs initdb/pg_ctl locally; it never touches the live project.\n')
+  process.exit(0)
+}
+
+const AS_POSTGRES = process.getuid && process.getuid() === 0
+const DIR = mkdtempSync(join(tmpdir(), 'nabl-prospect-targets-'))
+const DATA = join(DIR, 'data')
+const sh = (cmd, args, opts = {}) => execFileSync(cmd, args, { encoding: 'utf8', stdio: 'pipe', ...opts })
+const run = (cmdline) => (AS_POSTGRES ? sh('su', ['postgres', '-c', cmdline]) : sh('bash', ['-lc', cmdline]))
+
+/* Every statement goes through a file: no shell quoting to get wrong. */
+let nth = 0
+function psql(sql) {
+  const p = join(DIR, `q${++nth}.sql`)
+  writeFileSync(p, sql)
+  chmodSync(p, 0o644)
+  return run(`${BIN}/psql -h ${DIR} -p ${PORT} -U postgres -X -At -q -v ON_ERROR_STOP=1 -f ${p}`)
+}
+const val = (sql) => psql(sql).trim()
+const json = (sql) => { const v = val(sql); return v ? JSON.parse(v) : null }
+function refuses(name, sql, expect) {
+  try { psql(sql); bad(name, 'it was allowed') } catch (e) {
+    const msg = String(e.stderr || e.message).replace(/\s+/g, ' ').trim()
+    if (expect && !expect.test(msg)) bad(name, msg.slice(0, 160)); else ok(name)
+  }
+}
+function allows(name, sql) {
+  try { psql(sql); ok(name); return true } catch (e) {
+    bad(name, String(e.stderr || e.message).replace(/\s+/g, ' ').trim().slice(0, 300)); return false
+  }
+}
+
+/* The tables, with the live project's columns (information_schema,
+   8 December 2026) and the constraints the migrations give them. */
+const SCHEMA = `
+create schema if not exists extensions;
+create extension if not exists pgcrypto with schema extensions;
+set search_path = public, extensions;
+do $$ begin
+  if not exists (select 1 from pg_roles where rolname='anon') then create role anon nologin; end if;
+  if not exists (select 1 from pg_roles where rolname='authenticated') then create role authenticated nologin; end if;
+  if not exists (select 1 from pg_roles where rolname='service_role') then create role service_role nologin bypassrls; end if;
+end $$;
+grant usage on schema public, extensions to anon, authenticated, service_role;
+-- As on Supabase: every new function is executable by anon and authenticated
+-- unless a migration revokes it. Without this, a revoke that misses anon
+-- would look correct here.
+alter default privileges in schema public grant execute on functions to anon, authenticated, service_role;
+
+create table public.sales_leads (
+  id uuid primary key default extensions.gen_random_uuid(),
+  company text, subscriber_type_evidence text);
+
+create table public.prospect_setting (key text primary key, value jsonb not null, note text);
+
+create table public.prospect_target (
+  id uuid primary key default extensions.gen_random_uuid(), name text not null,
+  towns text[] not null default '{}', sic_codes text[] not null default '{}',
+  incorporated_from date, incorporated_to date,
+  company_types text[] not null default '{ltd,llp}',
+  running boolean not null default false, active boolean not null default true,
+  cursor jsonb not null default '{}'::jsonb, exhausted_towns text[] not null default '{}',
+  pulled integer not null default 0, note text,
+  created_at timestamptz not null default now(), updated_at timestamptz not null default now(),
+  source text not null default 'companies_house', source_query jsonb not null default '{}'::jsonb,
+  constraint prospect_target_sic_shape check (array_to_string(sic_codes, ',') ~ '^([0-9]{2,5}(,[0-9]{2,5})*)?$'),
+  constraint prospect_target_source_known check (source in ('companies_house', 'fsa', 'osm')));
+create unique index prospect_target_one_running on public.prospect_target (running) where running;
+
+create table public.prospect_candidate (
+  id uuid primary key default extensions.gen_random_uuid(),
+  target_id uuid references public.prospect_target(id),
+  company_number text unique, company_name text not null, company_type text, company_status text,
+  incorporated_on date, sic_codes text[] not null default '{}', activity text, town text, postcode text,
+  address text, register jsonb, website text, website_confirmed_by text[], website_outcome text,
+  stage text not null default 'research', state jsonb not null default '{}'::jsonb,
+  status text not null default 'queued', attempts integer not null default 0, claimed_at timestamptz,
+  lead_score integer, services jsonb, error text, promoted_lead_id uuid,
+  pulled_at timestamptz not null default now(), finished_at timestamptz,
+  updated_at timestamptz not null default now(), note text,
+  lookup_attempts integer not null default 0, lookup_claimed_at timestamptz,
+  requeued boolean not null default false, source text not null default 'companies_house',
+  source_ref text, source_detail jsonb, website_hint text, phone text, phone_source text);
+
+create table public.prospect_knowledge (key text primary key, kind text not null, label text not null,
+  body text not null, summary text, signals text, sha256 text not null, active boolean not null default true,
+  updated_at timestamptz not null default now());
+create table public.prospect_runs (id bigserial primary key, started_at timestamptz not null default now(),
+  finished_at timestamptz, pulled integer not null default 0, stages integer not null default 0,
+  finished integer not null default 0, detail jsonb, error text);
+create table public.prospect_round (id bigserial primary key, candidate_id uuid not null, seq integer not null,
+  stage text not null, from_agent text not null, to_agent text, model text, decision text not null,
+  said text, guard text, created_at timestamptz not null default now());
+create table public.outreach_model (role text not null, model text not null, priority integer not null,
+  rpd integer not null, gap_ms integer not null default 4000, temperature numeric,
+  active boolean not null default true, note text not null default '', key_secret text not null default 'GEMINI_API_KEY');
+create table public.outreach_model_usage (usage_day date not null, model text not null, used integer not null default 0,
+  observed_rpd integer, exhausted boolean not null default false, first_call_at timestamptz, last_call_at timestamptz,
+  minute_limited integer not null default 0, key_secret text not null default 'GEMINI_API_KEY', resting_until timestamptz);
+create function public.outreach_quota_day() returns date language sql stable as $$ select current_date $$;
+
+-- The save function the migration replaces, so its drop is exercised.
+create function public.prospect_save_target(
+  p_id uuid, p_name text, p_towns text[], p_sic_codes text[], p_incorporated_from date default null,
+  p_incorporated_to date default null, p_source text default 'companies_house', p_source_query jsonb default null)
+returns uuid language sql as $$ select null::uuid $$;
+
+-- What the live project holds today, near enough.
+insert into public.prospect_setting (key, value) values
+  ('territory_areas', '["NG","DE","LE11","B49","B50","CV37"]'),
+  ('queue_low_water', '50'), ('pull_page_size', '50');
+
+insert into public.prospect_target (name, towns, sic_codes, incorporated_from, pulled) values
+  ('Test run Alcester', '{Alcester}', '{}', null, 12),
+  ('Redditch-Alcester engineering', '{Redditch,Alcester}', '{25,28}', null, 40),
+  ('Property lettings FM', '{Nottingham}', '{68}', null, 9),
+  ('Alcester-side trades', '{Alcester,Studley}', '{43}', null, 30),
+  ('Professional practices', '{Nottingham}', '{69,71}', null, 22),
+  ('Notts wholesale', '{Nottingham}', '{46}', null, 5),
+  ('Notts trades', '{Nottingham,Beeston}', '{43}', '2015-01-01', 1464),
+  ('Stratford venues', '{Stratford-Upon-Avon}', '{56}', null, 3),
+  ('Report practices', '{Nottingham}', '{69}', null, 8),
+  ('Booked by phone', '{Nottingham}', '{96}', null, 6),
+  ('Salons and barbers', '{Nottingham}', '{96020}', null, 4),
+  ('Takeaways cafés restaurants', '{Nottingham}', '{56}', null, 11);
+insert into public.prospect_target (name, source, source_query, running, cursor) values
+  ('Sole traders test: Beeston takeaways', 'fsa', '{"authorities":[7844],"business_types":[7843]}', true, '{"7844:7843":3}');
+insert into public.prospect_target (name, source, source_query, active) values
+  ('Map test', 'osm', '{"kinds":["hairdresser"],"areas":["Alcester"]}', false);
+`
+
+const OLD_SEVEN = '{62011,62012,62020,62030,62090,63110,63120}'
+
+try {
+  if (AS_POSTGRES) {
+    try { sh('id', ['postgres']) } catch { sh('useradd', ['-m', 'postgres']) }
+    sh('chown', ['-R', 'postgres:postgres', DIR])
+  }
+  run(`${BIN}/initdb -D ${DATA} -U postgres --auth=trust`)
+  run(`${BIN}/pg_ctl -D ${DATA} -o "-k ${DIR} -p ${PORT} -c listen_addresses=" -l ${join(DIR, 'log')} start`)
+  for (let i = 0; i < 20; i++) { try { psql('select 1'); break } catch { sh('sleep', ['0.3']) } }
+
+  psql(SCHEMA)
+  const migration = readFileSync(join(ROOT, 'supabase/migrations', MIGRATION), 'utf8')
+
+  line('\nMIGRATION')
+  allows('applies to the live shape of the tables', migration)
+
+  line('\nTHE OLD TARGETS')
+  check('nothing is running any more (the Beeston food-register pull is stopped)',
+    val(`select count(*) from public.prospect_target where running`) === '0')
+  check('every target that existed is set aside, and none of the new ones is',
+    val(`select count(*) from public.prospect_target where active`) === '4'
+    && val(`select bool_and(not active) from public.prospect_target where name not like 'UK %'`) === 't')
+  check('their rows, cursors and counts are kept: setting active brings one back as it was',
+    val(`select pulled from public.prospect_target where name = 'Notts trades'`) === '1464'
+    && val(`select cursor ->> '7844:7843' from public.prospect_target where source = 'fsa'`) === '3')
+  check('each says why it was retired',
+    val(`select bool_and(note like '%Retired 8 December 2026%') from public.prospect_target where name not like 'UK %'`) === 't')
+  check('every old Companies House target keeps the seven codes it always refused',
+    val(`select bool_and(exclude_sic = '${OLD_SEVEN}') from public.prospect_target where source = 'companies_house' and name not like 'UK %'`) === 't')
+  check('  …and the food and map targets have no leave-out list',
+    val(`select bool_and(exclude_sic = '{}') from public.prospect_target where source <> 'companies_house'`) === 't')
+
+  line('\nSETTINGS')
+  check('the territory is cleared', val(`select value::text from public.prospect_setting where key = 'territory_areas'`) === '[]')
+  check('the size band is 5 to 250',
+    val(`select value::text from public.prospect_setting where key = 'min_employees'`) === '5'
+    && val(`select value::text from public.prospect_setting where key = 'max_employees'`) === '250')
+
+  line('\nTHE NEW TARGETS')
+  const fresh = json(`select jsonb_agg(jsonb_build_object('name', name, 'sic', sic_codes, 'from', incorporated_from,
+    'to', incorporated_to, 'towns', towns, 'excl', exclude_sic, 'running', running, 'active', active) order by name)::text
+    from public.prospect_target where name like 'UK %'`)
+  check('four, one per niche', fresh.length === 4, fresh.map((t) => t.name).join(', '))
+  check('all UK-wide (no towns), active, not running, nothing left out',
+    fresh.every((t) => t.towns.length === 0 && t.active && !t.running && t.excl.length === 0))
+  check('SaaS is 62012 and 58290 — not 62011, which is games',
+    fresh.find((t) => t.name === 'UK B2B SaaS').sic.join() === '62012,58290')
+  check('recruitment is 78109 and 78200 — 78100 does not exist',
+    fresh.find((t) => t.name === 'UK tech recruitment').sic.join() === '78109,78200')
+  check('every one stops at incorporations to the end of 2024, so accounts are filed',
+    fresh.every((t) => t.to === '2024-12-31'))
+
+  line('\nRUN TWICE')
+  psql(`update public.prospect_target set active = true where name = 'Notts trades';
+        update public.prospect_setting set value = '["NG"]' where key = 'territory_areas';
+        update public.prospect_target set exclude_sic = '{}' where name = 'Notts wholesale';`)
+  allows('applies a second time', migration)
+  check('a target brought back is not retired again',
+    val(`select active from public.prospect_target where name = 'Notts trades'`) === 't')
+  check('a territory set since is not cleared again',
+    val(`select value::text from public.prospect_setting where key = 'territory_areas'`) === '["NG"]')
+  check('a leave-out list changed since is not overwritten',
+    val(`select exclude_sic::text from public.prospect_target where name = 'Notts wholesale'`) === '{}')
+  check('no target is added twice', val(`select count(*) from public.prospect_target where name like 'UK %'`) === '4')
+  psql(`update public.prospect_target set active = false where name = 'Notts trades';`)
+
+  line('\nPULLING UK-WIDE')
+  check('nothing runs until someone presses Run', val(`select public.prospect_pull_plan() is null`) === 't')
+  const saas = val(`select id from public.prospect_target where name = 'UK B2B SaaS'`)
+  allows('the SaaS target starts with no towns', `select public.prospect_start('${saas}')`)
+  const p1 = json(`select public.prospect_pull_plan()::text`)
+  check('the first unit is the newest month of the first code',
+    p1 && p1.unit === '62012:2024-12' && p1.start_index === 0 && !('town' in p1), JSON.stringify(p1))
+  check('  …from Companies House, with the target\'s leave-out list', p1.source === 'companies_house' && Array.isArray(p1.exclude_sic))
+
+  const rows = JSON.stringify([
+    { company_number: 'SC000001', company_name: 'NO TOWN SOFTWARE LTD', company_type: 'ltd', company_status: 'active', incorporated_on: '2024-12-02', sic_codes: ['62012'], activity: '62012 - x', town: null, postcode: null, address: null },
+    { company_number: '15000002', company_name: 'LONDON SOFTWARE LTD', company_type: 'ltd', company_status: 'active', incorporated_on: '2024-12-03', sic_codes: ['62012'], activity: '62012 - x', town: 'London', postcode: 'EC1A 1BB', address: '1 X St' },
+  ])
+  check('a page goes in', val(`select public.prospect_insert_candidates('${saas}', '62012:2024-12', 50, false, '${rows}'::jsonb)`) === '2')
+  check('a unit is never written as a company\'s town',
+    val(`select coalesce(town, '(none)') from public.prospect_candidate where company_number = 'SC000001'`) === '(none)')
+  check('  …a town the register gives is kept', val(`select town from public.prospect_candidate where company_number = '15000002'`) === 'London')
+  check('the cursor is keyed by the unit', val(`select cursor ->> '62012:2024-12' from public.prospect_target where id = '${saas}'`) === '50')
+  check('the unit read least far comes next: the other code, same month',
+    json(`select public.prospect_pull_plan()::text`).unit === '58290:2024-12')
+  val(`select public.prospect_insert_candidates('${saas}', '58290:2024-12', 0, true, '[]'::jsonb)`)
+  const p3 = json(`select public.prospect_pull_plan()::text`)
+  check('a finished unit is skipped, and the next newest month comes up', p3.unit === '62012:2024-11', p3.unit)
+
+  /* The order, unit by unit, against the one the editor shows. */
+  const ord = val(`select public.prospect_save_target(null, 'Order check', '{}', '{62012,58290}', '2023-11-01', '2024-02-29')`)
+  psql(`select public.prospect_start('${ord}')`)
+  const seen = []
+  for (let i = 0; i < 20; i++) {
+    const p = json(`select public.prospect_pull_plan()::text`)
+    if (!p) break
+    seen.push(p.unit)
+    val(`select public.prospect_insert_candidates('${ord}', '${p.unit}', 0, true, '[]'::jsonb)`)
+  }
+  const expected = ukUnits(['62012', '58290'], { from: '2023-11-01', to: '2024-02-29' })
+  check('the database reads units in exactly the order puller.mjs ukUnits gives the editor',
+    seen.join() === expected.join(), `db ${seen.join()} / js ${expected.join()}`)
+  check('  …and stops when every unit is done', seen.length === 8)
+
+  line('\nA TOWN TARGET STILL WORKS')
+  const town = val(`select public.prospect_save_target(null, 'Town check', '{nottingham}', '{43}', null, null, 'companies_house', null, '{62}')`)
+  psql(`select public.prospect_start('${town}')`)
+  const pt = json(`select public.prospect_pull_plan()::text`)
+  check('it is pulled by town', pt && pt.town === 'Nottingham' && !('unit' in pt), JSON.stringify(pt))
+  check('  …with its leave-out list', pt.exclude_sic.join() === '62')
+  val(`select public.prospect_insert_candidates('${town}', 'Nottingham', 50, false, '[{"company_number":"01000003","company_name":"NOTTS BUILDER LTD","town":null}]'::jsonb)`)
+  check('  …and a company with no locality takes the town it was found in',
+    val(`select town from public.prospect_candidate where company_number = '01000003'`) === 'Nottingham')
+
+  line('\nSAVING')
+  refuses('a UK-wide target with no SIC code is refused',
+    `select public.prospect_save_target(null, 'Everything', '{}', '{}')`, /at least one SIC code/)
+  refuses('a leave-out code that is not two to five digits is refused',
+    `select public.prospect_save_target(null, 'Bad', '{}', '{62012}', null, null, 'companies_house', null, '{6x}')`, /leave out are two to five digits/)
+  refuses('a postcode in the towns is refused, not dropped (dropped, it would mean the whole UK)', `select public.prospect_save_target(null, 'Bad', '{NG7}', '{43}')`, /a town, not a postcode/)
+  psql(`select public.prospect_save_target('${saas}', 'UK B2B SaaS', '{}', '{62012,58290}', '2012-01-01', '2024-12-31')`)
+  check('saving without a leave-out list keeps the place and the finished units',
+    val(`select cursor ->> '62012:2024-12' from public.prospect_target where id = '${saas}'`) === '50'
+    && val(`select '58290:2024-12' = any (exhausted_towns) from public.prospect_target where id = '${saas}'`) === 't')
+  psql(`select public.prospect_save_target('${town}', 'Town check', '{Nottingham}', '{43}')`)
+  check('  …and keeps the list it has', val(`select exclude_sic::text from public.prospect_target where id = '${town}'`) === '{62}')
+  psql(`select public.prospect_save_target('${saas}', 'UK B2B SaaS', '{}', '{62012,58290}', '2012-01-01', '2024-12-31', 'companies_house', null, '{63120}')`)
+  check('changing the leave-out list starts the search again from page one',
+    val(`select cursor::text from public.prospect_target where id = '${saas}'`) === '{}'
+    && val(`select cardinality(exhausted_towns) from public.prospect_target where id = '${saas}'`) === '0'
+    && val(`select exclude_sic::text from public.prospect_target where id = '${saas}'`) === '{63120}')
+  psql(`insert into public.prospect_target (name) values ('Nowhere')`)
+  refuses('a Companies House target with neither towns nor codes cannot start',
+    `select public.prospect_start((select id from public.prospect_target where name = 'Nowhere'))`, /somewhere to look/)
+  check('the old eight-argument save is gone',
+    val(`select count(*) from pg_proc where proname = 'prospect_save_target'`) === '1'
+    && val(`select pronargs from pg_proc where proname = 'prospect_save_target'`) === '9')
+
+  line('\nTHE LEAD GEN TAB')
+  const dash = json(`select public.prospect_dashboard()::text`)
+  check('it lists only active targets', dash.targets.every((t) => !/^(Notts|Test run|Sole traders)/.test(t.name)), dash.targets.map((t) => t.name).join(', '))
+  check('  …each with its leave-out list', dash.targets.every((t) => Array.isArray(t.exclude_sic)))
+
+  line('\nWHO MAY CALL IT')
+  const can = (role, fn) => val(`select has_function_privilege('${role}', 'public.${fn}', 'execute')`) === 't'
+  const SIGS = ['prospect_pull_plan()', 'prospect_insert_candidates(uuid, text, integer, boolean, jsonb)',
+    'prospect_save_target(uuid, text, text[], text[], date, date, text, jsonb, text[])', 'prospect_start(uuid)', 'prospect_dashboard()']
+  check('nobody signed out can call any of them', SIGS.every((s) => !can('anon', s)), SIGS.filter((s) => can('anon', s)).join(', '))
+  check('the team can save, start and read', ['prospect_save_target(uuid, text, text[], text[], date, date, text, jsonb, text[])', 'prospect_start(uuid)', 'prospect_dashboard()'].every((s) => can('authenticated', s)))
+  check('  …but only the edge function plans and inserts a pull',
+    !can('authenticated', 'prospect_pull_plan()') && !can('authenticated', 'prospect_insert_candidates(uuid, text, integer, boolean, jsonb)'))
+} catch (e) {
+  bad('the check itself failed', String(e.stderr || e.message).replace(/\s+/g, ' ').slice(0, 400))
+} finally {
+  try { run(`${BIN}/pg_ctl -D ${DATA} -m immediate stop`) } catch {}
+  try { rmSync(DIR, { recursive: true, force: true }) } catch {}
+}
+
+line(`\n${pass} passed, ${fail} failed\n`)
+process.exit(fail ? 1 : 0)
