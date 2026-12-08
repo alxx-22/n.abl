@@ -18,6 +18,11 @@ failure the whole positioning is built to avoid.
 
 Last substantive revision: 2026-08-16.
 
+> **8 December 2026: the working method is now [`playbook.md`](playbook.md).**
+> It replaces the enterprise framing below for cold email, calls, discovery and
+> closing. The pipeline stages below are being simplified in the CRM
+> (`business/PLAN-2026-12.md` B6).
+
 ---
 
 ## The philosophy, in one line
