@@ -758,5 +758,8 @@ ok('the email word limits cannot be switched off by a setting',
 ok('lintEmail lists every problem, not just the first',
   lintEmail({ subject: 'Hello There Friend Of Mine Today', body: 'I hope you are well! I came across your site.' }).length >= 4)
 
+e = validateEmail({ ...EMAIL_OK, body: EMAIL_OK.body.replace('Saw you\'re hiring two SDRs at {company}.', '[The trigger: what changed, and when.]') }, {})
+ok('a template placeholder left in the body fails', !e.ok && e.problems.some((p) => /placeholder/.test(p)), JSON.stringify(e.problems))
+
 console.log(`\n${fail ? fail + ' failed' : 'all guard checks passed'}`)
 process.exit(fail ? 1 : 0)

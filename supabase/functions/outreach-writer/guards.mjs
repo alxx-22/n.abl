@@ -743,6 +743,9 @@ export function lintEmail(raw, { trigger = null, evidence = '', step = 1, settin
   const slot = body.match(/\{[^}]{0,40}\}/g)?.find((m) => !EMAIL_SLOTS.includes(m))
   if (slot) problems.push(`left a merge field behind: ${slot}`)
 
+  const placeholder = body.match(/\[[^\]\n]{3,}\]/)
+  if (placeholder) problems.push(`a placeholder is still in it: ${placeholder[0].slice(0, 50)}`)
+
   if (/^\s*dear\b/i.test(body)) problems.push('"Dear…" is a letter, not an email to a founder')
   if (/\b(?:kind|warm|best)\s+regards\b|\byours\s+(?:sincerely|faithfully)\b/i.test(body)) {
     problems.push('signs off inside the body; the template signs it "Alex"')

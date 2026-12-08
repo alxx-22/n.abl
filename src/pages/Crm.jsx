@@ -10,6 +10,7 @@ import {
   Logo, Field, Badge, EdgeCard, Reveal, ConfirmModal, useToast, Loading, Empty,
 } from '../components/ui/index.jsx'
 import { displayName, dateLong } from '../lib/teamConfig.js'
+import { lintEmail } from '../../supabase/functions/outreach-writer/guards.mjs'
 import '../styles/crm.css'
 
 /* ============================================================
@@ -349,7 +350,7 @@ function activityToRow(item, leadId, userId) {
 
 function draftToRow(lead, leadId, userId) {
   if (!lead.outreachDraft) return null
-  const subject = (lead.outreachDraft.match(/^Subject:\s*(.+)$/m) || ['', `Quick idea for ${lead.company}`])[1]
+  const subject = (lead.outreachDraft.match(/^Subject:\s*(.+)$/m) || ['', '(no subject)'])[1]
   const body = lead.outreachDraft.replace(/^Subject:.*\n\n?/m, '')
   return {
     lead_id: leadId,
@@ -362,31 +363,59 @@ function draftToRow(lead, leadId, userId) {
 }
 
 /* ---------------- outreach draft ----------------
-   The middle paragraph carries whatever the team wrote by hand about
-   this business. With nothing written, the line is dropped rather
-   than padded out. */
+   A skeleton in the shape business/18-sales-conversation/playbook.md
+   teaches: the trigger, an honest guess at the problem it causes, what
+   we do about it, and one question that is easy to say no to. Every
+   square-bracketed line is for a person to replace, and the linter
+   refuses a draft that still has one, so the skeleton can never be sent
+   as it stands.
+
+   Everything above the "--" line is the message, and that is what the
+   linter reads. Below it is fixed: who we are, where the Article 14
+   notice lives, and how to opt out. */
+const EMAIL_SIGNATURE = '--'
+const EMAIL_FOOTER = [
+  EMAIL_SIGNATURE,
+  'Alex',
+  'n.abl, AI for B2B sales teams',
+  'How we found you and what we keep: nabl.agency/privacy',
+  "If this isn't relevant, say so and I won't email again.",
+]
+
+function firstNameOf(lead) {
+  const person = (lead.contacts || []).find((c) =>
+    c.email && c.name && !/public|route|enquir|info|hello|sales@|contact/i.test(`${c.name} ${c.email.split('@')[0]}@`))
+  return person ? person.name.trim().split(/\s+/)[0] : ''
+}
+
 function emailDraft(lead) {
-  const context = String(lead.signals || '').trim() || String(lead.notes || '').trim()
-  const lines = [
-    `Subject: Quick idea for ${lead.company}`,
+  const trigger = String(lead.signals || '').split(/;|\n/)[0].trim()
+  return [
+    'Subject: [2 to 4 lower-case words about the trigger]',
     '',
-    'Hi,',
+    `Hi ${firstNameOf(lead) || '[first name]'},`,
     '',
-    `I came across ${lead.company} and noticed a few public signals that suggest there may be useful gains hiding in your current systems.`,
-  ]
-  if (context) lines.push('', context)
-  lines.push(
+    trigger
+      ? `[Say this plainly, in one sentence: ${trigger}]`
+      : '[The trigger: what changed at the company, and when. One sentence.]',
     '',
-    'At n.abl, we take a job that is costing a business time or accuracy and build the right fix for it - sometimes an automation, sometimes a small piece of software, sometimes just the tool you already pay for set up properly. Fixed price, agreed before we start.',
+    '[Your honest guess at the problem that causes for them. One or two sentences.]',
     '',
-    'Would a short conversation next week be useful?',
+    '[What we do about it, in their words. One receipt if it fits: I built the reporting automation and AI assistant for a 90-person sales team at HPE.]',
     '',
-    'Best,',
-    'n.abl team',
-    'Technology implementation for small business.',
-    'hello@nabl.agency',
-  )
-  return lines.join('\n')
+    '[One question that is easy to say no to, e.g. Would it be a bad idea to show you what that looks like for a team your size?]',
+    '',
+    ...EMAIL_FOOTER,
+  ].join('\n')
+}
+
+/* Splits a stored draft into what the linter reads and what it does not. */
+function draftParts(draft) {
+  const text = String(draft || '')
+  const subject = (text.match(/^Subject:\s*(.+)$/m) || ['', ''])[1].trim()
+  const rest = text.replace(/^Subject:.*\n\n?/m, '')
+  const cut = rest.search(/^--\s*$/m)
+  return { subject, body: (cut >= 0 ? rest.slice(0, cut) : rest).trim(), full: rest }
 }
 
 /* ============================================================
@@ -500,7 +529,11 @@ function Workspace({ sb, user, onSignedOut }) {
       subject: subject || null,
       /* A live call must say who is calling (PECR reg 24); the caller does,
          by name, and the record says who that was. */
-      sender_identity: channel === 'phone' ? `n.abl, called by ${user?.email || 'a named member of the team'}` : `n.abl <hello@nabl.agency>`,
+      /* Email goes from the person's own mailbox, so the record names it.
+         hello@ is only the fallback for a session with no email on it. */
+      sender_identity: channel === 'phone'
+        ? `n.abl, called by ${user?.email || 'a named member of the team'}`
+        : `n.abl <${user?.email || 'hello@nabl.agency'}>`,
       // The template carries an opt-out route in every channel; the column
       // exists so that claim is recorded rather than assumed.
       opt_out_included: true,
@@ -1283,9 +1316,17 @@ function OutreachPanel({ lead, onSave, onRecordSend, onResearch }) {
     onSave(next, { okMsg: 'Draft composed' })
   }
 
+  /* The same checks the writer runs. A draft that reads as machine-written,
+     still has a placeholder in it, or quotes a number nobody supplied is
+     not approvable; the list says exactly what to change. */
+  const lint = useMemo(() => {
+    const { subject, body } = draftParts(text)
+    return lintEmail({ subject, body }, { evidence: `${lead.signals || ''} ${lead.notes || ''}` })
+  }, [text, lead.signals, lead.notes])
+
   function approve() {
     const draft = text.trim()
-    if (!draft) return
+    if (!draft || lint.length) return
     setText(draft)
     const next = withActivity(
       { ...lead, outreachDraft: draft, outreachApproved: true },
@@ -1297,10 +1338,15 @@ function OutreachPanel({ lead, onSave, onRecordSend, onResearch }) {
 
   async function openInMail() {
     const contact = (lead.contacts || []).find((c) => c.email)
-    const to = contact ? contact.email : 'hello@nabl.agency'
-    const draft = lead.outreachDraft || emailDraft(lead)
-    const subject = (draft.match(/^Subject:\s*(.+)$/m) || ['', `Quick idea for ${lead.company}`])[1]
-    const body = draft.replace(/^Subject:.*\n\n?/m, '')
+    /* No address, no send. This used to fall back to our own inbox, which
+       recorded a send that never reached anyone. */
+    if (!contact) {
+      setRefusal('This lead has no email address yet. Add the person under Contacts first.')
+      return
+    }
+    const to = contact.email
+    const { subject, full: body } = draftParts(lead.outreachDraft || emailDraft(lead))
+    if (!subject) { setRefusal('The draft has no subject line.'); return }
 
     /* Recorded before the draft opens, never after. The insert runs the
        compliance gate and the monthly ceiling, so if this lead is suppressed,
@@ -1353,7 +1399,9 @@ function OutreachPanel({ lead, onSave, onRecordSend, onResearch }) {
             {researching ? 'Reading their site…' : 'Research this lead'}
           </button>
           <button type="button" className="btn btn--ghost btn--sm" onClick={compose}>Compose draft</button>
-          <button type="button" className="btn btn--accent btn--sm" onClick={approve} disabled={!text.trim()}>
+          <button type="button" className="btn btn--accent btn--sm" onClick={approve}
+            disabled={!text.trim() || lint.length > 0}
+            title={lint.length ? 'Fix the points listed under the draft first' : 'Approve this exact text for sending'}>
             Approve email
           </button>
           <button type="button" className="btn btn--ghost btn--sm" onClick={openInMail}
@@ -1365,6 +1413,12 @@ function OutreachPanel({ lead, onSave, onRecordSend, onResearch }) {
           </button>
         </div>
         {refusal && <p className="crm-warn" role="status">{refusal}</p>}
+        {lint.length > 0 && (
+          <div className="crm-warn crm-lint" role="status">
+            <p>Before this can be approved:</p>
+            <ul>{lint.map((p) => <li key={p}>{p}</li>)}</ul>
+          </div>
+        )}
 
         {findings && (
           <div className="crm-findings">
@@ -1525,9 +1579,9 @@ function CompliancePanel({ lead, onSave }) {
 
       {form.lawfulBasis === 'legitimate_interests' && (
         <Field label="Assessment reference" htmlFor={`lia-${lead.id}`}
-          help="The assessment relied on, e.g. LIA-2026-08-v2. It must exist and be on file.">
+          help="The assessment relied on, e.g. LIA-2026-12-v3. It must exist and be on file.">
           <input id={`lia-${lead.id}`} className="input" value={form.liaRef}
-            onChange={set('liaRef')} placeholder="LIA-2026-08-v2" />
+            onChange={set('liaRef')} placeholder="LIA-2026-12-v3" />
         </Field>
       )}
 
