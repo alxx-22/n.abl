@@ -457,6 +457,14 @@ insert into public.prospect_setting (key, value, note) values ('service_focus', 
     (val(`select body from public.prospect_prompt where key = 'lead_email'`).match(/^subject: /gm) ?? []).length === 4
     && /Every edit must itself keep every rule/.test(val(`select body from public.prospect_prompt where key = 'lead_critic'`)))
 
+  line('\nLEAD EMAIL EXAMPLES v5 (202612091100)')
+  for (let i = 0; i < 2; i++) psql(readFileSync(join(ROOT, 'supabase/migrations', '202612091100_lead_email_examples_v5.sql'), 'utf8'))
+  const v5 = val(`select body from public.prospect_prompt where key = 'lead_email'`)
+  check('it applies, and applies twice: the email at v5, still four examples',
+    val(`select right(note, 4) from public.prospect_prompt where key = 'lead_email'`) === '(v5)' && (v5.match(/^subject: /gm) ?? []).length === 4)
+  check('  …and no example is drawn from a lead in the run any more',
+    !/Vincere|measurable assurance|600-odd/i.test(v5) && /the resourcer advert/.test(v5) && /qbr decks/.test(v5))
+
   line('\nJOB SIGNALS (202612090400)')
   const jobs = readFileSync(join(ROOT, 'supabase/migrations', '202612090400_job_signals.sql'), 'utf8')
   for (let i = 0; i < 2; i++) psql(jobs)
