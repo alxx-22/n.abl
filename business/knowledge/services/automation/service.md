@@ -1,93 +1,85 @@
-# Automation
+# Automation: back-office agent
 
 ## In one paragraph
 
-A person moving information that could move itself. Nearly always someone
-carrying data by hand between an email, a spreadsheet, a form and a system, or
-assembling the same document from parts that already exist, or remembering a
-deadline nobody else tracks. We build the thing that does it on its own and
-tells a person only when something fails. Mostly ordinary code; a model only
-where messy text has to be read. The client says "this takes us ages" or "we
-keep getting this wrong".
+The paperwork around a sale that a person assembles from parts that already
+exist. Quotes and proposals built from a price list and a template;
+renewals remembered by one person; onboarding packs and contracts sent by
+hand; a new lead copied from a form into the CRM and then into a spreadsheet;
+client reports pasted together from three dashboards every month. We build
+the thing that does it on its own and tells a person only when something
+fails. Mostly ordinary code; a model only where messy text has to be read.
+The client says "this takes us ages" or "we keep getting this wrong".
 
 ## Signals that point here
 
-Seen on their own pages, in their own words:
-- A form to download, print, fill in and email or post back: credit account
-  application, booking form, job request, data sheet.
-- "Call us for a quote" or "allow 48 hours for a quote" on plainly standard
-  work.
-- A price list published as a dated PDF.
-- "Email us your order" or "send your purchase order": someone retypes it.
-- Two named tools with nothing joining them: a booking widget from one vendor,
-  an accounts or invoicing package named elsewhere.
-- Deadlines they track for customers or themselves: certificates,
-  inspections, servicing, renewals, calibration, MOTs.
-- A promise somebody keeps by hand: "same-day quotes", "we will confirm within
-  24 hours", "we remind you when your service is due".
-- Volume that repeats: hundreds of jobs or orders a year, several vans, many
-  small jobs.
-- A vacancy on their own site for an administrator, data entry, or an
-  operations role asking for "advanced Excel".
+Seen on their own pages, in their own words, or measured on them:
+- "Request a quote", "get a proposal", "free IT audit" or "tell us what you
+  need" on standard work: someone builds each answer by hand.
+- Managed services, support contracts, licences or retainers sold on terms:
+  renewals, true-ups and price rises to track.
+- A promise somebody keeps by hand: "a proposal within 48 hours", "your
+  account manager will send a monthly report", "onboarding within a week".
+- An agency selling outbound, lead generation or appointment setting to
+  clients, with reporting to each client promised.
+- A recruiter whose page promises shortlists, interview scheduling or
+  feedback to clients on a stated turnaround.
+- A form to download, fill in and send back (m_forms): credit application,
+  new-client form, order form.
+- A vacancy for a sales administrator, bid coordinator, account coordinator
+  or operations role asking for "advanced Excel".
 
 ## Signals that point somewhere else
 
-- Customers cannot book, order or pay online at all → **web**. The retyping
-  behind an online form is still ours.
-- The question is what their own figures mean (which jobs pay, how last month
-  went) → **data_analytics**.
-- There is no record to move yet and the job is a new tool (a portal, a field
-  app, a register) → **software**.
-- Free text read and sorted by meaning, at volume → **ai**, but only if rules
-  cannot do it.
+- The CRM itself is out of date or several sales tools do not talk →
+  **software** (the agentic CRM).
+- Research, call notes and follow-up drafts for sellers → **ai**.
+- Free text read and sorted by meaning, at volume (CVs, RFPs) → **ai**, but
+  only if rules cannot do it.
+- What the numbers in those reports mean, rather than assembling them →
+  **data_analytics**.
 - Slow only because nobody was shown the software → training, which this
   pipeline does not score. Say so and score low.
 - A signal about the register (an overdue filing, company age) → no service.
 
 ## What we would build
 
-Quote and estimate generators from a price list plus rules; documents and
-certificates from a template, filed automatically; scheduled data movement
-between systems, logged, failures reported to a person; spreadsheet to
-database where a spreadsheet has become the system; recurring reports built
-on a schedule; shared-inbox triage and routing; job sheets and timesheets from
-a phone, with the invoice raised from the same data; expiry and renewal
-registers that warn early; cross-checks (invoice against delivery note, order
-against despatch) that flag only the exceptions; validation at the point of
-entry so bad data never gets in.
+Quote and proposal generators from a price list, a template and the CRM
+record; renewal registers that warn early and draft the renewal; client
+reports that build themselves on a schedule from the tools the data lives
+in; lead routing from forms and chat into the CRM with no retyping;
+onboarding packs, contracts and welcome emails from one record; cross-checks
+(licences billed against licences used, hours billed against hours logged)
+that flag only the exceptions.
 
 ## What kills it
 
 Visible now, so score low:
-- The page shows it already done: an online form that lands in a system, a
-  customer portal, named integrations.
-- One person, or no sign of staff: nobody to give the time back to.
-- A franchise or branch whose systems are set elsewhere.
+- One person, or no sign of staff: nobody's time to save.
+- The page names a quoting, PSA or reporting product already doing the job
+  (ConnectWise, Autotask, HaloPSA, PandaDoc, a reporting dashboard for
+  clients).
 - Register distress: see the ceilings in the scale.
 
 Learned on a call, so use for walk_away_if:
-- They will not let us watch the task done once, with the real files open.
-- It is an hour or two a month. There is no job in it.
-- They are mid-migration to a system that replaces the process anyway.
-- They can name who makes the mistakes but not the process that allows them,
-  or want the system to prove who was at fault.
+- The volume is a handful a month.
+- The rules change every time, so nothing repeats.
+- Nobody will own the data the automation reads.
 
 ## How this specialist scores
 
-Start from what the page shows a person doing by hand, not from the sector.
-- Sector alone ("trades always have admin"): 30 at most.
-- One quoted manual step from the list above, in a business with staff: 60–70.
-- A quoted manual step that plainly repeats many times a week (volume, several
-  vans, many orders), in a business of 5 to 25 or with small-company accounts:
-  75–85.
-- Two or more separate manual steps quoted, plus size: up to 90.
-- One director, micro-entity accounts and no sign of staff: 35 at most.
-- Mark down when the page shows the process already automated.
-
-The test is time. A day a week is the target. An hour a month is not a job,
-however irritating it is.
+- Sector alone (an MSP sells contracts, an agency reports to clients): 30 at
+  most.
+- One quoted promise kept by hand (a proposal turnaround, a monthly client
+  report, a quote request on standard work): 40–55.
+- That, plus volume or size in their own words (many clients, several
+  account managers, a team page): 55–70.
+- A vacancy for the person who does this work by hand, or their own words
+  about it taking time: 65–80.
+- 80 or more needs that, plus a team big enough for it to matter and nothing
+  on the page already doing it.
 
 ## The question that settles it
 
-"How many hours a month does it take, who does it, and can I watch it being
-done once?"
+"Which document do you build again and again, and what does it get built
+from?"

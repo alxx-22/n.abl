@@ -554,6 +554,24 @@ const TOOLS = [
   ['job management', 'simPRO', /simprogroup\.com|simprosuite\.com/i], ['job management', 'Commusoft', /commusoft\.(?:com|co\.uk)/i],
   ['job management', 'Joblogic', /joblogic\.com/i], ['job management', 'Jobber', /getjobber\.com/i],
   ['job management', 'BigChange', /bigchange\.com/i], ['job management', 'Fergus', /fergus\.com/i],
+  /* What B2B sales teams run (9 December, the four niches). Matched on the
+     scripts, forms and embeds a site loads, not on a mention of the name,
+     so a SaaS company's "integrates with Salesforce" page is not counted. */
+  ['CRM or sales tool', 'Salesforce', /webto\.salesforce\.com|pi\.pardot\.com|go\.pardot\.com|pardot\.com\/l\//i],
+  ['CRM or sales tool', 'Pipedrive', /webforms\.pipedrive\.com|leadbooster-chat\.pipedrive\.com|pipedriveassets\.com/i],
+  ['CRM or sales tool', 'Zoho', /salesiq\.zoho(?:public)?\.|crm\.zoho\.(?:com|eu)|zohopublic\.(?:com|eu)/i],
+  ['CRM or sales tool', 'Drift', /js\.driftt\.com/i], ['CRM or sales tool', 'Apollo', /assets\.apollo\.io/i],
+  ['CRM or sales tool', 'Leadfeeder', /lfeeder\.com|leadfeeder\.com/i],
+  ['booking', 'Chili Piper', /js\.chilipiper\.com/i], ['booking', 'HubSpot meetings', /meetings(?:-eu1)?\.hubspot\.com/i],
+  ['recruitment CRM', 'Bullhorn', /bullhornstaffing\.com|bullhornreach\.com/i], ['recruitment CRM', 'Vincere', /vincere\.io/i],
+  ['recruitment CRM', 'JobAdder', /jobadder\.com/i], ['recruitment CRM', 'Firefish', /firefishsoftware\.com/i],
+  ['recruitment CRM', 'Broadbean', /broadbean(?:technology)?\.com|adcourier/i], ['recruitment CRM', 'Recruit CRM', /recruitcrm\.io/i],
+  ['recruitment CRM', 'Eploy', /eploy\.(?:co\.uk|net)/i], ['recruitment CRM', 'Volcanic', /volcanic\.(?:co\.uk|com)\//i],
+  ['jobs board', 'Greenhouse', /boards\.greenhouse\.io|job-boards(?:\.eu)?\.greenhouse\.io/i], ['jobs board', 'Lever', /jobs\.(?:eu\.)?lever\.co/i],
+  ['jobs board', 'Ashby', /jobs\.ashbyhq\.com/i], ['jobs board', 'Workable', /apply\.workable\.com/i],
+  ['jobs board', 'Teamtailor', /teamtailor\.com/i], ['jobs board', 'Personio', /jobs\.personio\.(?:de|com)/i],
+  ['jobs board', 'Recruitee', /recruitee\.com/i], ['jobs board', 'Pinpoint', /pinpointhq\.com/i],
+  ['jobs board', 'SmartRecruiters', /smartrecruiters\.com/i], ['jobs board', 'BambooHR', /bamboohr\.com\/(?:careers|jobs)/i],
 ]
 const TRADE = [
   ['NICEIC', /\bniceic\b/i], ['NAPIT', /\bnapit\b/i], ['Gas Safe Register', /gas\s*safe|gassaferegister/i],

@@ -344,6 +344,47 @@ try {
   check('the team can save, start and read', ['prospect_save_target(uuid, text, text[], text[], date, date, text, jsonb, text[])', 'prospect_start(uuid)', 'prospect_dashboard()'].every((s) => can('authenticated', s)))
   check('  …but only the edge function plans and inserts a pull',
     !can('authenticated', 'prospect_pull_plan()') && !can('authenticated', 'prospect_insert_candidates(uuid, text, integer, boolean, jsonb)'))
+
+  line('\nTHE AGENTS JUDGE FOR B2B SALES TEAMS (202612090001 and the knowledge it pairs with)')
+  psql(`
+create table public.prospect_prompt (key text primary key, temperature numeric not null default 0.3, body text not null, updated_at timestamptz not null default now());
+insert into public.prospect_prompt (key, body) values
+  ('research', 'You are the research agent in a small team deciding whether a local business is worth a first letter from n.abl, a technology implementation partner for small businesses around Nottingham and Alcester.'),
+  ('signals', 'You are the signals agent. Strong on its own: a form to download, fill in and send back.'),
+  ('research_review', 'You are the research agent again. A promise kept by hand such as a quote within 48 hours.'),
+  ('sales', 'You are the sales agent for n.abl.');
+create table public.outreach_vocabulary (dimension text not null, term text not null, active boolean not null default true);
+insert into public.outreach_vocabulary (dimension, term) values
+  ('capability', 'ai'), ('capability', 'automation'), ('capability', 'data_analytics'), ('capability', 'software'), ('capability', 'web'), ('capability', 'training_support');
+insert into public.prospect_setting (key, value, note) values ('service_focus', '["ai", "web"]', 'old') on conflict (key) do update set value = excluded.value;
+`)
+  const agents = readFileSync(join(ROOT, 'supabase/migrations', '202612090001_prospect_agents_judge_for_b2b_sales_teams.sql'), 'utf8')
+  const manifest = JSON.parse(readFileSync(join(ROOT, 'business/knowledge/services/manifest.json'), 'utf8'))
+  const knowledge = readFileSync(join(ROOT, 'supabase/migrations', manifest.migration), 'utf8')
+  for (let i = 0; i < 2; i++) { psql(agents); psql(knowledge) }
+  check('both apply, and apply twice', true)
+  const body = (k) => val(`select body from public.prospect_prompt where key = '${k}'`)
+  check('no prompt still talks of local firms, letters or Nottingham',
+    ['research', 'signals', 'research_review'].every((k) => !/Nottingham|Alcester|local business|first letter|form to download/i.test(body(k))))
+  check('  …the research agent is told who we sell to and to separate a recruiter\'s client vacancies from its own hiring',
+    /AI for B2B sales teams/.test(body('research')) && /clients' vacancies, not its own hiring/.test(body('research')))
+  check('  …the signals agent hears that a software, IT or SaaS company is a customer, not a competitor',
+    /A software, IT or SaaS company is not a competitor/.test(body('signals')))
+  check('  …and every answer shape the validators read is unchanged',
+    ['"facts"', '"unknowns"', '"register_key"'].every((k) => body('research').includes(k))
+    && ['"signals"', '"points_to"', '"caution"', '"sector"', '"promote"'].every((k) => body('signals').includes(k))
+    && ['"verdicts"', 'stands|overreach'].every((k) => body('research_review').includes(k)))
+  check('  …and a prompt it does not rewrite is left alone', body('sales') === 'You are the sales agent for n.abl.')
+  check('we lead with the sales co-pilot and the agentic CRM',
+    val(`select value::text from public.prospect_setting where key = 'service_focus'`) === '["ai", "software"]')
+  const who = val(`select body from public.prospect_knowledge where key = 'who-we-sell-to'`)
+  check('the agents\' brief is UK-wide and for the four niches',
+    !/Nottingham|Alcester|5 to 25/.test(who) && /Anywhere in the UK/.test(who) && /Tech recruitment agencies/.test(who))
+  check('  …and no longer refuses a software or IT company',
+    !/Itself an IT, software or web business/.test(who)
+    && !/itself an IT, software or web firm: 0/.test(val(`select body from public.prospect_knowledge where key = 'scoring'`)))
+  check('  …and all five services are loaded and active',
+    val(`select count(*) from public.prospect_knowledge where kind = 'service' and active`) === '5')
 } catch (e) {
   bad('the check itself failed', String(e.stderr || e.message).replace(/\s+/g, ' ').slice(0, 400))
 } finally {

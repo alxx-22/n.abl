@@ -14,7 +14,7 @@ pass or redirect. Do not score on them.
 
 | Score | What has to be true |
 |---|---|
-| 80–100 | Their own words show the problem this service fixes; it plainly repeats (volume, every job, many customers); the business is our size (a team or several sites on the page, small-company accounts, several directors); nothing in "What kills it" is visible. |
+| 80–100 | Their own words show the problem this service fixes; it plainly repeats (volume, every deal, every client, many leads); the company is our size and has people selling (a sales team or sales roles on the page, small-company accounts, several directors); nothing in "What kills it" is visible. |
 | 60–79 | At least one fact quoted from their own page matches a "Signals that point here" line, and nothing visible argues against it. |
 | 40–59 | Plausible. An observed fact points here only indirectly, or size and budget are unclear. Worth one question on a call, not yet a letter. |
 | 20–39 | Only the kind of business suggests it (sector alone is 30 at most), or a fact points here but something visible argues against it. |
@@ -22,29 +22,34 @@ pass or redirect. Do not score on them.
 | 0 | No fit. Pass. |
 
 **Ceilings, which override the table**
-- Dormant accounts, insolvency history, or the business is itself an IT,
-  software or web firm: 0 for every service.
+- Dormant accounts, insolvency history, sells only to consumers, public
+  sector, or a direct competitor (an AI, automation or sales-automation agency
+  selling what we sell): 0 for every service. A software, IT or SaaS company
+  is not a competitor; it is who we sell to.
 - A filing overdue: the CAUTION line sets the ceiling, and code enforces it.
 - Incorporated in the last year or so with nothing showing trade; one
-  director, micro-entity accounts and no sign of staff: 35 at most. Say which
-  one applies.
+  director, micro-entity accounts and no sign of staff; under 5 filed
+  employees with no team shown on their page: 35 at most. Say which one
+  applies.
+- Nobody selling: no sales roles, no team that sells, no demo, trial,
+  quote or "talk to sales" route, and no sign of hiring to sell: 30 at most.
+  We sell to sales teams.
 - No website found and nothing else pointing here: 20 at most. Not finding a
   site is unknown, not a need.
 - Evidence resting on sector, a menu item or other page furniture: 30 at most.
-- Weak-fit sectors for web and software (salons, restaurants, pubs,
-  takeaways, walk-in retail): 30 at most unless their page shows a gap the
-  usual software leaves. Customers sent to the phone to book or order is that
-  gap, and it points to the AI call agent (ai), not to a new site.
+  "Book a demo" on a SaaS site is the sector; who books and answers it is the
+  company.
 
 ## The rules every agent is held to in code
 
 - **A score must cite signals.** A proposal that names no signal, or one not
   agreed in the research review, is refused and does not count.
 - **Sector is not a signal.** A signal true of nearly every business of its
-  kind (electricians issue test certificates, engineers work on site) is
-  marked as the sector's. A service argued only on such signals is read at
-  30 at most, whatever number is named. The first Notts run scored two
-  electricians 60 and 70 on exactly that.
+  kind (SaaS companies offer demos, managed service providers sell support
+  contracts, recruiters take CVs, agencies report to clients) is marked as
+  the sector's. A service argued only on such signals is read at 30 at most,
+  whatever number is named. An early run scored two electricians 60 and 70
+  on exactly that.
 - **A score is only decided by agreement.** Sales and the specialist each
   propose a number. It is settled when one accepts the other's last number
   exactly. "Close enough" is not agreement; say the number.

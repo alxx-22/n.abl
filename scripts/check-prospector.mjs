@@ -482,6 +482,17 @@ console.log('\nWHAT THE NOTTS RUN TAUGHT: A SECTOR IS NOT A SIGNAL, AND THE CODE
   const salonTools = salon.find((l) => l.key === 'm_tools')?.text ?? ''
   ok('a salon\'s booking platform and a takeaway\'s ordering platform are named',
     /Booksy \(booking\)/.test(salonTools) && /Just Eat \(ordering\)/.test(salonTools), salon)
+  const saas = siteLines([
+    { url: 'https://saas.test/', html: '<p>Integrates with Salesforce and Pipedrive.</p><a href="https://www.salesforce.com/">Salesforce</a>'
+      + '<script src="https://js.chilipiper.com/marketing.js"></script><script src="https://js.hs-scripts.com/1.js"></script>' },
+    { url: 'https://saas.test/careers', html: '<iframe src="https://job-boards.greenhouse.io/embed/job_board?for=saas"></iframe>' },
+  ], { today })
+  const saasTools = saas.find((l) => l.key === 'm_tools')?.text ?? ''
+  ok('a SaaS company\'s scheduler, CRM and jobs board are named from their embeds',
+    /Chili Piper \(booking\)/.test(saasTools) && /HubSpot \(chat or CRM\)/.test(saasTools) && /Greenhouse \(jobs board\)/.test(saasTools), saasTools)
+  ok('  …but a product it only mentions or links to is not counted as theirs', !/Salesforce|Pipedrive/.test(saasTools), saasTools)
+  const rec = siteLines([{ url: 'https://rec.test/jobs', html: '<form action="https://rec.bullhornstaffing.com/apply"></form><script src="https://cdn.vincere.io/w.js"></script>' }], { today })
+  ok('  …and a recruiter\'s recruitment CRM is named', /Bullhorn, Vincere \(recruitment CRM\)/.test(rec.find((l) => l.key === 'm_tools')?.text ?? ''), rec)
   ok('the contact page is found to be measured, on the same host only',
     contactPageLink('<a href="https://other.test/contact">x</a><a href="/Contact-Us/">c</a>', 'https://f.test/') === 'https://f.test/Contact-Us/')
 

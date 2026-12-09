@@ -276,4 +276,13 @@ otherwise.
   - The old East Midlands and food-register targets are stopped and set aside, but not deleted.
   - Four UK-wide targets are added, one per niche, and none is running.
   - Migration `202612080001`; checked by `npm run test:prospect-targets`.
-  - **Not yet applied live.** Applying it, deploying `lead-prospector` and the first pull each wait for Alex's OK. The pull also needs the Companies House key.
+  - **Live since 9 Dec, 00:30 UTC** (`lead-prospector` v24 and migration `202612080001`). The Beeston takeaways run was stopped first.
+- **9 Dec, B4 brought forward: the agents judge for B2B sales teams.** The first live UK-wide pull (UK B2B SaaS, 50 companies incorporated in December 2024) showed the agents still reading the Nottingham brief. They refused a Dynamics 365 consultancy as "a technology consultancy, ineligible" and quoted a size of "5 to 25 people". The run was stopped after three such verdicts.
+  - `business/knowledge/services` is rewritten for the four niches:
+    - `who-we-sell-to` and `scoring` follow the ICP. A software, IT or SaaS company is a customer; only an AI or automation agency selling what we sell is a competitor.
+    - The five service packs now cover: `ai` (sales co-pilot, document AI, fast replies), `software` (agentic CRM), `automation` (back-office agent), `data_analytics` (pipeline and client reporting) and `web` (the route in for new leads).
+    - Loaded by migration `202612090052_service_knowledge_43d22dc4`.
+  - Migration `202612090001` rewrites the research, signals and research-review prompts, and sets `service_focus` to `ai` and `software`.
+  - The page-code detector now names CRMs and sales tools (Salesforce, Pipedrive, Zoho, Drift, Apollo, Leadfeeder), schedulers (Chili Piper, HubSpot meetings), recruitment CRMs (Bullhorn, Vincere, JobAdder and others) and jobs boards (Greenhouse, Lever, Ashby, Workable, Teamtailor and others). It matches embeds only, so a product that is just mentioned is not counted.
+  - Checked by `npm run test:prospect-targets` (57 pass) and `npm run test:prospector`.
+  - **Not yet live.** Applying both migrations, deploying `lead-prospector`, retrying the candidates judged under the old brief and restarting the run each wait for Alex's OK.
