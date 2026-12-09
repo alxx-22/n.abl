@@ -431,6 +431,17 @@ insert into public.prospect_setting (key, value, note) values ('service_focus', 
     can('authenticated', WSIGS[4]) && can('authenticated', WSIGS[5]) && WSIGS.slice(0, 4).every((x) => !can('authenticated', x)))
   check('  …and the tables themselves are closed to both', val(`select has_table_privilege('authenticated', 'public.lead_draft', 'select') or has_table_privilege('anon', 'public.lead_feedback', 'insert')`) === 'f')
 
+  line('\nLEAD WRITER TUNING (202612090500)')
+  const tuning = readFileSync(join(ROOT, 'supabase/migrations', '202612090500_lead_writer_tuning.sql'), 'utf8')
+  for (let i = 0; i < 2; i++) psql(tuning)
+  check('it applies, and applies twice: three v2 prompts', val(`select count(*) from public.prospect_prompt where key like 'lead\\_%' and note like '%(v2)'`) === '3')
+  check('  …no closing line in the email prompt to copy word for word', !/Is that already sorted, or worth a look|Would it be a bad idea to show you/.test(val(`select body from public.prospect_prompt where key = 'lead_email'`)))
+  check('  …the critic marks an unmeasured time on their work as untrue', /is invented: true is 1/.test(val(`select body from public.prospect_prompt where key = 'lead_critic'`)))
+  check('  …the models that answer go first', val(`select string_agg(role || '=' || model, ',' order by role) from public.outreach_model where role like 'lead\\_%' and priority = 10`) === 'lead_critic=gemini-3.5-flash,lead_email=gemini-3.6-flash,lead_qualify=gemini-3.6-flash')
+  check('  …the writer takes 36 and up, and the SaaS search reads 2013 to 2021',
+    val(`select value::text from public.prospect_setting where key = 'writer_min_score'`) === '36'
+    && val(`select incorporated_from || ':' || incorporated_to from public.prospect_target where name = 'UK B2B SaaS'`) === '2013-01-01:2021-12-31')
+
   line('\nJOB SIGNALS (202612090400)')
   const jobs = readFileSync(join(ROOT, 'supabase/migrations', '202612090400_job_signals.sql'), 'utf8')
   for (let i = 0; i < 2; i++) psql(jobs)

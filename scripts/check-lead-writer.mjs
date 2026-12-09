@@ -5,7 +5,7 @@
 
 import {
   jobBoards, boardApi, parseBoard, roleKind, salesRoles, firstName, pickRecipient, newDirectors, allotments,
-  evidencePack, packText, ruleScore, validateQualify, validateCritique, shortName, fillEmail, withFooter, afterCritique, hookIndex, usedLines,
+  evidencePack, packText, ruleScore, validateQualify, validateCritique, shortName, fillEmail, withFooter, afterCritique, hookIndex, usedLines, ageWords, serviceLines, proofLine,
 } from '../supabase/functions/lead-writer/writer.mjs'
 
 let pass = 0, fail = 0
@@ -127,6 +127,15 @@ const c1 = validateCritique({ scores: { specific: 5, relevant: 5, human: 5, brie
 ok('"send" with a weak truth mark becomes "revise"', c1.verdict === 'revise' && c1.total === 28)
 const c2 = validateCritique({ scores: { specific: 9, relevant: 'x' }, verdict: 'maybe', edits: ['a', '', 'b'] })
 ok('marks are held to 1–5 and an unknown verdict is revise', c2.scores.specific === 5 && c2.scores.relevant === 1 && c2.verdict === 'revise' && c2.edits.length === 2)
+
+section('HOW LONG, IN WORDS')
+ok('ages read the way a person says them', [ageWords(0), ageWords(4), ageWords(8), ageWords(21), ageWords(45), ageWords(61)].join('|') === 'a day or less|four days|eight days|about three weeks|about six weeks|about two months')
+
+section('WHAT THE TRIAGE AND THE WRITER ARE TOLD')
+const sl = serviceLines([{ service: 'automation', score: 65, status: 'agreed', confirm_question: 'Which proposal do you build again and again?' }, { service: 'ai', score: null, status: 'disputed', confirm_question: 'x' }], 65)
+ok('each service is named as our product, with the agents\' question', /automation \(back-office agent\): 65, agreed\. They would ask: "Which proposal do you build again and again\?"/.test(sl))
+ok('  …and a disputed one says so, without a question', /ai \(sales co-pilot or document AI\): no agreement\.$/m.test(sl))
+ok('the HPE proof is offered from 20 staff', /may be used/.test(proofLine(20)) && /leave it out\. They file 8 staff/.test(proofLine(8)) && /size is unknown/.test(proofLine(null)))
 
 section('AFTER THE CRITIC')
 const hooks3 = [{ id: 'h1', strength: 5 }, { id: 'h2', strength: 4 }, { id: 'h3', strength: 2 }]

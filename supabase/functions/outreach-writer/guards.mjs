@@ -762,6 +762,21 @@ export function lintEmail(raw, { trigger = null, evidence = '', step = 1, settin
   const invented = (claims.match(/\d+(?:[.,]\d+)?/g) ?? []).filter((n) => !known.has(n))
   if (invented.length) problems.push(`uses a number nobody supplied: ${invented.join(', ')}`)
 
+  /* A time put on THEIR work is a claim, in digits or in words: "your
+     consultants spend twenty minutes on prep" is invented unless the
+     evidence says so. An offer ("worth 20 minutes?") is a question and
+     passes; so does a length of time the evidence gives. */
+  const NUMWORD = '(?:a|an|one|two|three|four|five|six|seven|eight|nine|ten|fifteen|twenty|thirty|forty|fifty|sixty|ninety|a few|several|half an?|half the|a couple of|\\d{1,3}(?:\\s*(?:-|to)\\s*\\d{1,3})?)'
+  const DURATION = new RegExp(`\\b${NUMWORD}\\s+(?:minutes?|mins?|hours?|hrs?|days?|afternoons?|mornings?|weeks?)\\b`, 'gi')
+  const told = norm(material)
+  for (const sentence of body.split(/(?<=[.!?])\s+|\n+/)) {
+    if (sentence.trim().endsWith('?')) continue
+    for (const m of sentence.match(DURATION) ?? []) {
+      if (/^(?:a|an|one)\s+(?:minute|day|week)s?$/i.test(m.trim()) && !/\b(?:spend|spends|spent|takes?|took|lose|loses|lost|eats?|go(?:es)? on|went on|burns?)\b/i.test(sentence)) continue
+      if (!told.includes(norm(m))) problems.push(`puts a time on their work that nobody measured: "${m.trim()}"`)
+    }
+  }
+
   /* The trigger is why this person and why now. Paraphrase is fine, so
      the test is that most of its content words made it into the body. */
   if (trigger && step === 1) {

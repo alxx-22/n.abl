@@ -191,6 +191,18 @@ const REGISTER_KEPT = new Set(['r_activity', 'r_age', 'r_directors', 'r_accounts
 /** One numbered list of everything known about the company, the only
     thing any model may cite. f = research facts, s = agreed signals,
     j = open selling roles, c = Companies House. */
+const WORDS = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve']
+/** How long, the way a person would say it, so an email can say "three
+    weeks" and the linter can find it in the evidence. */
+export function ageWords(days) {
+  const d = Math.max(0, Math.round(Number(days) || 0))
+  if (d <= 1) return 'a day or less'
+  if (d < 10) return `${WORDS[d]} days`
+  if (d < 49) { const w = Math.round(d / 7); return w === 1 ? 'about a week' : `about ${WORDS[w] ?? w} weeks` }
+  const m = Math.round(d / 30.4)
+  return m === 1 ? 'about a month' : `about ${WORDS[m] ?? m} months`
+}
+
 export function evidencePack({ state = {}, roles = [], boards = [], newDirs = [], shares = [], recipient = null, employees = null, accounts = null }) {
   const items = []
   for (const f of state.facts ?? []) {
@@ -209,7 +221,7 @@ export function evidencePack({ state = {}, roles = [], boards = [], newDirs = []
     items.push({ id: s.id, kind: s.caution ? 'caution' : 'signal agreed by the research agents', text: clean(s.signal), strength: s.strength })
   }
   roles.forEach((r, i) => items.push({ id: `j${i + 1}`, kind: !r.board || ATS.has(r.board) ? 'open role on their own jobs board' : `job advert on ${r.board}`,
-    text: `"${r.title}"${r.location ? ` (${r.location})` : ''}${r.days != null ? `, posted ${r.days} days ago` : ', posting date not given'}`,
+    text: `"${r.title}"${r.location ? ` (${r.location})` : ''}${r.days != null ? `, posted ${r.days} days ago (${ageWords(r.days)})` : ', posting date not given'}`,
     quote: r.title, ...(r.posted ? { date: r.posted } : {}) }))
   if (boards.length && !roles.length) {
     items.push({ id: 'j0', kind: 'their jobs board', text: `They run a ${boards.map((b) => b.provider).join(' and ')} jobs board; no selling role is open on it` })
@@ -359,6 +371,27 @@ export function usedLines(emails = []) {
     if (q) out.questions.push(q)
   }
   return out
+}
+
+const SERVICE_NAMES = { automation: 'back-office agent', software: 'agentic CRM', ai: 'sales co-pilot or document AI', data: 'reporting', web: 'fast replies to new inbound leads' }
+
+/** The research agents' verdict per service, as the triage reads it. */
+export function serviceLines(services = [], overall = null) {
+  const rows = (Array.isArray(services) ? services : []).map((s) => {
+    const name = SERVICE_NAMES[s?.service] ? `${s.service} (${SERVICE_NAMES[s.service]})` : String(s?.service ?? 'unknown')
+    const score = s?.score == null ? 'no agreement' : `${s.score}${s.status ? `, ${s.status}` : ''}`
+    const ask = s?.score != null && s?.confirm_question ? ` They would ask: "${clean(s.confirm_question)}"` : ''
+    return `- ${name}: ${score}.${ask}`
+  })
+  return [`THE RESEARCH AGENTS' SCORES PER SERVICE (overall ${overall ?? 'none'}):`, ...(rows.length ? rows : ['- none'])].join('\n')
+}
+
+/** The HPE team was 90 sellers. Quoted to a firm of eight, it reads as a
+    different world, so it is offered only from 20 filed staff up. */
+export function proofLine(employees) {
+  return Number(employees) >= 20
+    ? 'HPE PROOF: may be used, once, only if it fits the problem.'
+    : `HPE PROOF: leave it out. ${employees == null ? 'Their size is unknown' : `They file ${employees} staff`}, and a 90-person sales team reads as a different world.`
 }
 
 /* ---------- names and slots ---------- */

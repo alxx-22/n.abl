@@ -26,7 +26,7 @@
 
 import {
   jobBoards, boardApi, parseBoard, salesRoles, pickRecipient, newDirectors, allotments,
-  evidencePack, packText, ruleScore, validateQualify, validateCritique, shortName, afterCritique, hookIndex, usedLines,
+  evidencePack, packText, ruleScore, validateQualify, validateCritique, shortName, afterCritique, hookIndex, usedLines, serviceLines, proofLine,
 } from './writer.mjs'
 import { lintEmail, quotaScope } from '../outreach-writer/guards.mjs'
 
@@ -266,7 +266,7 @@ async function advance(cfg: any, d: any, deadline: number) {
   const company = shortName(cand.company_name)
   const header = [
     `COMPANY: ${company} (registered ${cand.incorporated_on ?? 'date unknown'}; SIC ${(cand.sic_codes ?? []).join(', ') || 'unknown'}; found by the "${cand.target ?? 'unknown'}" search)`,
-    `THEIR AGREED FIT SCORE: ${cand.lead_score ?? 'none'} (${(cand.services ?? []).map((s: any) => `${s.service} ${s.score}`).join(', ')})`,
+    serviceLines(cand.services ?? [], cand.lead_score),
     '', 'EVIDENCE:', packText(pack),
   ].join('\n')
 
@@ -296,6 +296,7 @@ async function advance(cfg: any, d: any, deadline: number) {
     `WHY NOW: ${q.why_now || 'no fresh trigger: let the hook carry it'}`,
     `WHAT WOULD MAKE IT LAND BADLY: ${q.risk ?? ''}`,
     `USE THIS COMPANY NAME: ${company}`,
+    proofLine(d.enrich?.employees ?? null),
   ].join('\n')
   const evidenceText = pack.map((e: any) => `${e.text} ${e.quote ?? ''}`).join(' ')
   const lint = (draft: any) => lintEmail(draft, { trigger: draft?.trigger ?? hook?.observation ?? null, evidence: evidenceText, step: 1, settings: {} })

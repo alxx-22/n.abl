@@ -755,6 +755,17 @@ ok('a long body fails', !e.ok && e.problems.some((p) => /too long/.test(p)))
 ok('the email word limits cannot be switched off by a setting',
   clampSettings({ email_max_words: 100000 }).email_max_words === ENVELOPE.email_max_words[1] &&
   clampSettings({ email_min_words: 0 }).email_min_words === ENVELOPE.email_min_words[0])
+ok('lintEmail: a time put on their work, in words, is invented',
+  lintEmail({ subject: 'vsoc alert enquiries', body: 'Hi {first_name},\n\nWhen vSOC Alert enquiries land, your experts usually spend twenty minutes digging up account context before the first call. We pull that together in the background. Is that already sorted?' }, { evidence: 'vSOC Alert' })
+    .some((p) => /nobody measured: "twenty minutes"/.test(p)))
+ok('  …and "half the afternoon" too',
+  lintEmail({ subject: 'x y', body: 'The research before the first call usually takes half the afternoon.' }).some((p) => /half the afternoon/.test(p)))
+ok('  …but an offer of time, asked as a question, passes',
+  !lintEmail({ subject: 'x y', body: 'Would a 15 minute look be unreasonable?' }).some((p) => /nobody measured/.test(p)))
+ok('  …and so does a length the evidence gives',
+  !lintEmail({ subject: 'x y', body: 'Your SDR role has been open about three weeks.' }, { evidence: 'posted 21 days ago (about three weeks)' }).some((p) => /nobody measured/.test(p)))
+ok('  …and "one day" that is not a measure of their work',
+  !lintEmail({ subject: 'x y', body: 'One day the new reps will thank you for it.' }).some((p) => /nobody measured/.test(p)))
 ok('lintEmail lists every problem, not just the first',
   lintEmail({ subject: 'Hello There Friend Of Mine Today', body: 'I hope you are well! I came across your site.' }).length >= 4)
 
