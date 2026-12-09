@@ -149,6 +149,18 @@ export function careerRoles(html) {
   return out
 }
 
+/* A role placed outside the UK is not a UK company's trigger: the UK arm
+   of an overseas firm lists the parent's jobs. Read from the location
+   the board gives; no location, a UK place or plain "remote" is kept. */
+const UK_PLACE = /\b(?:uk|u\.k\.|united kingdom|great britain|britain|england|scotland|wales|northern ireland|london|manchester|birmingham|leeds|bristol|edinburgh|glasgow|cardiff|belfast|nottingham|sheffield|liverpool|newcastle|cambridge|oxford|reading|leicester|brighton|southampton|milton keynes|emea|europe)\b/i
+const ABROAD = /\b(?:usa|u\.s\.a?\.?|united states|us|canada|canadian|montr[eé]al|toronto|vancouver|ottawa|quebec|new york|nyc|san francisco|california|texas|boston|chicago|austin|seattle|denver|atlanta|miami|australia|sydney|melbourne|new zealand|india|bangalore|bengaluru|pune|hyderabad|singapore|germany|berlin|munich|france|paris|spain|madrid|barcelona|netherlands|amsterdam|poland|warsaw|portugal|lisbon|brazil|mexico|philippines|south africa|cape town|israel|tel aviv|dubai|uae|japan|tokyo)\b/i
+export function inUk(location) {
+  const l = String(location ?? '').trim()
+  if (!l) return true
+  if (UK_PLACE.test(l)) return true
+  return !ABROAD.test(l)
+}
+
 /** Open selling roles, newest first, each with how old it is. The same
     title from two places (their board and a job site) is one role. */
 export function salesRoles(jobs, { today = new Date() } = {}) {
@@ -157,7 +169,7 @@ export function salesRoles(jobs, { today = new Date() } = {}) {
   return (Array.isArray(jobs) ? jobs : [])
     .filter((j) => { const k = String(j?.title ?? '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim(); if (!k || seen.has(k)) return false; seen.add(k); return true })
     .map((j) => ({ ...j, kind: roleKind(j.title) }))
-    .filter((j) => j.kind)
+    .filter((j) => j.kind && inUk(j.location))
     .map((j) => ({ ...j, days: j.posted ? Math.max(0, Math.round((now - new Date(j.posted).getTime()) / 864e5)) : null }))
     .sort((a, b) => (a.days ?? 9999) - (b.days ?? 9999))
     .slice(0, 8)
@@ -179,6 +191,8 @@ const SELLS = /\b(?:sales|revenue|commercial|business development|growth)\b/i
 /** The person we write to: a serving director, the founder or chief
     executive where the register says so, otherwise the longest-serving.
     The model never sees the name; it writes {first_name}. */
+const UK_HOME = /\b(?:uk|united kingdom|great britain|britain|england|scotland|wales|northern ireland)\b/i
+
 export function pickRecipient(officers) {
   const live = (Array.isArray(officers) ? officers : [])
     .filter((o) => !o?.resigned_on && /director/.test(String(o?.officer_role ?? '')) && !/corporate/.test(String(o?.officer_role ?? '')))
@@ -195,6 +209,8 @@ export function pickRecipient(officers) {
       : SELLS.test(lead.occupation ?? '') ? 'the director whose occupation is selling'
         : 'the longest-serving director',
     directors: live.length,
+    lives: lead.country_of_residence ?? null,
+    abroad: live.every((o) => o.country_of_residence && !UK_HOME.test(o.country_of_residence)),
   }
 }
 
@@ -219,7 +235,7 @@ export function allotments(filings, { today = new Date(), days = 365 } = {}) {
 /* ---------- the evidence pack ---------- */
 
 const ATS = new Set(['greenhouse', 'lever', 'ashby', 'workable', 'smartrecruiters', 'recruitee', 'personio', 'teamtailor'])
-const REGISTER_KEPT = new Set(['r_activity', 'r_age', 'r_directors', 'r_accounts'])
+const REGISTER_KEPT = new Set(['r_activity', 'r_age', 'r_directors', 'r_accounts', 'r_parent'])
 
 /** One numbered list of everything known about the company, the only
     thing any model may cite. f = research facts, s = agreed signals,
@@ -266,7 +282,7 @@ export function evidencePack({ state = {}, roles = [], boards = [], newDirs = []
   if (employees != null) items.push({ id: 'c0', kind: 'company register', text: `${employees} employees on average in the last filed accounts (directors included)` })
   else if (accounts) items.push({ id: 'c0', kind: 'company register', text: `Last accounts filed as: ${accounts}` })
   if (recipient) {
-    items.push({ id: 'r1', kind: 'who we would write to', text: `A serving director${recipient.occupation ? ` (occupation: ${recipient.occupation})` : ''}, appointed ${recipient.appointed_on ?? 'on an unknown date'}; chosen as ${recipient.why}; ${recipient.directors} serving director(s) in all` })
+    items.push({ id: 'r1', kind: 'who we would write to', text: `A serving director${recipient.occupation ? ` (occupation: ${recipient.occupation})` : ''}, appointed ${recipient.appointed_on ?? 'on an unknown date'}${recipient.lives ? `, living in ${recipient.lives}` : ''}; chosen as ${recipient.why}; ${recipient.directors} serving director(s) in all${recipient.abroad ? '; every serving director lives outside the UK, so this is probably the UK arm of an overseas company' : ''}` })
   }
   return items
 }
@@ -298,13 +314,15 @@ export function ruleScore({ employees = null, accounts = null, roles = [], newDi
   if (shares.length) { intent += 30; parts.push(`shares allotted ${shares[0].date}`) }
   if (newDirs.length) { intent += newDirs.some((d) => d.sells) ? 25 : 10; parts.push('a new director') }
 
+  let stop = null
+  if (recipient?.abroad) { stop = 'every serving director lives outside the UK: probably the UK arm of an overseas company, where the buyer is not'; fit = Math.min(fit, 35); parts.push(stop) }
   if (recipient) { access += 60; parts.push(`a director to write to (${recipient.why})`) }
   access += 20 // a UK limited company, so a corporate subscriber
 
   const clamp = (n) => Math.max(0, Math.min(100, n))
   fit = clamp(fit); intent = clamp(intent); access = clamp(access)
   const priority = fit < 30 ? 'DQ' : fit >= 55 && intent >= 50 && access >= 60 ? 'P1' : fit >= 40 && access >= 60 ? 'P2' : 'P3'
-  return { fit, intent, access, priority, parts }
+  return { fit, intent, access, priority, parts, ...(stop ? { stop } : {}) }
 }
 
 /* ---------- checking what the models say ---------- */
@@ -377,6 +395,9 @@ export function validateCritique(raw) {
     had no trigger for it. A capped lead is still written to, as P2. */
 export function settlePriority(qualified, rule) {
   const q = String(qualified ?? '').toUpperCase()
+  if (rule?.stop && (q === 'P1' || q === 'P2')) {
+    return { priority: 'P3', note: `the qualifier said ${q}; held at P3 because ${rule.stop}` }
+  }
   if (q === 'P1' && rule?.priority !== 'P1') {
     return { priority: 'P2', note: `the qualifier said P1; held at P2 because the rule score found no measured trigger (${rule?.priority ?? 'no rule score'})` }
   }

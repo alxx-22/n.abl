@@ -4,7 +4,7 @@
    No network. npm run test:lead-writer */
 
 import {
-  jobBoards, boardApi, parseBoard, roleKind, salesRoles, careerRoles, firstName, pickRecipient, newDirectors, allotments,
+  jobBoards, boardApi, parseBoard, roleKind, salesRoles, careerRoles, inUk, firstName, pickRecipient, newDirectors, allotments,
   evidencePack, packText, ruleScore, validateQualify, validateCritique, shortName, fillEmail, withFooter, afterCritique, hookIndex, settlePriority, usedLines, ageWords, serviceLines, proofLine,
 } from '../supabase/functions/lead-writer/writer.mjs'
 
@@ -66,6 +66,25 @@ section('WHICH ROLES ARE SELLING ROLES')
   const q = validateQualify({ priority: 'P2', reason: long + ' ' + long + ' ' + long, hooks: [{ observation: long, evidence: ['f1'], problem: 'p', strength: 3 }] }, [{ id: 'f1' }])
   ok('a hook reaches the writer whole, not cut at 140 characters', q.hooks[0].observation === long, q.hooks[0].observation)
   ok('  …and a reason too long to keep is cut at a word, with an ellipsis', q.reason.length <= 361 && q.reason.endsWith('…') && !/\s…$/.test(q.reason) && /\b(?:each|scoped|priced|on|its|own|Spain|and|Qatar|Taiwan|Korea|South|like|partners)…$/.test(q.reason), q.reason.slice(-40))
+}
+{
+  ok('a role in Canada is not a UK trigger; London, plain "Remote", "EMEA" and no location are', !inUk('Canada') && !inUk('Montréal, QC') && !inUk('Remote - US') && inUk('London, UK') && inUk('Remote') && inUk('EMEA') && inUk('') && inUk(null) && inUk('Nottingham'))
+  const roles = salesRoles([{ title: 'Technical Account Manager | Gestionnaire de comptes technique', location: 'Canada', posted: '2026-10-28' }, { title: 'Account Executive', location: 'London' }], { today: new Date('2026-12-09') })
+  ok('  …so the UK arm of a Canadian firm keeps only its London role', roles.length === 1 && roles[0].title === 'Account Executive')
+  const abroad = pickRecipient([
+    { name: 'DOE, Jane', officer_role: 'director', appointed_on: '2021-12-17', country_of_residence: 'Canada' },
+    { name: 'ROE, Sam', officer_role: 'director', appointed_on: '2022-01-01', country_of_residence: 'United States' },
+    { name: 'GONE, Old', officer_role: 'director', appointed_on: '2020-01-01', resigned_on: '2021-01-01', country_of_residence: 'England' }])
+  ok('every serving director living abroad marks the company as run from abroad', abroad.abroad === true && abroad.lives === 'Canada')
+  ok('  …one director in England is enough to count as here', pickRecipient([
+    { name: 'DOE, Jane', officer_role: 'director', appointed_on: '2021-12-17', country_of_residence: 'Canada' },
+    { name: 'ROE, Sam', officer_role: 'director', appointed_on: '2022-01-01', country_of_residence: 'England' }]).abroad === false)
+  ok('  …and no residence given is not abroad', pickRecipient([{ name: 'DOE, Jane', officer_role: 'director', appointed_on: '2021-12-17' }]).abroad === false)
+  const rsA = ruleScore({ employees: 7, roles, agentScore: 65, recipient: abroad })
+  ok('  …the rules stop it, whatever else it has', rsA.stop && rsA.priority === 'P3' && rsA.fit <= 35, JSON.stringify(rsA))
+  ok('  …and a P1 or P2 from the qualifier is held at P3', settlePriority('P1', rsA).priority === 'P3' && settlePriority('P2', rsA).priority === 'P3' && settlePriority('DQ', rsA).priority === 'DQ')
+  ok('  …the evidence says where the director lives and what it means', /living in Canada; .*every serving director lives outside the UK/.test(evidencePack({ recipient: abroad }).find((e) => e.id === 'r1').text))
+  ok('the register\'s parent-company line reaches the triage', evidencePack({ state: { register: [{ key: 'r_parent', text: 'Controlled by another company (X Ltd), so part of a group' }] } }).some((e) => e.id === 'r_parent'))
 }
 ok('"Founding AE" is a sales leader', roleKind('Founding AE') === 'leader')
 ok('"Sales Development Representative" is an SDR', roleKind('Sales Development Representative') === 'sdr')

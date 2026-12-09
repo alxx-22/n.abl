@@ -190,7 +190,7 @@ async function enrich(cand: any, settings: any) {
   if (CH_KEY && cand.company_number) {
     const off = await chGet(`/company/${encodeURIComponent(cand.company_number)}/officers?items_per_page=50`)
     out.officers = (off?.items ?? []).map((o: any) => ({ name: o.name, officer_role: o.officer_role, appointed_on: o.appointed_on,
-      resigned_on: o.resigned_on ?? null, occupation: o.occupation ?? null }))
+      resigned_on: o.resigned_on ?? null, occupation: o.occupation ?? null, country_of_residence: o.country_of_residence ?? null }))
     const fh = await chGet(`/company/${encodeURIComponent(cand.company_number)}/filing-history?category=capital&items_per_page=25`)
     out.filings = (fh?.items ?? []).map((f: any) => ({ type: f.type, date: f.date, description_values: f.description_values ?? null }))
   } else out.notes.push('Companies House was not read (no key or no company number)')
