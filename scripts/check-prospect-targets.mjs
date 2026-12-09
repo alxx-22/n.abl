@@ -481,6 +481,15 @@ insert into public.prospect_setting (key, value, note) values ('service_focus', 
     val(`select string_agg(key || '=' || right(note, 4), ',' order by key) from public.prospect_prompt where key in ('lead_email', 'lead_qualify')`) === 'lead_email=(v6),lead_qualify=(v5)'
     && (q5.match(/strength 2 at most however precisely/g) ?? []).length === 1 && (e6.match(/where things pile up/g) ?? []).length === 1)
 
+  line('\nA SOFTWARE COMPANY\'S HOOK IS HOW IT SELLS (202612091500)')
+  for (let i = 0; i < 2; i++) psql(readFileSync(join(ROOT, 'supabase/migrations', '202612091500_lead_hooks_how_they_sell.sql'), 'utf8'))
+  const q6 = val(`select body from public.prospect_prompt where key = 'lead_qualify'`)
+  const e7 = val(`select body from public.prospect_prompt where key = 'lead_email'`)
+  check('it applies, and applies twice: the triage at v6, the email at v7, each change made once',
+    val(`select string_agg(key || '=' || right(note, 4), ',' order by key) from public.prospect_prompt where key in ('lead_email', 'lead_qualify')`) === 'lead_email=(v7),lead_qualify=(v6)'
+    && (q6.match(/features are the problems its customers have/g) ?? []).length === 1 && (e7.match(/Never open on a general claim about their trade/g) ?? []).length === 1)
+  check('  …the example the emails copied is gone', !/Signage jobs seem to stall/.test(e7) && !/where things pile up, the way/.test(e7))
+
   line('\nJOB SIGNALS (202612090400)')
   const jobs = readFileSync(join(ROOT, 'supabase/migrations', '202612090400_job_signals.sql'), 'utf8')
   for (let i = 0; i < 2; i++) psql(jobs)

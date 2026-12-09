@@ -777,6 +777,14 @@ ok('lintEmail: sizing up their work for them is refused too',
   sizedUp('Managing the full lifecycle from survey to installation is a lot to coordinate.') && sizedUp('Taking a signage project from survey to install is a long chain to manage.'))
 ok('  …but saying what happens in the work passes',
   !sizedUp('The slow part is usually turning survey notes into a price.') && !sizedUp("That's a lot of Vincere to keep current between calls."))
+const stockOpen = (body) => lintEmail({ subject: 'x y', body }).some((p) => /general claim about their trade/.test(p))
+ok('lintEmail: opening on a general claim about their trade is the new template',
+  stockOpen('Hi {first_name},\n\nRemedial work quotes usually stall between the field survey and the final price.\n\nWho prices them?')
+  && stockOpen('Hi {first_name},\n\nMedia proposals for tourism boards usually stall at the custom scoping stage.')
+  && stockOpen('Hi {first_name},\n\nPosting leads straight to client sales teams in real time usually gets sticky when every buyer expects a different CRM format.'))
+ok('  …but a detail of theirs to open, and the same guess later on, pass',
+  !stockOpen('Hi {first_name},\n\nFive sectors on your demo page, from care homes to logistics.\n\nThe follow-ups usually pile up after the demos.')
+  && !stockOpen('Hi {first_name},\n\nYour founding AE role has been up about five weeks now.'))
 ok('lintEmail lists every problem, not just the first',
   lintEmail({ subject: 'Hello There Friend Of Mine Today', body: 'I hope you are well! I came across your site.' }).length >= 4)
 

@@ -792,6 +792,14 @@ export function lintEmail(raw, { trigger = null, evidence = '', step = 1, settin
   const sized = !load && body.match(SIZE_UP)
   if (sized) problems.push(`sizes up their work for them ("${sized[0].trim()}"): say what happens in it instead`)
 
+  /* A general claim about their trade as the opener ("Remedial quotes
+     usually stall between the survey and the price"). On 9 December
+     three emails in a row opened this way, copying a prompt example. */
+  const opener = body.replace(/^\s*hi\s+\{?first_name\}?\s*,?\s*/i, '').split(/(?<=[.?!])\s+|\n+/).find((x) => x.trim()) ?? ''
+  const STOCK_GUESS = /\b(?:usually|often|typically|always|tends? to|seems? to)\b[^.?!\n]*?\b(?:stall(?:s|ed)?|get(?:s)? (?:stuck|sticky|held up|messy)|slow(?:s)? down|pile(?:s)? up|bottlenecks?)\b/i
+  const stock = opener.match(STOCK_GUESS)
+  if (stock) problems.push(`opens on a general claim about their trade ("${opener.trim().slice(0, 90)}"): every AI email opens that way now; open on a detail of theirs`)
+
   /* The trigger is why this person and why now. Paraphrase is fine, so
      the test is that most of its content words made it into the body. */
   if (trigger && step === 1) {
