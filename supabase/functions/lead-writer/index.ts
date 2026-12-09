@@ -265,6 +265,7 @@ async function advance(cfg: any, d: any, deadline: number) {
   const pack = d.pack ?? []
   const company = shortName(cand.company_name)
   const header = [
+    `TODAY: ${today.toISOString().slice(0, 10)}. Count every age from this date; a year that is not this one is not "this year".`,
     `COMPANY: ${company} (registered ${cand.incorporated_on ?? 'date unknown'}; SIC ${(cand.sic_codes ?? []).join(', ') || 'unknown'}; found by the "${cand.target ?? 'unknown'}" search)`,
     serviceLines(cand.services ?? [], cand.lead_score),
     '', 'EVIDENCE:', packText(pack),
