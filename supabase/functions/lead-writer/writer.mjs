@@ -69,6 +69,13 @@ const iso = (v) => {
   return Number.isNaN(d.getTime()) ? null : d.toISOString().slice(0, 10)
 }
 const clean = (s) => String(s ?? '').replace(/\s+/g, ' ').trim().slice(0, 140)
+/* The models' own sentences (a hook, a reason): kept whole up to a
+   length, and cut at a word, never mid-word, with an ellipsis. */
+const say = (s, n = 360) => {
+  const t = String(s ?? '').replace(/\s+/g, ' ').trim()
+  if (t.length <= n) return t
+  return `${t.slice(0, n).replace(/\s+\S*$/, '').replace(/[\s,;:-]+$/, '')}…`
+}
 
 /** Each board's answer, as [{ title, posted, location }]. */
 export function parseBoard(provider, body) {
@@ -312,7 +319,7 @@ export function validateQualify(raw, pack) {
   const q = raw && typeof raw === 'object' ? raw : {}
   const rate = (x) => (RATINGS.includes(String(x?.rating ?? '').toLowerCase()) ? String(x.rating).toLowerCase() : 'unknown')
   const cite = (list) => (Array.isArray(list) ? list : []).map(String).filter((id) => ids.has(id))
-  const table = (obj, keys) => Object.fromEntries(keys.map((k) => [k, { rating: rate(obj?.[k]), evidence: cite(obj?.[k]?.evidence), note: clean(obj?.[k]?.note) }]))
+  const table = (obj, keys) => Object.fromEntries(keys.map((k) => [k, { rating: rate(obj?.[k]), evidence: cite(obj?.[k]?.evidence), note: say(obj?.[k]?.note, 240) }]))
 
   const fit = table(q.fit, ['sells_to_businesses', 'people_selling', 'size', 'decision_maker'])
   const intent = table(q.intent, ['trigger', 'timing'])
@@ -321,9 +328,9 @@ export function validateQualify(raw, pack) {
 
   const hooks = (Array.isArray(q.hooks) ? q.hooks : []).map((h, i) => ({
     id: `h${i + 1}`,
-    observation: clean(h?.observation),
+    observation: say(h?.observation),
     evidence: cite(h?.evidence),
-    problem: clean(h?.problem),
+    problem: say(h?.problem),
     strength: Math.max(1, Math.min(5, Number(h?.strength) || 1)),
   }))
   const kept = hooks.filter((h) => h.observation && h.evidence.length)
@@ -338,8 +345,8 @@ export function validateQualify(raw, pack) {
 
   return {
     priority, fit, intent, hooks: kept.sort((a, b) => b.strength - a.strength).slice(0, 3), disqualifiers: disq,
-    why_now: clean(q.why_now), reason: clean(q.reason), angle: clean(q.angle), product: clean(q.product),
-    risk: clean(q.risk), problems,
+    why_now: say(q.why_now), reason: say(q.reason), angle: say(q.angle), product: clean(q.product),
+    risk: say(q.risk), problems,
   }
 }
 

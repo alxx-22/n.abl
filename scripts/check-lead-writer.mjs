@@ -61,6 +61,12 @@ section('WHICH ROLES ARE SELLING ROLES')
   const rs = ruleScore({ employees: 12, roles: salesRoles(r), agentScore: 60, recipient: { why: 'x' } })
   ok('  …so the rules count it: a selling role open, and a sales leader hired', rs.intent === 50 && rs.priority === 'P1', JSON.stringify(rs))
 }
+{
+  const long = 'Wanderlust produces bespoke destination microsites and print supplements for international trade partners like South Korea, Qatar, Taiwan, and Spain, each scoped and priced on its own'
+  const q = validateQualify({ priority: 'P2', reason: long + ' ' + long + ' ' + long, hooks: [{ observation: long, evidence: ['f1'], problem: 'p', strength: 3 }] }, [{ id: 'f1' }])
+  ok('a hook reaches the writer whole, not cut at 140 characters', q.hooks[0].observation === long, q.hooks[0].observation)
+  ok('  …and a reason too long to keep is cut at a word, with an ellipsis', q.reason.length <= 361 && q.reason.endsWith('…') && !/\s…$/.test(q.reason) && /\b(?:each|scoped|priced|on|its|own|Spain|and|Qatar|Taiwan|Korea|South|like|partners)…$/.test(q.reason), q.reason.slice(-40))
+}
 ok('"Founding AE" is a sales leader', roleKind('Founding AE') === 'leader')
 ok('"Sales Development Representative" is an SDR', roleKind('Sales Development Representative') === 'sdr')
 ok('"Revenue Operations Manager" is sales ops', roleKind('Revenue Operations Manager') === 'ops')
