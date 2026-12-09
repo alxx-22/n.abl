@@ -55,3 +55,7 @@ worker/knowledge.generated.ts
 
 # reel contact sheets — regenerate with scripts/reel-sheet.mjs
 build/sheets/
+
+# The LinkedIn module's local settings and browser session (Alex's PC only)
+scripts/linkedin/.env
+scripts/linkedin/.session/

@@ -39,7 +39,9 @@
     "knowledge:services": "node scripts/build-service-knowledge.mjs",
     "bundle:edge": "node scripts/bundle-edge.mjs",
     "test:reels": "node scripts/check-reels.mjs",
-    "test:assistant": "node scripts/check-assistant.mjs"
+    "test:assistant": "node scripts/check-assistant.mjs",
+    "test:lead-writer": "node scripts/check-lead-writer.mjs",
+    "test:job-signals": "node scripts/check-job-signals.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "2.106.2",

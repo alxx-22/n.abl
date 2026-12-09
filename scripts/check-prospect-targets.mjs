@@ -155,7 +155,8 @@ create table public.prospect_round (id bigserial primary key, candidate_id uuid 
   said text, guard text, created_at timestamptz not null default now());
 create table public.outreach_model (role text not null, model text not null, priority integer not null,
   rpd integer not null, gap_ms integer not null default 4000, temperature numeric,
-  active boolean not null default true, note text not null default '', key_secret text not null default 'GEMINI_API_KEY');
+  active boolean not null default true, note text not null default '', key_secret text not null default 'GEMINI_API_KEY',
+  primary key (role, model));
 create table public.outreach_model_usage (usage_day date not null, model text not null, used integer not null default 0,
   observed_rpd integer, exhausted boolean not null default false, first_call_at timestamptz, last_call_at timestamptz,
   minute_limited integer not null default 0, key_secret text not null default 'GEMINI_API_KEY', resting_until timestamptz);
@@ -385,6 +386,82 @@ insert into public.prospect_setting (key, value, note) values ('service_focus', 
     && !/itself an IT, software or web firm: 0/.test(val(`select body from public.prospect_knowledge where key = 'scoring'`)))
   check('  …and all five services are loaded and active',
     val(`select count(*) from public.prospect_knowledge where kind = 'service' and active`) === '5')
+
+  line('\nTHE LEAD WRITER (202612090300)')
+  psql(`alter table public.prospect_prompt add column if not exists note text;
+    create schema if not exists auth;
+    create or replace function auth.uid() returns uuid language sql stable as $$ select null::uuid $$;`)
+  const writer = readFileSync(join(ROOT, 'supabase/migrations', '202612090300_lead_writer.sql'), 'utf8')
+  for (let i = 0; i < 2; i++) psql(writer)
+  check('it applies, and applies twice', true)
+  check('  …15 model rows, none for a prospect_ role on the writer\'s key',
+    val(`select count(*) from public.outreach_model where role like 'lead\\_%'`) === '15'
+    && val(`select count(*) from public.outreach_model where role = 'lead_qualify' and key_secret = 'GEMINI_API_KEY'`) === '0')
+  check('  …the three prompts, and the headcount floor', ['lead_qualify', 'lead_email', 'lead_critic'].every((k) => val(`select count(*) from public.prospect_prompt where key = '${k}'`) === '1')
+    && val(`select value::text from public.prospect_setting where key = 'refuse_below_employees'`) === '3')
+  const tgt = val(`select id from public.prospect_target where name = 'UK B2B SaaS'`)
+  psql(`insert into public.prospect_candidate (target_id, company_number, company_name, status, lead_score, finished_at, state) values
+    ('${tgt}', 'W1', 'GOOD FIT LTD', 'scored', 62, now(), '{"facts":[{"id":"f1","fact":"Sells to IT teams","source":"page"}]}'),
+    ('${tgt}', 'W2', 'LOW SCORE LTD', 'scored', 30, now(), '{}'),
+    ('${tgt}', 'W3', 'OLD LOCAL LTD', 'scored', 80, '2026-10-01', '{}'),
+    ('${tgt}', 'W4', 'STILL WORKING LTD', 'working', 70, null, '{}')`)
+  const first = JSON.parse(val(`select public.lead_writer_next()::text`))
+  check('the next draft is the scored company over the floor, with what the function needs',
+    first?.candidate?.company_name === 'GOOD FIT LTD' && first.stage === 'enrich' && first.candidate.state.facts[0].id === 'f1' && first.candidate.target === 'UK B2B SaaS')
+  check('  …only that one came in: not under the score, not before writer_since, not unfinished',
+    val(`select count(*) from public.lead_draft`) === '1')
+  check('  …and while it is claimed, nothing else is handed out', val(`select coalesce(public.lead_writer_next()::text, 'none')`) === 'none')
+  psql(`select public.lead_writer_save('${first.id}', '{"stage":"write","priority":"P1","recipient":{"first_name":"Jane"},"models":{"qualify":"m1"}}')`)
+  psql(`select public.lead_writer_save('${first.id}', '{"body":"Hi {first_name},\\n\\nYour roles.","models":{"write":"m2"}}')`)
+  const row = JSON.parse(val(`select public.lead_writer_row('${first.id}')::text`))
+  check('saving merges: the stage, the priority and both models are kept',
+    row.stage === 'write' && row.priority === 'P1' && row.models.qualify === 'm1' && row.models.write === 'm2' && row.claimed_at)
+  psql(`select public.lead_writer_save('${first.id}', '{"attempt":1,"error":"x","release":true}')`)
+  check('  …an attempt counts, the error is kept and the claim let go',
+    val(`select attempts || ':' || error || ':' || (claimed_at is null) from public.lead_draft where id = '${first.id}'`) === '1:x:true')
+  refuses('a stage it does not know is refused', `select public.lead_writer_save('${first.id}', '{"stage":"sent"}')`, /lead_draft_stage/)
+  const wdash = JSON.parse(val(`select public.lead_writer_dashboard()::text`))
+  check('the dashboard fills the first name in for Alex', wdash.drafts[0].body.startsWith('Hi Jane,') && wdash.counts['P1:working'] === 1)
+  psql(`select public.lead_feedback_add('${first.id}', 'email', 'bad', 'Too generic')`)
+  refuses('feedback must say what it is about', `select public.lead_feedback_add('${first.id}', 'vibes', 'bad', 'x')`, /lead_feedback_about/)
+  check('  …and shows the feedback with the draft', JSON.parse(val(`select public.lead_writer_dashboard()::text`)).drafts[0].feedback[0].comment === 'Too generic')
+  const WSIGS = ['lead_writer_config()', 'lead_writer_next()', 'lead_writer_row(uuid)', 'lead_writer_save(uuid, jsonb)', 'lead_writer_dashboard(integer)', 'lead_feedback_add(uuid, text, text, text)']
+  check('nobody signed out can call any writer function', WSIGS.every((x) => !can('anon', x)), WSIGS.filter((x) => can('anon', x)).join(', '))
+  check('  …the team reads the dashboard and leaves feedback, nothing else',
+    can('authenticated', WSIGS[4]) && can('authenticated', WSIGS[5]) && WSIGS.slice(0, 4).every((x) => !can('authenticated', x)))
+  check('  …and the tables themselves are closed to both', val(`select has_table_privilege('authenticated', 'public.lead_draft', 'select') or has_table_privilege('anon', 'public.lead_feedback', 'insert')`) === 'f')
+
+  line('\nJOB SIGNALS (202612090400)')
+  const jobs = readFileSync(join(ROOT, 'supabase/migrations', '202612090400_job_signals.sql'), 'utf8')
+  for (let i = 0; i < 2; i++) psql(jobs)
+  check('it applies, and applies twice, with one holding target that cannot be started',
+    val(`select count(*) from public.prospect_target where name = 'UK companies hiring sellers (job boards)' and not running`) === '1')
+  check('  …a board gets its daily allowance and no more',
+    val(`select coalesce(public.job_signal_board_next('reed', 2)::text, 'null') || ',' || coalesce(public.job_signal_board_next('reed', 2)::text, 'null') || ',' || coalesce(public.job_signal_board_next('reed', 2)::text, 'null')`) === '0,1,null')
+  const adRows = JSON.stringify([
+    { id: 'r1', employer: 'Acme Analytics Ltd', key: 'ACME ANALYTICS', title: 'SDR', kind: 'sdr', posted: '2026-12-01' },
+    { id: 'r2', employer: 'ACME ANALYTICS LIMITED', key: 'ACME ANALYTICS', title: 'Head of Sales', kind: 'leader', posted: '2026-12-03' },
+    { id: 'r3', employer: 'Twin Co', key: 'TWIN', title: 'AE', kind: 'ae' }]).replace(/'/g, "''")
+  check('adverts are saved once each', val(`select public.job_signal_save('reed', '${adRows}')`) === '3' && val(`select public.job_signal_save('reed', '${adRows}')`) === '0')
+  const jtodo = JSON.parse(val(`select public.job_signal_unmatched(10)::text`))
+  check('  …and come back one row per employer, most adverts first', jtodo.length === 2 && jtodo[0].key === 'ACME ANALYTICS' && jtodo[0].adverts === 2)
+  const jcand = val(`select public.job_signal_resolve('ACME ANALYTICS', 'matched', 'one live company', '{"company_number":"JS1","company_name":"ACME ANALYTICS LIMITED","company_type":"ltd"}')`)
+  check('a matched employer is queued for the agents, first in line',
+    val(`select status || ':' || requeued || ':' || source_ref || ':' || t.name from public.prospect_candidate c join public.prospect_target t on t.id = c.target_id where c.id = '${jcand}'`) === 'queued:true:job_board:UK companies hiring sellers (job boards)')
+  check('  …and both its adverts point at it', val(`select count(*) from public.job_signal where candidate_id = '${jcand}' and status = 'matched'`) === '2')
+  psql(`select public.job_signal_resolve('TWIN', 'ambiguous', '2 live companies share that name', null)`)
+  psql(`select public.job_signal_save('adzuna', '[{"id":"a9","employer":"Twin Co Ltd","key":"TWIN","title":"BDM"}]')`)
+  check('an employer seen before is settled without a second search', val(`select public.job_signal_unmatched(10)::text`) === '[]'
+    && val(`select status from public.job_signal where external_id = 'a9'`) === 'ambiguous')
+  psql(`select public.job_signal_save('reed', '[{"id":"r4","employer":"Acme Analytics","key":"ACME ANALYTICS","title":"Account Executive"}]'); select public.job_signal_unmatched(10);`)
+  check('  …a new advert from a matched company joins it', val(`select candidate_id from public.job_signal where external_id = 'r4'`) === jcand)
+  psql(`insert into public.lead_draft (candidate_id) values ('${jcand}')`)
+  const jads = JSON.parse(val(`select public.lead_writer_row(id)::text from public.lead_draft where candidate_id = '${jcand}'`)).candidate.job_ads
+  check('the lead writer reads the adverts, newest first', jads.length === 3 && jads[0].title === 'Head of Sales')
+  refuses('the LinkedIn upload needs a signed-in person', `select public.job_signal_upload('[]')`, /sign in first/)
+  const JSIGS = ['job_signals_config()', 'job_signal_board_next(text, integer)', 'job_signal_save(text, jsonb)', 'job_signal_unmatched(integer)', 'job_signal_resolve(text, text, text, jsonb)', 'job_signal_upload(jsonb)']
+  check('nobody signed out can call any of them', JSIGS.every((x) => !can('anon', x)), JSIGS.filter((x) => can('anon', x)).join(', '))
+  check('  …the team can only upload', can('authenticated', 'job_signal_upload(jsonb)') && JSIGS.slice(0, 5).every((x) => !can('authenticated', x)))
 } catch (e) {
   bad('the check itself failed', String(e.stderr || e.message).replace(/\s+/g, ' ').slice(0, 400))
 } finally {
