@@ -1,0 +1,140 @@
+#!/usr/bin/env node
+/* The lead writer's pure parts (supabase/functions/lead-writer/writer.mjs),
+   on saved shapes of each board's public API and of Companies House.
+   No network. npm run test:lead-writer */
+
+import {
+  jobBoards, boardApi, parseBoard, roleKind, salesRoles, firstName, pickRecipient, newDirectors, allotments,
+  evidencePack, packText, ruleScore, validateQualify, validateCritique, shortName, fillEmail, withFooter,
+} from '../supabase/functions/lead-writer/writer.mjs'
+
+let pass = 0, fail = 0
+const ok = (name, cond, why = '') => { if (cond) { pass++; console.log(`  ok      ${name}`) } else { fail++; console.log(`  FAILED  ${name}${why ? ` — ${why}` : ''}`) } }
+const section = (s) => console.log(`\n${s}`)
+const today = new Date('2026-12-09T12:00:00Z')
+
+section('JOB BOARDS ON A CAREERS PAGE')
+const page = `
+  <script src="https://boards.greenhouse.io/embed/job_board/js?for=acmeanalytics"></script>
+  <a href="https://jobs.eu.lever.co/northwind">Jobs</a>
+  <a href="https://jobs.ashbyhq.com/Brightly">Open roles</a>
+  <p>We integrate with Greenhouse, Lever and Workable.</p>`
+const boards = jobBoards(page)
+ok('the Greenhouse embed is read with its slug', boards.some((b) => b.provider === 'greenhouse' && b.slug === 'acmeanalytics'))
+ok('  …Lever on its EU host keeps the region', boards.some((b) => b.provider === 'lever' && b.slug === 'northwind' && b.region === 'eu'))
+ok('  …Ashby keeps its case', boards.some((b) => b.provider === 'ashby' && b.slug === 'Brightly'))
+ok('  …a product only named in their copy is not their board', !boards.some((b) => b.provider === 'workable'))
+ok('  …"embed" is never taken as a slug', !jobBoards('https://boards.greenhouse.io/embed/').length)
+ok('each board has its public endpoint',
+  boardApi({ provider: 'greenhouse', slug: 'acme' }) === 'https://boards-api.greenhouse.io/v1/boards/acme/jobs'
+  && boardApi({ provider: 'lever', slug: 'n', region: 'eu' }) === 'https://api.eu.lever.co/v0/postings/n?mode=json'
+  && boardApi({ provider: 'teamtailor', slug: 'x' }) === null)
+
+section('READING EACH BOARD')
+const gh = parseBoard('greenhouse', JSON.stringify({ jobs: [
+  { title: 'Founding Account Executive', first_published: '2026-11-20T09:00:00Z', location: { name: 'London' } },
+  { title: 'Senior Backend Engineer', first_published: '2026-10-01T09:00:00Z', location: { name: 'Remote' } }] }))
+ok('Greenhouse: title, date and place', gh[0].title === 'Founding Account Executive' && gh[0].posted === '2026-11-20' && gh[0].location === 'London')
+const lv = parseBoard('lever', JSON.stringify([{ text: 'SDR', createdAt: Date.parse('2026-11-30'), categories: { location: 'Leeds' } }]))
+ok('Lever: milliseconds become a date', lv[0].posted === '2026-11-30' && lv[0].location === 'Leeds')
+const ash = parseBoard('ashby', JSON.stringify({ jobs: [{ title: 'RevOps Lead', publishedAt: '2026-11-01', isListed: true }, { title: 'Hidden', isListed: false }] }))
+ok('Ashby: an unlisted role is left out', ash.length === 1 && ash[0].title === 'RevOps Lead')
+const pers = parseBoard('personio', '<workzag-jobs><position><name>Business Development Manager</name><office>Bristol</office><createdAt>2026-11-15T10:00:00+00:00</createdAt></position></workzag-jobs>')
+ok('Personio XML', pers[0].title === 'Business Development Manager' && pers[0].location === 'Bristol' && pers[0].posted === '2026-11-15')
+ok('a broken answer is no roles, not an error', parseBoard('greenhouse', '<html>').length === 0)
+
+section('WHICH ROLES ARE SELLING ROLES')
+ok('"Founding AE" is a sales leader', roleKind('Founding AE') === 'leader')
+ok('"Sales Development Representative" is an SDR', roleKind('Sales Development Representative') === 'sdr')
+ok('"Revenue Operations Manager" is sales ops', roleKind('Revenue Operations Manager') === 'ops')
+ok('"Account Executive, Mid-Market" is an AE', roleKind('Account Executive, Mid-Market') === 'ae')
+ok('"Software Engineer" is not selling', roleKind('Software Engineer') === null)
+ok('"Salesforce Developer" is not selling', roleKind('Salesforce Developer') === null)
+ok('"Internal Recruiter" is not selling', roleKind('Internal Recruiter') === null)
+const roles = salesRoles([...gh, ...lv, ...ash], { today })
+ok('only the selling roles, newest first, with their age',
+  roles.map((r) => r.title).join('|') === 'SDR|Founding Account Executive|RevOps Lead' && roles[0].days === 10)
+
+section('WHO WE WRITE TO')
+ok('"SMITH, Jane Anne" is Jane', firstName('SMITH, Jane Anne') === 'Jane')
+ok('a company as officer has no first name', firstName('ACME HOLDINGS LIMITED') === null)
+const officers = [
+  { name: 'OLDEST, Peter', officer_role: 'director', appointed_on: '2015-01-01', occupation: 'Engineer' },
+  { name: 'FOUNDER, Priya', officer_role: 'director', appointed_on: '2016-03-01', occupation: 'Chief Executive Officer' },
+  { name: 'GONE, Sam', officer_role: 'director', appointed_on: '2014-01-01', resigned_on: '2020-01-01', occupation: 'Managing Director' },
+  { name: 'NEWSALES, Tom', officer_role: 'director', appointed_on: '2026-10-20', occupation: 'Sales Director' },
+  { name: 'SECRETARY, Ann', officer_role: 'secretary', appointed_on: '2015-01-01' },
+  { name: 'PARENT HOLDINGS LIMITED', officer_role: 'corporate-director', appointed_on: '2015-01-01' }]
+const who = pickRecipient(officers)
+ok('the chief executive over the longest-serving', who.first_name === 'Priya' && /running the company/.test(who.why))
+ok('  …a resigned director is never picked, and only serving people directors are counted', who.directors === 3)
+ok('  …with no occupation to go on, the longest-serving', pickRecipient([officers[0], { ...officers[3], occupation: null }]).first_name === 'Peter')
+ok('  …nobody to write to is null', pickRecipient([officers[4], officers[5]]) === null)
+const fresh = newDirectors(officers, { today })
+ok('a director appointed 50 days ago is new, and selling', fresh.length === 1 && fresh[0].sells === true && !('name' in fresh[0]))
+const sh = allotments([
+  { type: 'SH01', date: '2026-09-01', description_values: { date: '2026-08-20' } },
+  { type: 'SH01', date: '2024-01-01' },
+  { type: 'SH02', date: '2026-10-01' }], { today })
+ok('only SH01 within the year, with no amount', sh.length === 1 && sh[0].allotted_on === '2026-08-20' && !('capital' in sh[0]))
+
+section('THE EVIDENCE PACK')
+const state = {
+  facts: [{ id: 'f1', fact: 'Sells a reporting tool to finance teams', source: 'page', quote: 'Board packs in minutes, not days' }],
+  signals: [{ id: 's1', signal: 'Buyers book a demo through HubSpot meetings', strength: 'strong' }],
+  measured: [{ key: 'm_tools', text: 'Other companies\' products in the site\'s code: HubSpot (CRM)' }],
+  register: [{ key: 'r_name', text: 'Registered name: X' }, { key: 'r_age', text: 'Incorporated in 2017' }],
+}
+const pack = evidencePack({ state, roles, boards, newDirs: fresh, shares: sh, recipient: who, employees: 14 })
+const ids = pack.map((e) => e.id)
+ok('every source has its id', ['f1', 's1', 'm_tools', 'r_age', 'j1', 'j2', 'j3', 'c1', 'c2', 'c0', 'r1'].every((i) => ids.includes(i)), ids.join(','))
+ok('  …the registered name is not in it', !ids.includes('r_name'))
+ok('  …no person\'s name reaches the pack', !/Priya|Tom|NEWSALES|FOUNDER/.test(JSON.stringify(pack)))
+ok('  …a role says how long it has been open', /posted 10 days ago/.test(pack.find((e) => e.id === 'j1').text))
+ok('the text form shows their own words', /their words: "Board packs in minutes, not days"/.test(packText(pack)))
+ok('a board with no selling role still says so',
+  evidencePack({ state: {}, roles: [], boards: [{ provider: 'lever', slug: 'x' }] }).some((e) => e.id === 'j0'))
+
+ok('a role from a job site says which', evidencePack({ state: {}, roles: salesRoles([{ title: 'SDR', posted: '2026-12-01', board: 'reed' }], { today }) })[0].kind === 'job advert on reed')
+ok('  …and the same title from two places is one role', salesRoles([{ title: 'SDR', board: 'reed' }, { title: 'sdr', board: 'greenhouse' }], { today }).length === 1)
+
+section('THE RULES-ONLY SCORE (method B)')
+const rs = ruleScore({ employees: 14, roles, newDirs: fresh, shares: sh, recipient: who, agentScore: 60 })
+ok('in the band, fresh roles, new money and a director: P1', rs.priority === 'P1' && rs.fit >= 55 && rs.intent >= 50, JSON.stringify(rs))
+ok('  …too small is DQ', ruleScore({ employees: 1, recipient: who }).priority === 'DQ')
+ok('  …fits but nothing new: P2', ruleScore({ employees: 20, recipient: who, agentScore: 50 }).priority === 'P2')
+ok('  …a caution caps the fit', ruleScore({ employees: 20, recipient: who, agentScore: 90, cautions: ['accounts overdue'] }).fit <= 35)
+
+section('CHECKING THE QUALIFIER')
+const q = validateQualify({
+  fit: { sells_to_businesses: { rating: 'Strong', evidence: ['f1', 'zz9'] }, people_selling: { rating: 'odd' } },
+  priority: 'p1',
+  hooks: [
+    { observation: 'Founding AE open 9 days', evidence: ['j2'], problem: 'founder still sells', strength: 5 },
+    { observation: 'Invented funding round', evidence: ['x1'], strength: 5 },
+    { observation: 'HubSpot meetings for demos', evidence: ['s1', 'm_tools'], strength: 3 }],
+}, pack)
+ok('a rating is normalised and unknown ids are struck', q.fit.sells_to_businesses.rating === 'strong' && q.fit.sells_to_businesses.evidence.join() === 'f1')
+ok('  …an unknown rating becomes unknown', q.fit.people_selling.rating === 'unknown')
+ok('  …a hook citing evidence we do not hold is struck, and said', q.hooks.length === 2 && q.problems.some((p) => /struck/.test(p)))
+ok('  …priority upper-cased, hooks strongest first, renumbered by position', q.priority === 'P1' && q.hooks[0].strength === 5)
+const noHook = validateQualify({ priority: 'P1', hooks: [{ observation: 'x', evidence: ['nope'] }] }, pack)
+ok('P1 with no hook we can stand behind becomes P3', noHook.priority === 'P3')
+ok('no priority at all is P3, and said', validateQualify({}, pack).priority === 'P3' && validateQualify({}, pack).problems.includes('no priority'))
+
+section('CHECKING THE CRITIC')
+const c1 = validateCritique({ scores: { specific: 5, relevant: 5, human: 5, brief: 5, easy_reply: 5, true: 3 }, verdict: 'send' })
+ok('"send" with a weak truth mark becomes "revise"', c1.verdict === 'revise' && c1.total === 28)
+const c2 = validateCritique({ scores: { specific: 9, relevant: 'x' }, verdict: 'maybe', edits: ['a', '', 'b'] })
+ok('marks are held to 1–5 and an unknown verdict is revise', c2.scores.specific === 5 && c2.scores.relevant === 1 && c2.verdict === 'revise' && c2.edits.length === 2)
+
+section('NAMES, SLOTS AND THE FOOTER')
+ok('"ACME ANALYTICS LTD" is "Acme Analytics"', shortName('ACME ANALYTICS LTD') === 'Acme Analytics')
+ok('"BRIGHT AI SOLUTIONS LIMITED" keeps AI in capitals', shortName('BRIGHT AI SOLUTIONS LIMITED') === 'Bright AI Solutions')
+ok('"Northwind (UK) Ltd" keeps its own case', shortName('Northwind (UK) Ltd') === 'Northwind')
+ok('the first name is filled, or "there"', fillEmail('Hi {first_name},', { first_name: 'Jane' }) === 'Hi Jane,' && fillEmail('Hi {first_name},', {}) === 'Hi there,')
+ok('the footer signs it Alex, names the notice and the opt-out',
+  /\nAlex\n/.test(withFooter('Body')) && /nabl\.agency\/privacy/.test(withFooter('Body')) && /I won't email again/.test(withFooter('Body')))
+
+console.log(`\n${fail ? `${fail} FAILED, ` : ''}${pass} passed`)
+process.exit(fail ? 1 : 0)
