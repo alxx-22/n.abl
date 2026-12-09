@@ -777,6 +777,14 @@ export function lintEmail(raw, { trigger = null, evidence = '', step = 1, settin
     }
   }
 
+  /* Their output weighed against their size ("a lot for a team of 8",
+     "a lot to carry with just two directors"). On 9 December every email
+     to a small firm opened this way, because the prompts' examples did:
+     side by side they read as one template. */
+  const SIZE_LOAD = /\b(?:a lot|too much|plenty|a big (?:promise|ask|job)|quite a (?:lot|load))\b[^.?!\n]*?\b(?:team of|for (?:just |only )?(?:one|two|three|four|five|six|seven|eight|nine|ten|\d+)\b|(?:just|only) (?:one|two|three|four|five|six|seven|eight|nine|ten|\d+)\b|directors?\b|people\b)/i
+  const load = body.match(SIZE_LOAD)
+  if (load) problems.push(`weighs their output against their size ("${load[0].trim()}"): it reads as the template every small-firm email used`)
+
   /* The trigger is why this person and why now. Paraphrase is fine, so
      the test is that most of its content words made it into the body. */
   if (trigger && step === 1) {

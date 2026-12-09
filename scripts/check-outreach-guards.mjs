@@ -766,6 +766,12 @@ ok('  …and so does a length the evidence gives',
   !lintEmail({ subject: 'x y', body: 'Your SDR role has been open about three weeks.' }, { evidence: 'posted 21 days ago (about three weeks)' }).some((p) => /nobody measured/.test(p)))
 ok('  …and "one day" that is not a measure of their work',
   !lintEmail({ subject: 'x y', body: 'One day the new reps will thank you for it.' }).some((p) => /nobody measured/.test(p)))
+const sized = (body) => lintEmail({ subject: 'x y', body }).some((p) => /weighs their output against their size/.test(p))
+ok('lintEmail: output weighed against their size is the small-firm template',
+  sized('Keeping up with vSOC Assure is a lot for a team of 8.') && sized('Executing large scale assignments for AI teams is a lot to carry with just two directors.')
+  && sized('"Measurable assurance" is a big promise for a team of eight to keep every month.'))
+ok('  …but "a lot" about their work, with no headcount, passes',
+  !sized("That's a lot of candidate history to keep in Vincere.") && !sized('Running perm and contract means a lot of notes after each call.'))
 ok('lintEmail lists every problem, not just the first',
   lintEmail({ subject: 'Hello There Friend Of Mine Today', body: 'I hope you are well! I came across your site.' }).length >= 4)
 

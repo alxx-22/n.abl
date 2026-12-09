@@ -465,6 +465,14 @@ insert into public.prospect_setting (key, value, note) values ('service_focus', 
   check('  …and no example is drawn from a lead in the run any more',
     !/Vincere|measurable assurance|600-odd/i.test(v5) && /the resourcer advert/.test(v5) && /qbr decks/.test(v5))
 
+  line('\nLEAD TRIAGE HOOKS v4 (202612091200)')
+  for (let i = 0; i < 2; i++) psql(readFileSync(join(ROOT, 'supabase/migrations', '202612091200_lead_qualify_hooks_v4.sql'), 'utf8'))
+  const tq = val(`select body from public.prospect_prompt where key = 'lead_qualify'`)
+  check('it applies, and applies twice: the triage at v4',
+    val(`select right(note, 4) from public.prospect_prompt where key = 'lead_qualify'`) === '(v4)')
+  check('  …its examples are invented, and size against output is named as the template to avoid',
+    !/600\+ placements|measurable assurance/i.test(tq) && /a lot for a team of eight/.test(tq) && /home-page headline or tagline/.test(tq))
+
   line('\nJOB SIGNALS (202612090400)')
   const jobs = readFileSync(join(ROOT, 'supabase/migrations', '202612090400_job_signals.sql'), 'utf8')
   for (let i = 0; i < 2; i++) psql(jobs)
