@@ -319,4 +319,4 @@ otherwise.
   - **The UK arm of an overseas company can't be a P1 or P2.** When every serving director lives outside the UK, the rules score holds the lead at P3, because the buyer is not in the UK.
   - **A software company's hook is how it sells.** Triage v6 and email v7: a company's own product features are its customers' problems, so for a software company the hook comes from its demos, trials, follow-ups and CRM. Emails no longer open on a general claim about the trade ("X usually stalls between A and B"), and `lintEmail` refuses an opener of that shape. Migration `202612091500`.
   - **Checks:** `npm run test:lead-writer` (89), `npm run test:outreach-guards`, `npm run test:prospect-targets` (105).
-  - **Live since 9 Dec, 08:10 UTC** (`lead-writer` deployed, both migrations applied).
+  - **Live since 9 Dec, 08:26 UTC** (`lead-writer` deployed; the two migrations applied at 08:10 and 08:26).
