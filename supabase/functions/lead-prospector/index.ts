@@ -654,10 +654,13 @@ async function readSite(home: { url: string; html: string }, cand: any, settings
   const base = archived ? archived.original : home.url
   const via = (u: string) => (archived ? archivedUrl(archived.timestamp, u) : u)
   const pages = [{ url: base, text: readable(home.html, cand), html: home.html }]
-  for (const link of sameSiteLinks(home.html, base, settings.pages_per_site - 1)) {
-    const p = await get(via(link), settings)
-    if (p.ok) pages.push({ url: archived ? link : (p.url || link), text: readable(p.body, cand), html: p.body })
-  }
+  /* Read side by side: four pages one after another could each wait out
+     the fetch timeout and leave the stage little time for the agents. */
+  const links = sameSiteLinks(home.html, base, settings.pages_per_site - 1)
+  const got = await Promise.all(links.map((link) => get(via(link), settings)))
+  got.forEach((p, i) => {
+    if (p.ok) pages.push({ url: archived ? links[i] : (p.url || links[i]), text: readable(p.body, cand), html: p.body })
+  })
   const raw: { url: string; html: string; contact?: boolean }[] = pages.map((p) => ({ url: p.url, html: p.html }))
   const contact = contactPageLink(home.html, base)
   if (contact && !pages.some((p) => p.url === contact)) {

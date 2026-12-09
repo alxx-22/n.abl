@@ -428,20 +428,24 @@ export function stripHtml(html) {
     .trim()
 }
 
-/* The pages most likely to say what a business does and how it works,
+/* The pages most likely to show whether a business has people selling,
    on the same host only. Never a contact page: that is where the routes
    are, and nothing here needs one.
 
-   What they do comes first; then the pages about the work itself -
-   testing, inspection, servicing - which are where the paperwork the AI
-   service is pitched on shows up, and which a lightning-protection or
-   fire firm keeps on a page of its own; then who they are. On 25
-   September Faraday Chapman's /testing page was never read because only
-   about, services and pricing pages were. */
+   We sell to sales teams, so who they are hiring comes first (careers,
+   jobs, join us), then who they are (about, team, leadership), then what
+   they sell, then who they sell it to. On 9 December SecureFlag's home,
+   pricing and an EU compliance page were read, its careers and team pages
+   were not, and the agents could only see what every SaaS site shows. The
+   old order was built for trades firms, whose testing and servicing pages
+   held the paperwork. A recruiter's jobs page lists its clients' roles,
+   not its own; the agents are told that, and the volume still tells them
+   how busy the desks are. */
 const WORTH_READING = [
-  /\/(services|our-services|what-we-do|how-it-works|products|booking|book|pricing|prices)(\/|$|\.html?$)/i,
-  /\/(testing|inspections?|servicing|maintenance|compliance|certification|surveys?|reports?|installations?|work|our-work|sectors|industries)(\/|$|\.html?$|-)/i,
-  /\/(about|about-us|who-we-are)(\/|$|\.html?$)/i,
+  /\/(careers?|jobs|vacancies|join-us|join-our-team|join-the-team|work-with-us|work-for-us|hiring|open-roles)(\/|$|\.html?$)/i,
+  /\/(about|about-us|who-we-are|team|our-team|the-team|people|our-people|leadership|meet-the-team)(\/|$|\.html?$)/i,
+  /\/(services|our-services|what-we-do|how-it-works|products?|platform|solutions?|pricing|prices)(\/|$|\.html?$)/i,
+  /\/(customers|clients|our-clients|case-studies|case-study|success-stories|our-work|sectors|industries)(\/|$|\.html?$)/i,
 ]
 
 export function sameSiteLinks(html, baseUrl, max = 2) {
