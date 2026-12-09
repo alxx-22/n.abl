@@ -449,6 +449,14 @@ insert into public.prospect_setting (key, value, note) values ('service_focus', 
     /join two facts that together imply strain/.test(val(`select body from public.prospect_prompt where key = 'lead_qualify'`))
     && /Never list three things/.test(val(`select body from public.prospect_prompt where key = 'lead_email'`)))
 
+  line('\nLEAD PROMPTS v4 (202612090700)')
+  for (let i = 0; i < 2; i++) psql(readFileSync(join(ROOT, 'supabase/migrations', '202612090700_lead_prompts_v4.sql'), 'utf8'))
+  check('it applies, and applies twice: the email and the critic at v4, the triage at v3',
+    val(`select string_agg(key || '=' || right(note, 4), ',' order by key) from public.prospect_prompt where key like 'lead\\_%'`) === 'lead_critic=(v4),lead_email=(v4),lead_qualify=(v3)')
+  check('  …four example emails set the bar, and the critic\'s edits must keep its own rules',
+    (val(`select body from public.prospect_prompt where key = 'lead_email'`).match(/^subject: /gm) ?? []).length === 4
+    && /Every edit must itself keep every rule/.test(val(`select body from public.prospect_prompt where key = 'lead_critic'`)))
+
   line('\nJOB SIGNALS (202612090400)')
   const jobs = readFileSync(join(ROOT, 'supabase/migrations', '202612090400_job_signals.sql'), 'utf8')
   for (let i = 0; i < 2; i++) psql(jobs)
