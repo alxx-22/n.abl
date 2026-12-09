@@ -785,6 +785,11 @@ ok('lintEmail: opening on a general claim about their trade is the new template'
 ok('  …but a detail of theirs to open, and the same guess later on, pass',
   !stockOpen('Hi {first_name},\n\nFive sectors on your demo page, from care homes to logistics.\n\nThe follow-ups usually pile up after the demos.')
   && !stockOpen('Hi {first_name},\n\nYour founding AE role has been up about five weeks now.'))
+ok('  …and so is any generalisation in the first line, with or without a stall in it',
+  stockOpen('Hi {first_name},\n\nSelling to networks like Velocity usually involves a lot of site-specific context.')
+  && stockOpen('Hi {first_name},\n\nMarine and aviation placements typically mean a CRM full of screening notes.')
+  && stockOpen('Hi {first_name},\n\nRail recruiters tend to run thin on notes.'))
+ok('  …but a plain detail of theirs to open passes', !stockOpen('Hi {first_name},\n\nYour BD manager advert wants someone to keep the CRM honest.\n\nWho does it now?'))
 ok('lintEmail lists every problem, not just the first',
   lintEmail({ subject: 'Hello There Friend Of Mine Today', body: 'I hope you are well! I came across your site.' }).length >= 4)
 

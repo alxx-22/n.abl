@@ -729,7 +729,7 @@ export function lintEmail(raw, { trigger = null, evidence = '', step = 1, settin
 
   const words = body.replace(/\{[^}]*\}/g, 'x').split(/\s+/).filter(Boolean).length
   if (words < s.email_min_words) problems.push(`too short to say anything (${words} words)`)
-  if (words > s.email_max_words) problems.push(`too long for a cold email (${words} words; aim for 50 to 90)`)
+  if (words > s.email_max_words) problems.push(`too long for a cold email (${words} words; aim for 40 to 80)`)
 
   for (const why of aiTells(`${subject}\n${body}`)) problems.push(why)
 
@@ -797,7 +797,12 @@ export function lintEmail(raw, { trigger = null, evidence = '', step = 1, settin
      three emails in a row opened this way, copying a prompt example. */
   const opener = body.replace(/^\s*hi\s+\{?first_name\}?\s*,?\s*/i, '').split(/(?<=[.?!])\s+|\n+/).find((x) => x.trim()) ?? ''
   const STOCK_GUESS = /\b(?:usually|often|typically|always|tends? to|seems? to)\b[^.?!\n]*?\b(?:stall(?:s|ed)?|get(?:s)? (?:stuck|sticky|held up|messy)|slow(?:s)? down|pile(?:s)? up|bottlenecks?)\b/i
-  const stock = opener.match(STOCK_GUESS)
+  /* By the afternoon the openers had moved on to "Selling to networks
+     like Velocity usually involves...", "the visit is usually the easy
+     part": the same claim about their trade, with no stall in it. Any
+     generalisation in the first line is that opener. */
+  const GENERAL = /\b(?:usually|typically|tends? to|generally|normally|more often than not|in most (?:cases|firms|companies))\b/i
+  const stock = opener.match(STOCK_GUESS) ?? opener.match(GENERAL)
   if (stock) problems.push(`opens on a general claim about their trade ("${opener.trim().slice(0, 90)}"): every AI email opens that way now; open on a detail of theirs`)
 
   /* The trigger is why this person and why now. Paraphrase is fine, so

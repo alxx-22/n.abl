@@ -27,6 +27,7 @@
 import {
   jobBoards, boardApi, parseBoard, salesRoles, careerRoles, pickRecipient, newDirectors, allotments,
   evidencePack, packText, ruleScore, validateQualify, validateCritique, shortName, afterCritique, hookIndex, settlePriority, usedLines, serviceLines, proofLine,
+  SHAPES, pickShape, repeatsRecent,
 } from './writer.mjs'
 import { lintEmail, quotaScope } from '../outreach-writer/guards.mjs'
 
@@ -289,6 +290,7 @@ async function advance(cfg: any, d: any, deadline: number) {
   const drafts: any[] = Array.isArray(d.drafts) ? d.drafts : []
   /* A hook the critic dropped is not tried again; the next one is. */
   const hook = (q.hooks ?? [])[hookIndex(drafts)] ?? (q.hooks ?? [])[0]
+  const shape = pickShape(d.id)
   const recipientLine = d.recipient
     ? `A director${d.recipient.occupation ? ` whose occupation is ${d.recipient.occupation}` : ''}, one of ${d.recipient.directors}. Write {first_name}.`
     : 'A director. Write {first_name}.'
@@ -304,6 +306,7 @@ async function advance(cfg: any, d: any, deadline: number) {
     `WHAT WOULD MAKE IT LAND BADLY: ${q.risk ?? ''}`,
     `USE THIS COMPANY NAME: ${company}`,
     proofLine(d.enrich?.employees ?? null),
+    `THE SHAPE FOR THIS EMAIL: ${SHAPES[shape]}`,
   ].join('\n')
   const evidenceText = pack.map((e: any) => `${e.text} ${e.quote ?? ''}`).join(' ')
   const lint = (draft: any) => lintEmail(draft, { trigger: draft?.trigger ?? hook?.observation ?? null, evidence: evidenceText, step: 1, settings: {} })
@@ -326,8 +329,8 @@ async function advance(cfg: any, d: any, deadline: number) {
     const { parsed, model, thinking } = await ask(cfg, 'lead_email', user, deadline)
     const draft = { v: drafts.length + 1, subject: String(parsed?.subject ?? '').trim(), body: String(parsed?.body ?? '').trim(),
       hook_used: parsed?.hook_used ?? hook?.id ?? null, trigger: String(parsed?.trigger ?? '').trim(), evidence: parsed?.evidence ?? [],
-      model: `${model}${thinking ? ` (thinking ${thinking})` : ''}` }
-    const problems = lint(draft)
+      model: `${model}${thinking ? ` (thinking ${thinking})` : ''}`, shape }
+    const problems = [...lint(draft), ...repeatsRecent(draft.body, others)]
     const next = [...drafts, { ...draft, lint: problems }]
     const rounds = Number(settings.writer_critic_rounds ?? 2)
     const stage = d.stage === 'write' ? 'critic' : rounds >= 2 ? 'critic2' : 'done'

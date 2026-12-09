@@ -441,7 +441,47 @@ export function usedLines(emails = []) {
   return out
 }
 
-const SERVICE_NAMES = { automation: 'back-office agent', software: 'agentic CRM', ai: 'sales co-pilot or document AI', data: 'reporting', web: 'fast replies to new inbound leads' }
+/* Three shapes of first email, given out by the lead's id so a batch
+   never settles into one template, and so replies can later be counted
+   per shape. On 9 December all ten emails had the same three lines: a
+   claim about their trade with "usually" in it, "I'd guess" the work,
+   "is that still done by hand?". Each shape also says in one line what
+   Alex does, which none of those ten did: the critic's first read kept
+   asking "what's the pitch?". */
+export const SHAPES = {
+  detail_question: 'DETAIL, QUESTION, WHY YOU ASK. One fact of theirs only someone who looked would know, said plainly. Then the question: who does the work behind it, or how. Then one short line on why you ask: what Alex does about that work, in plain words about their week.',
+  question_first: 'QUESTION FIRST. Open with the question itself, built around one detail of theirs, so it could only go to them. Then one or two short sentences on why you ask: what Alex does about that work, in plain words about their week.',
+  detail_offer: 'DETAIL, GUESS, OFFER. One fact of theirs. One honest guess at the work it makes, said as a guess in your own words (not "I\'d guess" or "I\'d imagine" if Alex\'s recent emails use them). One sentence on the one thing Alex would take off them. Then a question that is easy to say no to.',
+}
+const SHAPE_KEYS = Object.keys(SHAPES)
+
+export function pickShape(id) {
+  let h = 0
+  for (const ch of String(id ?? '')) h = (h * 31 + ch.charCodeAt(0)) >>> 0
+  return SHAPE_KEYS[h % SHAPE_KEYS.length]
+}
+
+/* The crutches a batch slides into. One email using one is fine; the
+   same crutch in this email and in two or more of Alex's last eight is
+   the template showing through. */
+const CRUTCHES = ["i'd guess", "i'd imagine", 'by hand', 'at your end', 'a fair bit', 'a fair chunk', 'right now', 'at the moment',
+  'on top of', 'the bit that', 'usually', 'typically', 'tends to']
+const plain = (s) => String(s ?? '').toLowerCase().replace(/[‘’]/g, "'")
+
+export function repeatsRecent(body, others = [], { min = 2 } = {}) {
+  const mine = plain(body)
+  const theirs = others.map((o) => plain(o?.body))
+  const problems = []
+  for (const c of CRUTCHES) {
+    const re = new RegExp(`(?:^|[^a-z'])${c.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![a-z])`)
+    if (!re.test(mine)) continue
+    const n = theirs.filter((t) => re.test(t)).length
+    if (n >= min) problems.push(`reuses "${c}", which ${n} of Alex's last ${theirs.length} emails also use: the batch reads as one template`)
+  }
+  return problems
+}
+
+const SERVICE_NAMES = { automation:'back-office agent', software: 'agentic CRM', ai: 'sales co-pilot or document AI', data: 'reporting', web: 'fast replies to new inbound leads' }
 
 /** The research agents' verdict per service, as the triage reads it. */
 export function serviceLines(services = [], overall = null) {

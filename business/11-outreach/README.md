@@ -320,3 +320,11 @@ otherwise.
   - **A software company's hook is how it sells.** Triage v6 and email v7: a company's own product features are its customers' problems, so for a software company the hook comes from its demos, trials, follow-ups and CRM. Emails no longer open on a general claim about the trade ("X usually stalls between A and B"), and `lintEmail` refuses an opener of that shape. Migration `202612091500`.
   - **Checks:** `npm run test:lead-writer` (89), `npm run test:outreach-guards`, `npm run test:prospect-targets` (105).
   - **Live since 9 Dec, 08:26 UTC** (`lead-writer` deployed; the two migrations applied at 08:10 and 08:26).
+- **9 Dec, afternoon: three shapes of first email, so a batch is not one template.**
+  - **What the batch showed.** Ten emails side by side were one template: a claim about their trade with "usually" in it (nine of ten), "I'd guess" the work (six), "is that still done by hand?" (four, one copying the prompt's own example). The critic reads each email alone and passed two of them at 28 and 29 out of 30. None said what Alex does, and the critic's first read kept asking "what's the pitch?".
+  - **Three shapes, given out by the lead's id** (`pickShape` in `lead-writer/writer.mjs`): detail, question, why you ask; question first; detail, guess, offer. Each says in one plain line the one job Alex would take off them. The shape is saved on each draft so replies can be counted per shape later.
+  - **A batch check** (`repeatsRecent`): a crutch ("I'd guess", "by hand", "at your end", "usually" and others) in this email and in two or more of the last eight is a lint problem the critic and the revision see.
+  - **The linter** refuses any generalisation in the first line ("usually", "typically", "tends to"), not only the stall-shaped ones.
+  - **Email v8 and critic v5** (migration `202612091600`): the shapes with one example each, the "usually" ban, the HPE proof as the why-you-ask line rather than a paragraph of its own, 40 to 80 words, and the critic expecting the one line on what Alex does.
+  - **Checks:** `npm run test:lead-writer` (97), `npm run test:outreach-guards`, `npm run test:prospect-targets` (110). On the ten emails already written, the new checks flag all ten.
+  - **Live since 9 Dec, 13:08 UTC.** Both Flash allowances were spent by then, so the first emails in the new shapes come after the 08:00 UTC reset.

@@ -6,6 +6,7 @@
 import {
   jobBoards, boardApi, parseBoard, roleKind, salesRoles, careerRoles, inUk, firstName, pickRecipient, newDirectors, allotments,
   evidencePack, packText, ruleScore, validateQualify, validateCritique, shortName, fillEmail, withFooter, afterCritique, hookIndex, settlePriority, usedLines, ageWords, serviceLines, proofLine,
+  SHAPES, pickShape, repeatsRecent,
 } from '../supabase/functions/lead-writer/writer.mjs'
 
 let pass = 0, fail = 0
@@ -221,6 +222,25 @@ ok('a qualifier P1 the rule score does not back is held at P2, with the reason',
 ok('  …and one the rule score backs stays P1', settlePriority('P1', { priority: 'P1' }).priority === 'P1' && settlePriority('P1', { priority: 'P1' }).note === null)
 ok('  …and P2, P3 and DQ pass through whatever the rule says', ['P2', 'P3', 'DQ'].every((p) => settlePriority(p, { priority: 'DQ' }).priority === p))
 ok('  …and a missing rule score cannot make P1', settlePriority('p1', null).priority === 'P2')
+
+section('THREE SHAPES, AND THE CRUTCHES A BATCH SHARES')
+const leadIds = Array.from({ length: 60 }, (_, i) => `00000000-0000-4000-8000-${String(i).padStart(12, '0')}`)
+const shapes = leadIds.map(pickShape)
+ok('a lead always gets the same shape', leadIds.every((id) => pickShape(id) === pickShape(id)))
+ok('  …and all three shapes are given out, none to most of the batch',
+  Object.keys(SHAPES).every((k) => shapes.filter((x) => x === k).length >= 10), Object.keys(SHAPES).map((k) => shapes.filter((x) => x === k).length))
+ok('  …and each shape says what Alex does', Object.values(SHAPES).every((t) => /what Alex does|Alex would take off them/.test(t)))
+const batch = [
+  { body: "Hi {first_name},\n\nI'd guess the write-ups land on you.\n\nAre they still done by hand?" },
+  { body: "Hi {first_name},\n\nI’d guess the quotes wait for the engineer.\n\nWho writes them?" },
+  { body: 'Hi {first_name},\n\nYour BD advert wants a CRM owner.\n\nWho owns it now?' },
+]
+const rr = repeatsRecent("Hi {first_name},\n\nYour demo page names site networks. I'd guess the notes slip after each call.\n\nWho writes them up?", batch)
+ok('"I\'d guess" in this email and in two recent ones is the template showing', rr.length === 1 && /reuses "i'd guess", which 2 of Alex's last 3/.test(rr[0]), rr)
+ok('  …a curly apostrophe counts the same', repeatsRecent('I’d guess so.', batch).length === 1)
+ok('  …a crutch only one recent email used passes', repeatsRecent('Is it done by hand?', batch).length === 0)
+ok('  …and "by hand" is not found inside "beforehand"', repeatsRecent('Prepared beforehand?', [{ body: 'by hand' }, { body: 'by hand' }]).length === 0)
+ok('  …and an email with none of them passes', repeatsRecent('Who keeps the CRM honest until they start?', batch).length === 0)
 
 console.log(`\n${fail ? `${fail} FAILED, ` : ''}${pass} passed`)
 process.exit(fail ? 1 : 0)

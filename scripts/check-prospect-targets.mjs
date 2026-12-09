@@ -490,6 +490,19 @@ insert into public.prospect_setting (key, value, note) values ('service_focus', 
     && (q6.match(/features are the problems its customers have/g) ?? []).length === 1 && (e7.match(/Never open on a general claim about their trade/g) ?? []).length === 1)
   check('  …the example the emails copied is gone', !/Signage jobs seem to stall/.test(e7) && !/where things pile up, the way/.test(e7))
 
+  line('\nTHE EMAIL HAS THREE SHAPES (202612091600)')
+  for (let i = 0; i < 2; i++) psql(readFileSync(join(ROOT, 'supabase/migrations', '202612091600_lead_email_shapes.sql'), 'utf8'))
+  const e8 = val(`select body from public.prospect_prompt where key = 'lead_email'`)
+  const c5 = val(`select body from public.prospect_prompt where key = 'lead_critic'`)
+  check('it applies, and applies twice: the email at v8, the critic at v5, each change made once',
+    val(`select string_agg(key || '=' || right(note, 4), ',' order by key) from public.prospect_prompt where key in ('lead_email', 'lead_critic')`) === 'lead_critic=(v5),lead_email=(v8)'
+    && (e8.match(/Keep the shape you were given/g) ?? []).length === 1 && (c5.match(/One plain line on the one job Alex/g) ?? []).length === 1)
+  check('  …the email knows the three shapes and shows one example of each',
+    ['DETAIL, QUESTION, WHY YOU ASK', 'QUESTION FIRST', 'DETAIL, GUESS, OFFER'].every((k) => (e8.match(new RegExp(k, 'g')) ?? []).length === 2))
+  check('  …the example question the emails copied is gone, and "usually" is banned', !/at your end\?/.test(e8) && /no "usually", "typically"/.test(e8))
+  check('  …the critic marks against 40 to 80 words', /brief: 40 to 80 words/.test(c5) && !/50 to 90/.test(c5))
+  check('  …the critic is still the one the writer ran with, edits included', /Every edit must itself keep every rule/.test(c5) && /is invented: true is 1/.test(c5))
+
   line('\nJOB SIGNALS (202612090400)')
   const jobs = readFileSync(join(ROOT, 'supabase/migrations', '202612090400_job_signals.sql'), 'utf8')
   for (let i = 0; i < 2; i++) psql(jobs)
