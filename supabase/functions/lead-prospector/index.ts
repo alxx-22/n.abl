@@ -703,7 +703,7 @@ async function research(ctx: Ctx): Promise<StageResult> {
   /* Not trading, or cannot be trusted to pay: ended here, before a
      single model call or a single fetch of their site. */
   const extras = !onRegister || registerRefusal(profile) ? {} : await registerExtras(cand, profile)
-  const size = sizeVerdict((extras as any).accounts, cand.sic_codes, { min: settings.min_employees, max: settings.max_employees })
+  const size = sizeVerdict((extras as any).accounts, cand.sic_codes, { min: settings.min_employees, max: settings.max_employees, floor: settings.refuse_below_employees })
   const refusal = registerRefusal(profile) ?? size.refuse
   const register = registerLines(cand, { profile, officers, ...extras })
   const registerText = ['REGISTER', ...register.map((r) => `${r.key}: ${r.text}`)]
@@ -1124,7 +1124,7 @@ async function lookupOne(cfg: Cfg, settings: any, cand: any, move: Ctx['move'], 
     const refusal = registerRefusal(profile)
     if (refusal) return { found: null, why: refusal, steps: 0, model: null, skip: { status: 'refused', note: `Not looked for: ${refusal}.` } }
     const extras: any = await registerExtras(cand, profile).catch(() => ({}))
-    const size = sizeVerdict(extras?.accounts ?? null, cand.sic_codes, { min: settings.min_employees, max: settings.max_employees })
+    const size = sizeVerdict(extras?.accounts ?? null, cand.sic_codes, { min: settings.min_employees, max: settings.max_employees, floor: settings.refuse_below_employees })
     const small = size.refuse || size.caution
     if (small) return { found: null, why: small, steps: 0, model: null, skip: { status: 'no_fit', note: `Not looked for: ${small}.` } }
     staff = Number.isFinite(extras?.accounts?.employees) ? extras.accounts.employees : null

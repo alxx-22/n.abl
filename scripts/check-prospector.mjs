@@ -592,6 +592,12 @@ console.log('\nTHE REGISTER, READ FURTHER: HEADCOUNT, LATE FILINGS, GROUPS, SIZE
   ok('  …a trade of one is a caution, as before', /below the 5/.test(sizeVerdict({ employees: 1 }, ['43210']).caution ?? ''))
   ok('  …but not a professional practice, whose own time is the bottleneck', !sizeVerdict({ employees: 1 }, ['69201']).caution)
   ok('  …and recruitment is a niche now, so a one-person agency is cautioned', /below the 5/.test(sizeVerdict({ employees: 1 }, ['78109']).caution ?? ''))
+  ok('a floor refuses before any agent: 2 filed employees under a floor of 3', /under the 3/.test(sizeVerdict({ employees: 2 }, ['62012'], { floor: 3 }).refuse ?? ''))
+  ok('  …0 says "no employees"', /no employees/.test(sizeVerdict({ employees: 0 }, ['62012'], { floor: 3 }).refuse ?? ''))
+  ok('  …at the floor it is a caution, not a refusal', !sizeVerdict({ employees: 3 }, ['62012'], { floor: 3 }).refuse && /below the 5/.test(sizeVerdict({ employees: 3 }, ['62012'], { floor: 3 }).caution ?? ''))
+  ok('  …a professional practice is not refused by it', !sizeVerdict({ employees: 1 }, ['69201'], { floor: 3 }).refuse)
+  ok('  …off by default', clampSettings({}).refuse_below_employees === 0)
+  ok('  …never above the bottom of the band', clampSettings({ refuse_below_employees: 9, min_employees: 5 }).refuse_below_employees === 5)
   ok('  …and no headcount says nothing either way', !sizeVerdict(null, []).refuse && !sizeVerdict({ employees: null }).caution)
   ok('every address on its own site outside the territory is out of area — Wakefield Driveways traded from WF',
     tradesOutside(['<p>Unit 3, Wakefield WF2 7AB</p>'], ['NG', 'DE']).join() === 'WF2')

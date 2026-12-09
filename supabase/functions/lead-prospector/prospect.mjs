@@ -80,6 +80,11 @@ export const ENVELOPE = {
      business/01-positioning/ideal-customer-profile.md: 5 to about 200. */
   min_employees: [0, 50],
   max_employees: [10, 1000],
+  /* Under this many filed employees, refused before any agent rather
+     than cautioned: 0 is off. The first UK-wide night (9 Dec) sent
+     companies with 0, 1 and 2 filed employees to the agents, who
+     spent their calls agreeing they were too small. */
+  refuse_below_employees: [0, 50],
 }
 
 export const STAGES = ['research', 'signals', 'sales', 'specialists']
@@ -96,6 +101,7 @@ export function clampSettings(raw) {
   if (!Number.isFinite(Number(raw?.max_employees)) || raw?.max_employees === null) out.max_employees = 250
   /* A band upside down would refuse everyone: the top never sits below the bottom. */
   out.max_employees = Math.max(out.max_employees, out.min_employees)
+  out.refuse_below_employees = Math.min(out.refuse_below_employees, out.min_employees)
   const reserve = raw?.stage_reserve_ms && typeof raw.stage_reserve_ms === 'object' ? raw.stage_reserve_ms : {}
   out.stage_reserve_ms = {}
   for (const s of STAGES) {
@@ -958,11 +964,12 @@ export function registerCautions(profile) {
     any more, because it is now one of the four niches, with the same
     five-person floor as the rest. */
 const PROFESSIONAL_SIC = /^(66220|69\d{3}|70229|71\d{3}|74\d{3})$/
-export function sizeVerdict(accounts, sicCodes = [], { min = 5, max = 250 } = {}) {
+export function sizeVerdict(accounts, sicCodes = [], { min = 5, max = 250, floor = 0 } = {}) {
   const n = accounts?.employees
   if (n === null || n === undefined || !Number.isFinite(n)) return { refuse: null, caution: null }
   if (n > max) return { refuse: `its filed accounts give ${n} employees, over the ${max} we serve`, caution: null }
   const professional = (Array.isArray(sicCodes) ? sicCodes : []).some((c) => PROFESSIONAL_SIC.test(String(c)))
+  if (n < floor && !professional) return { refuse: `its filed accounts give ${n === 0 ? 'no employees' : `${n} employee${n === 1 ? '' : 's'}`}, under the ${floor} that is worth an agent's time`, caution: null }
   if (n < min && !professional) return { refuse: null, caution: `its filed accounts give ${n === 0 ? 'no employees beyond its directors' : `${n} employee${n === 1 ? '' : 's'}`}, below the ${min} we serve` }
   return { refuse: null, caution: null }
 }
