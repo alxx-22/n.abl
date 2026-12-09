@@ -512,6 +512,21 @@ insert into public.prospect_setting (key, value, note) values ('service_focus', 
   const JSIGS = ['job_signals_config()', 'job_signal_board_next(text, integer)', 'job_signal_save(text, jsonb)', 'job_signal_unmatched(integer)', 'job_signal_resolve(text, text, text, jsonb)', 'job_signal_upload(jsonb)']
   check('nobody signed out can call any of them', JSIGS.every((x) => !can('anon', x)), JSIGS.filter((x) => can('anon', x)).join(', '))
   check('  …the team can only upload', can('authenticated', 'job_signal_upload(jsonb)') && JSIGS.slice(0, 5).every((x) => !can('authenticated', x)))
+
+  line('\nLEAD WRITER ENRICHES WHILE THE MODELS REST (202612091400)')
+  for (let i = 0; i < 2; i++) psql(readFileSync(join(ROOT, 'supabase/migrations', '202612091000_lead_writer_flash_preview_fallback.sql'), 'utf8'))
+  for (let i = 0; i < 2; i++) psql(readFileSync(join(ROOT, 'supabase/migrations', '202612091400_lead_writer_enriches_while_models_rest.sql'), 'utf8'))
+  check('it applies, and applies twice; the critique keeps the writer\'s key and the research key stays the lookup\'s',
+    val(`select count(*) from public.outreach_model where role like 'lead\\_%' and key_secret = 'GEMINI_RESEARCH_API_KEY'`) === '0')
+  psql(`update public.lead_draft set claimed_at = null`)
+  const enr = JSON.parse(val(`select coalesce(public.lead_writer_next('enrich')::text, 'null')`))
+  check('asked for the enrich step only, it passes over the older draft at another stage',
+    enr?.stage === 'enrich' && enr?.candidate?.company_name === 'ACME ANALYTICS LIMITED')
+  check('  …and has nothing more once that one is claimed', val(`select coalesce(public.lead_writer_next('enrich')::text, 'none')`) === 'none')
+  check('  …asked for any stage, it still hands out the oldest', JSON.parse(val(`select public.lead_writer_next()::text`))?.stage === 'write')
+  check('  …the old form is gone, and nobody signed in or out can call the new one',
+    val(`select to_regprocedure('public.lead_writer_next()') is null`) === 't'
+    && !can('anon', 'lead_writer_next(text)') && !can('authenticated', 'lead_writer_next(text)') && can('service_role', 'lead_writer_next(text)'))
 } catch (e) {
   bad('the check itself failed', String(e.stderr || e.message).replace(/\s+/g, ' ').slice(0, 400))
 } finally {

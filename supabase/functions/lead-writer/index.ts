@@ -385,6 +385,22 @@ Deno.serve(async (req) => {
           if (busy) {
             /* Nobody's fault: back in the queue, uncounted, and this wake ends. */
             await rpc('lead_writer_save', { p_id: cur.id, p_patch: { release: true, error: why } })
+            /* The enrich step needs no model: read the companies waiting
+               for it, so their evidence and rule score are ready when
+               the allowance comes back. */
+            while (Date.now() < deadline - 25_000) {
+              const e = await rpc('lead_writer_next', { p_stage: 'enrich' })
+              if (!e) break
+              try {
+                done.push({ company: e.candidate?.company_name, stage: 'enrich', what: await advance(cfg, e, deadline) })
+                await rpc('lead_writer_save', { p_id: e.id, p_patch: { release: true } })
+              } catch (err2) {
+                const why2 = String((err2 as Error).message).slice(0, 400)
+                done.push({ company: e.candidate?.company_name, stage: 'enrich', error: why2.slice(0, 200) })
+                const out = (e.attempts ?? 0) + 1 >= Number(cfg.settings?.max_attempts ?? 3)
+                await rpc('lead_writer_save', { p_id: e.id, p_patch: { attempt: 1, error: why2, ...(out ? { stage: 'done', status: 'failed', release: true } : {}) } })
+              }
+            }
             return reply({ done, stopped: 'busy', ms: Date.now() - started })
           }
           /* Its own fault: counted, and left claimed, so the claim's ten
