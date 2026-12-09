@@ -772,6 +772,11 @@ ok('lintEmail: output weighed against their size is the small-firm template',
   && sized('"Measurable assurance" is a big promise for a team of eight to keep every month.'))
 ok('  …but "a lot" about their work, with no headcount, passes',
   !sized("That's a lot of candidate history to keep in Vincere.") && !sized('Running perm and contract means a lot of notes after each call.'))
+const sizedUp = (body) => lintEmail({ subject: 'x y', body }).some((p) => /sizes up their work for them/.test(p))
+ok('lintEmail: sizing up their work for them is refused too',
+  sizedUp('Managing the full lifecycle from survey to installation is a lot to coordinate.') && sizedUp('Taking a signage project from survey to install is a long chain to manage.'))
+ok('  …but saying what happens in the work passes',
+  !sizedUp('The slow part is usually turning survey notes into a price.') && !sizedUp("That's a lot of Vincere to keep current between calls."))
 ok('lintEmail lists every problem, not just the first',
   lintEmail({ subject: 'Hello There Friend Of Mine Today', body: 'I hope you are well! I came across your site.' }).length >= 4)
 

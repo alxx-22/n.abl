@@ -473,6 +473,14 @@ insert into public.prospect_setting (key, value, note) values ('service_focus', 
   check('  …its examples are invented, and size against output is named as the template to avoid',
     !/600\+ placements|measurable assurance/i.test(tq) && /a lot for a team of eight/.test(tq) && /home-page headline or tagline/.test(tq))
 
+  line('\nHOOKS BEYOND THEIR WEBSITE (202612091300)')
+  for (let i = 0; i < 2; i++) psql(readFileSync(join(ROOT, 'supabase/migrations', '202612091300_lead_hooks_beyond_their_website.sql'), 'utf8'))
+  const q5 = val(`select body from public.prospect_prompt where key = 'lead_qualify'`)
+  const e6 = val(`select body from public.prospect_prompt where key = 'lead_email'`)
+  check('it applies, and applies twice: the triage at v5, the email at v6, each change made once',
+    val(`select string_agg(key || '=' || right(note, 4), ',' order by key) from public.prospect_prompt where key in ('lead_email', 'lead_qualify')`) === 'lead_email=(v6),lead_qualify=(v5)'
+    && (q5.match(/strength 2 at most however precisely/g) ?? []).length === 1 && (e6.match(/where things pile up/g) ?? []).length === 1)
+
   line('\nJOB SIGNALS (202612090400)')
   const jobs = readFileSync(join(ROOT, 'supabase/migrations', '202612090400_job_signals.sql'), 'utf8')
   for (let i = 0; i < 2; i++) psql(jobs)

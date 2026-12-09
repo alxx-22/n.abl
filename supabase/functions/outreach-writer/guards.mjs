@@ -785,6 +785,13 @@ export function lintEmail(raw, { trigger = null, evidence = '', step = 1, settin
   const load = body.match(SIZE_LOAD)
   if (load) problems.push(`weighs their output against their size ("${load[0].trim()}"): it reads as the template every small-firm email used`)
 
+  /* Sizing up their work for them ("is a lot to coordinate", "a long
+     chain to manage"), with or without a headcount. The emails that had
+     no trigger all reached for it, after reading their services back. */
+  const SIZE_UP = /\b(?:is|are|that's|that is|it's|it is)\s+(?:quite\s+)?(?:a lot|a long chain|a big (?:promise|job|ask)|plenty|a heavy load)\s+(?:to|for)\b[^.?!\n]*/i
+  const sized = !load && body.match(SIZE_UP)
+  if (sized) problems.push(`sizes up their work for them ("${sized[0].trim()}"): say what happens in it instead`)
+
   /* The trigger is why this person and why now. Paraphrase is fine, so
      the test is that most of its content words made it into the body. */
   if (trigger && step === 1) {
