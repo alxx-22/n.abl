@@ -312,3 +312,11 @@ otherwise.
     - `npm run test:job-signals` (31)
     - `npm run test:prospect-targets` (84)
     - `npm run test:prospector`
+- **9 Dec, morning: reviewed the overnight drafts as a sales manager and fixed what they showed.**
+  - **The writer reads new companies while the models rest.** When every writer model is out of allowance or resting after a timeout, a wake now spends its time on the enrich stage (no model) instead of returning. Migration `202612091400`.
+  - **Selling roles on a company's own careers page count.** When a company has no jobs board the writer can read, the roles named on its careers page are taken as open roles.
+  - **Hooks reach the writer whole.** Long hook text is cut at a word with an ellipsis, not mid-sentence.
+  - **The UK arm of an overseas company can't be a P1 or P2.** When every serving director lives outside the UK, the rules score holds the lead at P3, because the buyer is not in the UK.
+  - **A software company's hook is how it sells.** Triage v6 and email v7: a company's own product features are its customers' problems, so for a software company the hook comes from its demos, trials, follow-ups and CRM. Emails no longer open on a general claim about the trade ("X usually stalls between A and B"), and `lintEmail` refuses an opener of that shape. Migration `202612091500`.
+  - **Checks:** `npm run test:lead-writer` (89), `npm run test:outreach-guards`, `npm run test:prospect-targets` (105).
+  - **Live since 9 Dec, 08:10 UTC** (`lead-writer` deployed, both migrations applied).
