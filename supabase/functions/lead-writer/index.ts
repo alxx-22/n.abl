@@ -26,7 +26,7 @@
 
 import {
   jobBoards, boardApi, parseBoard, salesRoles, pickRecipient, newDirectors, allotments,
-  evidencePack, packText, ruleScore, validateQualify, validateCritique, shortName, afterCritique, hookIndex, usedLines, serviceLines, proofLine,
+  evidencePack, packText, ruleScore, validateQualify, validateCritique, shortName, afterCritique, hookIndex, settlePriority, usedLines, serviceLines, proofLine,
 } from './writer.mjs'
 import { lintEmail, quotaScope } from '../outreach-writer/guards.mjs'
 
@@ -273,7 +273,9 @@ async function advance(cfg: any, d: any, deadline: number) {
 
   if (d.stage === 'qualify') {
     const { parsed, model, thinking } = await ask(cfg, 'lead_qualify', header, deadline)
-    const q = validateQualify(parsed, pack)
+    const q: any = validateQualify(parsed, pack)
+    const settled = settlePriority(q.priority, d.rule)
+    if (settled.note) { q.qualifier_priority = q.priority; q.priority_note = settled.note; q.priority = settled.priority }
     const write = q.priority === 'P1' || q.priority === 'P2'
     await save({ stage: write ? 'write' : 'done', status: write ? 'working' : 'not_written', priority: q.priority, qualify: q,
       models: { qualify: `${model}${thinking ? ` (thinking ${thinking})` : ''}` }, ...(write ? {} : { release: true }) })

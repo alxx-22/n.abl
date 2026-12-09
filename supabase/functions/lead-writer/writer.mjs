@@ -336,6 +336,20 @@ export function validateCritique(raw) {
   }
 }
 
+/** The priority the lead goes forward with. The qualifier (a model) sets
+    it; P1 also needs the rule score (code, from filed facts and measured
+    signals) to see a trigger, so one method's mistake cannot make a lead
+    urgent on its own. On 9 December the qualifier read a director
+    appointed in 2025 as "this year" and called Data Connect P1; the rule
+    had no trigger for it. A capped lead is still written to, as P2. */
+export function settlePriority(qualified, rule) {
+  const q = String(qualified ?? '').toUpperCase()
+  if (q === 'P1' && rule?.priority !== 'P1') {
+    return { priority: 'P2', note: `the qualifier said P1; held at P2 because the rule score found no measured trigger (${rule?.priority ?? 'no rule score'})` }
+  }
+  return { priority: q || 'P3', note: null }
+}
+
 /** Which hook the next draft is written on: the first, unless the critic
     has dropped drafts, each of which moves us one hook down the list. */
 export function hookIndex(drafts = []) {

@@ -5,7 +5,7 @@
 
 import {
   jobBoards, boardApi, parseBoard, roleKind, salesRoles, firstName, pickRecipient, newDirectors, allotments,
-  evidencePack, packText, ruleScore, validateQualify, validateCritique, shortName, fillEmail, withFooter, afterCritique, hookIndex, usedLines, ageWords, serviceLines, proofLine,
+  evidencePack, packText, ruleScore, validateQualify, validateCritique, shortName, fillEmail, withFooter, afterCritique, hookIndex, settlePriority, usedLines, ageWords, serviceLines, proofLine,
 } from '../supabase/functions/lead-writer/writer.mjs'
 
 let pass = 0, fail = 0
@@ -172,6 +172,13 @@ ok('"Northwind (UK) Ltd" keeps its own case', shortName('Northwind (UK) Ltd') ==
 ok('the first name is filled, or "there"', fillEmail('Hi {first_name},', { first_name: 'Jane' }) === 'Hi Jane,' && fillEmail('Hi {first_name},', {}) === 'Hi there,')
 ok('the footer signs it Alex, names the notice and the opt-out',
   /\nAlex\n/.test(withFooter('Body')) && /nabl\.agency\/privacy/.test(withFooter('Body')) && /I won't email again/.test(withFooter('Body')))
+
+section('TWO METHODS FOR P1')
+const capped = settlePriority('P1', { priority: 'P2' })
+ok('a qualifier P1 the rule score does not back is held at P2, with the reason', capped.priority === 'P2' && /no measured trigger/.test(capped.note), capped)
+ok('  …and one the rule score backs stays P1', settlePriority('P1', { priority: 'P1' }).priority === 'P1' && settlePriority('P1', { priority: 'P1' }).note === null)
+ok('  …and P2, P3 and DQ pass through whatever the rule says', ['P2', 'P3', 'DQ'].every((p) => settlePriority(p, { priority: 'DQ' }).priority === p))
+ok('  …and a missing rule score cannot make P1', settlePriority('p1', null).priority === 'P2')
 
 console.log(`\n${fail ? `${fail} FAILED, ` : ''}${pass} passed`)
 process.exit(fail ? 1 : 0)
