@@ -324,6 +324,26 @@ export function validateCritique(raw) {
   }
 }
 
+/** Which hook the next draft is written on: the first, unless the critic
+    has dropped drafts, each of which moves us one hook down the list. */
+export function hookIndex(drafts = []) {
+  return drafts.filter((d) => d?.critique?.verdict === 'drop').length
+}
+
+/** What happens after a critique. A dropped hook is not a dropped lead
+    while a stronger-than-nothing hook is left: we write again on the next
+    one. Otherwise the first critique can send it back once for a rewrite,
+    and the second decides. */
+export function afterCritique({ stage, verdict, clean, hooks = [], drafts = [], minStrength = 3 }) {
+  if (verdict === 'drop') {
+    const next = hooks[hookIndex(drafts)]
+    if (next && Number(next.strength ?? 0) >= minStrength && drafts.length < 4) return { stage: 'write', status: 'working' }
+    return { stage: 'done', status: 'dropped' }
+  }
+  if (stage === 'critic' && (verdict === 'revise' || !clean)) return { stage: 'revise', status: 'working' }
+  return { stage: 'done', status: verdict === 'send' && clean ? 'ready' : 'needs_edit' }
+}
+
 /* ---------- names and slots ---------- */
 
 /** "ACME SOFTWARE LTD" -> "Acme Software". What people call their own company. */

@@ -5,7 +5,7 @@
 
 import {
   jobBoards, boardApi, parseBoard, roleKind, salesRoles, firstName, pickRecipient, newDirectors, allotments,
-  evidencePack, packText, ruleScore, validateQualify, validateCritique, shortName, fillEmail, withFooter,
+  evidencePack, packText, ruleScore, validateQualify, validateCritique, shortName, fillEmail, withFooter, afterCritique, hookIndex,
 } from '../supabase/functions/lead-writer/writer.mjs'
 
 let pass = 0, fail = 0
@@ -127,6 +127,24 @@ const c1 = validateCritique({ scores: { specific: 5, relevant: 5, human: 5, brie
 ok('"send" with a weak truth mark becomes "revise"', c1.verdict === 'revise' && c1.total === 28)
 const c2 = validateCritique({ scores: { specific: 9, relevant: 'x' }, verdict: 'maybe', edits: ['a', '', 'b'] })
 ok('marks are held to 1–5 and an unknown verdict is revise', c2.scores.specific === 5 && c2.scores.relevant === 1 && c2.verdict === 'revise' && c2.edits.length === 2)
+
+section('AFTER THE CRITIC')
+const hooks3 = [{ id: 'h1', strength: 5 }, { id: 'h2', strength: 4 }, { id: 'h3', strength: 2 }]
+const dropped = (n) => Array.from({ length: n }, () => ({ critique: { verdict: 'drop' } }))
+ok('no drafts dropped: the first hook', hookIndex([]) === 0 && hookIndex([{ critique: { verdict: 'revise' } }]) === 0)
+ok('one draft dropped: the second hook', hookIndex(dropped(1)) === 1)
+ok('a dropped hook with a strong one left: write again on it',
+  JSON.stringify(afterCritique({ stage: 'critic', verdict: 'drop', clean: true, hooks: hooks3, drafts: dropped(1) })) === JSON.stringify({ stage: 'write', status: 'working' }))
+ok('  …but not on a hook weaker than 3',
+  afterCritique({ stage: 'critic', verdict: 'drop', clean: true, hooks: hooks3, drafts: dropped(2) }).status === 'dropped')
+ok('  …and not when no hook is left',
+  afterCritique({ stage: 'critic', verdict: 'drop', clean: true, hooks: hooks3.slice(0, 1), drafts: dropped(1) }).status === 'dropped')
+ok('  …and never past four drafts',
+  afterCritique({ stage: 'critic2', verdict: 'drop', clean: true, hooks: [...hooks3, { strength: 5 }, { strength: 5 }], drafts: [...dropped(1), {}, {}, { critique: { verdict: 'drop' } }] }).status === 'dropped')
+ok('first critique "revise": rewrite once', afterCritique({ stage: 'critic', verdict: 'revise', clean: true }).stage === 'revise')
+ok('first critique "send" with a lint problem: rewrite', afterCritique({ stage: 'critic', verdict: 'send', clean: false }).stage === 'revise')
+ok('first critique "send" and clean: ready', afterCritique({ stage: 'critic', verdict: 'send', clean: true }).status === 'ready')
+ok('second critique "revise": a person edits it', JSON.stringify(afterCritique({ stage: 'critic2', verdict: 'revise', clean: true })) === JSON.stringify({ stage: 'done', status: 'needs_edit' }))
 
 section('NAMES, SLOTS AND THE FOOTER')
 ok('"ACME ANALYTICS LTD" is "Acme Analytics"', shortName('ACME ANALYTICS LTD') === 'Acme Analytics')

@@ -26,7 +26,7 @@
 
 import {
   jobBoards, boardApi, parseBoard, salesRoles, pickRecipient, newDirectors, allotments,
-  evidencePack, packText, ruleScore, validateQualify, validateCritique, shortName,
+  evidencePack, packText, ruleScore, validateQualify, validateCritique, shortName, afterCritique, hookIndex,
 } from './writer.mjs'
 import { lintEmail, quotaScope } from '../outreach-writer/guards.mjs'
 
@@ -271,8 +271,9 @@ async function advance(cfg: any, d: any, deadline: number) {
   }
 
   const q = d.qualify ?? {}
-  const hook = (q.hooks ?? [])[0]
   const drafts: any[] = Array.isArray(d.drafts) ? d.drafts : []
+  /* A hook the critic dropped is not tried again; the next one is. */
+  const hook = (q.hooks ?? [])[hookIndex(drafts)] ?? (q.hooks ?? [])[0]
   const recipientLine = d.recipient
     ? `A director${d.recipient.occupation ? ` whose occupation is ${d.recipient.occupation}` : ''}, one of ${d.recipient.directors}. Write {first_name}.`
     : 'A director. Write {first_name}.'
@@ -319,13 +320,11 @@ async function advance(cfg: any, d: any, deadline: number) {
     const c = validateCritique(parsed)
     const next = drafts.map((x: any, i: number) => (i === drafts.length - 1 ? { ...x, critique: c } : x))
     const clean = !(cur?.lint ?? []).length
-    let stage = 'done', status = 'working'
-    if (c.verdict === 'drop') status = 'dropped'
-    else if (d.stage === 'critic' && (c.verdict === 'revise' || !clean)) stage = 'revise'
-    else status = c.verdict === 'send' && clean ? 'ready' : 'needs_edit'
+    /* The critique is saved on the draft first, so a drop counts towards the next hook. */
+    const { stage, status } = afterCritique({ stage: d.stage, verdict: c.verdict, clean, hooks: q.hooks ?? [], drafts: next })
     await save({ stage, drafts: next, critic_total: c.total, models: { [d.stage]: `${model}${thinking ? ` (thinking ${thinking})` : ''}` },
       ...(stage === 'done' ? { status, release: true } : {}) })
-    return `critique ${c.total}/30, ${c.verdict}`
+    return `critique ${c.total}/30, ${c.verdict}${stage === 'write' ? ', writing again on the next hook' : ''}`
   }
 
   await save({ stage: 'done', release: true })
