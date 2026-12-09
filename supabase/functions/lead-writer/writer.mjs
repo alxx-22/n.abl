@@ -99,7 +99,7 @@ export function parseBoard(provider, body) {
 /* ---------- which roles are selling roles ---------- */
 
 const ROLE_KINDS = [
-  ['leader', /\b(?:head of (?:sales|growth|revenue|business development|partnerships|commercial)|sales director|director of sales|vp,? (?:of )?sales|vice president,? (?:of )?sales|chief revenue officer|cro|commercial director|sales lead|sales manager|founding (?:ae|account executive|sales))\b/i],
+  ['leader', /\b(?:head of (?:sales|growth|revenue|business development|partnerships|commercial)|sales director|director of sales|vp,? (?:of )?sales|vice president,? (?:of )?sales|chief revenue officer|cro|commercial director|sales lead|sales manager|sales management|founding (?:ae|account executive|sales))\b/i],
   ['ops', /\b(?:revenue operations|revops|sales operations|sales ops|crm (?:manager|administrator|admin)|salesforce administrator|hubspot administrator|go[- ]to[- ]market operations|gtm operations)\b/i],
   ['sdr', /\b(?:sdr|bdr|sales development|business development (?:rep|representative|executive|associate)|lead generation|appointment setter|outbound (?:rep|specialist)|inside sales)\b/i],
   ['ae', /\b(?:account executive|ae|sales executive|new business (?:manager|executive|sales)|sales consultant|enterprise sales|mid[- ]market sales)\b/i],
@@ -114,6 +114,32 @@ export function roleKind(title) {
   if (!t || NOT_SALES.test(t) && !/\b(?:sales|account executive|sdr|bdr|revenue)\b/i.test(t)) return null
   for (const [kind, re] of ROLE_KINDS) if (re.test(t)) return kind
   return /\bsales\b/i.test(t) ? 'sales' : null
+}
+
+/* A job title has a job noun; a menu link ("Talk to sales") does not. */
+const JOB_NOUN = /\b(?:manager|management|executive|representative|rep|director|lead|head|ae|sdr|bdr|bdm|consultant|specialist|associate|officer|partner|coordinator|administrator|developer|operations|ops)\b/i
+const NOT_A_ROLE = /\b(?:contact|talk to|speak to|book|call us|demo|our|we|you|your|about|meet|login|log in|sign)\b/i
+
+/** Selling roles named on a company's own careers page (not an ATS),
+    read by code from its headings, links and list items: titles only,
+    never a sentence, so a role counts only if the page names it. */
+export function careerRoles(html) {
+  const text = (x) => String(x).replace(/<[^>]+>/g, ' ').replace(/&amp;/g, '&').replace(/&#x27;|&#39;|&rsquo;/g, "'")
+    .replace(/&nbsp;|&#160;/g, ' ').replace(/&[a-z]+;|&#\d+;/gi, ' ').replace(/\s+/g, ' ').trim()
+  const body = String(html ?? '').replace(/<(script|style|noscript|svg|nav|footer)\b[\s\S]*?<\/\1>/gi, ' ')
+  const out = []
+  const seen = new Set()
+  for (const m of body.matchAll(/<(h[1-6]|a|li|dt|strong|b)\b[^>]*>([\s\S]*?)<\/\1>/gi)) {
+    const t = text(m[2]).replace(/^[\s·•|:-]+|[\s·•|:-]+$/g, '')
+    if (t.length < 3 || t.length > 80 || t.split(' ').length > 10 || /[.?!]\s/.test(t)) continue
+    if (!JOB_NOUN.test(t) || NOT_A_ROLE.test(t) || !roleKind(t)) continue
+    const k = t.toLowerCase()
+    if (seen.has(k)) continue
+    seen.add(k)
+    out.push({ title: t, board: 'site' })
+    if (out.length >= 8) break
+  }
+  return out
 }
 
 /** Open selling roles, newest first, each with how old it is. The same
@@ -220,7 +246,7 @@ export function evidencePack({ state = {}, roles = [], boards = [], newDirs = []
   for (const s of state.signals ?? []) {
     items.push({ id: s.id, kind: s.caution ? 'caution' : 'signal agreed by the research agents', text: clean(s.signal), strength: s.strength })
   }
-  roles.forEach((r, i) => items.push({ id: `j${i + 1}`, kind: !r.board || ATS.has(r.board) ? 'open role on their own jobs board' : `job advert on ${r.board}`,
+  roles.forEach((r, i) => items.push({ id: `j${i + 1}`, kind: r.board === 'site' ? 'open role on their own careers page' : !r.board || ATS.has(r.board) ? 'open role on their own jobs board' : `job advert on ${r.board}`,
     text: `"${r.title}"${r.location ? ` (${r.location})` : ''}${r.days != null ? `, posted ${r.days} days ago (${ageWords(r.days)})` : ', posting date not given'}`,
     quote: r.title, ...(r.posted ? { date: r.posted } : {}) }))
   if (boards.length && !roles.length) {

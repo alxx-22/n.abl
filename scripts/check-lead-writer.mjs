@@ -4,7 +4,7 @@
    No network. npm run test:lead-writer */
 
 import {
-  jobBoards, boardApi, parseBoard, roleKind, salesRoles, firstName, pickRecipient, newDirectors, allotments,
+  jobBoards, boardApi, parseBoard, roleKind, salesRoles, careerRoles, firstName, pickRecipient, newDirectors, allotments,
   evidencePack, packText, ruleScore, validateQualify, validateCritique, shortName, fillEmail, withFooter, afterCritique, hookIndex, settlePriority, usedLines, ageWords, serviceLines, proofLine,
 } from '../supabase/functions/lead-writer/writer.mjs'
 
@@ -44,6 +44,23 @@ ok('Personio XML', pers[0].title === 'Business Development Manager' && pers[0].l
 ok('a broken answer is no roles, not an error', parseBoard('greenhouse', '<html>').length === 0)
 
 section('WHICH ROLES ARE SELLING ROLES')
+{
+  const page = `<html><head><title>Careers</title></head><body><nav><a href="/sales">Talk to sales</a><a href="/careers">Careers</a></nav>
+    <h1>Join us</h1><p>We are hiring. Build and lead the revenue engine that converts our interest into signed customers.</p>
+    <div class="job"><header><span>Full-time · Senior / Lead Sales Management</span><h3>Senior / Lead Sales Management</h3></header>
+    <ul><li>Hire, train, and lead a team of 3–8 account executives and sales ops</li><li>Remote</li></ul></div>
+    <a href="/jobs/sdr">Sales Development Representative</a><a href="/jobs/sdr">Sales Development Representative</a>
+    <h3>Senior Software Engineer</h3><li>Contact our sales team</li><b>Sales</b><a href="/book">Book a demo with sales</a>
+    <footer><a>Head of Sales</a></footer></body></html>`
+  const r = careerRoles(page)
+  ok('a careers page names its selling roles: the sales manager and the SDR, once each', r.length === 2 && r[0].title === 'Senior / Lead Sales Management' && r[1].title === 'Sales Development Representative' && r.every((x) => x.board === 'site'), JSON.stringify(r))
+  ok('  …never a menu link, a sentence, an engineer, a bare "Sales" or the footer', !r.some((x) => /talk|book|contact|engineer|^sales$|head of sales|hire, train/i.test(x.title)))
+  ok('  …nothing from an empty page', careerRoles('').length === 0 && careerRoles(null).length === 0)
+  const pk = evidencePack({ roles: salesRoles(r) })
+  ok('  …and the evidence says where it was read, with no posting date', pk[0].kind === 'open role on their own careers page' && /posting date not given/.test(pk[0].text))
+  const rs = ruleScore({ employees: 12, roles: salesRoles(r), agentScore: 60, recipient: { why: 'x' } })
+  ok('  …so the rules count it: a selling role open, and a sales leader hired', rs.intent === 50 && rs.priority === 'P1', JSON.stringify(rs))
+}
 ok('"Founding AE" is a sales leader', roleKind('Founding AE') === 'leader')
 ok('"Sales Development Representative" is an SDR', roleKind('Sales Development Representative') === 'sdr')
 ok('"Revenue Operations Manager" is sales ops', roleKind('Revenue Operations Manager') === 'ops')

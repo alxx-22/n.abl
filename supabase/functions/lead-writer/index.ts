@@ -25,7 +25,7 @@
    ============================================================ */
 
 import {
-  jobBoards, boardApi, parseBoard, salesRoles, pickRecipient, newDirectors, allotments,
+  jobBoards, boardApi, parseBoard, salesRoles, careerRoles, pickRecipient, newDirectors, allotments,
   evidencePack, packText, ruleScore, validateQualify, validateCritique, shortName, afterCritique, hookIndex, settlePriority, usedLines, serviceLines, proofLine,
 } from './writer.mjs'
 import { lintEmail, quotaScope } from '../outreach-writer/guards.mjs'
@@ -199,8 +199,9 @@ async function enrich(cand: any, settings: any) {
     const home = await page(cand.website, ua)
     let html = home ?? ''
     const link = home ? careersLink(home, cand.website) : null
+    let careers: string | null = null
     if (link && link !== cand.website) {
-      const careers = await page(link, ua)
+      careers = await page(link, ua)
       if (careers) html += `\n${careers}`
       out.careers_page = link
     }
@@ -214,6 +215,8 @@ async function enrich(cand: any, settings: any) {
       out.jobs.push(...jobs.map((j: any) => ({ ...j, board: b.provider })))
       if (!body) out.notes.push(`${b.provider} board found; its API did not answer`)
     }
+    /* No board to read: the roles their own careers page names. */
+    if (!out.jobs.length && careers) out.jobs.push(...careerRoles(careers))
   } else out.notes.push('no website, so no jobs board was looked for')
   return out
 }
