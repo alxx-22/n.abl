@@ -285,4 +285,30 @@ otherwise.
   - Migration `202612090001` rewrites the research, signals and research-review prompts, and sets `service_focus` to `ai` and `software`.
   - The page-code detector now names CRMs and sales tools (Salesforce, Pipedrive, Zoho, Drift, Apollo, Leadfeeder), schedulers (Chili Piper, HubSpot meetings), recruitment CRMs (Bullhorn, Vincere, JobAdder and others) and jobs boards (Greenhouse, Lever, Ashby, Workable, Teamtailor and others). It matches embeds only, so a product that is just mentioned is not counted.
   - Checked by `npm run test:prospect-targets` (57 pass) and `npm run test:prospector`.
-  - **Not yet live.** Applying both migrations, deploying `lead-prospector`, retrying the candidates judged under the old brief and restarting the run each wait for Alex's OK.
+  - **Live since 9 Dec, 01:37 UTC.** Both migrations applied, `lead-prospector` deployed, the candidates judged under the old brief retried, and the UK B2B SaaS run restarted.
+- **9 Dec, overnight: a headcount floor, the lead writer, and job signals.**
+  - **Floor.** The December 2024 companies were almost all 0–2 filed staff, and the agents spent their calls agreeing so. Setting `refuse_below_employees` (live: 3) now refuses them on the register alone. The SaaS target now covers companies incorporated 2013–2021, newest month first.
+  - **Lead writer** (`supabase/functions/lead-writer`, migration `202612090300`). Each company the agents score at or above `writer_min_score` goes through five stages:
+    1. **Enrich.** Code reads Companies House officers and SH01 filings, and the open roles on the company's own jobs board through that board's public API.
+    2. **Qualify.** A sales manager's triage produces fit, intent and access ratings, a priority from P1 to DQ, and up to three hooks, each citing the evidence by id.
+    3. **Write.** The first email, written from the playbook.
+    4. **Critique.** A blunt critique marks the draft 1 to 5 on six things.
+    5. **Revise and re-critique.** One revision, then a second critique.
+    - Models: Gemini Flash with thinking (high for qualify and write, medium for the critique), each call capped at 60 s. On the free tier 3.8 and 3.7 Flash sat silent for the full minute on the first night, so 3.6 Flash now goes first for qualify and write and 3.5 Flash for the critique (each Flash model has its own 20-a-day allowance per key); 3.8 and 3.7 follow, then the latest alias.
+    - A critique that drops a hook moves the writer to the next hook of strength 3 or more, up to four drafts, before the lead is dropped.
+    - Each new email is shown the subjects, openers and questions of the last eight, and told not to reuse them, so a batch does not settle into one template.
+    - The writer takes companies scored 36 or more (just above the 35 cap the agents put on companies under 5 staff), so no qualify call is spent on a company already known to be too small.
+    - A rules-only score (method B) is kept beside the model's (method C) and the agents' (method A).
+    - Every draft is also held to `lintEmail`.
+    - Nothing is sent. No person's name reaches a model: the email carries `{first_name}`, which the dashboard fills from the register.
+    - `lead_feedback` holds Alex's verdicts.
+  - **Job signals** (`supabase/functions/job-signals`, migration `202612090400`). The sources are Reed, Adzuna, Jooble, Careerjet and Google Jobs through SerpApi, the last covering Indeed, Glassdoor and LinkedIn listings.
+    - Each source is idle until its key is a Supabase secret.
+    - Employers are matched to Companies House by exact name and queued ahead of the SIC searches.
+    - The LinkedIn module runs on Alex's PC only (`scripts/linkedin/`).
+    - Setup: `business/10-lead-sourcing/job-boards-setup.md`.
+  - **Checks:**
+    - `npm run test:lead-writer` (65)
+    - `npm run test:job-signals` (31)
+    - `npm run test:prospect-targets` (84)
+    - `npm run test:prospector`
