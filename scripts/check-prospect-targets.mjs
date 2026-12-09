@@ -442,6 +442,13 @@ insert into public.prospect_setting (key, value, note) values ('service_focus', 
     val(`select value::text from public.prospect_setting where key = 'writer_min_score'`) === '36'
     && val(`select incorporated_from || ':' || incorporated_to from public.prospect_target where name = 'UK B2B SaaS'`) === '2013-01-01:2021-12-31')
 
+  line('\nLEAD PROMPTS v3 (202612090600)')
+  for (let i = 0; i < 2; i++) psql(readFileSync(join(ROOT, 'supabase/migrations', '202612090600_lead_prompts_v3.sql'), 'utf8'))
+  check('it applies, and applies twice: three v3 prompts', val(`select count(*) from public.prospect_prompt where key like 'lead\\_%' and note like '%(v3)'`) === '3')
+  check('  …the triage looks for two facts that imply strain, the writer for the firm\'s size',
+    /join two facts that together imply strain/.test(val(`select body from public.prospect_prompt where key = 'lead_qualify'`))
+    && /Never list three things/.test(val(`select body from public.prospect_prompt where key = 'lead_email'`)))
+
   line('\nJOB SIGNALS (202612090400)')
   const jobs = readFileSync(join(ROOT, 'supabase/migrations', '202612090400_job_signals.sql'), 'utf8')
   for (let i = 0; i < 2; i++) psql(jobs)

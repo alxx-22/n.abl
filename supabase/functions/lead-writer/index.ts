@@ -290,6 +290,7 @@ async function advance(cfg: any, d: any, deadline: number) {
   const brief = [
     header, '',
     `WRITE TO: ${recipientLine}`,
+    `SIZE: ${d.enrich?.employees != null ? `they file ${d.enrich.employees} staff (directors included)` : 'their headcount is not filed'}${d.recipient?.directors ? ` and have ${d.recipient.directors} serving director(s)` : ''}.`,
     `THE HOOK (${hook?.id ?? 'h1'}): ${hook?.observation ?? ''} [evidence: ${(hook?.evidence ?? []).join(', ')}]`,
     `WHAT IT PROBABLY CAUSES: ${hook?.problem ?? ''}`,
     `OTHER HOOKS, if the first will not carry: ${(q.hooks ?? []).slice(1).map((h: any) => `${h.id}: ${h.observation}`).join(' | ') || 'none'}`,
