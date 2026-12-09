@@ -344,6 +344,23 @@ export function afterCritique({ stage, verdict, clean, hooks = [], drafts = [], 
   return { stage: 'done', status: verdict === 'send' && clean ? 'ready' : 'needs_edit' }
 }
 
+/** The lines a reader would notice repeating across Alex's emails: the
+    subject, the opening sentence and the closing question. The writer is
+    shown them so a batch never settles into one template. */
+export function usedLines(emails = []) {
+  const out = { subjects: [], openers: [], questions: [] }
+  for (const e of emails) {
+    const subject = String(e?.subject ?? '').trim()
+    const body = String(e?.body ?? '').replace(/^\s*hi\s+\{?first_name\}?\s*,?\s*/i, '').trim()
+    const sentences = body.split(/(?<=[.?!])\s+|\n+/).map((x) => x.trim()).filter(Boolean)
+    if (subject) out.subjects.push(subject)
+    if (sentences[0]) out.openers.push(sentences[0])
+    const q = [...sentences].reverse().find((x) => x.endsWith('?'))
+    if (q) out.questions.push(q)
+  }
+  return out
+}
+
 /* ---------- names and slots ---------- */
 
 /** "ACME SOFTWARE LTD" -> "Acme Software". What people call their own company. */

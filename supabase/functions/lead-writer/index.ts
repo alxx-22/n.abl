@@ -26,7 +26,7 @@
 
 import {
   jobBoards, boardApi, parseBoard, salesRoles, pickRecipient, newDirectors, allotments,
-  evidencePack, packText, ruleScore, validateQualify, validateCritique, shortName, afterCritique, hookIndex,
+  evidencePack, packText, ruleScore, validateQualify, validateCritique, shortName, afterCritique, hookIndex, usedLines,
 } from './writer.mjs'
 import { lintEmail, quotaScope } from '../outreach-writer/guards.mjs'
 
@@ -228,6 +228,15 @@ function registerFacts(state: any) {
   return { employees: Number.isFinite(n) ? n : null, accounts: text('r_accounts') }
 }
 
+/** The last few emails written for other companies. */
+async function recentEmails(id: string) {
+  const res = await fetch(`${SUPABASE_URL}/rest/v1/lead_draft?select=subject,body&body=not.is.null&id=neq.${encodeURIComponent(id)}&order=updated_at.desc&limit=8`, {
+    headers: { apikey: SERVICE_KEY, authorization: `Bearer ${SERVICE_KEY}` }, signal: AbortSignal.timeout(8_000),
+  }).catch(() => null)
+  if (!res?.ok) return []
+  return (await res.json().catch(() => [])) as { subject: string, body: string }[]
+}
+
 /* ---------- one stage ---------- */
 
 async function advance(cfg: any, d: any, deadline: number) {
@@ -293,7 +302,15 @@ async function advance(cfg: any, d: any, deadline: number) {
 
   if (d.stage === 'write' || d.stage === 'revise') {
     const prev = drafts[drafts.length - 1]
-    const user = d.stage === 'write' ? brief : [brief, '',
+    /* What Alex's other recent emails already say, so this one does not
+       open, ask or title itself the same way. */
+    const others = await recentEmails(d.id)
+    const used = usedLines(others)
+    const avoid = others.length ? ['', 'ALEX\'S OTHER RECENT EMAILS ALREADY USE THESE. Do not reuse them or their shape:',
+      `subjects: ${used.subjects.map((x) => `"${x}"`).join(', ') || 'none'}`,
+      `openers: ${used.openers.map((x) => `"${x}"`).join(' / ') || 'none'}`,
+      `questions: ${used.questions.map((x) => `"${x}"`).join(' / ') || 'none'}`].join('\n') : ''
+    const user = d.stage === 'write' ? brief + avoid : [brief + avoid, '',
       'YOUR LAST DRAFT:', `subject: ${prev?.subject ?? ''}`, prev?.body ?? '', '',
       `THE SALES MANAGER: verdict ${prev?.critique?.verdict ?? ''}; first read: ${prev?.critique?.first_read ?? ''}; spam risk: ${prev?.critique?.spam_risk ?? ''}`,
       `EDITS: ${(prev?.critique?.edits ?? []).map((x: string) => `- ${x}`).join('\n') || 'none'}`,

@@ -5,7 +5,7 @@
 
 import {
   jobBoards, boardApi, parseBoard, roleKind, salesRoles, firstName, pickRecipient, newDirectors, allotments,
-  evidencePack, packText, ruleScore, validateQualify, validateCritique, shortName, fillEmail, withFooter, afterCritique, hookIndex,
+  evidencePack, packText, ruleScore, validateQualify, validateCritique, shortName, fillEmail, withFooter, afterCritique, hookIndex, usedLines,
 } from '../supabase/functions/lead-writer/writer.mjs'
 
 let pass = 0, fail = 0
@@ -145,6 +145,16 @@ ok('first critique "revise": rewrite once', afterCritique({ stage: 'critic', ver
 ok('first critique "send" with a lint problem: rewrite', afterCritique({ stage: 'critic', verdict: 'send', clean: false }).stage === 'revise')
 ok('first critique "send" and clean: ready', afterCritique({ stage: 'critic', verdict: 'send', clean: true }).status === 'ready')
 ok('second critique "revise": a person edits it', JSON.stringify(afterCritique({ stage: 'critic2', verdict: 'revise', clean: true })) === JSON.stringify({ stage: 'done', status: 'needs_edit' }))
+
+section('LINES ALREADY USED THIS WEEK')
+const used = usedLines([
+  { subject: 'your bdm role', body: 'Hi {first_name},\n\nA BDM role on your careers page since March. That usually means the MD still writes every proposal.\n\nIs that you, or is it handled?' },
+  { subject: '', body: 'Hi {first_name}, Your pricing page sends every plan above Starter to a call. Worth a look?' },
+  { subject: 'x', body: '' },
+])
+ok('subjects are kept, empty ones skipped', used.subjects.join('|') === 'your bdm role|x')
+ok('the opener is the first sentence after the greeting', used.openers[0] === 'A BDM role on your careers page since March.' && used.openers[1] === 'Your pricing page sends every plan above Starter to a call.')
+ok('the question is the last sentence ending in a question mark', used.questions.join('|') === 'Is that you, or is it handled?|Worth a look?')
 
 section('NAMES, SLOTS AND THE FOOTER')
 ok('"ACME ANALYTICS LTD" is "Acme Analytics"', shortName('ACME ANALYTICS LTD') === 'Acme Analytics')
