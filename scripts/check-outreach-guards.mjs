@@ -790,6 +790,13 @@ ok('  …and so is any generalisation in the first line, with or without a stall
   && stockOpen('Hi {first_name},\n\nMarine and aviation placements typically mean a CRM full of screening notes.')
   && stockOpen('Hi {first_name},\n\nRail recruiters tend to run thin on notes.'))
 ok('  …but a plain detail of theirs to open passes', !stockOpen('Hi {first_name},\n\nYour BD manager advert wants someone to keep the CRM honest.\n\nWho does it now?'))
+const listed = (body) => lintEmail({ subject: 'x y', body }).some((p) => /lists three things/.test(p))
+ok('lintEmail: a list of three jobs or tools is refused',
+  listed('I set up tools to handle the account research, CRM logging, and outreach drafting so your hire sells.')
+  && listed('It works with Sage, Xero and QuickBooks.') && listed('Do you quote, scope or invoice it?'))
+ok('  …but two things, or a clause before two things, pass',
+  !listed('I take the call notes and the proposal draft off small teams.')
+  && !listed('When you bring on that many reps at once, setting up call prep and logging standards falls back on you.'))
 ok('lintEmail lists every problem, not just the first',
   lintEmail({ subject: 'Hello There Friend Of Mine Today', body: 'I hope you are well! I came across your site.' }).length >= 4)
 

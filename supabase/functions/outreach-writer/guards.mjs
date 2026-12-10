@@ -792,6 +792,14 @@ export function lintEmail(raw, { trigger = null, evidence = '', step = 1, settin
   const sized = !load && body.match(SIZE_UP)
   if (sized) problems.push(`sizes up their work for them ("${sized[0].trim()}"): say what happens in it instead`)
 
+  /* A list of three jobs or tools ("account research, CRM logging and
+     message drafts", "Sage, Xero and QuickBooks"). The prompt bans it;
+     on 10 December the line on what Alex does slid into one anyway,
+     and the critic read it as an AI SDR tool every time. */
+  const LIST3 = /\b[\w'’-]+(?: [\w'’-]+){0,2}, [\w'’-]+(?: [\w'’-]+){0,2},? (?:and|or) [\w'’-]+/i
+  const list3 = body.match(LIST3)
+  if (list3) problems.push(`lists three things ("${list3[0].trim().slice(0, 80)}"): pick the one that matters to them`)
+
   /* A general claim about their trade as the opener ("Remedial quotes
      usually stall between the survey and the price"). On 9 December
      three emails in a row opened this way, copying a prompt example. */

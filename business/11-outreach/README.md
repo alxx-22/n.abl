@@ -328,3 +328,6 @@ otherwise.
   - **Email v8 and critic v5** (migration `202612091600`): the shapes with one example each, the "usually" ban, the HPE proof as the why-you-ask line rather than a paragraph of its own, 40 to 80 words, and the critic expecting the one line on what Alex does.
   - **Checks:** `npm run test:lead-writer` (97), `npm run test:outreach-guards`, `npm run test:prospect-targets` (110). On the ten emails already written, the new checks flag all ten.
   - **Live since 9 Dec, 13:08 UTC.** Both Flash allowances were spent by then, so the first emails in the new shapes come after the 08:00 UTC reset.
+- **10 Dec, first batch in the three shapes.** Eleven emails written by 10:30 UTC: 2 ready, 8 needing an edit, 1 dropped (its only hook was their contact form). The openers vary, no first line generalises, and "I'd guess" is gone. What still costs marks:
+  - the hooks are mostly their own site (a quote button, a demo page), which the critic marks at 2 or 3 for specific: a data limit until job adverts come in;
+  - the line on what Alex does sometimes lists three jobs ("account research, CRM logging, and outreach drafting"). `lintEmail` now refuses a list of three short items.
