@@ -343,3 +343,14 @@ otherwise.
   - new examples, none saying "agents"; the playbook's four first emails rewritten to match.
 - **11 Dec, firms under five staff are fine** (Alex's decision). A firm filing one to four staff is no longer cautioned and capped below the writer's floor; only a filing of no employees at all is still refused before the agents (`202612112340`, knowledge `202612112330`). The ICP's disqualifier now reads "no staff at all".
 - **11 Dec, the batch rewritten.** The 31 finished drafts (7 ready, 22 needing an edit, 2 dropped) went back to the write step on the Live models and v9, their qualification kept.
+- **11 Dec, sturdier Live answers.** The first hour on Live showed three faults, each fixed in `lead-writer/live.mjs`:
+  - the model talked before answering ("I'll take a close look at your draft now"), so a Live call is now told that a program reads what it says;
+  - transcripts put real line breaks inside strings, or dropped the closing brace, so those are repaired. A brace is put back only once the turn is over and only when no sentence was cut off;
+  - a refusal was read from the model's name, which contains "thinking", so it is now read from the server's code and reason.
+  - Each step now reports every model it tried and why it moved on.
+- **12 Dec, the line about Alex as two plain sentences** (Alex: "needs to sound less AI like… mention the 2 years building AI in enterprise"). Under v9 nearly every email copied the prompt's example and hung the job off it after a colon ("…and now I do the same for smaller firms: getting those proposal drafts written up"). Email v10 and the critic (`202612120005`):
+  - the facts: two years at HPE building AI for its enterprise sales teams, then out on his own doing the same for smaller firms;
+  - who he is and the one job are two sentences of their own, with three ways to say the first and two to say the second;
+  - `lintEmail` refuses the job hung off the HPE line after a colon, and the critic marks it at most 3 for "human";
+  - an either/or question ending "…the consultants or you?" is no longer counted as a list of three;
+  - the playbook's principle 6 and its four first emails follow.

@@ -800,7 +800,13 @@ export function lintEmail(raw, { trigger = null, evidence = '', step = 1, settin
      and the research and CRM updates" is two clauses, not three things. */
   const ITEM = "(?!(?:and|or|but|so|then|because|which|who|while)\\b)[\\w'’-]+(?: [\\w'’-]+){0,2}"
   const LIST3 = new RegExp(`(?<![\\w'’-])${ITEM}, ${ITEM},? (?:and|or) [\\w'’-]+`, 'i')
-  const list3 = body.match(LIST3)
+  /* "Who writes up the calls for it, the consultants or you?" is an
+     either/or question, the way people talk: a question ending "or you"
+     (them, yourself) is let through. "Do you quote, scope or invoice
+     it?" is still a list. */
+  const list3 = body.split(/(?<=[.?!])\s+|\n+/)
+    .map((sentence) => { const m = sentence.match(LIST3); return m && !(/\?\s*$/.test(sentence) && /,? or (?:you|yourself|yourselves|them|him|her|me|us)$/i.test(m[0])) ? m : null })
+    .find(Boolean)
   if (list3) problems.push(`lists three things ("${list3[0].trim().slice(0, 80)}"): pick the one that matters to them`)
 
   /* A general claim about their trade as the opener ("Remedial quotes
@@ -827,6 +833,13 @@ export function lintEmail(raw, { trigger = null, evidence = '', step = 1, settin
     const v = SELF.test(sentence) && sentence.match(VENDOR)
     if (v) { problems.push(`talks about Alex in vendor words ("${v[0]}"): say what he'd do in plain words`); break }
   }
+  /* "...and now I do the same for smaller firms: getting those proposals
+     written up." The job hung off the line about him after a colon was
+     the shape of nearly every email on 11 December: say the job in a
+     sentence of its own. A colon before HPE ("Bit of background: two
+     years at HPE") is fine. */
+  const hung = body.match(/\bHPE\b[^.?!\n]*:\s*\S[^.?!\n]*/)
+  if (hung) problems.push(`hangs the job off the line about Alex after a colon ("${hung[0].slice(0, 80)}"): say the job in a sentence of its own`)
 
   /* The trigger is why this person and why now. Paraphrase is fine, so
      the test is that most of its content words made it into the body. */

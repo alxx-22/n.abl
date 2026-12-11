@@ -31,7 +31,10 @@ Six rules carry everything else:
 5. **Never sound generated.** If a sentence could be sent to anyone, it gets cut.
 6. **Never claim what hasn't happened.** No "I speak to a lot of founders",
    no "clients like you", until it is true. What we have is plain and true:
-   Alex spent two years building AI tools for HPE's sales teams. The HPE
+   Alex spent two years at HPE building AI for its enterprise sales teams,
+   then went out on his own to do the same for smaller firms. In an email
+   that is one plain sentence, and the job he'd take off them is a second
+   sentence of its own, never hung off the first after a colon. The HPE
    figures (90 people, 560 hours, $11.8m) are for a call or a follow-up,
    never a first email.
 
@@ -44,7 +47,7 @@ fits which moment, and switching.
 |---|---|---|
 | Email opener | **A detail of theirs, then the work behind it.** Problem-centric outbound (Josh Braun, 30 Minutes to President's Club), without the claim about their trade ("usually...") that every AI email now opens on | "Your BD manager advert wants someone to 'keep the CRM honest' from their first week." then "Who's keeping it honest until they start?" |
 | Email ask | **A question that is easy to say no to,** written fresh for them. Voss's no-oriented question still works, but "would it be a bad idea" is now a stock line every SDR tool sends | "Is that a job you'd hand over, or one you'd rather keep?" |
-| Proof | **Who Alex is, said plainly**, once, then the one job he'd take off them. Never "agents", "solutions", "platform" or "automate" about himself | "I spent two years building AI tools for HPE's sales teams, and now I do the same for smaller firms." |
+| Proof | **Who Alex is, said plainly**, once, then the one job he'd take off them. Never "agents", "solutions", "platform" or "automate" about himself | "For context, I spent the last two years at HPE building AI for their enterprise sales teams." Then, as its own sentence: "Here I'd start with the write-up after each demo." |
 | Follow-up | **A new angle, never "bumping this"** | "One thing I see a lot at seed stage: the CRM is only as good as the last Friday someone cleaned it. Is that you, or have you got it nailed?" |
 | Last email | **Close the loop.** A gentle takeaway | "I'll leave it here. If ramping the new reps ever comes up, reply 'later' and I'll check back in the new year." |
 | Call opener | **Honest permission and a reason.** Gong's call data favours saying why you rang | "Hi Sam, it's Alex from n.abl. This is a cold call, so feel free to hang up, but can I have 30 seconds to say why I rang, and you tell me if it's worth carrying on?" |
@@ -113,9 +116,9 @@ These pass the linter as written.
 > You're hiring two SDRs at Flowly, and both adverts ask them to keep the CRM
 > up to date from day one.
 >
-> Until they start, that probably lands on you. I spent two years building AI
-> tools for HPE's sales teams, and the research and CRM updates are where I'd
-> start for a team your size.
+> Until they start, that probably lands on you. For context, I spent the
+> last two years at HPE building AI for their enterprise sales teams. The
+> research and CRM updates are where I'd start for a team your size.
 >
 > Is that a job you'd hand over yet, or too early?
 
@@ -126,9 +129,10 @@ These pass the linter as written.
 > When the new BDM at Northgate wins a deal, who builds the quote and the
 > proposal?
 >
-> I ask because I spent two years at HPE building AI tools for its sales
-> teams, and I now do the same for smaller firms. A first draft of the quote
-> from the call notes, ready for someone to check, is where I'd start.
+> I ask because a first draft of the quote from the call notes, ready for
+> someone to check, is where I'd start. Bit of background: two years at HPE
+> building AI for the enterprise sales side, and now I work with smaller
+> firms.
 
 **Tech recruitment, new specialism.** subject: *the new data desk*
 
@@ -138,9 +142,9 @@ These pass the linter as written.
 >
 > Who writes up the screening calls for it, the consultants or you?
 >
-> I ask because I spent two years building AI tools for HPE's sales teams.
-> Having those write-ups drafted from the call and in your CRM before the
-> next one is where I'd start.
+> I ask because I'd have those write-ups drafted from the call and in your
+> CRM before the next one. Before going out on my own I spent two years
+> building AI for HPE's sales teams.
 
 **B2B agency, launching outbound.** subject: *your outbound service*
 
@@ -150,8 +154,9 @@ These pass the linter as written.
 > prospect.
 >
 > My guess is the research behind those lines falls on whoever's least busy.
-> I spent two years building AI tools for HPE's sales teams, and now I'd have
-> that first pass done before your team picks up the list.
+> Before going out on my own I spent two years building AI for HPE's
+> enterprise sales teams. Here I'd have that first pass done before your
+> team picks up the list.
 >
 > Is that a job you'd hand over, or one that has to stay in-house?
 

@@ -503,9 +503,9 @@ export function serviceLines(services = [], overall = null) {
 export function proofLine(employees) {
   const n = Number(employees)
   const small = employees == null || !(n >= 20)
-  return `WHO ALEX IS: say once, in your own words, that he spent two years at HPE building AI tools for its sales teams and now does the same for smaller firms; no HPE figures. ${small
-    ? `${employees == null ? 'Their size is unknown' : `They file ${employees} staff`}: keep HPE to a passing clause and put the weight on the job he would take off them.`
-    : 'Keep it to one clause, then the job he would take off them.'}`
+  return `WHO ALEX IS: say once, in your own words, that he spent two years at HPE building AI for its enterprise sales teams before going out on his own to do it for smaller firms; no HPE figures. Say the job he would take off them in a sentence of its own, never hung off the line about him after a colon. ${small
+    ? `${employees == null ? 'Their size is unknown' : `They file ${employees} staff`}: keep HPE to one short sentence and put the weight on the job.`
+    : 'Keep HPE to one short sentence, then the job.'}`
 }
 
 /* ---------- names and slots ---------- */

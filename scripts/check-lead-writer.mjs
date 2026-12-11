@@ -181,8 +181,8 @@ section('WHAT THE TRIAGE AND THE WRITER ARE TOLD')
 const sl = serviceLines([{ service: 'automation', score: 65, status: 'agreed', confirm_question: 'Which proposal do you build again and again?' }, { service: 'ai', score: null, status: 'disputed', confirm_question: 'x' }], 65)
 ok('each service is named as our product, with the agents\' question', /automation \(back-office agent\): 65, agreed\. They would ask: "Which proposal do you build again and again\?"/.test(sl))
 ok('  …and a disputed one says so, without a question', /ai \(sales co-pilot or document AI\): no agreement\.$/m.test(sl))
-ok('every brief says who Alex is: two years at HPE, no figures', [8, 20, 40, null].every((n) => /two years at HPE building AI tools for its sales teams/.test(proofLine(n)) && /no HPE figures/.test(proofLine(n))))
-ok('  …and to a small firm HPE stays a passing clause', /They file 8 staff: keep HPE to a passing clause/.test(proofLine(8)) && /size is unknown/.test(proofLine(null)) && !/passing clause/.test(proofLine(20)))
+ok('every brief says who Alex is: two years at HPE, enterprise, no figures', [8, 20, 40, null].every((n) => /two years at HPE building AI for its enterprise sales teams/.test(proofLine(n)) && /no HPE figures/.test(proofLine(n)) && /sentence of its own, never hung off the line about him after a colon/.test(proofLine(n))))
+ok('  …and to a small firm the weight goes on the job', /They file 8 staff: keep HPE to one short sentence and put the weight on the job/.test(proofLine(8)) && /size is unknown/.test(proofLine(null)) && !/weight on the job/.test(proofLine(20)))
 
 section('AFTER THE CRITIC')
 const hooks3 = [{ id: 'h1', strength: 5 }, { id: 'h2', strength: 4 }, { id: 'h3', strength: 2 }]

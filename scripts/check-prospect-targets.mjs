@@ -601,6 +601,24 @@ insert into public.prospect_setting (key, value, note) values ('service_focus', 
   for (let i = 0; i < 2; i++) psql(wakeSql)
   check('it applies, and applies twice, without pg_cron; the critic thinks low first',
     val(`select thinking from public.outreach_model where role = 'lead_critic' and model = 'gemini-3.8-live-extended-thinking'`) === 'low')
+
+  line('\nTHE LINE ABOUT ALEX AS TWO PLAIN SENTENCES (202612120005)')
+  psql(`update public.prospect_prompt set body = replace(body, ' (v10)', '') where key in ('lead_email', 'lead_critic')`)
+  const v10Sql = readFileSync(join(ROOT, 'supabase/migrations', '202612120005_lead_email_alex_line_v10.sql'), 'utf8')
+  for (let i = 0; i < 2; i++) psql(v10Sql)
+  const e10 = val(`select body from public.prospect_prompt where key = 'lead_email'`)
+  const c7 = val(`select body from public.prospect_prompt where key = 'lead_critic'`)
+  check('it applies, and applies twice: enterprise sales teams, then out on his own',
+    /building AI for its enterprise sales teams, and has now gone out on his own/.test(e10) && (e10.match(/WHO ALEX IS/g) ?? []).length === 1)
+  check('  …part 4 asks for two sentences, never the job after a colon, and gives ways to say each',
+    /as two short sentences of their own/.test(e10) && /never hang the job off the end of the line about him/.test(e10)
+    && /Before going out on my own I spent two years/.test(e10) && /never two stitched together/.test(e10) && !/say the two years at HPE once, in passing/.test(e10))
+  check('  …no example hangs the job off HPE after a colon, and none says "AI tools" any more',
+    !/HPE\b[^.?!\n]*:/.test(e10.slice(e10.indexOf('THE STANDARD'))) && !/AI tools/.test(e10.slice(e10.indexOf('THE STANDARD'))))
+  check('  …the shapes and the JSON answer are kept', ['DETAIL, QUESTION, WHY YOU ASK', 'QUESTION FIRST', 'DETAIL, GUESS, OFFER'].every((k) => (e10.match(new RegExp(k, 'g')) ?? []).length === 2)
+    && /"hook_used": "h1"/.test(e10) && /Keep the shape you were given/.test(e10))
+  check('the critic knows the new facts and marks the colon template down',
+    /enterprise sales teams, and has now gone out on his own/.test(c7) && (c7.match(/reads as a template: at most 3/g) ?? []).length === 1)
 } catch (e) {
   bad('the check itself failed', String(e.stderr || e.message).replace(/\s+/g, ' ').slice(0, 400))
 } finally {

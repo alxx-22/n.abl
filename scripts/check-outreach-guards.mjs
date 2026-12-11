@@ -806,7 +806,14 @@ ok('  …"automation", "platform" and "solutions" too',
   ['I set up automation for that.', 'Our platform does it.', 'We build solutions for teams like that.'].every((l) => vendor(l).some((p) => /vendor words/.test(p))))
 ok('  …but two years building AI tools for HPE\'s sales teams is plain', !vendor('I ask because I spent two years building AI tools for HPE\'s sales teams.').some((p) => /vendor words/.test(p)))
 ok('  …and their own agents are theirs to mention', !vendor('Do your letting agents write those up after each viewing.').some((p) => /vendor words/.test(p)))
+ok('the job hung off the HPE line after a colon fails', vendor('I spent two years building AI tools for the sales teams at HPE, and now I do the same for smaller firms: getting those proposal drafts written up.').some((p) => /hangs the job off the line about Alex after a colon/.test(p)))
+ok('  …but a colon before HPE, or the job in its own sentence, is fine',
+  !vendor('Bit of background: two years at HPE building AI for enterprise sales teams. The review deck is where I\'d start.').some((p) => /after a colon/.test(p)))
 ok('a clause starting "and" is not a third item', !lintEmail({ subject: 'x y', body: 'Hi {first_name},\n\nI spent two years building AI tools for HPE\'s sales teams, and the research and CRM updates are where I\'d start.' }).some((p) => /lists three/.test(p)))
+ok('an either/or question is not a list of three', !lintEmail({ subject: 'x y', body: 'Hi {first_name},\n\nWho writes up the screening calls for it, the consultants or you?' }).some((p) => /lists three/.test(p)))
+ok('  …but an "and" list in a question, or an "or" list in a statement, still fails',
+  lintEmail({ subject: 'x y', body: 'Hi {first_name},\n\nWho handles the quotes, renewals and onboarding?' }).some((p) => /lists three/.test(p))
+  && lintEmail({ subject: 'x y', body: 'Hi {first_name},\n\nI would take the quotes, renewals or onboarding off you.' }).some((p) => /lists three/.test(p)))
 ok('  …but a real list of three still fails', lintEmail({ subject: 'x y', body: 'Hi {first_name},\n\nI take the account research, CRM logging and outreach drafting off you.' }).some((p) => /lists three/.test(p)))
 
 e = validateEmail({ ...EMAIL_OK, body: EMAIL_OK.body.replace('You\'re hiring two SDRs at {company}, and both adverts ask them to keep the CRM up to date from day one.', '[The trigger: what changed, and when.]') }, {})
