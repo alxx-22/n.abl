@@ -258,6 +258,18 @@ ok('JSON is found after spoken filler and inside a fence',
   jsonFromSpeech('Let me organise those details.I am drafting it now.```json\n{"subject": "a", "body": "Hi {first_name},\\n\\nx"}\n```').body === 'Hi {first_name},\n\nx')
 ok('  …and with no fence', jsonFromSpeech('Thinking it through.{"verdict": "send"}').verdict === 'send')
 ok('  …and a misheard bracket is no answer, so the next model is asked', (() => { try { jsonFromSpeech('{"note": "x"),}'); return false } catch { return true } })())
+{
+  const lost = '{"subject": "sales team hires", "body": "Hi {first_name},\n\nIs that a job you would rather skip?"'
+  ok('a lost closing brace is no whole answer while the turn runs', (() => { try { jsonFromSpeech(lost); return false } catch { return true } })())
+  ok('  …once the turn is over it is put back', jsonFromSpeech(lost, { close: true }).subject === 'sales team hires')
+  ok('  …and a closing brace heard as ")" is put right', jsonFromSpeech('{"verdict": "send", "note": "fine")', { close: true }).verdict === 'send')
+  ok('  …but a sentence cut off mid-string is never patched into an answer',
+    (() => { try { jsonFromSpeech('{"body": "Hi, I spent two years at HPE and', { close: true }); return false } catch { return true } })())
+}
+ok('a line break the transcript put inside a string is escaped',jsonFromSpeech('{"body": "Hi {first_name},\n\nWho writes them?"}'.replace(/\\n/g, '\n')).body === 'Hi {first_name},\n\nWho writes them?')
+ok('the model called "...-extended-thinking" is not read as refusing thinking',
+  liveTrouble({ code: 1011, reason: 'Internal error occurred.', message: 'gemini-3.8-live-extended-thinking: closed 1011 Internal error occurred.' }) === 'other'
+  && liveTrouble({ code: 1007, reason: 'thinking_level is not supported for this model' }) === 'thinking')
 ok('a closed socket is read for what to do next',
   liveTrouble({ timedOut: true }) === 'timeout' && liveTrouble(new Error('m: closed 1011 RESOURCE_EXHAUSTED quota')) === 'quota'
   && liveTrouble(new Error('m: closed 1007 thinking_level is not supported')) === 'thinking'
@@ -296,6 +308,13 @@ const said = (t) => ({ serverContent: { outputTranscription: { text: t } } })
   const r = await liveAsk({ WebSocketImpl: Fake, key: 'k', model: 'gemini-4-live', system: 'S', user: 'U', modality: 'AUDIO', graceMs: 20, timeoutMs: 3000,
     answered: (t) => { try { jsonFromSpeech(t); return true } catch { return false } } })
   ok('a whole answer before the model signs off is taken without waiting for it', r.spoken === '{"verdict": "send"}' && Date.now() - t0 < 1000)
+}
+{
+  const { Fake } = fakeSocket([said('Let me look. '), said('{"verdict": '), said('"drop"}'), said(' Anything else?')])
+  const t0 = Date.now()
+  const r = await liveAsk({ WebSocketImpl: Fake, key: 'k', model: 'gemini-4-live', system: 'S', user: 'U', modality: 'AUDIO', graceMs: 20, timeoutMs: 3000,
+    answered: (t) => { try { jsonFromSpeech(t); return true } catch { return false } } })
+  ok('  …even with no turn end at all, and half an answer is not taken as whole', jsonFromSpeech(r.spoken).verdict === 'drop' && !/Anything else/.test(r.spoken) && Date.now() - t0 < 1000, r.spoken)
 }
 {
   const { Fake } = fakeSocket([], { closeWith: { code: 1007, reason: 'The requested combination of response modalities (TEXT) is not supported' } })

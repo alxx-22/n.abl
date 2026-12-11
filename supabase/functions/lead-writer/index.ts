@@ -45,6 +45,10 @@ const CALL_MS = 60_000
    past the call limit, is rested for two minutes rather than ten: it has
    no daily cap, so the next wake can try it again. */
 const LIVE_REST_S = 120
+/* A Live model answers in speech and narrates as it thinks ("I'll take a
+   close look at your draft now"), which costs time and can run past the
+   call limit before the JSON comes. */
+const LIVE_SAY_ONLY = 'HOW TO ANSWER: a program, not a person, reads what you say. Say only the JSON object, starting with { and ending with }. No greeting, no commentary, no description of what you are doing, nothing before or after it.'
 
 async function rpc(fn: string, args: Record<string, unknown>) {
   const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/${fn}`, {
@@ -65,6 +69,9 @@ class Busy extends Error {}
 /* ---------- models ---------- */
 
 const lastCallAt = new Map<string, number>()
+/* What the models before the one that answered said, for the wake's
+   report: a fallback that works hides why the first choice did not. */
+let tried: string[] = []
 const textOf = (content: any) => (content?.parts ?? []).filter((p: any) => p?.thought !== true)
   .map((p: any) => (typeof p?.text === 'string' ? p.text : '')).join('')
 const parseJson = (raw: string) => JSON.parse(String(raw ?? '').replace(/^\s*```(?:json)?\s*|\s*```\s*$/g, '').trim())
@@ -77,19 +84,23 @@ async function ask(cfg: any, role: string, user: string, deadline: number) {
   if (!chain.length) throw new Error(`no models for "${role}" in public.outreach_model`)
   if (!prompt) throw new Error(`public.prospect_prompt has no "${role}" row`)
   const roleLevel = cfg.settings?.writer_thinking?.[role] ?? null
-  let last = ''
+  /* Every model's reason, not only the last one's, so a stalled wake
+     says which model failed how. */
+  const trail: string[] = []
+  const note = (why: string) => { if (trail.length < 12) trail.push(why) }
+  tried = trail
   let passing = true
   for (const spec of chain) {
-    if (!KEYS.has(spec.key_secret)) { last = `${spec.model}: ${spec.key_secret} is not a key this function uses`; passing = false; continue }
+    if (!KEYS.has(spec.key_secret)) { note(`${spec.model}: ${spec.key_secret} is not a key this function uses`); passing = false; continue }
     const key = (Deno.env.get(spec.key_secret) ?? '').trim()
-    if (!key) { last = `${spec.model}: ${spec.key_secret} is not set`; passing = false; continue }
+    if (!key) { note(`${spec.model}: ${spec.key_secret} is not set`); passing = false; continue }
     const budget = await rpc('prospect_model_budget', { p_model: spec.model, p_key_secret: spec.key_secret })
-    if (budget?.resting_until) { last = `${spec.model}: resting`; continue }
-    if (!budget?.left || budget.left <= 0) { last = `${spec.model}: no budget left today`; continue }
+    if (budget?.resting_until) { note(`${spec.model}: resting`); continue }
+    if (!budget?.left || budget.left <= 0) { note(`${spec.model}: no budget left today`); continue }
     const paced = `${spec.key_secret}:${spec.model}`
     const wait = (lastCallAt.get(paced) ?? 0) + (spec.gap_ms ?? 6000) - Date.now()
     const left = deadline - Date.now() - Math.max(wait, 0)
-    if (left < 30_000) throw new Busy(`out of time in this wake${last ? `; ${last}` : ''}`)
+    if (left < 30_000) throw new Busy(`out of time in this wake${trail.length ? `; ${trail.join('; ')}` : ''}`)
     if (wait > 0) await new Promise((r) => setTimeout(r, wait))
 
     /* Thinking is asked for where the model takes it; a model that
@@ -102,7 +113,7 @@ async function ask(cfg: any, role: string, user: string, deadline: number) {
       if (isLiveModel(spec.model)) {
         const r = await askLive(spec, key, prompt, user, thinking, deadline)
         if (r.ok) return { parsed: r.parsed, model: spec.model as string, thinking }
-        last = r.last
+        note(r.last)
         if (r.fatal) throw new Error(r.last)
         if (r.retryWithout && thinking) continue
         if (r.gone) passing = false
@@ -127,7 +138,7 @@ async function ask(cfg: any, role: string, user: string, deadline: number) {
           body: JSON.stringify(body), signal: AbortSignal.timeout(limit),
         })
       } catch (err) {
-        last = `${spec.model}: ${(err as Error).name === 'TimeoutError' ? 'timed out' : (err as Error).message}`
+        note(`${spec.model}: ${(err as Error).name === 'TimeoutError' ? 'timed out' : (err as Error).message}`)
         if ((err as Error).name === 'TimeoutError' && limit >= CALL_MS) {
           await rpc('outreach_model_rest', { p_model: spec.model, p_key_secret: spec.key_secret, p_seconds: REST_S }).catch(() => null)
         }
@@ -135,34 +146,34 @@ async function ask(cfg: any, role: string, user: string, deadline: number) {
       }
       if (res.status >= 500) {
         await rpc('outreach_model_rest', { p_model: spec.model, p_key_secret: spec.key_secret, p_seconds: REST_S }).catch(() => null)
-        last = `${spec.model}: HTTP ${res.status}`
+        note(`${spec.model}: HTTP ${res.status}`)
         break
       }
       const b429 = res.status === 429 ? await res.text() : ''
       const scope = quotaScope(res.status, b429)
       await rpc('outreach_record_call', { p_model: spec.model, p_rate_limited: scope === 'day', p_minute_limited: scope === 'minute', p_key_secret: spec.key_secret })
-      if (res.status === 429) { last = `${spec.model}: ${scope === 'day' ? 'daily quota reached' : 'too many requests this minute'}`; break }
-      if (res.status === 404) { last = `${spec.model}: not available`; passing = false; break }
+      if (res.status === 429) { note(`${spec.model}: ${scope === 'day' ? 'daily quota reached' : 'too many requests this minute'}`); break }
+      if (res.status === 404) { note(`${spec.model}: not available`); passing = false; break }
       if (res.status === 400) {
         const b = await res.text()
         if (/API key not valid/i.test(b)) throw new Error(`${spec.key_secret} is set but not valid`)
-        if (thinking) { last = `${spec.model}: refused thinking "${thinking}"`; continue }
-        last = `${spec.model}: bad request ${b.slice(0, 120)}`; passing = false; break
+        if (thinking) { note(`${spec.model}: refused thinking "${thinking}"`); continue }
+        note(`${spec.model}: bad request ${b.slice(0, 120)}`); passing = false; break
       }
-      if (!res.ok) { last = `${spec.model}: HTTP ${res.status} ${(await res.text()).slice(0, 120)}`; passing = false; break }
+      if (!res.ok) { note(`${spec.model}: HTTP ${res.status} ${(await res.text()).slice(0, 120)}`); passing = false; break }
       const data = await res.json().catch(() => null)
       const text = textOf(data?.candidates?.[0]?.content)
       try {
         return { parsed: parseJson(text), model: spec.model as string, thinking }
       } catch {
-        last = `${spec.model}: answered with something that is not JSON`
+        note(`${spec.model}: answered with something that is not JSON`)
         passing = false
         break
       }
     }
   }
-  if (passing) throw new Busy(`models busy: ${last}`)
-  throw new Error(last || `no model answered for ${role}`)
+  if (passing) throw new Busy(`models busy: ${trail.join('; ')}`)
+  throw new Error(trail.join('; ') || `no model answered for ${role}`)
 }
 
 /** One question to a Live model. The Live models answer only in speech,
@@ -177,11 +188,15 @@ async function askLive(spec: any, key: string, prompt: any, user: string, thinki
   let r: any
   try {
     r = await liveAsk({
-      WebSocketImpl: WebSocket, key, model: spec.model, system: prompt.body, user,
+      WebSocketImpl: WebSocket, key, model: spec.model, system: `${prompt.body}\n\n${LIVE_SAY_ONLY}`, user,
       temperature: spec.temperature ?? Number(prompt.temperature ?? 0.4), thinking, modality: 'AUDIO', timeoutMs: limit,
       answered: (t: string) => { try { jsonFromSpeech(t); return true } catch { return false } },
     })
   } catch (err) {
+    /* Out of time, but what it said already holds the whole answer. */
+    try {
+      if ((err as any)?.partial) { const parsed = jsonFromSpeech((err as any).partial); await record(false); return { ok: true, parsed } }
+    } catch { /* not whole */ }
     const why = liveTrouble(err)
     const msg = String((err as Error).message ?? err).slice(0, 160)
     if (why === 'key') return { ok: false, fatal: true, last: `${spec.key_secret} was refused by the Live API: ${msg}` }
@@ -189,13 +204,17 @@ async function askLive(spec: any, key: string, prompt: any, user: string, thinki
     if (why === 'gone') return { ok: false, gone: true, last: `${spec.model}: not available` }
     if (why === 'quota') { await record(true); await rest(); return { ok: false, last: `${spec.model}: too many tokens this minute` } }
     if (why === 'timeout' && limit >= CALL_MS) await rest()
-    return { ok: false, last: why === 'timeout' ? `${spec.model}: timed out` : msg }
+    const said = String((err as any)?.partial ?? '').replace(/\s+/g, ' ').trim()
+    const tail = ((err as any)?.trace ?? []).filter(Boolean).slice(-2).join(' / ')
+    return { ok: false, last: why === 'timeout' ? `${spec.model}: timed out (${thinking ?? 'no'} thinking${said ? `, had said "${said.slice(0, 60)}${said.length > 60 ? '…' : ''}"` : ', silent'}${tail ? `, last: ${tail}` : ''})` : msg }
   }
   await record(false)
   try {
-    return { ok: true, parsed: jsonFromSpeech(r.spoken || r.text) }
+    /* The turn is over, so a lost closing brace may be put back. */
+    return { ok: true, parsed: jsonFromSpeech(r.spoken || r.text, { close: true }) }
   } catch {
-    return { ok: false, last: `${spec.model}: answered with something that is not JSON` }
+    const said = String(r.spoken || r.text || '').replace(/\s+/g, ' ').trim()
+    return { ok: false, last: `${spec.model}: answered with something that is not JSON ("${said.slice(0, 70)}…${said.slice(-50)}")` }
   }
 }
 
@@ -462,8 +481,9 @@ Deno.serve(async (req) => {
       let failed = false
       while (cur && cur.stage !== 'done' && Date.now() < deadline - 25_000) {
         try {
+          tried = []
           const what = await advance(cfg, cur, deadline)
-          done.push({ company: cur.candidate?.company_name, stage: cur.stage, what })
+          done.push({ company: cur.candidate?.company_name, stage: cur.stage, what, ...(tried.length ? { tried: tried.slice(0, 6) } : {}) })
         } catch (err) {
           const busy = err instanceof Busy
           const why = String((err as Error).message).slice(0, 400)

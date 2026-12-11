@@ -64,8 +64,8 @@ const decode = async (data) => {
 }
 
 export class LiveError extends Error {
-  constructor(message, { code = null, timedOut = false, trace = [], partial = '' } = {}) {
-    super(message); this.code = code; this.timedOut = timedOut; this.trace = trace; this.partial = partial
+  constructor(message, { code = null, reason = '', timedOut = false, trace = [], partial = '' } = {}) {
+    super(message); this.code = code; this.reason = reason; this.timedOut = timedOut; this.trace = trace; this.partial = partial
   }
 }
 
@@ -106,9 +106,9 @@ export function liveAsk({ WebSocketImpl, key, model, system, user, temperature =
          says the turn is complete, so the socket stays open until the
          transcript has been quiet for a moment. */
       if (r.done && (r.status == null || /idle/i.test(JSON.stringify(r.status)))) over = true
-      /* Still "in progress" after a turn, but the answer the caller wants
-         is already whole: no need to wait for the model's sign-off. */
-      if (!over && r.done && typeof answered === 'function' && answered(spoken || text)) over = true
+      /* The answer the caller wants is already whole: no need to wait for
+         the model's sign-off, or for the filler it may say after. */
+      if (typeof answered === 'function' && (r.text || r.spoken || r.done) && answered(spoken || text)) { finish(null); return }
       if (over) {
         if (modality !== 'AUDIO') { finish(null); return }
         clearTimeout(grace)
@@ -118,7 +118,8 @@ export function liveAsk({ WebSocketImpl, key, model, system, user, temperature =
     ws.onerror = () => { /* the close that follows carries the reason */ }
     ws.onclose = (ev) => {
       if (settled) return
-      finish(new LiveError(`${model}: closed ${ev?.code ?? ''} ${String(ev?.reason ?? '').slice(0, 200)}`.trim(), { code: ev?.code ?? null, trace, partial: spoken || text }))
+      const reason = String(ev?.reason ?? '').slice(0, 200)
+      finish(new LiveError(`${model}: closed ${ev?.code ?? ''} ${reason}`.trim(), { code: ev?.code ?? null, reason, trace, partial: spoken || text }))
     }
   })
 }
@@ -129,7 +130,67 @@ export function liveAsk({ WebSocketImpl, key, model, system, user, temperature =
     tried as a fenced block, then from the first brace to the last, then
     whole. Anything that still will not parse is not an answer: a
     transcript can mishear a bracket, and the caller moves on. */
-export function jsonFromSpeech(raw) {
+/** A transcript can carry a real line break where the JSON had "\n":
+    escape control characters inside string literals, leave the rest. */
+export function escapeInStrings(s) {
+  let out = ''
+  let inStr = false
+  let esc = false
+  for (const ch of String(s)) {
+    if (inStr) {
+      if (esc) { out += ch; esc = false; continue }
+      if (ch === '\\') { out += ch; esc = true; continue }
+      if (ch === '"') { inStr = false; out += ch; continue }
+      if (ch === '\n') { out += '\\n'; continue }
+      if (ch === '\r') { continue }
+      if (ch === '\t') { out += '\\t'; continue }
+      out += ch
+    } else {
+      if (ch === '"') inStr = true
+      out += ch
+    }
+  }
+  return out
+}
+
+/** The transcript sometimes drops the closing brace, or hears it as a
+    bracket. Close the object only when every string in it is closed (a
+    cut-off sentence is never patched into an answer): drop stray ")"
+    and trailing commas, then close what is still open. Null when it
+    cannot be closed honestly. */
+export function closeJson(s) {
+  const text = String(s ?? '')
+  const a = text.indexOf('{')
+  if (a < 0) return null
+  const stack = []
+  let inStr = false
+  let esc = false
+  let out = ''
+  for (const ch of text.slice(a)) {
+    if (inStr) {
+      out += ch
+      if (esc) esc = false
+      else if (ch === '\\') esc = true
+      else if (ch === '"') inStr = false
+      continue
+    }
+    if (ch === '"') { inStr = true; out += ch; continue }
+    if (ch === '{' || ch === '[') { stack.push(ch === '{' ? '}' : ']'); out += ch; continue }
+    if (ch === '}' || ch === ']') {
+      if (stack.at(-1) !== ch) return null
+      stack.pop()
+      out += ch
+      if (!stack.length) return null // already whole: nothing to close
+      continue
+    }
+    if (ch === ')') continue
+    out += ch
+  }
+  if (inStr || !stack.length) return null
+  return out.replace(/[\s,]+$/, '') + stack.reverse().join('')
+}
+
+export function jsonFromSpeech(raw, { close = false } = {}) {
   const s = String(raw ?? '')
   const tries = []
   const fenced = s.match(/```(?:json)?\s*([\s\S]*?)```/i)
@@ -138,11 +199,14 @@ export function jsonFromSpeech(raw) {
   const b = s.lastIndexOf('}')
   if (a >= 0 && b > a) tries.push(s.slice(a, b + 1))
   tries.push(s)
+  if (close) { const c = closeJson(s); if (c) tries.push(c) }
   for (const t of tries) {
-    try {
-      const v = JSON.parse(String(t).trim())
-      if (v && typeof v === 'object') return v
-    } catch { /* next try */ }
+    for (const form of [String(t).trim(), escapeInStrings(String(t).trim())]) {
+      try {
+        const v = JSON.parse(form)
+        if (v && typeof v === 'object') return v
+      } catch { /* next try */ }
+    }
   }
   throw new SyntaxError('no JSON in the answer')
 }
@@ -155,7 +219,11 @@ export function jsonFromSpeech(raw) {
     - key:      the key itself was refused (stop: nothing will work)
     - other:    anything else (next model) */
 export function liveTrouble(err) {
-  const msg = String(err?.message ?? err ?? '')
+  /* Read the server's code and reason, never the model's name: one of
+     them is called "...-extended-thinking". */
+  const msg = err?.reason != null || err?.code != null
+    ? `${err?.code ?? ''} ${err?.reason ?? ''}`
+    : String(err?.message ?? err ?? '').replace(/^[\w.-]+:\s*/, '')
   if (err?.timedOut) return 'timeout'
   if (/api key not valid|api_key_invalid|permission[_ ]denied|unauthenticated/i.test(msg)) return 'key'
   if (/quota|exhaust|rate.?limit|too many requests|\b429\b/i.test(msg)) return 'quota'
