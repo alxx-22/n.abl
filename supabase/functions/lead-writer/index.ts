@@ -30,6 +30,7 @@ import {
   SHAPES, pickShape, repeatsRecent,
 } from './writer.mjs'
 import { lintEmail, quotaScope } from '../outreach-writer/guards.mjs'
+import { liveAsk, isLiveModel, jsonFromSpeech, liveTrouble } from './live.mjs'
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!
 const SERVICE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
@@ -40,6 +41,10 @@ const KEYS = new Set(['GEMINI_API_KEY', 'GEMINI_DISCOVERY_API_KEY'])
 const WALL_MS = 135_000
 const REST_S = 600
 const CALL_MS = 60_000
+/* A Live model that hits its tokens-per-minute ceiling, or sits silent
+   past the call limit, is rested for two minutes rather than ten: it has
+   no daily cap, so the next wake can try it again. */
+const LIVE_REST_S = 120
 
 async function rpc(fn: string, args: Record<string, unknown>) {
   const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/${fn}`, {
@@ -71,7 +76,7 @@ async function ask(cfg: any, role: string, user: string, deadline: number) {
   const prompt = cfg.prompts[role]
   if (!chain.length) throw new Error(`no models for "${role}" in public.outreach_model`)
   if (!prompt) throw new Error(`public.prospect_prompt has no "${role}" row`)
-  const level = cfg.settings?.writer_thinking?.[role] ?? null
+  const roleLevel = cfg.settings?.writer_thinking?.[role] ?? null
   let last = ''
   let passing = true
   for (const spec of chain) {
@@ -88,9 +93,21 @@ async function ask(cfg: any, role: string, user: string, deadline: number) {
     if (wait > 0) await new Promise((r) => setTimeout(r, wait))
 
     /* Thinking is asked for where the model takes it; a model that
-       refuses the setting is asked once more without it. */
+       refuses the setting is asked once more without it. A model's own
+       row may set its level ("none" for a model that takes none), else
+       the role's setting applies. */
+    const level = spec.thinking === 'none' ? null : (spec.thinking ?? roleLevel)
     for (const thinking of level ? [level, null] : [null]) {
       lastCallAt.set(paced, Date.now())
+      if (isLiveModel(spec.model)) {
+        const r = await askLive(spec, key, prompt, user, thinking, deadline)
+        if (r.ok) return { parsed: r.parsed, model: spec.model as string, thinking }
+        last = r.last
+        if (r.fatal) throw new Error(r.last)
+        if (r.retryWithout && thinking) continue
+        if (r.gone) passing = false
+        break
+      }
       const body = {
         systemInstruction: { parts: [{ text: prompt.body }] },
         contents: [{ role: 'user', parts: [{ text: user }] }],
@@ -146,6 +163,64 @@ async function ask(cfg: any, role: string, user: string, deadline: number) {
   }
   if (passing) throw new Busy(`models busy: ${last}`)
   throw new Error(last || `no model answered for ${role}`)
+}
+
+/** One question to a Live model. The Live models answer only in speech,
+    so the answer is the transcript of what the model says, which holds
+    the JSON exactly, sometimes after a line of filler. They have no daily
+    cap, only tokens per minute; each call is still entered in the ledger
+    so the CRM's model view shows them working. */
+async function askLive(spec: any, key: string, prompt: any, user: string, thinking: string | null, deadline: number) {
+  const limit = Math.min(CALL_MS, deadline - Date.now() - 3000)
+  const rest = () => rpc('outreach_model_rest', { p_model: spec.model, p_key_secret: spec.key_secret, p_seconds: LIVE_REST_S }).catch(() => null)
+  const record = (minute: boolean) => rpc('outreach_record_call', { p_model: spec.model, p_rate_limited: false, p_minute_limited: minute, p_key_secret: spec.key_secret }).catch(() => null)
+  let r: any
+  try {
+    r = await liveAsk({
+      WebSocketImpl: WebSocket, key, model: spec.model, system: prompt.body, user,
+      temperature: spec.temperature ?? Number(prompt.temperature ?? 0.4), thinking, modality: 'AUDIO', timeoutMs: limit,
+      answered: (t: string) => { try { jsonFromSpeech(t); return true } catch { return false } },
+    })
+  } catch (err) {
+    const why = liveTrouble(err)
+    const msg = String((err as Error).message ?? err).slice(0, 160)
+    if (why === 'key') return { ok: false, fatal: true, last: `${spec.key_secret} was refused by the Live API: ${msg}` }
+    if (why === 'thinking') return { ok: false, retryWithout: true, last: `${spec.model}: refused thinking "${thinking}"` }
+    if (why === 'gone') return { ok: false, gone: true, last: `${spec.model}: not available` }
+    if (why === 'quota') { await record(true); await rest(); return { ok: false, last: `${spec.model}: too many tokens this minute` } }
+    if (why === 'timeout' && limit >= CALL_MS) await rest()
+    return { ok: false, last: why === 'timeout' ? `${spec.model}: timed out` : msg }
+  }
+  await record(false)
+  try {
+    return { ok: true, parsed: jsonFromSpeech(r.spoken || r.text) }
+  } catch {
+    return { ok: false, last: `${spec.model}: answered with something that is not JSON` }
+  }
+}
+
+async function probeLive(input: any) {
+  const key = (Deno.env.get('GEMINI_API_KEY') ?? '').trim()
+  if (!key) return { error: 'GEMINI_API_KEY is not set' }
+  const tries = Array.isArray(input?.tries) ? input.tries.slice(0, 8) : [
+    { model: 'gemini-4-live', modality: 'TEXT' },
+    { model: 'gemini-4-live', modality: 'TEXT', thinking: 'high' },
+    { model: 'gemini-4-live', modality: 'AUDIO' },
+    { model: 'gemini-3.8-live-extended-thinking', modality: 'TEXT', thinking: 'high' },
+    { model: 'gemini-3.8-live', modality: 'TEXT' },
+  ]
+  const system = String(input?.system ?? 'Answer with JSON only, no prose.')
+  const user = String(input?.user ?? 'Return {"ok": true, "word": "one English word for a quiet morning"}')
+  const out = await Promise.all(tries.map(async (t: any) => {
+    try {
+      const r: any = await liveAsk({ WebSocketImpl: WebSocket, key, model: t.model, system, user, thinking: t.thinking ?? null,
+        modality: t.modality ?? 'TEXT', timeoutMs: Number(t.timeout_ms ?? 45_000) })
+      return { ...t, ok: true, ms: r.ms, text: r.text.slice(0, 1500), spoken: r.spoken.slice(0, 2500), usage: r.usage, trace: r.trace }
+    } catch (e) {
+      return { ...t, ok: false, error: String((e as Error).message).slice(0, 300), trace: (e as any).trace ?? [], partial: String((e as any).partial ?? '').slice(0, 1500) }
+    }
+  }))
+  return { probe: 'live', out }
 }
 
 /* ---------- fetching ---------- */
@@ -367,6 +442,11 @@ Deno.serve(async (req) => {
     allowed = await rpc('outreach_verify_cron_secret', { p_secret: req.headers.get('x-outreach-secret') ?? '' }) === true
   } catch { allowed = false }
   if (!allowed) return reply({ error: 'forbidden' }, 403)
+
+  /* A one-off check of the Live models, run by hand: which of them
+     answer a text question, and how. Nothing is saved. */
+  const input = await req.json().catch(() => ({}))
+  if (input?.probe === 'live') return reply(await probeLive(input))
 
   const started = Date.now()
   const deadline = started + WALL_MS

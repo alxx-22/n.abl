@@ -300,8 +300,9 @@ export function ruleScore({ employees = null, accounts = null, roles = [], newDi
   if (employees != null) {
     if (employees >= 5 && employees <= 150) { fit += 40; parts.push(`${employees} filed employees: in the band`) }
     else if (employees > 150 && employees <= 250) { fit += 25; parts.push(`${employees} filed employees: large for us`) }
-    else if (employees >= 3) { fit += 15; parts.push(`${employees} filed employees: small`) }
-    else parts.push(`${employees} filed employees: too small`)
+    /* Under 5 is fine (11 December 2026): the founder is the seller. */
+    else if (employees >= 1) { fit += 30; parts.push(`${employees} filed employees: small, the founder probably sells`) }
+    else parts.push('no filed employees: nobody on the payroll')
   } else if (/micro/i.test(accounts ?? '')) { fit += 10; parts.push('micro-entity accounts: size unknown, small') }
   else if (accounts) { fit += 25; parts.push(`${accounts} accounts: a real company`) }
   if (agentScore != null) { fit += Math.round(Math.min(agentScore, 100) * 0.6); parts.push(`agents agreed ${agentScore}`) }
@@ -449,9 +450,9 @@ export function usedLines(emails = []) {
    Alex does, which none of those ten did: the critic's first read kept
    asking "what's the pitch?". */
 export const SHAPES = {
-  detail_question: 'DETAIL, QUESTION, WHY YOU ASK. One fact of theirs only someone who looked would know, said plainly. Then the question: who does the work behind it, or how. Then one short line on why you ask: what Alex does about that work, in plain words about their week.',
-  question_first: 'QUESTION FIRST. Open with the question itself, built around one detail of theirs, so it could only go to them. Then one or two short sentences on why you ask: what Alex does about that work, in plain words about their week.',
-  detail_offer: 'DETAIL, GUESS, OFFER. One fact of theirs. One honest guess at the work it makes, said as a guess in your own words (not "I\'d guess" or "I\'d imagine" if Alex\'s recent emails use them). One sentence on the one thing Alex would take off them. Then a question that is easy to say no to.',
+  detail_question: 'DETAIL, QUESTION, WHY YOU ASK. One fact of theirs only someone who looked would know, said plainly. Then the question: who does the work behind it, or how. Then one or two short sentences on why you ask: who Alex is, and the one job he would take off them, in plain words about their week.',
+  question_first: 'QUESTION FIRST. Open with the question itself, built around one detail of theirs, so it could only go to them. Then one or two short sentences on why you ask: who Alex is, and the one job he would take off them, in plain words about their week.',
+  detail_offer: 'DETAIL, GUESS, OFFER. One fact of theirs. One honest guess at the work it makes, said as a guess in your own words (not "I\'d guess" or "I\'d imagine" if Alex\'s recent emails use them). Who Alex is and the one thing he would take off them, in a sentence or two. Then a question that is easy to say no to.',
 }
 const SHAPE_KEYS = Object.keys(SHAPES)
 
@@ -494,12 +495,17 @@ export function serviceLines(services = [], overall = null) {
   return [`THE RESEARCH AGENTS' SCORES PER SERVICE (overall ${overall ?? 'none'}):`, ...(rows.length ? rows : ['- none'])].join('\n')
 }
 
-/** The HPE team was 90 sellers. Quoted to a firm of eight, it reads as a
-    different world, so it is offered only from 20 filed staff up. */
+/** Who Alex is, for the brief. Every email says it once: two years at
+    HPE building AI tools for its sales teams, now doing the same for
+    smaller firms. No HPE figures in a first email, at any size. To a
+    small firm the HPE part stays a passing clause, so it does not read
+    as a different world. */
 export function proofLine(employees) {
-  return Number(employees) >= 20
-    ? 'HPE PROOF: may be used, once, only if it fits the problem.'
-    : `HPE PROOF: leave it out. ${employees == null ? 'Their size is unknown' : `They file ${employees} staff`}, and a 90-person sales team reads as a different world.`
+  const n = Number(employees)
+  const small = employees == null || !(n >= 20)
+  return `WHO ALEX IS: say once, in your own words, that he spent two years at HPE building AI tools for its sales teams and now does the same for smaller firms; no HPE figures. ${small
+    ? `${employees == null ? 'Their size is unknown' : `They file ${employees} staff`}: keep HPE to a passing clause and put the weight on the job he would take off them.`
+    : 'Keep it to one clause, then the job he would take off them.'}`
 }
 
 /* ---------- names and slots ---------- */

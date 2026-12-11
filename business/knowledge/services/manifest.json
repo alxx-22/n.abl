@@ -1,8 +1,8 @@
 {
-  "migration": "202612090052_service_knowledge_43d22dc4.sql",
+  "migration": "202612112330_service_knowledge_1cefc339.sql",
   "files": {
-    "_shared/scoring.md": "f5cfd8d138bf1a496d963efdfe404dc5cd2219daca4aa302500d30c811fd237b",
-    "_shared/who-we-sell-to.md": "c25ef2b1924c4619dc361a23af108e812ecac977102b94f7ebccd315f5c1aac5",
+    "_shared/scoring.md": "c2c1f23511e9c0c5af8de46ee4746bf135e27ccbd1e2a404d8fdd3e578de22c3",
+    "_shared/who-we-sell-to.md": "66e2ec414e974061085bcd02b24ba647216d0500249a1bebe03112779c514fd6",
     "ai/service.md": "051b5c0129249254ebba02031eedb40a0991ec4c45786695bbbe86f348d89d93",
     "automation/service.md": "6450ddebfdac2f88181c74d012db258b59d60177569c2cdc70bde37afa22daec",
     "data_analytics/service.md": "fcf1606d9a2fc1cc176b19880acc04fe28f2c2474b5bcc6457984cf93e7bca91",

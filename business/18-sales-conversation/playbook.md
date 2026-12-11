@@ -30,7 +30,10 @@ Six rules carry everything else:
    hype, no American sales energy, no "crushing it".
 5. **Never sound generated.** If a sentence could be sent to anyone, it gets cut.
 6. **Never claim what hasn't happened.** No "I speak to a lot of founders",
-   no "clients like you", until it is true. The HPE figures are the proof we have.
+   no "clients like you", until it is true. What we have is plain and true:
+   Alex spent two years building AI tools for HPE's sales teams. The HPE
+   figures (90 people, 560 hours, $11.8m) are for a call or a follow-up,
+   never a first email.
 
 ## 2. Which technique, at which moment
 
@@ -39,9 +42,9 @@ fits which moment, and switching.
 
 | Moment | Technique | What it sounds like |
 |---|---|---|
-| Email opener | **Trigger, then a problem guess.** Problem-centric outbound (Josh Braun, 30 Minutes to President's Club) | "Saw you're hiring two SDRs at {company}." then "When we see that, the founder is usually still building the lists, and the new reps inherit it." |
-| Email ask | **No-oriented question.** Chris Voss: saying "no" feels safe, so people answer it | "Would it be a bad idea to show you what that looks like for a team your size?" |
-| Proof | **One receipt, said plainly** | "I built the reporting automation and AI assistant for a 90-person sales team at HPE." |
+| Email opener | **A detail of theirs, then the work behind it.** Problem-centric outbound (Josh Braun, 30 Minutes to President's Club), without the claim about their trade ("usually...") that every AI email now opens on | "Your BD manager advert wants someone to 'keep the CRM honest' from their first week." then "Who's keeping it honest until they start?" |
+| Email ask | **A question that is easy to say no to,** written fresh for them. Voss's no-oriented question still works, but "would it be a bad idea" is now a stock line every SDR tool sends | "Is that a job you'd hand over, or one you'd rather keep?" |
+| Proof | **Who Alex is, said plainly**, once, then the one job he'd take off them. Never "agents", "solutions", "platform" or "automate" about himself | "I spent two years building AI tools for HPE's sales teams, and now I do the same for smaller firms." |
 | Follow-up | **A new angle, never "bumping this"** | "One thing I see a lot at seed stage: the CRM is only as good as the last Friday someone cleaned it. Is that you, or have you got it nailed?" |
 | Last email | **Close the loop.** A gentle takeaway | "I'll leave it here. If ramping the new reps ever comes up, reply 'later' and I'll check back in the new year." |
 | Call opener | **Honest permission and a reason.** Gong's call data favours saying why you rang | "Hi Sam, it's Alex from n.abl. This is a cold call, so feel free to hang up, but can I have 30 seconds to say why I rang, and you tell me if it's worth carrying on?" |
@@ -107,59 +110,50 @@ These pass the linter as written.
 
 > Hi Sam,
 >
-> Saw you're hiring two SDRs at Flowly.
+> You're hiring two SDRs at Flowly, and both adverts ask them to keep the CRM
+> up to date from day one.
 >
-> When we see that, the founder is usually still building the lists and
-> writing the first emails, and the new reps inherit whatever that process is.
+> Until they start, that probably lands on you. I spent two years building AI
+> tools for HPE's sales teams, and the research and CRM updates are where I'd
+> start for a team your size.
 >
-> We build the agent that does the research and keeps the CRM updated, so reps
-> spend the afternoon on calls. I built the reporting automation and AI
-> assistant for a 90-person sales team at HPE.
->
-> Would it be a bad idea to show you what that looks like for a team your size?
+> Is that a job you'd hand over yet, or too early?
 
 **IT services or MSP, hiring a BDM.** subject: *the new bdm role*
 
 > Hi Priya,
 >
-> Saw Northgate are hiring a business development manager.
+> When the new BDM at Northgate wins a deal, who builds the quote and the
+> proposal?
 >
-> In a lot of MSPs the quotes and proposals still get built by hand from the
-> last one, so a new BDM ends up waiting on pre-sales to price anything.
->
-> We build an agent that drafts the quote and proposal from the call notes, in
-> your format, for someone to check.
->
-> Is that a problem you've already solved, or worth a look?
+> I ask because I spent two years at HPE building AI tools for its sales
+> teams, and I now do the same for smaller firms. A first draft of the quote
+> from the call notes, ready for someone to check, is where I'd start.
 
 **Tech recruitment, new specialism.** subject: *the new data desk*
 
 > Hi Tom,
 >
-> Saw you've opened a data and AI desk this month.
+> Your new data and AI desk went live this month.
 >
-> New desks usually mean consultants formatting CVs and writing up notes in
-> the evening, when they'd rather be on the phone to clients.
+> Who writes up the screening calls for it, the consultants or you?
 >
-> We set up an assistant that formats the CV, writes the notes into your CRM
-> and drafts the client email, for the consultant to check and send.
->
-> Would it be unreasonable to show you on one of your own CVs?
+> I ask because I spent two years building AI tools for HPE's sales teams.
+> Having those write-ups drafted from the call and in your CRM before the
+> next one is where I'd start.
 
 **B2B agency, launching outbound.** subject: *your outbound service*
 
 > Hi Jess,
 >
-> Saw you've started offering outbound to clients.
+> Your new outbound service promises clients a personal first line for every
+> prospect.
 >
-> The bit that tends to eat the margin is the research and personalisation per
-> prospect, because it doesn't scale with headcount.
+> My guess is the research behind those lines falls on whoever's least busy.
+> I spent two years building AI tools for HPE's sales teams, and now I'd have
+> that first pass done before your team picks up the list.
 >
-> We build the research agent that does the first pass on every prospect, so
-> your team only edits. I've built the same kind of tooling for a large sales
-> team at HPE.
->
-> Would it be a bad idea to compare notes on how you're doing it now?
+> Is that a job you'd hand over, or one that has to stay in-house?
 
 ### Never in a message
 

@@ -8,6 +8,7 @@ import {
   evidencePack, packText, ruleScore, validateQualify, validateCritique, shortName, fillEmail, withFooter, afterCritique, hookIndex, settlePriority, usedLines, ageWords, serviceLines, proofLine,
   SHAPES, pickShape, repeatsRecent,
 } from '../supabase/functions/lead-writer/writer.mjs'
+import { liveAsk, liveSetup, isLiveModel, jsonFromSpeech, liveTrouble } from '../supabase/functions/lead-writer/live.mjs'
 
 let pass = 0, fail = 0
 const ok = (name, cond, why = '') => { if (cond) { pass++; console.log(`  ok      ${name}`) } else { fail++; console.log(`  FAILED  ${name}${why ? ` — ${why}` : ''}`) } }
@@ -144,7 +145,9 @@ ok('  …and the same title from two places is one role', salesRoles([{ title: '
 section('THE RULES-ONLY SCORE (method B)')
 const rs = ruleScore({ employees: 14, roles, newDirs: fresh, shares: sh, recipient: who, agentScore: 60 })
 ok('in the band, fresh roles, new money and a director: P1', rs.priority === 'P1' && rs.fit >= 55 && rs.intent >= 50, JSON.stringify(rs))
-ok('  …too small is DQ', ruleScore({ employees: 1, recipient: who }).priority === 'DQ')
+ok('  …nobody on the payroll is DQ', ruleScore({ employees: 0, recipient: who }).priority === 'DQ')
+ok('  …but a firm of under 5 is small, not out (11 December)', ruleScore({ employees: 3, recipient: who }).priority !== 'DQ'
+  && ruleScore({ employees: 3, recipient: who, agentScore: 50 }).priority === 'P2' && /the founder probably sells/.test(ruleScore({ employees: 3, recipient: who }).parts.join()))
 ok('  …fits but nothing new: P2', ruleScore({ employees: 20, recipient: who, agentScore: 50 }).priority === 'P2')
 ok('  …a caution caps the fit', ruleScore({ employees: 20, recipient: who, agentScore: 90, cautions: ['accounts overdue'] }).fit <= 35)
 
@@ -178,7 +181,8 @@ section('WHAT THE TRIAGE AND THE WRITER ARE TOLD')
 const sl = serviceLines([{ service: 'automation', score: 65, status: 'agreed', confirm_question: 'Which proposal do you build again and again?' }, { service: 'ai', score: null, status: 'disputed', confirm_question: 'x' }], 65)
 ok('each service is named as our product, with the agents\' question', /automation \(back-office agent\): 65, agreed\. They would ask: "Which proposal do you build again and again\?"/.test(sl))
 ok('  …and a disputed one says so, without a question', /ai \(sales co-pilot or document AI\): no agreement\.$/m.test(sl))
-ok('the HPE proof is offered from 20 staff', /may be used/.test(proofLine(20)) && /leave it out\. They file 8 staff/.test(proofLine(8)) && /size is unknown/.test(proofLine(null)))
+ok('every brief says who Alex is: two years at HPE, no figures', [8, 20, 40, null].every((n) => /two years at HPE building AI tools for its sales teams/.test(proofLine(n)) && /no HPE figures/.test(proofLine(n))))
+ok('  …and to a small firm HPE stays a passing clause', /They file 8 staff: keep HPE to a passing clause/.test(proofLine(8)) && /size is unknown/.test(proofLine(null)) && !/passing clause/.test(proofLine(20)))
 
 section('AFTER THE CRITIC')
 const hooks3 = [{ id: 'h1', strength: 5 }, { id: 'h2', strength: 4 }, { id: 'h3', strength: 2 }]
@@ -229,7 +233,7 @@ const shapes = leadIds.map(pickShape)
 ok('a lead always gets the same shape', leadIds.every((id) => pickShape(id) === pickShape(id)))
 ok('  …and all three shapes are given out, none to most of the batch',
   Object.keys(SHAPES).every((k) => shapes.filter((x) => x === k).length >= 10), Object.keys(SHAPES).map((k) => shapes.filter((x) => x === k).length))
-ok('  …and each shape says what Alex does', Object.values(SHAPES).every((t) => /what Alex does|Alex would take off them/.test(t)))
+ok('  …and each shape says who Alex is and the one job he would take off them', Object.values(SHAPES).every((t) => /[Ww]ho Alex is/.test(t) && /would take off them/.test(t)))
 const batch = [
   { body: "Hi {first_name},\n\nI'd guess the write-ups land on you.\n\nAre they still done by hand?" },
   { body: "Hi {first_name},\n\nI’d guess the quotes wait for the engineer.\n\nWho writes them?" },
@@ -241,6 +245,68 @@ ok('  …a curly apostrophe counts the same', repeatsRecent('I’d guess so.', b
 ok('  …a crutch only one recent email used passes', repeatsRecent('Is it done by hand?', batch).length === 0)
 ok('  …and "by hand" is not found inside "beforehand"', repeatsRecent('Prepared beforehand?', [{ body: 'by hand' }, { body: 'by hand' }]).length === 0)
 ok('  …and an email with none of them passes', repeatsRecent('Who keeps the CRM honest until they start?', batch).length === 0)
+
+section('GEMINI LIVE: ONE QUESTION OVER A SOCKET, ANSWERED IN SPEECH')
+ok('the Live models are told apart from the rest', ['gemini-4-live', 'gemini-3.8-live', 'gemini-3.8-live-extended-thinking'].every(isLiveModel)
+  && !['gemini-3.6-flash', 'gemini-flash-latest', 'olive-1'].some(isLiveModel))
+const su = liveSetup({ model: 'gemini-3.8-live-extended-thinking', system: 'S', thinking: 'high', modality: 'AUDIO', temperature: 0.4 }).setup
+ok('the setup asks for speech with its transcript, and thinking in capitals',
+  su.model === 'models/gemini-3.8-live-extended-thinking' && su.generationConfig.responseModalities[0] === 'AUDIO'
+  && su.outputAudioTranscription && su.generationConfig.thinkingConfig.thinkingLevel === 'HIGH' && su.generationConfig.temperature === 0.4)
+ok('  …and a model without thinking is sent none', !liveSetup({ model: 'gemini-3.8-live', system: 'S' }).setup.generationConfig.thinkingConfig)
+ok('JSON is found after spoken filler and inside a fence',
+  jsonFromSpeech('Let me organise those details.I am drafting it now.```json\n{"subject": "a", "body": "Hi {first_name},\\n\\nx"}\n```').body === 'Hi {first_name},\n\nx')
+ok('  …and with no fence', jsonFromSpeech('Thinking it through.{"verdict": "send"}').verdict === 'send')
+ok('  …and a misheard bracket is no answer, so the next model is asked', (() => { try { jsonFromSpeech('{"note": "x"),}'); return false } catch { return true } })())
+ok('a closed socket is read for what to do next',
+  liveTrouble({ timedOut: true }) === 'timeout' && liveTrouble(new Error('m: closed 1011 RESOURCE_EXHAUSTED quota')) === 'quota'
+  && liveTrouble(new Error('m: closed 1007 thinking_level is not supported')) === 'thinking'
+  && liveTrouble(new Error('m: closed 1008 models/m is not found for API version v1beta')) === 'gone'
+  && liveTrouble(new Error('m: closed 1007 API key not valid')) === 'key' && liveTrouble(new Error('m: closed 1011 internal')) === 'other')
+
+/* A socket that plays back a script of server messages once the user turn arrives. */
+function fakeSocket(script, { closeWith = null } = {}) {
+  const sent = []
+  class Fake {
+    constructor(url) { this.url = url; Fake.last = this; setTimeout(() => this.onopen?.(), 0) }
+    send(raw) {
+      const m = JSON.parse(raw); sent.push(m)
+      if (m.setup) setTimeout(() => this.onmessage?.({ data: JSON.stringify({ setupComplete: {} }) }), 0)
+      if (m.clientContent) {
+        script.forEach((msg, i) => setTimeout(() => this.onmessage?.({ data: new TextEncoder().encode(JSON.stringify(msg)).buffer }), 2 * (i + 1)))
+        if (closeWith) setTimeout(() => this.onclose?.(closeWith), 2 * (script.length + 2))
+      }
+    }
+    close() { this.closed = true }
+  }
+  return { Fake, sent }
+}
+const said = (t) => ({ serverContent: { outputTranscription: { text: t } } })
+{
+  const { Fake, sent } = fakeSocket([said('Let me think. '), { serverContent: { turnComplete: true, interactionStatus: 'IN_PROGRESS' } },
+    said('{"subject": "x", '), said('"body": "y"}'), { serverContent: { turnComplete: true, interactionStatus: 'IDLE' } }])
+  const r = await liveAsk({ WebSocketImpl: Fake, key: 'k', model: 'gemini-4-live', system: 'S', user: 'U', modality: 'AUDIO', graceMs: 20 })
+  ok('a turn that ends "in progress" is not the end: the answer after it is kept', jsonFromSpeech(r.spoken).body === 'y', r.spoken)
+  ok('  …the key goes in the address and the question after setup', /\?key=k$/.test(Fake.last.url) && sent[0].setup && sent[1].clientContent.turns[0].parts[0].text === 'U')
+  ok('  …and the socket is closed after', Fake.last.closed === true)
+}
+{
+  const { Fake } = fakeSocket([said('{"verdict": "send"}'), { serverContent: { turnComplete: true, interactionStatus: 'IN_PROGRESS' } }])
+  const t0 = Date.now()
+  const r = await liveAsk({ WebSocketImpl: Fake, key: 'k', model: 'gemini-4-live', system: 'S', user: 'U', modality: 'AUDIO', graceMs: 20, timeoutMs: 3000,
+    answered: (t) => { try { jsonFromSpeech(t); return true } catch { return false } } })
+  ok('a whole answer before the model signs off is taken without waiting for it', r.spoken === '{"verdict": "send"}' && Date.now() - t0 < 1000)
+}
+{
+  const { Fake } = fakeSocket([], { closeWith: { code: 1007, reason: 'The requested combination of response modalities (TEXT) is not supported' } })
+  const e = await liveAsk({ WebSocketImpl: Fake, key: 'k', model: 'gemini-4-live', system: 'S', user: 'U' }).then(() => null, (x) => x)
+  ok('a refusal closes with its code and reason', e && e.code === 1007 && /closed 1007 The requested combination/.test(e.message), e?.message)
+}
+{
+  const { Fake } = fakeSocket([said('Still thinking.')])
+  const e = await liveAsk({ WebSocketImpl: Fake, key: 'k', model: 'gemini-4-live', system: 'S', user: 'U', modality: 'AUDIO', timeoutMs: 60 }).then(() => null, (x) => x)
+  ok('silence past the limit times out, keeping what was said', e?.timedOut === true && e.partial === 'Still thinking.' && liveTrouble(e) === 'timeout')
+}
 
 console.log(`\n${fail ? `${fail} FAILED, ` : ''}${pass} passed`)
 process.exit(fail ? 1 : 0)

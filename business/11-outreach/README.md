@@ -331,3 +331,15 @@ otherwise.
 - **10 Dec, first batch in the three shapes.** Eleven emails written by 10:30 UTC: 2 ready, 8 needing an edit, 1 dropped (its only hook was their contact form). The openers vary, no first line generalises, and "I'd guess" is gone. What still costs marks:
   - the hooks are mostly their own site (a quote button, a demo page), which the critic marks at 2 or 3 for specific: a data limit until job adverts come in;
   - the line on what Alex does sometimes lists three jobs ("account research, CRM logging, and outreach drafting"). `lintEmail` now refuses a list of three short items.
+- **11 Dec, the writer on the Gemini Live models.** The free-tier Flash models give a key about a dozen calls a day each; on 10 December the writer's key was spent by 09:44, eleven emails in. The Live models (3.8 Live Extended Thinking, 4 Live, 3.8 Live) have no daily cap, only tokens per minute, so they now lead every `lead_` chain, with Flash behind them as the fallback (migration `202612111900`).
+  - **How:** Live is a WebSocket API that answers only in speech. The writer asks for audio with its transcript and reads the JSON from the transcript (`lead-writer/live.mjs`), which holds it exactly, sometimes after a line of spoken filler. A transcript that mishears a bracket is not an answer, and the next model is asked.
+  - **Thinking per model** (new `outreach_model.thinking`): probed on the same briefs, high or medium thinking made the Live models say filler and take 40 to 80 seconds; low took 5 to 20. Qualify and critique think low; the email thinks high on 3.8 Live Extended Thinking, which wrote one in about 5 seconds.
+  - **A second wake** at minutes 1, 6, 11 and so on (`202612112350`), because the limit is now the writer's 135 seconds per wake, not a daily allowance.
+  - **Live since 11 Dec, 23:24 UTC.**
+- **11 Dec, the email says who Alex is.** Alex read the line about him as the most AI part of every email ("That pull is the kind of job I build agents for"). Email v9 and critic v6 (`202612111910`):
+  - the only facts about Alex an email may use: two years at HPE building AI tools for its sales teams, and now the same for smaller firms; never a client, a result, or HPE having had this firm's exact job;
+  - said once, in passing, then the one job he would take off them, in their words;
+  - no HPE figures in a first email; `lintEmail` refuses "agents", "solutions", "platform", "automate" and the like in any sentence about Alex;
+  - new examples, none saying "agents"; the playbook's four first emails rewritten to match.
+- **11 Dec, firms under five staff are fine** (Alex's decision). A firm filing one to four staff is no longer cautioned and capped below the writer's floor; only a filing of no employees at all is still refused before the agents (`202612112340`, knowledge `202612112330`). The ICP's disqualifier now reads "no staff at all".
+- **11 Dec, the batch rewritten.** The 31 finished drafts (7 ready, 22 needing an edit, 2 dropped) went back to the write step on the Live models and v9, their qualification kept.

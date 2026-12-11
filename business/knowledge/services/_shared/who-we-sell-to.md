@@ -47,8 +47,10 @@ selling, and shows a reason to talk now.
 
 **Size**
 - 5 to 150 is the target (up to 200 for an IT services firm).
-- Under 5: a caution. Filed headcount can leave out founders, so it is not a
-  refusal, but it needs a team or sellers shown on their own page.
+- Under 5 is fine (decided 11 December 2026). At that size the founder is
+  the seller and does the admin themselves, so the job we would take off
+  them is theirs. Write to the founder. Only a filing of no employees at all
+  is refused before you see it.
 - Over 250 filed employees is refused before you see it: a buying committee,
   not one person.
 - Take a headcount only from their own words ("a team of 40") or from the

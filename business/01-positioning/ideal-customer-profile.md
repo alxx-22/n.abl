@@ -50,8 +50,9 @@ Any one of these and the lead is dropped, whatever else is true:
   Sole traders and ordinary partnerships cannot be emailed without consent.
 - **No sales function.** Nobody whose job is selling, and no plan to hire one.
 - **Sells to consumers**, not businesses.
-- **Fewer than 5 staff**, or more than about 250 (a buying committee, not one
-  person).
+- **No staff at all** on the filed accounts, or more than about 250 (a buying
+  committee, not one person). A firm of one to four people is fine (decided
+  11 December 2026): the founder is the seller, and the admin is theirs.
 - **Public sector**, or a charity that is not a company.
 - **A direct competitor**: an AI or automation agency selling the same thing.
 

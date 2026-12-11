@@ -796,7 +796,10 @@ export function lintEmail(raw, { trigger = null, evidence = '', step = 1, settin
      message drafts", "Sage, Xero and QuickBooks"). The prompt bans it;
      on 10 December the line on what Alex does slid into one anyway,
      and the critic read it as an AI SDR tool every time. */
-  const LIST3 = /\b[\w'’-]+(?: [\w'’-]+){0,2}, [\w'’-]+(?: [\w'’-]+){0,2},? (?:and|or) [\w'’-]+/i
+  /* An item never starts with a joining word: "for HPE's sales teams,
+     and the research and CRM updates" is two clauses, not three things. */
+  const ITEM = "(?!(?:and|or|but|so|then|because|which|who|while)\\b)[\\w'’-]+(?: [\\w'’-]+){0,2}"
+  const LIST3 = new RegExp(`(?<![\\w'’-])${ITEM}, ${ITEM},? (?:and|or) [\\w'’-]+`, 'i')
   const list3 = body.match(LIST3)
   if (list3) problems.push(`lists three things ("${list3[0].trim().slice(0, 80)}"): pick the one that matters to them`)
 
@@ -812,6 +815,18 @@ export function lintEmail(raw, { trigger = null, evidence = '', step = 1, settin
   const GENERAL = /\b(?:usually|typically|tends? to|generally|normally|more often than not|in most (?:cases|firms|companies))\b/i
   const stock = opener.match(STOCK_GUESS) ?? opener.match(GENERAL)
   if (stock) problems.push(`opens on a general claim about their trade ("${opener.trim().slice(0, 90)}"): every AI email opens that way now; open on a detail of theirs`)
+
+  /* Alex described in vendor words ("the kind of job I build agents
+     for", "I set up automation that", "our platform"). On 10 December
+     Alex read that line as the most AI part of every email: a sentence
+     about him says what he'd do in plain words, or that he spent two
+     years building AI tools for sales teams. */
+  const SELF = /(?:^|[^\w'’])(?:i|i'm|i’m|i've|i’ve|i'd|i’d|i'll|i’ll|we|we're|we’re|we've|we’ve|our|my)\b/i
+  const VENDOR = /\b(?:agents?|agentic|solutions?|platforms?|automat\w*|ai[- ]powered|workflows?|end[- ]to[- ]end)\b/i
+  for (const sentence of body.split(/(?<=[.?!:;])\s+|\n+/)) {
+    const v = SELF.test(sentence) && sentence.match(VENDOR)
+    if (v) { problems.push(`talks about Alex in vendor words ("${v[0]}"): say what he'd do in plain words`); break }
+  }
 
   /* The trigger is why this person and why now. Paraphrase is fine, so
      the test is that most of its content words made it into the body. */

@@ -549,6 +549,58 @@ insert into public.prospect_setting (key, value, note) values ('service_focus', 
   check('  …the old form is gone, and nobody signed in or out can call the new one',
     val(`select to_regprocedure('public.lead_writer_next()') is null`) === 't'
     && !can('anon', 'lead_writer_next(text)') && !can('authenticated', 'lead_writer_next(text)') && can('service_role', 'lead_writer_next(text)'))
+
+  line('\nTHE WRITER ON THE LIVE MODELS (202612111900)')
+  const liveSql = readFileSync(join(ROOT, 'supabase/migrations', '202612111900_lead_writer_live_models.sql'), 'utf8')
+  for (let i = 0; i < 2; i++) psql(liveSql)
+  check('it applies, and applies twice, putting a Live model first in every lead_ chain',
+    val(`select string_agg(role || '=' || model, ',' order by role) from (select distinct on (role) role, model from public.outreach_model where role like 'lead\\_%' and active order by role, priority) x`)
+      === 'lead_critic=gemini-3.8-live-extended-thinking,lead_email=gemini-3.8-live-extended-thinking,lead_qualify=gemini-4-live')
+  check('  …nine Live rows, the Flash chain kept behind them',
+    val(`select count(*) from public.outreach_model where role like 'lead\\_%' and model like '%live%'`) === '9'
+    && val(`select min(priority) from public.outreach_model where role like 'lead\\_%' and model not like '%live%'`) === '10')
+  check('  …qualify keeps the discovery key, writing and critique the writer\'s',
+    val(`select count(*) from public.outreach_model where model like '%live%' and ((role = 'lead_qualify') <> (key_secret = 'GEMINI_DISCOVERY_API_KEY'))`) === '0')
+  const liveCfg = JSON.parse(val(`select public.lead_writer_config()::text`))
+  check('the writer is told each model\'s thinking level', liveCfg.models.lead_email[0].thinking === 'high'
+    && liveCfg.models.lead_qualify.find((m) => m.model === 'gemini-3.8-live').thinking === 'none'
+    && liveCfg.models.lead_email.some((m) => /flash/.test(m.model) && m.thinking === null))
+  refuses('  …and a level the API does not have is refused',
+    `update public.outreach_model set thinking = 'max' where role = 'lead_email' and model = 'gemini-4-live'`, /outreach_model_thinking_level/)
+  check('  …nobody signed in or out can read the config', !can('anon', 'lead_writer_config()') && !can('authenticated', 'lead_writer_config()') && can('service_role', 'lead_writer_config()'))
+
+  line('\nTHE EMAIL SAYS WHO ALEX IS (202612111910)')
+  const whoSql = readFileSync(join(ROOT, 'supabase/migrations', '202612111910_lead_email_who_alex_is.sql'), 'utf8')
+  for (let i = 0; i < 2; i++) psql(whoSql)
+  const e9 = val(`select body from public.prospect_prompt where key = 'lead_email'`)
+  const c6 = val(`select body from public.prospect_prompt where key = 'lead_critic'`)
+  check('it applies, and applies twice, giving the writer the facts about Alex and nothing more',
+    (e9.match(/WHO ALEX IS/g) ?? []).length === 1 && /two years at Hewlett Packard Enterprise \(HPE\) building AI tools for its sales teams/.test(e9))
+  check('  …no example says "agents" or quotes an HPE figure', !/build agents|I build agents|90-person|560 hours/.test(e9.slice(e9.indexOf('THE STANDARD'))))
+  check('  …the three shapes and the JSON answer are kept', ['DETAIL, QUESTION, WHY YOU ASK', 'QUESTION FIRST', 'DETAIL, GUESS, OFFER'].every((k) => (e9.match(new RegExp(k, 'g')) ?? []).length === 2)
+    && /"hook_used": "h1"/.test(e9) && /Keep the shape you were given/.test(e9))
+  check('the critic marks vendor words about Alex and invented claims about him', /The line about Alex in vendor words/.test(c6) && /Anything said about Alex beyond the two years/.test(c6)
+    && /brief: 40 to 80 words/.test(c6) && /Every edit must itself keep every rule/.test(c6))
+  psql(`update public.prospect_prompt set body = body || ' (v10)' where key in ('lead_email', 'lead_critic')`)
+  psql(whoSql)
+  check('  …and run after a later version, it changes nothing', val(`select count(*) from public.prospect_prompt where key in ('lead_email', 'lead_critic') and body like '%(v10)'`) === '2')
+
+  line('\nFIRMS UNDER FIVE STAFF ARE FINE (202612112340)')
+  const smallSql = readFileSync(join(ROOT, 'supabase/migrations', '202612112340_small_firms_are_fine.sql'), 'utf8')
+  for (let i = 0; i < 2; i++) psql(smallSql)
+  check('it applies, and applies twice: no caution from one staff up, and only a filing of none is refused',
+    val(`select string_agg(key || '=' || value::text, ',' order by key) from public.prospect_setting where key in ('min_employees', 'refuse_below_employees')`) === 'min_employees=1,refuse_below_employees=1')
+  const q4 = val(`select body from public.prospect_prompt where key = 'lead_qualify'`)
+  check('  …the qualify prompt no longer calls under 5 a miss', /up to 150 staff is the band, and a firm of one to four is fine/.test(q4) && /up to 150 staff, and a director/.test(q4) && !/5 to 150/.test(q4))
+  psql(`update public.prospect_setting set value = '4' where key = 'min_employees'`)
+  psql(smallSql)
+  check('  …and a floor set by hand since is left alone', val(`select value::text from public.prospect_setting where key = 'min_employees'`) === '4')
+
+  line('\nTHE WRITER WAKES TWICE AS OFTEN (202612112350)')
+  const wakeSql = readFileSync(join(ROOT, 'supabase/migrations', '202612112350_lead_writer_second_wake.sql'), 'utf8')
+  for (let i = 0; i < 2; i++) psql(wakeSql)
+  check('it applies, and applies twice, without pg_cron; the critic thinks low first',
+    val(`select thinking from public.outreach_model where role = 'lead_critic' and model = 'gemini-3.8-live-extended-thinking'`) === 'low')
 } catch (e) {
   bad('the check itself failed', String(e.stderr || e.message).replace(/\s+/g, ' ').slice(0, 400))
 } finally {

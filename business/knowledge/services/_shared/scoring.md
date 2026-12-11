@@ -27,10 +27,10 @@ pass or redirect. Do not score on them.
   selling what we sell): 0 for every service. A software, IT or SaaS company
   is not a competitor; it is who we sell to.
 - A filing overdue: the CAUTION line sets the ceiling, and code enforces it.
-- Incorporated in the last year or so with nothing showing trade; one
-  director, micro-entity accounts and no sign of staff; under 5 filed
-  employees with no team shown on their page: 35 at most. Say which one
-  applies.
+- Incorporated in the last year or so with nothing showing trade, or no
+  sign of trade at all: 35 at most. Say which one applies. Being small is
+  not a cap: a firm of one to four people is fine, and there the founder
+  is usually the one selling.
 - Nobody selling: no sales roles, no team that sells, no demo, trial,
   quote or "talk to sales" route, and no sign of hiring to sell: 30 at most.
   We sell to sales teams.

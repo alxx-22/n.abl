@@ -712,13 +712,11 @@ const EMAIL_OK = {
   body: [
     'Hi {first_name},',
     '',
-    'Saw you\'re hiring two SDRs at {company}.',
+    'You\'re hiring two SDRs at {company}, and both adverts ask them to keep the CRM up to date from day one.',
     '',
-    'When we see that, the founder is usually still building the lists and writing the first emails, and the new reps inherit whatever that process is.',
+    'Until they start, that probably lands on you. I spent two years building AI tools for HPE\'s sales teams, and the research and CRM updates are where I\'d start for a team your size.',
     '',
-    'We build the agent that does the research and keeps the CRM updated, so reps spend the afternoon on calls. I built the reporting automation and AI assistant for a 90-person sales team at HPE.',
-    '',
-    'Would it be a bad idea to show you what that looks like for a team your size?',
+    'Is that a job you\'d hand over yet, or too early?',
   ].join('\n'),
 }
 const EMAIL_TRIGGER = 'Hiring two SDRs (posted on their careers page this week)'
@@ -733,14 +731,14 @@ ok('a number not in the evidence fails', !e.ok && e.problems.some((p) => /number
 e = validateEmail({ ...EMAIL_OK, body: EMAIL_OK.body.replace('two SDRs', '4 SDRs') }, { trigger: 'Hiring 4 SDRs' })
 ok('  …but passes when the evidence has it', e.ok, JSON.stringify(e.problems))
 ok('the published proof figures are always allowed', PROOF_FACTS.includes('90') && PROOF_FACTS.includes('560'))
-e = validateEmail({ ...EMAIL_OK, body: EMAIL_OK.body.replace('for a team your size', 'in 20 minutes') }, { trigger: EMAIL_TRIGGER })
+e = validateEmail({ ...EMAIL_OK, body: EMAIL_OK.body.replace('Is that a job you\'d hand over yet, or too early?', 'Could I show you in 20 minutes, or is it too early?') }, { trigger: EMAIL_TRIGGER })
 ok('a length of time is an offer, not a claim', e.ok, JSON.stringify(e.problems))
 
 e = validateEmail({ ...EMAIL_OK, body: EMAIL_OK.body + '\n\nMore here: https://nabl.agency' }, { trigger: EMAIL_TRIGGER })
 ok('a link in the body fails', !e.ok && e.problems.some((p) => /link/.test(p)))
 e = validateEmail({ ...EMAIL_OK, body: EMAIL_OK.body.replace('{company}', '{company_name}') }, { trigger: EMAIL_TRIGGER })
 ok('an unknown merge field fails', !e.ok && e.problems.some((p) => /merge field/.test(p)))
-e = validateEmail({ ...EMAIL_OK, body: EMAIL_OK.body.replace('Would it be a bad idea to show you what that looks like for a team your size?', 'Happy to show you what that looks like for a team your size.') }, { trigger: EMAIL_TRIGGER })
+e = validateEmail({ ...EMAIL_OK, body: EMAIL_OK.body.replace('Is that a job you\'d hand over yet, or too early?', 'Happy to show you what that looks like for a team your size.') }, { trigger: EMAIL_TRIGGER })
 ok('a first email that asks nothing fails', !e.ok && e.problems.some((p) => /asks nothing/.test(p)))
 e = validateEmail({ subject: '', body: 'Hi {first_name},\n\nI\'ll leave it here. If ramping the new reps ever comes up, reply "later" and I\'ll check back in the new year. Either way, good luck with the hires and the quarter ahead, it sounds like a busy one for the whole team.' }, { step: 3 })
 ok('a close-the-loop email may ask nothing', e.ok, JSON.stringify(e.problems))
@@ -800,7 +798,18 @@ ok('  …but two things, or a clause before two things, pass',
 ok('lintEmail lists every problem, not just the first',
   lintEmail({ subject: 'Hello There Friend Of Mine Today', body: 'I hope you are well! I came across your site.' }).length >= 4)
 
-e = validateEmail({ ...EMAIL_OK, body: EMAIL_OK.body.replace('Saw you\'re hiring two SDRs at {company}.', '[The trigger: what changed, and when.]') }, {})
+/* 11 December: Alex read "That pull is the kind of job I build agents
+   for" as the most AI part of every email. */
+const vendor = (line) => lintEmail({ subject: 'review decks', body: `Hi {first_name},\n\nWho pulls the SLA figures for the review deck?\n\n${line}` }, { step: 1 })
+ok('Alex described in vendor words fails', /vendor words \("agents"\)/.test(vendor('That pull is the kind of job I build agents for, so the figures are ready.').join()))
+ok('  …"automation", "platform" and "solutions" too',
+  ['I set up automation for that.', 'Our platform does it.', 'We build solutions for teams like that.'].every((l) => vendor(l).some((p) => /vendor words/.test(p))))
+ok('  …but two years building AI tools for HPE\'s sales teams is plain', !vendor('I ask because I spent two years building AI tools for HPE\'s sales teams.').some((p) => /vendor words/.test(p)))
+ok('  …and their own agents are theirs to mention', !vendor('Do your letting agents write those up after each viewing.').some((p) => /vendor words/.test(p)))
+ok('a clause starting "and" is not a third item', !lintEmail({ subject: 'x y', body: 'Hi {first_name},\n\nI spent two years building AI tools for HPE\'s sales teams, and the research and CRM updates are where I\'d start.' }).some((p) => /lists three/.test(p)))
+ok('  …but a real list of three still fails', lintEmail({ subject: 'x y', body: 'Hi {first_name},\n\nI take the account research, CRM logging and outreach drafting off you.' }).some((p) => /lists three/.test(p)))
+
+e = validateEmail({ ...EMAIL_OK, body: EMAIL_OK.body.replace('You\'re hiring two SDRs at {company}, and both adverts ask them to keep the CRM up to date from day one.', '[The trigger: what changed, and when.]') }, {})
 ok('a template placeholder left in the body fails', !e.ok && e.problems.some((p) => /placeholder/.test(p)), JSON.stringify(e.problems))
 
 console.log(`\n${fail ? fail + ' failed' : 'all guard checks passed'}`)
