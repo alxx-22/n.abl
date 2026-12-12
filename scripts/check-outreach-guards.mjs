@@ -810,6 +810,14 @@ ok('the job hung off the HPE line after a colon fails', vendor('I spent two year
 ok('  …but a colon before HPE, or the job in its own sentence, is fine',
   !vendor('Bit of background: two years at HPE building AI for enterprise sales teams. The review deck is where I\'d start.').some((p) => /after a colon/.test(p)))
 ok('a clause starting "and" is not a third item', !lintEmail({ subject: 'x y', body: 'Hi {first_name},\n\nI spent two years building AI tools for HPE\'s sales teams, and the research and CRM updates are where I\'d start.' }).some((p) => /lists three/.test(p)))
+{
+  const named = (body, company = 'Wanderlust Travel Media') => lintEmail({ subject: 'x y', body }, { step: 1, company })
+  ok('an opener on their company name fails', named('Hi {first_name},\n\nWanderlust produces bespoke destination microsites for tourism boards.').some((p) => /opens on their company name/.test(p)))
+  ok('  …and so does one on their website', named('Hi {first_name},\n\nYour website lists three tourism boards.').some((p) => /opens on their website/.test(p)))
+  ok('  …but their name later on, or no name known, is fine',
+    !named('Hi {first_name},\n\nThe South Korea microsite went up this month. Who scoped it at Wanderlust?').some((p) => /opens on/.test(p))
+    && !named('Hi {first_name},\n\nWanderlust produces microsites.', null).some((p) => /opens on/.test(p)))
+}
 ok('an either/or question is not a list of three', !lintEmail({ subject: 'x y', body: 'Hi {first_name},\n\nWho writes up the screening calls for it, the consultants or you?' }).some((p) => /lists three/.test(p)))
 ok('  …but an "and" list in a question, or an "or" list in a statement, still fails',
   lintEmail({ subject: 'x y', body: 'Hi {first_name},\n\nWho handles the quotes, renewals and onboarding?' }).some((p) => /lists three/.test(p))

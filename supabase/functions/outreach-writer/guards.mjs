@@ -708,7 +708,7 @@ export const PROOF_FACTS = [
 const TRIGGER_FILLER = new Set(['this', 'that', 'their', 'they', 'with', 'from', 'have', 'week', 'month',
   'page', 'posted', 'post', 'careers', 'board', 'site', 'website', 'listed', 'filing', 'announced', 'recently'])
 
-export function lintEmail(raw, { trigger = null, evidence = '', step = 1, settings } = {}) {
+export function lintEmail(raw, { trigger = null, evidence = '', step = 1, settings, company = null } = {}) {
   const problems = []
   const subject = String(raw?.subject ?? '').trim()
   const body = String(raw?.body ?? '').trim()
@@ -821,6 +821,16 @@ export function lintEmail(raw, { trigger = null, evidence = '', step = 1, settin
   const GENERAL = /\b(?:usually|typically|tends? to|generally|normally|more often than not|in most (?:cases|firms|companies))\b/i
   const stock = opener.match(STOCK_GUESS) ?? opener.match(GENERAL)
   if (stock) problems.push(`opens on a general claim about their trade ("${opener.trim().slice(0, 90)}"): every AI email opens that way now; open on a detail of theirs`)
+  /* "Wanderlust produces bespoke destination microsites..." The prompt
+     has always said never to open on their name or their website; on 12
+     December the model still did. A name in the opener reads as a mail
+     merge, and "Your website" as a scrape. */
+  const firstWord = String(company ?? '').trim().split(/\s+/)[0]
+  if (firstWord && firstWord.length >= 3 && new RegExp(`^\\W*${firstWord.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'i').test(opener.trim())) {
+    problems.push(`opens on their company name ("${opener.trim().slice(0, 60)}"): open on the detail itself`)
+  } else if (/^\W*(?:your|on your)\s+(?:web\s*site|site|homepage)\b/i.test(opener.trim())) {
+    problems.push(`opens on their website ("${opener.trim().slice(0, 60)}"): open on the detail itself`)
+  }
 
   /* Alex described in vendor words ("the kind of job I build agents
      for", "I set up automation that", "our platform"). On 10 December

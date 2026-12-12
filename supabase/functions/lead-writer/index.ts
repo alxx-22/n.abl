@@ -403,7 +403,7 @@ async function advance(cfg: any, d: any, deadline: number) {
     `THE SHAPE FOR THIS EMAIL: ${SHAPES[shape]}`,
   ].join('\n')
   const evidenceText = pack.map((e: any) => `${e.text} ${e.quote ?? ''}`).join(' ')
-  const lint = (draft: any) => lintEmail(draft, { trigger: draft?.trigger ?? hook?.observation ?? null, evidence: evidenceText, step: 1, settings: {} })
+  const lint = (draft: any) => lintEmail(draft, { trigger: draft?.trigger ?? hook?.observation ?? null, evidence: evidenceText, step: 1, settings: {}, company })
 
   if (d.stage === 'write' || d.stage === 'revise') {
     const prev = drafts[drafts.length - 1]
