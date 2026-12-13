@@ -1,0 +1,87 @@
+// A seeded random source, so a workspace's data is the same every time it is
+// opened (and different for every key), and dates that follow "today".
+
+export interface Rng {
+  next(): number;
+  int(min: number, max: number): number;
+  pick<T>(list: readonly T[]): T;
+  chance(p: number): boolean;
+  shuffle<T>(list: readonly T[]): T[];
+}
+
+export function rng(seed: number): Rng {
+  let a = seed >>> 0 || 1;
+  const next = () => {
+    // mulberry32
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+  return {
+    next,
+    int: (min, max) => min + Math.floor(next() * (max - min + 1)),
+    pick: (list) => list[Math.floor(next() * list.length)],
+    chance: (p) => next() < p,
+    shuffle: (list) => {
+      const out = [...list];
+      for (let i = out.length - 1; i > 0; i--) {
+        const j = Math.floor(next() * (i + 1));
+        [out[i], out[j]] = [out[j], out[i]];
+      }
+      return out;
+    },
+  };
+}
+
+export function hashSeed(s: string): number {
+  let h = 2166136261;
+  for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619);
+  return h >>> 0;
+}
+
+/** A local date as YYYY-MM-DD (never toISOString, which is UTC). */
+export function day(d: Date): string {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+export function addDays(base: string | Date, n: number): Date {
+  const d = typeof base === 'string' ? parseDay(base) : new Date(base);
+  d.setDate(d.getDate() + n);
+  return d;
+}
+
+/** "2026-12-13" as local midnight, not UTC. */
+export function parseDay(s: string): Date {
+  const [y, m, d] = s.slice(0, 10).split('-').map(Number);
+  return new Date(y, (m || 1) - 1, d || 1);
+}
+
+/** Whole days from a to b (b later is positive). */
+export function daysBetween(a: string | Date, b: string | Date): number {
+  const x = typeof a === 'string' ? parseDay(a) : new Date(a.getFullYear(), a.getMonth(), a.getDate());
+  const y = typeof b === 'string' ? parseDay(b) : new Date(b.getFullYear(), b.getMonth(), b.getDate());
+  return Math.round((y.getTime() - x.getTime()) / 86400000);
+}
+
+/** A local timestamp: YYYY-MM-DDTHH:MM. */
+export function stamp(d: Date, hour: number, minute: number): string {
+  return `${day(d)}T${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}`;
+}
+
+/** Monday to Friday: sales teams do not log calls at weekends. */
+export function weekday(d: Date): Date {
+  const x = new Date(d);
+  if (x.getDay() === 6) x.setDate(x.getDate() - 1);
+  if (x.getDay() === 0) x.setDate(x.getDate() + 1);
+  return x;
+}
+
+/** The same, for things already done: a weekend goes back to the Friday, so history never lands in the future. */
+export function pastWeekday(d: Date): Date {
+  const x = new Date(d);
+  if (x.getDay() === 6) x.setDate(x.getDate() - 1);
+  if (x.getDay() === 0) x.setDate(x.getDate() - 2);
+  return x;
+}

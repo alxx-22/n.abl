@@ -1,0 +1,9 @@
+node_modules/
+.env.local
+# Scans of prospects' sites and their issued workspaces: never in the repo.
+.data/
+web/dist/
+dist/
+eval-results/
+*.log
+web/public/w/

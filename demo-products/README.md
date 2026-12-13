@@ -9,6 +9,7 @@ deployment, so any of them can be lifted into its own repository later with
 
 | Product | What it is | Status |
 |---|---|---|
+| [`crm/`](crm/) | **n.abl Agentic CRM, the demo.** A CRM a prospect opens with a key, set up from their website: their brand, products, prices and policies, invented data to play with, agents that chase and tidy, and an AI Copilot. Published as a claude.ai artifact for now | Phase 1 built. See [`crm/BUILD-PLAN.md`](crm/BUILD-PLAN.md) |
 | [`voice-agent/`](voice-agent/) | **n.abl Reception.** An AI that answers the phone for hospitality businesses: answers questions, books tables and appointments, takes orders and demo payments. Gemini Live on the free tier | Building. See [`voice-agent/BUILD-PLAN.md`](voice-agent/BUILD-PLAN.md) |
 
 ## Shared rules

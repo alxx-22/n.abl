@@ -1,0 +1,232 @@
+// Issues and lists demos, and puts the artifact together.
+//
+//   npm run scan -- https://example.co.uk          what the scout finds, as JSON
+//   npm run demo:new -- --url https://example.co.uk --for "Alex Smith"
+//   npm run demo:new -- --company "Halden Ltd" --preset msp     (no website)
+//   npm run demo:sample                            the fictional Quillfield IT demo
+//   npm run demo:list
+//   node src/build/cli.ts revoke <key prefix or id>
+//   npm run artifact [-- --only <id,id>]           dist/ ready to publish
+//
+// A key is printed once and never written down: .data/keys.json holds its
+// first four characters and the workspace id, which is all list and revoke
+// need. Everything under .data/ stays out of the repo.
+
+import { cp, mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { existsSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { blankProfile, compileConfig } from '../shared/compile.ts';
+import { formatKey, generateKey, normaliseKey, prefixOf, workspaceId } from '../shared/keys.ts';
+import { PRESET_IDS } from '../shared/presets.ts';
+import { hashSeed } from '../shared/random.ts';
+import type { BrandProfile, PresetId, WorkspaceFile } from '../shared/types.ts';
+import { toProfile } from '../scout/profile.ts';
+import { scan, ScoutError } from '../scout/scan.ts';
+import { serveDir } from './serve.ts';
+
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
+const DATA = join(ROOT, '.data');
+const SCANS = join(DATA, 'scans');
+const SPACES = join(DATA, 'workspaces');
+const LEDGER = join(DATA, 'keys.json');
+const SAMPLE_HOST = 'quillfield-it.example';
+
+interface LedgerEntry {
+  id: string;
+  prefix: string;
+  kind: WorkspaceFile['kind'];
+  for: string | null;
+  company: string;
+  site: string | null;
+  issued: string;
+  expires: string;
+  revoked?: string;
+}
+
+function args(argv: string[]) {
+  const flags: Record<string, string | boolean> = {};
+  const rest: string[] = [];
+  for (let i = 0; i < argv.length; i++) {
+    const a = argv[i];
+    if (a.startsWith('--')) {
+      const [k, v] = a.slice(2).split('=', 2);
+      if (v !== undefined) flags[k] = v;
+      else if (argv[i + 1] && !argv[i + 1].startsWith('--')) flags[k] = argv[++i];
+      else flags[k] = true;
+    } else rest.push(a);
+  }
+  return { flags, rest };
+}
+
+const str = (v: string | boolean | undefined) => (typeof v === 'string' && v.trim() ? v.trim() : null);
+
+async function readLedger(): Promise<LedgerEntry[]> {
+  return JSON.parse(await readFile(LEDGER, 'utf8').catch(() => '[]')) as LedgerEntry[];
+}
+
+async function writeLedger(list: LedgerEntry[]) {
+  await mkdir(DATA, { recursive: true });
+  await writeFile(LEDGER, `${JSON.stringify(list, null, 2)}\n`);
+}
+
+const stage = (s: string) => process.stderr.write(`  ${s}\n`);
+
+async function issue(profile: BrandProfile, o: { kind: WorkspaceFile['kind']; forName: string | null; days: number; preset?: PresetId | null }) {
+  if (o.preset) profile = { ...profile, industry: o.preset };
+  const config = compileConfig(profile, o.forName);
+  const key = generateKey();
+  const n = normaliseKey(key)!;
+  const id = await workspaceId(n);
+  const issued = new Date();
+  const expires = new Date(issued.getTime() + o.days * 86400000);
+  const ws: WorkspaceFile = {
+    v: 1, id, kind: o.kind, for: { name: o.forName, company: profile.name }, issued: issued.toISOString(), expires: expires.toISOString(),
+    key_prefix: `DEMO-${prefixOf(n)}`, profile, config, seed: hashSeed(id),
+  };
+  await mkdir(SPACES, { recursive: true });
+  await writeFile(join(SPACES, `${id}.json`), JSON.stringify(ws));
+  const ledger = await readLedger();
+  ledger.push({ id, prefix: prefixOf(n), kind: o.kind, for: o.forName, company: profile.name, site: profile.site, issued: ws.issued, expires: ws.expires });
+  await writeLedger(ledger);
+  return { key: formatKey(n), ws };
+}
+
+function summary(ws: WorkspaceFile) {
+  const p = ws.profile;
+  const t = p.theme;
+  const priced = ws.config.products.filter((x) => x.source === 'website').length;
+  return [
+    `  ${p.name}${p.site ? ` (${p.site})` : ''}: set up as ${ws.config.preset}`,
+    `  look: accent ${t?.accent ?? 'default'}, header ${t?.primary ?? 'default'}, font ${t?.font_heading ?? 'default'}, logo ${p.logo ? 'yes' : 'no'}`,
+    `  products: ${ws.config.products.length} (${priced} priced from the site), policies ${p.policies.length}, FAQs ${p.faqs.length}`,
+    ...p.notes.map((x) => `  note: ${x}`),
+  ].join('\n');
+}
+
+// ── Commands ──────────────────────────────────────────────────────────────
+
+async function cmdScan(rest: string[], flags: Record<string, string | boolean>) {
+  const url = rest[0];
+  if (!url) throw new Error('Usage: scan <url>');
+  const r = await scan(url, { cacheDir: flags.refresh ? null : SCANS, onStage: stage, noModel: Boolean(flags['no-model']), noRender: Boolean(flags['no-render']) });
+  const p = toProfile(r);
+  console.log(JSON.stringify({ ...p, logo: p.logo ? `${p.logo.slice(0, 40)}… (${p.logo.length} chars)` : null }, null, 2));
+}
+
+async function cmdNew(flags: Record<string, string | boolean>) {
+  const url = str(flags.url);
+  const company = str(flags.company);
+  const preset = str(flags.preset) as PresetId | null;
+  if (preset && !PRESET_IDS.includes(preset)) throw new Error(`--preset is one of ${PRESET_IDS.join(', ')}`);
+  if (!url && !company) throw new Error('Give --url <their website>, or --company <name> for a demo without one.');
+  const kind = (str(flags.kind) ?? 'private') as WorkspaceFile['kind'];
+  if (kind !== 'private' && kind !== 'shared') throw new Error('--kind is private (one person) or shared (their team).');
+  const days = Number(str(flags.days) ?? (kind === 'shared' ? 30 : 14));
+  if (!(days >= 1 && days <= 90)) throw new Error('--days is 1 to 90.');
+  let profile: BrandProfile;
+  if (url) {
+    const r = await scan(url, { cacheDir: flags.refresh ? null : SCANS, onStage: stage, noModel: Boolean(flags['no-model']), noRender: Boolean(flags['no-render']) });
+    profile = toProfile(r);
+    if (company) profile = { ...profile, name: company };
+  } else profile = blankProfile(company!, preset ?? 'services');
+  const { key, ws } = await issue(profile, { kind, forName: str(flags.for), days, preset });
+  console.log(`\n${summary(ws)}\n\n  Key: ${key}\n  Open until ${new Date(ws.expires).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}. The key is shown once; it is not saved anywhere.\n  Workspace ${ws.id}. Run npm run artifact and publish dist/ to make it live.\n`);
+}
+
+/** The fictional Quillfield IT demo: the fixture site, scanned like a real one. */
+async function cmdSample() {
+  const server = await serveDir(join(ROOT, 'fixtures/site'));
+  try {
+    const r = await scan(server.url, { allowPrivate: true, paceMs: 0, noModel: true, onStage: stage });
+    const p = toProfile(r);
+    // It was read from a local server: show it as the invented site it is, with no links that lead nowhere.
+    const local = new URL(server.url).host;
+    const swap = (u: string) => u.replace(`http://${local}`, `https://${SAMPLE_HOST}`);
+    const profile: BrandProfile = {
+      ...p, site: SAMPLE_HOST, url: `https://${SAMPLE_HOST}/`, pricing_url: null,
+      policies: p.policies.map((x) => ({ ...x, url: null })), offering: p.offering.map((o) => ({ ...o, url: null })),
+      socials: [], pages_read: p.pages_read.map(swap),
+      notes: [...p.notes, 'Quillfield IT is invented: its website was made up for this demo and read the same way a real one is.'],
+    };
+    const ledger = await readLedger();
+    for (const e of ledger.filter((x) => x.kind === 'sample' && !x.revoked)) {
+      e.revoked = new Date().toISOString();
+      await rm(join(SPACES, `${e.id}.json`), { force: true });
+    }
+    await writeLedger(ledger);
+    const { key, ws } = await issue(profile, { kind: 'sample', forName: null, days: 365 });
+    console.log(`\n${summary(ws)}\n\n  Sample key: ${key}\n  The sample never expires in the app and holds nothing real, so this key can be shared freely.\n  Earlier sample keys stop working at the next publish.\n`);
+  } finally {
+    await server.close();
+  }
+}
+
+async function cmdList() {
+  const ledger = await readLedger();
+  if (!ledger.length) return console.log('No demos issued yet.');
+  const now = Date.now();
+  for (const e of ledger) {
+    const state = e.revoked ? 'revoked' : e.kind !== 'sample' && Date.parse(e.expires) < now ? 'expired' : 'live';
+    const live = existsSync(join(SPACES, `${e.id}.json`));
+    console.log(`DEMO-${e.prefix}-…  ${state.padEnd(7)} ${e.kind.padEnd(7)} ${e.company}${e.for ? ` for ${e.for}` : ''}  until ${e.expires.slice(0, 10)}  ${e.id}${live ? '' : ' (file gone)'}`);
+  }
+}
+
+async function cmdRevoke(rest: string[]) {
+  const q = (rest[0] ?? '').toUpperCase().replace(/^DEMO-/, '').replace(/-.*$/, '');
+  if (!q) throw new Error('Usage: revoke <key prefix like DEMO-K7QX, or workspace id>');
+  const ledger = await readLedger();
+  const hits = ledger.filter((e) => !e.revoked && (e.prefix === q || e.id === rest[0]));
+  if (hits.length !== 1) throw new Error(hits.length ? 'More than one demo matches: use the workspace id.' : 'No live demo matches.');
+  hits[0].revoked = new Date().toISOString();
+  await rm(join(SPACES, `${hits[0].id}.json`), { force: true });
+  await writeLedger(ledger);
+  console.log(`Revoked ${hits[0].company}. It stops opening once the artifact is published again.`);
+}
+
+/** dist/: the built page plus one w/<id>.json per live demo, for publish_files. */
+async function cmdArtifact(flags: Record<string, string | boolean>) {
+  const web = join(ROOT, 'web/dist');
+  if (!existsSync(join(web, 'index.html'))) throw new Error('Build first: npm run build.');
+  const out = resolve(ROOT, str(flags.out) ?? 'dist');
+  const only = str(flags.only)?.split(',').map((x) => x.trim()) ?? null;
+  await rm(out, { recursive: true, force: true });
+  await cp(web, out, { recursive: true });
+  await mkdir(join(out, 'w'), { recursive: true });
+  const ledger = await readLedger();
+  const now = Date.now();
+  const files = existsSync(SPACES) ? (await readdir(SPACES)).filter((f) => f.endsWith('.json')) : [];
+  const included: string[] = [];
+  for (const f of files) {
+    const id = f.slice(0, -5);
+    const e = ledger.find((x) => x.id === id);
+    if (!e || e.revoked) continue;
+    if (e.kind !== 'sample' && Date.parse(e.expires) < now) continue;
+    if (only && !only.includes(id) && !(only.includes('sample') && e.kind === 'sample')) continue;
+    await cp(join(SPACES, f), join(out, 'w', f));
+    included.push(`  w/${f}  ${e.kind.padEnd(7)} ${e.company}${e.for ? ` for ${e.for}` : ''}`);
+  }
+  const all = await readdir(out, { recursive: true });
+  console.log(`dist/ ready: ${all.length} entries\n${included.join('\n') || '  (no demos: the page opens but no key works)'}`);
+}
+
+async function main() {
+  const [cmd, ...argv] = process.argv.slice(2);
+  const { flags, rest } = args(argv);
+  switch (cmd) {
+    case 'scan': return cmdScan(rest, flags);
+    case 'new': return cmdNew(flags);
+    case 'sample': return cmdSample();
+    case 'list': return cmdList();
+    case 'revoke': return cmdRevoke(rest);
+    case 'artifact': return cmdArtifact(flags);
+    default:
+      console.log('Commands: scan <url> · new --url <url> [--for <name>] [--company <name>] [--kind private|shared] [--days 14] [--preset saas|msp|recruitment|agency|services] · sample · list · revoke <prefix> · artifact [--only <id,…|sample>]');
+  }
+}
+
+main().catch((err) => {
+  console.error(err instanceof ScoutError ? `The scout could not read that site: ${err.message}` : `Error: ${(err as Error).message}`);
+  process.exit(1);
+});
