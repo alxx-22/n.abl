@@ -2,7 +2,7 @@
 // CRM's configuration, and the records the demo fills it with. Pure types,
 // imported by the scout and CLI (Node) and by the web app (the browser).
 
-export type PresetId = 'saas' | 'msp' | 'recruitment' | 'agency' | 'services';
+export type PresetId = 'saas' | 'msp' | 'recruitment' | 'agency' | 'hospitality' | 'realestate' | 'services';
 
 /** Where a value came from, so the demo can say "from your website" or "an example: check it". */
 export type Source = 'website' | 'guessed' | 'example' | 'edited';
@@ -21,7 +21,7 @@ export interface Theme {
   palette?: string[];
 }
 
-export type PriceUnit = 'month' | 'year' | 'user_month' | 'one_off' | 'hour' | 'day' | 'project' | null;
+export type PriceUnit = 'month' | 'year' | 'user_month' | 'one_off' | 'hour' | 'day' | 'project' | 'night' | 'person' | null;
 
 export interface Offering {
   name: string;
@@ -148,6 +148,8 @@ export interface Product {
   source: Source;
   sku?: string;
   active?: boolean;
+  /** The website wrote "from £2,950": the least it costs, not a fixed price. */
+  from?: boolean;
 }
 
 export interface ScoreRule {
@@ -192,6 +194,11 @@ export interface Terms {
   contact: string;
   contacts: string;
   value: string;
+  /** What the company record's sector is called: "Client type" where most clients are people. */
+  sector?: string;
+  /** What a customer is worth a year, and when it comes up again: "Fees a year", "Tenancy renewal". */
+  annual?: string;
+  renewal?: string;
 }
 
 export interface CrmConfig {
@@ -257,6 +264,8 @@ export interface Company {
   nps: number | null;
   tags: string[];
   custom: Custom;
+  /** A person or household rather than a firm: a vendor, a landlord, a couple booking a wedding. No web address or staff. */
+  private?: boolean;
 }
 
 export interface Contact {

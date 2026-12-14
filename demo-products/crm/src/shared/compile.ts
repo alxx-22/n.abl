@@ -26,7 +26,7 @@ export function productsFrom(profile: BrandProfile): Product[] | null {
   const middle = priced.length ? priced[Math.floor(priced.length / 2)] : null;
   return profile.offering.slice(0, 8).map((o, i) => {
     if (o.price !== null && o.price > 0) {
-      return { id: `p${i + 1}`, name: o.name, description: o.description, price: o.price, unit: o.unit ?? 'one_off', category: o.category, source: 'website' as const };
+      return { id: `p${i + 1}`, name: o.name, description: o.description, price: o.price, unit: o.unit ?? 'one_off', category: o.category, source: 'website' as const, ...(/^(from|starting at|starts at)\b/i.test(o.price_text ?? '') ? { from: true } : {}) };
     }
     // No price on the site: an example price, labelled as one. The preset's product with the
     // same words first (its price and unit belong together), else a middling price from the site.

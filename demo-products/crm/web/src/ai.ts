@@ -12,7 +12,7 @@ import { useEffect, useState } from 'react';
 import { briefing, contactName, dealHealth, draftFollowUp, draftReply, forecast, forecastStory, meetingBrief } from '../../src/shared/agents.ts';
 import { companyHealth, daysQuiet, leadScore, triageText, winScore } from '../../src/shared/insights.ts';
 import { dealStage, isOpen, propDef, stageOf, ticketOpen } from '../../src/shared/objects.ts';
-import { UNIT_LABEL } from '../../src/shared/presets.ts';
+import { PRESETS, UNIT_LABEL } from '../../src/shared/presets.ts';
 import { addDays, day, daysBetween } from '../../src/shared/random.ts';
 import { answerLine, run, sanitise, SOURCES, specFromQuestion } from '../../src/shared/reports.ts';
 import { STEP_LABELS, TRIGGER_LABELS } from '../../src/shared/workflows.ts';
@@ -157,7 +157,7 @@ function recordSummary(object: ObjectType, id: string) {
     if (!c) throw new Error('No such company');
     const h = companyHealth(c, ctx);
     return {
-      id: c.id, name: c.name, sector: c.sector, staff: c.staff, town: c.town, type: c.type, annual_value: c.arr, renewal: c.renewal, nps: c.nps, health: h.score, health_band: h.band, health_reasons: h.reasons.map((r) => r.label),
+      id: c.id, name: c.name, sector: c.sector, ...(c.private ? { private_client: true } : { staff: c.staff }), town: c.town, type: c.type, annual_value: c.arr, renewal: c.renewal, nps: c.nps, health: h.score, health_band: h.band, health_reasons: h.reasons.map((r) => r.label),
       contacts: s.data.contacts.filter((x) => x.company === c.id).map((x) => ({ id: x.id, name: contactName(x), title: x.title })),
       deals: s.data.deals.filter((d) => d.company === c.id).map((d) => dealRow(s, d)),
       open_tickets: s.data.tickets.filter((t) => t.company === c.id && ticketOpen(s.config, t)).map((t) => ({ number: t.number, subject: t.subject, priority: t.priority })),
@@ -399,7 +399,12 @@ export function summariseByRule(object: ObjectType, id: string): string {
   if (object === 'companies') {
     const c = byId(s.data.companies, id)!;
     const h = companyHealth(c, ctx);
-    return [`• ${c.type === 'customer' ? `Customer worth ${money(c.arr)} a year` : `A ${c.type}`} in ${c.sector.toLowerCase()}, ${c.staff} staff.`, `• Health ${h.score}: ${h.reasons.slice(0, 2).map((r) => r.label.toLowerCase()).join('; ') || 'steady'}.`, c.renewal ? `• Renews ${c.renewal}.` : '• No renewal date recorded.'].join('\n');
+    // A person reads as one: "A landlord and a customer", not "a customer in private landlord".
+    const who = PRESETS[s.config.preset]?.private?.titles[c.sector] ?? c.sector;
+    const first = c.private
+      ? `• A ${who.toLowerCase()}${c.type === 'customer' ? ` and a customer, worth ${money(c.arr)} this year` : c.type === 'churned' ? ', no longer a customer' : ', not yet a customer'}.`
+      : `• ${c.type === 'customer' ? `Customer worth ${money(c.arr)} a year` : `A ${c.type}`} in ${c.sector.toLowerCase()}${c.staff ? `, ${c.staff} staff` : ''}.`;
+    return [first, `• Health ${h.score}: ${h.reasons.slice(0, 2).map((r) => lower(r.label)).join('; ') || 'steady'}.`, c.renewal ? `• Renews ${dayLabel(c.renewal, s.today)}.` : c.private ? '' : '• No renewal date recorded.'].filter(Boolean).join('\n');
   }
   const t = byId(s.data.tickets, id)!;
   const tri = triageText(`${t.subject}. ${t.messages[0]?.body ?? ''}`, ctx);
@@ -697,6 +702,11 @@ const amount = (m: RegExpMatchArray | null): number | null => {
   const n = Number(m[1].replace(/,/g, ''));
   return Number.isFinite(n) ? n * (/k/i.test(m[2] ?? '') ? 1000 : /m/i.test(m[2] ?? '') ? 1_000_000 : 1) : null;
 };
+
+/** A reason in the middle of a sentence: "nothing logged", but "NPS 7", not "nps 7". */
+function lower(label: string): string {
+  return /^[A-Z]{2}/.test(label) ? label : label.charAt(0).toLowerCase() + label.slice(1);
+}
 
 /** "Customers in healthcare with over 50 staff, quiet for 60 days" as filters, by pattern. */
 export function filtersByRule(words: string, fields: FieldBrief[], team: { id: string; name: string }[]): Filter[] {

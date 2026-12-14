@@ -8,13 +8,14 @@
 
 import { MEETING_TITLES } from './content.ts';
 import { lostStage, wonStage } from './objects.ts';
-import { lineValue, quantityRange } from './presets.ts';
+import { lineValue, quantityRange, typicalDeal } from './presets.ts';
 import { addDays, currentQuarter, day, daysBetween, parseDay, pastWeekday, rng, stamp } from './random.ts';
 import {
   BUYER_ROLES, NOTES, PREFIX, REPLIES, ROLES_HIRED, SUFFIX, TOWNS, ago, ahead, dayAgo, dayAhead, firstName, formTwoName, makeBuild, newPerson, newPhone, slug, weighted,
   type Build,
 } from './seed-kit.ts';
 import { seedAutomation, seedGrowth, seedService } from './seed-more.ts';
+import { SECTORS, buysOnce, mailbox, personalEmail, privateClient, type Person } from './sectors.ts';
 import type { Activity, BrandProfile, Company, Contact, CrmConfig, Data, Deal, LineItem, Meeting, Product, Stage, Task } from './types.ts';
 
 export interface SeedOptions {
@@ -33,6 +34,7 @@ export function seedData(config: CrmConfig, opts: SeedOptions): Data {
   seedTasks(b);
   seedService(b);
   seedGrowth(b);
+  SECTORS[config.preset]?.after?.(b);
   seedAutomation(b);
   const d = b.data;
   d.activities.sort((x, y) => x.at.localeCompare(y.at));
@@ -59,11 +61,19 @@ function seedCompanies(b: Build) {
   const { r, config, preset, data } = b;
   const names = r.shuffle(PREFIX);
   const used = new Set<string>();
-  const total = b.n(56);
+  const sector = SECTORS[config.preset];
+  // A busier business (a hotel, an agent) has more, smaller clients.
+  const total = b.n(56 * (1 + ((preset.pace ?? 1) - 1) / 3));
+  const priv = preset.private;
+  const firms = preset.sectors.filter((x) => !priv?.sectors.includes(x));
+  const icpFirms = config.icp.sectors.filter((x) => !priv?.sectors.includes(x));
+  const peopleOf = new Map<string, Person[]>();
   const nCustomers = Math.round(total * 0.3);
   const nPartners = Math.max(1, Math.round(total * 0.05));
   const nChurned = Math.max(1, Math.round(total * 0.04));
   const recurring = config.products.some((p) => RECURRING.has(p.unit ?? ''));
+  // Customers renew when the products recur or there is a renewals pipeline: a hotel's corporate rates, a landlord's tenancies.
+  const renewing = recurring || config.pipelines.some((p) => p.kind === 'renewal');
   let nameAt = 0;
   const companyName = (sector: string) => {
     let name = `${names[nameAt++ % names.length]} ${r.pick(SUFFIX[sector] ?? ['Group', 'Partners'])}`;
@@ -73,23 +83,29 @@ function seedCompanies(b: Build) {
   };
 
   const make = (type: Company['type'], i: number, opts: { recent?: boolean; small?: boolean } = {}): Company => {
-    const sector = r.chance(0.6) ? r.pick(config.icp.sectors.length ? config.icp.sectors : preset.sectors) : r.pick(preset.sectors);
-    const name = companyName(sector);
+    // Some clients are people: a couple getting married, a family selling their home.
+    const isPrivate = Boolean(priv) && r.chance(priv!.share);
+    const kind = isPrivate ? r.pick(priv!.sectors) : r.chance(0.6) ? r.pick(icpFirms.length ? icpFirms : firms) : r.pick(firms.length ? firms : preset.sectors);
+    const who = isPrivate ? privateClient(b, kind) : null;
+    const name = who ? who.name : companyName(kind);
     const [town] = r.pick(TOWNS);
     const [lo, hi] = preset.staff;
-    const staff = opts.small ? r.int(lo, Math.max(lo + 5, Math.round(lo * 3))) : Math.round(lo + (hi - lo) * r.next() ** 2);
+    const staff = isPrivate ? 0 : opts.small ? r.int(lo, Math.max(lo + 5, Math.round(lo * 3))) : Math.round(lo + (hi - lo) * r.next() ** 2);
     const nps = type === 'customer' ? weighted(r, [10, 9, 8, 7, 6, 5, 3], [3, 4, 4, 2, 1, 1, 0.6]) : null;
-    const renewal = type === 'customer' && recurring
+    const once = isPrivate && priv!.once.includes(kind);
+    const renewal = type === 'customer' && renewing && !once
       ? dayAhead(b, i % 3 === 0 ? r.int(8, 88) : r.int(95, 360))
       : null;
-    return {
-      id: b.next('c'),
+    const id = b.next('c');
+    if (who) peopleOf.set(id, who.people);
+    const c: Company = {
+      id,
       name,
-      domain: `${slug(name)}.example`,
-      sector,
+      domain: isPrivate ? '' : `${slug(name)}.example`,
+      sector: kind,
       staff,
       town,
-      phone: newPhone(b, town, false),
+      phone: newPhone(b, town, isPrivate),
       owner: r.pick(b.sales),
       source: r.pick(config.sources),
       created: opts.recent ? dayAgo(b, r.int(1, 9)) : dayAgo(b, type === 'customer' ? r.int(200, 900) : r.int(14, 400)),
@@ -97,12 +113,15 @@ function seedCompanies(b: Build) {
       lifecycle: type === 'customer' ? (nps !== null && nps >= 9 && r.chance(0.4) ? 'evangelist' : 'customer') : type === 'prospect' ? 'lead' : 'other',
       type,
       tier: staff >= 200 ? 'A' : staff >= 60 ? 'B' : 'C',
-      arr: type === 'customer' ? annualValue(b, staff) : 0,
+      arr: type === 'customer' && !sector ? annualValue(b, staff) : 0,
       renewal,
       nps,
       tags: [type === 'customer' && staff >= 200 ? 'Key account' : '', type === 'partner' ? 'Partner' : '', r.chance(0.08) ? 'Expo 2026' : ''].filter(Boolean),
       custom: {},
+      ...(isPrivate ? { private: true } : {}),
     };
+    if (sector && type === 'customer') c.arr = sector.arr(b, c);
+    return c;
   };
 
   for (let i = 0; i < total; i++) {
@@ -110,11 +129,11 @@ function seedCompanies(b: Build) {
     data.companies.push(make(type, i));
   }
 
-  const addContact = (c: Company, k: number, more: Partial<Contact> = {}): Contact => {
-    const { first, last } = newPerson(b);
+  const addContact = (c: Company, k: number, more: Partial<Contact> = {}, who?: Person): Contact => {
+    const { first, last } = who ?? newPerson(b);
     const titles = preset.titles;
-    const custom: Contact['custom'] = {};
-    for (const f of config.properties.contacts) {
+    const custom: Contact['custom'] = sector ? sector.contact(b, c, k) : {};
+    if (!sector) for (const f of config.properties.contacts) {
       if (f.type === 'select' && f.options?.length) custom[f.id] = k === 0 ? f.options[0] : r.pick(f.options);
       else if (f.type === 'text' && config.preset === 'recruitment') custom[f.id] = r.pick(['Engineering', 'Data', 'Product', 'Security', 'Platform']);
     }
@@ -124,9 +143,9 @@ function seedCompanies(b: Build) {
       company: c.id,
       first,
       last,
-      title: titles[(k + Number(c.id.slice(1))) % titles.length],
-      email: `${first}.${last}@${c.domain}`.toLowerCase().replace(/'/g, ''),
-      phone: newPhone(b, c.town),
+      title: c.private ? (priv?.titles[c.sector] ?? '') : titles[(k + Number(c.id.slice(1))) % titles.length],
+      email: c.private ? personalEmail(b, { first, last }) : `${first}.${last}@${c.domain}`.toLowerCase().replace(/'/g, ''),
+      phone: newPhone(b, c.town, c.private ? true : undefined),
       owner: c.owner,
       created: joined >= b.today ? c.created : joined,
       lifecycle: c.type === 'customer' ? (c.lifecycle === 'evangelist' && k === 0 ? 'evangelist' : 'customer') : c.type === 'prospect' ? 'lead' : 'other',
@@ -147,6 +166,11 @@ function seedCompanies(b: Build) {
   };
 
   for (const c of [...data.companies]) {
+    const who = peopleOf.get(c.id);
+    if (who) {
+      who.forEach((p, k) => addContact(c, k, {}, p));
+      continue;
+    }
     const count = c.type === 'customer' ? r.int(2, 4) : c.type === 'prospect' ? (r.chance(0.4) ? 1 : r.chance(0.6) ? 2 : 3) : r.int(1, 2);
     for (let k = 0; k < count; k++) addContact(c, k);
   }
@@ -158,12 +182,20 @@ function seedCompanies(b: Build) {
     c.owner = i % 2 === 0 ? null : r.pick(b.sales);
     c.source = config.sources[0];
     data.companies.push(c);
-    addContact(c, 0, { lifecycle: i % 3 === 0 ? 'mql' : 'lead', lead_status: 'New', source: config.sources[0], form: i % 3 === 2 ? 'f1' : 'f2', created: c.created, owner: c.owner, campaign: i % 4 === 1 ? 'g2' : null });
+    const who = peopleOf.get(c.id);
+    const lifecycle = i % 3 === 0 ? 'mql' : 'lead';
+    addContact(c, 0, { lifecycle, lead_status: 'New', source: config.sources[0], form: i % 3 === 2 ? 'f1' : 'f2', created: c.created, owner: c.owner, campaign: i % 4 === 1 ? 'g2' : null }, who?.[0]);
+    if (who?.[1]) addContact(c, 1, { lifecycle, lead_status: 'New', source: config.sources[0], created: c.created, owner: c.owner }, who[1]);
   }
 
-  // Newsletter subscribers: not ready to talk yet.
-  const prospects = data.companies.filter((c) => c.type === 'prospect');
+  // Newsletter subscribers: not ready to talk yet. Where clients are people, they sign up as themselves.
+  const prospects = data.companies.filter((c) => c.type === 'prospect' && !c.private);
   for (let i = 0; i < b.n(6); i++) {
+    if (priv || !prospects.length) {
+      const p = newPerson(b);
+      data.contacts.push({ id: b.next('p'), company: null, first: p.first, last: p.last, title: '', email: personalEmail(b, p), phone: '', owner: null, created: dayAgo(b, r.int(2, 60)), lifecycle: 'subscriber', lead_status: null, source: 'Newsletter', form: 'f3', campaign: 'g4', opt_in: true, tags: [], custom: {} });
+      continue;
+    }
     const c = prospects[(i * 5) % prospects.length];
     addContact(c, 3, { lifecycle: 'subscriber', lead_status: null, source: 'Newsletter', form: 'f3', opt_in: true, created: dayAgo(b, r.int(2, 60)), campaign: 'g4' });
   }
@@ -172,7 +204,7 @@ function seedCompanies(b: Build) {
   const twins = data.contacts.filter((x) => x.lifecycle === 'lead' && x.company && !x.form).slice(2, 4);
   for (const t of twins) {
     const company = data.companies.find((c) => c.id === t.company)!;
-    data.contacts.push({ ...t, id: b.next('p'), email: `${t.first[0]}.${t.last}@${company.domain}`.toLowerCase().replace(/'/g, ''), phone: '', title: '', owner: null, created: dayAgo(b, r.int(3, 20)), source: 'Event', lead_status: 'New', tags: ['Expo 2026'], custom: {} });
+    data.contacts.push({ ...t, id: b.next('p'), email: `${t.first[0]}.${t.last}@${company.domain || mailbox(b)}`.toLowerCase().replace(/'/g, ''), phone: '', title: '', owner: null, created: dayAgo(b, r.int(3, 20)), source: 'Event', lead_status: 'New', tags: ['Expo 2026'], custom: {} });
   }
 }
 
@@ -208,14 +240,21 @@ function seedDeals(b: Build) {
   const established = data.companies.filter((c) => c.type === 'prospect' && daysBetween(c.created, b.today) > 12);
   const customers = data.companies.filter((c) => c.type === 'customer');
   const people = (companyId: string) => data.contacts.filter((x) => x.company === companyId && x.lifecycle !== 'subscriber');
+  const sector = SECTORS[config.preset];
+  const pace = preset.pace ?? 1;
+  // Priority by size: fixed lines for B2B; for a hotel or an agent, against their own middling deal.
+  const typical = typicalDeal(config.preset, config.products);
+  const [high, medium] = sector ? [typical * 2.5, typical * 0.9] : [40000, 15000];
 
   const make = (company: Company, stage: Stage, pipeline: string, type: Deal['type'], when: { close: string; created: string; since: string }): Deal => {
     const team = people(company.id);
     const contact = team[0];
-    const buyers = team.slice(0, 1 + (r.chance(0.55) ? r.int(1, 2) : 0)).map((x, i) => ({ id: x.id, role: i === 0 ? r.pick(['Champion', 'Decision maker']) : r.pick(BUYER_ROLES.slice(1)) }));
-    let items = type === 'renewal' ? itemsFor(b, company.staff, true) : itemsFor(b, company.staff);
-    let value = itemsValue(b, items);
-    const custom: Deal['custom'] = {};
+    const buyers = team.slice(0, 1 + (r.chance(0.55) ? r.int(1, 2) : 0)).map((x, i) => ({ id: x.id, role: company.private ? 'Decision maker' : i === 0 ? r.pick(['Champion', 'Decision maker']) : r.pick(BUYER_ROLES.slice(1)) }));
+    // A hotel's booking or an agent's instruction is shaped by the sector: guests and dates, an address and a fee.
+    const shape = sector?.deal(b, company, type, when.close, stage.kind === 'open');
+    let items = shape ? shape.items : type === 'renewal' ? itemsFor(b, company.staff, true) : itemsFor(b, company.staff);
+    let value = shape ? shape.value : itemsValue(b, items);
+    const custom: Deal['custom'] = shape ? { ...shape.custom } : {};
     let roleName = '';
     if (config.preset === 'recruitment') {
       roleName = r.pick(ROLES_HIRED);
@@ -231,14 +270,14 @@ function seedDeals(b: Build) {
       else if (f.type === 'select' && f.options?.length) custom[f.id] = r.pick(f.options);
       else if (f.type === 'date') custom[f.id] = dayAhead(b, r.int(30, 240));
     }
-    if (type === 'renewal' && company.arr) {
+    if (type === 'renewal' && company.arr && !shape) {
       value = Math.round(company.arr * (1 + r.int(0, 8) / 100));
       if (!items.length) items = [];
     }
     if (!value) value = r.int(4, 60) * 500;
     const product = config.products.find((x) => x.id === items[0]?.product);
     const short = company.name.replace(/ (Ltd|LLP|Group)$/, '');
-    const name = type === 'renewal' ? `${short}: renewal`
+    const name = shape ? shape.name : type === 'renewal' ? `${short}: renewal`
       : type === 'expansion' ? `${short}: ${product?.name ?? 'expansion'} (more ${product?.unit === 'user_month' ? 'users' : 'scope'})`
       : r.pick(preset.deal_names).replace('{company}', short).replace('{product}', product?.name ?? 'new contract').replace('{role}', roleName || 'new role').replace('{n}', String(r.int(2, 3)));
     const isOpenStage = stage.kind === 'open';
@@ -258,7 +297,7 @@ function seedDeals(b: Build) {
       source: company.source,
       type,
       forecast: null,
-      priority: value > 40000 ? 'high' : value > 15000 ? 'medium' : 'low',
+      priority: value > high ? 'high' : value > medium ? 'medium' : 'low',
       competitors: type === 'new' && r.chance(0.45) ? [r.pick(config.competitors)] : [],
       campaign: type === 'new' && r.chance(0.22) ? r.pick(['g1', 'g2', 'g3']) : null,
       next_step: isOpenStage ? (type === 'renewal' ? 'Renewal call' : stepFor(stage.id)) : '',
@@ -270,7 +309,7 @@ function seedDeals(b: Build) {
   };
 
   // New business, open: more early in the funnel than late.
-  const openCount = b.n(24);
+  const openCount = b.n(24 * (pace > 1 ? 1.25 : 1));
   const prospects = r.shuffle(established);
   for (let i = 0; i < openCount && prospects.length; i++) {
     const stage = weighted(r, open, open.map((_, j) => open.length - j * 0.6));
@@ -281,7 +320,7 @@ function seedDeals(b: Build) {
     data.deals.push(make(prospects[i % prospects.length], stage, main.id, 'new', { created, close, since: dayAgo(b, r.int(1, Math.max(1, Math.min(25, daysBetween(created, b.today))))) }));
   }
   // Won over the last year (they became customers), lost along the way.
-  const wonCount = b.n(20);
+  const wonCount = b.n(20 * pace);
   const quarter = currentQuarter(b.today, config.fiscal_start);
   // A few late-stage deals land before the quarter ends, so the forecast has a commit and a
   // best case to talk about. Too near the end of a quarter, nothing is forced in.
@@ -292,10 +331,23 @@ function seedDeals(b: Build) {
   }
   const inQuarter = daysBetween(quarter.start, b.today);
   const wonDeals: Deal[] = [];
+  // A past vendor sold once and a couple married once; a landlord lets a few homes; a firm books again and again.
+  const wins = new Map<string, number>();
+  const clientFor = (i: number) => {
+    for (let k = 0; k < customers.length; k++) {
+      const c = customers[(i + k) % customers.length];
+      const cap = buysOnce(b, c) ? 1 : c.private ? 3 : Infinity;
+      if ((wins.get(c.id) ?? 0) < cap) {
+        wins.set(c.id, (wins.get(c.id) ?? 0) + 1);
+        return c;
+      }
+    }
+    return customers[i % customers.length];
+  };
   for (let i = 0; i < wonCount && customers.length; i++) {
     const closedAgo = inQuarter + 1 + Math.round((360 - inQuarter) * r.next() ** 1.3);
     const close = day(pastWeekday(addDays(b.today, -closedAgo)));
-    const d = make(customers[i % customers.length], won, main.id, 'new', { close, created: day(addDays(close, -r.int(20, 90))), since: close });
+    const d = make(clientFor(i), won, main.id, 'new', { close, created: day(addDays(close, -r.int(20, 90))), since: close });
     data.deals.push(d);
     wonDeals.push(d);
   }
@@ -305,7 +357,11 @@ function seedDeals(b: Build) {
     const target = config.team.reduce((n, m) => n + (m.quota || 0), 0);
     const goal = target * (0.3 + 0.45 * Math.min(1, inQuarter / 90)) * (0.9 + r.next() * 0.2);
     let sum = 0;
-    for (const d of r.shuffle(wonDeals)) {
+    // One of the person's own wins first, so their Home does not open on £0 won this quarter.
+    const order = r.shuffle(wonDeals);
+    const mine = order.findIndex((d) => d.owner === b.me);
+    if (mine > 0) order.unshift(...order.splice(mine, 1));
+    for (const d of order) {
       if (sum >= goal) break;
       if (sum > 0 && sum + d.value > goal * 1.3) continue;
       const close = day(pastWeekday(addDays(b.today, -r.int(1, inQuarter))));
@@ -316,16 +372,17 @@ function seedDeals(b: Build) {
       sum += d.value;
     }
   }
-  const lostCount = b.n(10);
+  const lostCount = b.n(10 * pace);
   for (let i = 0; i < lostCount && prospects.length; i++) {
     const close = day(pastWeekday(addDays(b.today, -r.int(3, 300))));
     data.deals.push(make(prospects[(openCount + i) % prospects.length], lost, main.id, 'new', { close, created: day(addDays(close, -r.int(20, 80))), since: close }));
   }
-  // Customers buying more.
-  for (let i = 0; i < b.n(4) && customers.length; i++) {
+  // Customers buying more: not the ones who only ever buy once.
+  const growers = customers.filter((c) => !buysOnce(b, c));
+  for (let i = 0; i < b.n(4) && growers.length; i++) {
     const stage = open[Math.min(open.length - 1, r.int(1, open.length - 1))];
     const created = dayAgo(b, r.int(10, 60));
-    data.deals.push(make(customers[(i * 3 + 1) % customers.length], stage, main.id, 'expansion', { created, close: dayAhead(b, r.int(10, 70)), since: dayAgo(b, r.int(1, 9)) }));
+    data.deals.push(make(growers[(i * 3 + 1) % growers.length], stage, main.id, 'expansion', { created, close: dayAhead(b, r.int(10, 70)), since: dayAgo(b, r.int(1, 9)) }));
   }
 
   // Renewals: due ones open by how close they are; past ones renewed; churned ones lost.
@@ -361,7 +418,7 @@ function seedDeals(b: Build) {
   if (openNew[7]) { openNew[7].next_step = ''; openNew[7].next_date = null; }
   // The biggest late-stage deals: one talks only to one person, one is up against a rival with no decision maker involved.
   const late = openNew.filter((d) => open.findIndex((s) => s.id === d.stage) >= open.length - 3).sort((x, y) => y.value - x.value);
-  if (late[0]) { late[0].value = Math.round(late[0].value * 1.8); late[0].buyers = late[0].buyers.slice(0, 1).map((x) => ({ ...x, role: 'Champion' })); late[0].priority = 'high'; }
+  if (late[0]) { if (!sector) late[0].value = Math.round(late[0].value * 1.8); late[0].buyers = late[0].buyers.slice(0, 1).map((x) => ({ ...x, role: 'Champion' })); late[0].priority = 'high'; }
   if (late[1]) { late[1].competitors = [config.competitors[0]]; late[1].buyers = late[1].buyers.map((x) => ({ ...x, role: x.role === 'Decision maker' ? 'Influencer' : x.role })); }
   if (late[2]) late[2].forecast = 'commit';
 
@@ -383,14 +440,24 @@ function seedDeals(b: Build) {
   for (const c of customers) {
     if (c.arr) continue;
     const spent = data.deals.filter((d) => d.company === c.id && d.stage === won.id && daysBetween(d.close, b.today) <= 365).reduce((n, d) => n + d.value, 0);
-    c.arr = spent || r.int(6, 40) * 1000;
+    // A person who sold through us two years ago is worth nothing a year now; only a firm gets an estimate.
+    c.arr = spent || (c.private ? 0 : r.int(6, 40) * 1000);
   }
 }
+
+const CHECK_INS = [
+  'A quick note to see how everything is going, and whether there is anything we can help with.',
+  'Just checking in. Is there anything coming up that we should plan for together?',
+  'It has been a little while, so I wanted to check all is well. Happy to catch up whenever suits.',
+];
 
 // ── History ─────────────────────────────────────────────────────────────
 
 function seedHistory(b: Build) {
   const { r, config, preset, data } = b;
+  const notes = b.pack.notes ?? NOTES;
+  const replies = b.pack.replies ?? REPLIES;
+  const titles: Record<string, string> = { ...MEETING_TITLES, ...b.pack.meetings };
   const add = (a: Omit<Activity, 'id'>) => data.activities.push({ ...a, id: b.next('a') });
   const openStage = (d: Deal) => config.pipelines.find((p) => p.id === d.pipeline)?.stages.find((s) => s.id === d.stage)?.kind === 'open';
   for (const d of data.deals) {
@@ -409,13 +476,13 @@ function seedHistory(b: Build) {
       const at = stamp(when, r.int(8, 17), r.pick([0, 10, 15, 30, 40, 45]));
       const kind = k === 0 ? 'email' : r.pick(['call', 'email', 'email', 'meeting', 'note'] as const);
       const base = { by: d.owner, company: company.id, contact: contact?.id ?? null, deal: d.id };
-      if (kind === 'call') add({ ...base, kind, at, subject: `Call with ${who}`, body: r.pick([...preset.call_notes, ...NOTES]), direction: r.chance(0.7) ? 'out' : 'in', minutes: r.int(6, 42) });
+      if (kind === 'call') add({ ...base, kind, at, subject: `Call with ${who}`, body: r.pick([...preset.call_notes, ...notes]), direction: r.chance(0.7) ? 'out' : 'in', minutes: r.int(6, 42) });
       else if (kind === 'email') {
         const inbound = k > 0 && r.chance(0.4);
         const subject = r.pick(preset.email_subjects);
-        add({ ...base, kind, at, subject: inbound ? `Re: ${subject}` : subject, body: inbound ? r.pick(REPLIES) : `Hi ${contact?.first ?? 'there'},\n\n${r.pick(preset.call_notes)}\n\n${firstName(b, d.owner)}`, direction: inbound ? 'in' : 'out', opened: inbound ? undefined : r.chance(0.72) });
-      } else if (kind === 'meeting') add({ ...base, kind, at, subject: `${r.pick([MEETING_TITLES.discovery, MEETING_TITLES.demo, MEETING_TITLES.proposal])} with ${who}`, body: r.pick([...preset.call_notes, ...NOTES]), minutes: r.pick([30, 45, 60]) });
-      else add({ ...base, kind, at, subject: 'Note', body: r.pick([...preset.call_notes, ...NOTES]) });
+        add({ ...base, kind, at, subject: inbound ? `Re: ${subject}` : subject, body: inbound ? r.pick(replies) : `Hi ${contact?.first ?? 'there'},\n\n${r.pick(preset.call_notes)}\n\n${firstName(b, d.owner)}`, direction: inbound ? 'in' : 'out', opened: inbound ? undefined : r.chance(0.72) });
+      } else if (kind === 'meeting') add({ ...base, kind, at, subject: `${r.pick([titles.discovery, titles.demo, titles.proposal])} with ${who}`, body: r.pick([...preset.call_notes, ...notes]), minutes: r.pick([30, 45, 60]) });
+      else add({ ...base, kind, at, subject: 'Note', body: r.pick([...preset.call_notes, ...notes]) });
     }
     if (isOpen && !quiet && r.chance(0.45)) {
       add({ kind: 'agent', at: ago(b, r.int(1, 4)), by: 'agent:logger', company: company.id, contact: contact?.id ?? null, deal: d.id, subject: 'Logged a call from the calendar and set the next step', body: `${r.pick(preset.call_notes)} Next step: ${d.next_step || 'to agree'}.` });
@@ -429,18 +496,25 @@ function seedHistory(b: Build) {
   for (const c of data.companies.filter((x) => x.type === 'customer')) {
     const contact = data.contacts.find((x) => x.company === c.id);
     for (let i = 0; i < r.int(1, 3); i++) {
-      const kind = r.pick(['call', 'email', 'meeting'] as const);
-      add({ kind, at: ago(b, r.int(3, 90)), by: c.owner ?? b.me, company: c.id, contact: contact?.id ?? null, deal: null, subject: kind === 'meeting' ? `Quarterly review with ${c.name}` : kind === 'call' ? `Check-in call with ${contact?.first ?? c.name}` : 'Checking in', body: r.pick(['Happy overall; asked about adding another team.', 'Raised the response time on one ticket; agreed to review at the next quarterly.', 'Wants to talk about next year in the new year.', 'Introduced us to their sister company.']), direction: 'out', minutes: kind === 'email' ? undefined : r.pick([15, 30, 45]) });
+      const picked = r.pick(['call', 'email', 'meeting'] as const);
+      // No account reviews with a couple who married here or a family whose sale has completed.
+      const kind = picked === 'meeting' && buysOnce(b, c) ? 'call' : picked;
+      add({ kind, at: ago(b, r.int(3, 90)), by: c.owner ?? b.me, company: c.id, contact: contact?.id ?? null, deal: null, subject: kind === 'meeting' ? `${titles.qbr} with ${c.name}` : kind === 'call' ? `Check-in call with ${contact?.first ?? c.name}` : 'Checking in',
+        // A call or a meeting is written up as what they said; an email is what we wrote.
+        body: kind === 'email' ? r.pick(CHECK_INS) : r.pick(b.pack.account ?? ['Happy overall; asked about adding another team.', 'Raised the response time on one ticket; agreed to review at the next quarterly.', 'Wants to talk about next year in the new year.', 'Introduced us to their sister company.']), direction: 'out', minutes: kind === 'email' ? undefined : r.pick([15, 30, 45]) });
     }
   }
   // Forms people filled in.
   const formNames: Record<string, string> = { f1: 'Contact us', f2: formTwoName(config.preset), f3: 'Newsletter sign-up' };
   for (const p of data.contacts.filter((x) => x.form)) {
-    add({ kind: 'form', at: stamp(parseDay(p.created), r.int(7, 21), r.pick([3, 17, 34, 48])), by: p.id, company: p.company, contact: p.id, deal: null, subject: `Filled in "${formNames[p.form!] ?? 'a form'}"`, body: p.form === 'f3' ? 'Signed up for the newsletter.' : r.pick(['Looking for a quote for our team. Timing: next quarter.', 'Would like to see how this works for a firm our size.', 'Our contract with our current supplier ends soon; exploring options.']) });
+    add({ kind: 'form', at: stamp(parseDay(p.created), r.int(7, 21), r.pick([3, 17, 34, 48])), by: p.id, company: p.company, contact: p.id, deal: null, subject: `Filled in "${formNames[p.form!] ?? 'a form'}"`, body: p.form === 'f3' ? 'Signed up for the newsletter.' : r.pick(b.pack.form_notes ?? ['Looking for a quote for our team. Timing: next quarter.', 'Would like to see how this works for a firm our size.', 'Our contract with our current supplier ends soon; exploring options.']) });
   }
 }
 
 // ── Meetings and tasks ──────────────────────────────────────────────────
+
+/** Meetings that only happen at the hotel or the home itself. */
+const AT_THE_PLACE = /^(Show-round|Menu tasting|Valuation|Photos and floor plan|Property inspection|Accompanied viewing)$/i;
 
 function seedMeetings(b: Build) {
   const { r, config, data } = b;
@@ -453,10 +527,17 @@ function seedMeetings(b: Build) {
     return i <= 0 ? 'discovery' : i < open.length / 2 ? 'demo' : i < open.length - 1 ? 'proposal' : 'review';
   };
   const add = (m: Omit<Meeting, 'id'>) => data.meetings.push({ ...m, id: b.next('m') });
+  const titles: Record<string, string> = { ...MEETING_TITLES, ...b.pack.meetings };
   const forDeal = (d: Deal, start: string, status: Meeting['status'], outcome: string | null) => {
     const company = data.companies.find((c) => c.id === d.company);
     const kind = kindFor(d);
-    add({ title: `${MEETING_TITLES[kind]}: ${company?.name ?? d.name}`, start, minutes: kind === 'discovery' ? 30 : kind === 'demo' ? 45 : 60, kind, where: r.chance(0.75) ? 'video' : r.chance(0.5) ? 'phone' : 'onsite', contact: d.contact || null, company: d.company, deal: d.id, owner: d.owner, status, outcome });
+    // A hotel shows a couple round; an agent values a home: named for the stage, and about the event or the property.
+    const title = d.type === 'renewal' ? (b.pack.meetings?.renewal ?? titles[kind]) : (b.pack.stage_meetings?.[open.findIndex((s) => s.id === d.stage)] ?? titles[kind]);
+    const about = b.pack.on_deal ? d.name : company?.name ?? d.name;
+    const drawn: Meeting['where'] = b.pack.onsite && (kind === 'discovery' || kind === 'demo') ? 'onsite' : r.chance(0.75) ? 'video' : r.chance(0.5) ? 'phone' : 'onsite';
+    // What the meeting is decides where: a menu tasting or a valuation is at the place, and a call never is.
+    const where: Meeting['where'] = AT_THE_PLACE.test(title) ? 'onsite' : /\bcall\b/i.test(title) && drawn === 'onsite' ? 'phone' : drawn;
+    add({ title: `${title}: ${about}`, start, minutes: kind === 'discovery' ? 30 : kind === 'demo' ? 45 : 60, kind, where, contact: d.contact || null, company: d.company, deal: d.id, owner: d.owner, status, outcome });
   };
   // Today: two or three for the person using the demo.
   const mine = openDeals.filter((d) => d.owner === b.me);
@@ -467,19 +548,19 @@ function seedMeetings(b: Build) {
     const d = openDeals[(i * 2 + 3) % Math.max(1, openDeals.length)];
     if (d) forDeal(d, ahead(b, r.int(1, 12)), 'scheduled', null);
   }
-  // Customer reviews and onboarding.
-  const customers = data.companies.filter((c) => c.type === 'customer');
+  // Customer reviews and onboarding, with the clients the business looks after.
+  const customers = data.companies.filter((c) => c.type === 'customer' && !buysOnce(b, c));
   for (let i = 0; i < b.n(4) && customers.length; i++) {
     const c = customers[(i * 4 + 2) % customers.length];
     const kind: Meeting['kind'] = i % 2 ? 'qbr' : 'onboarding';
-    add({ title: `${MEETING_TITLES[kind]}: ${c.name}`, start: ahead(b, r.int(1, 10)), minutes: 60, kind, where: 'video', contact: data.contacts.find((x) => x.company === c.id)?.id ?? null, company: c.id, deal: null, owner: c.owner ?? b.me, status: 'scheduled', outcome: null });
+    add({ title: `${titles[kind]}: ${c.name}`, start: ahead(b, r.int(1, 10)), minutes: 60, kind, where: b.pack.onsite && kind === 'onboarding' ? 'onsite' : 'video', contact: data.contacts.find((x) => x.company === c.id)?.id ?? null, company: c.id, deal: null, owner: c.owner ?? b.me, status: 'scheduled', outcome: null });
   }
   // Last fortnight: most written up, two not yet (the logging agent offers to), one no-show.
   for (let i = 0; i < b.n(10); i++) {
     const d = openDeals[(i * 3 + 1) % Math.max(1, openDeals.length)];
     if (!d) continue;
     const status: Meeting['status'] = i === 4 ? 'no_show' : 'done';
-    forDeal(d, ago(b, r.int(1, 12)), status, status === 'done' && i > 1 ? r.pick([...b.preset.call_notes, ...NOTES]) : null);
+    forDeal(d, ago(b, r.int(1, 12)), status, status === 'done' && i > 1 ? r.pick([...b.preset.call_notes, ...(b.pack.notes ?? NOTES)]) : null);
   }
   data.meetings.sort((x, y) => x.start.localeCompare(y.start));
 }
@@ -500,7 +581,7 @@ function seedTasks(b: Build) {
     const contact = data.contacts.find((x) => x.id === d.contact);
     data.tasks.push({
       id: b.next('t'),
-      title: kind === 'todo' ? (d.next_step ? `${d.next_step}: ${company?.name}` : `Follow up with ${company?.name}`) : `${verb} ${contact ? `${contact.first} ${contact.last}` : company?.name}`,
+      title: kind === 'todo' ? (d.next_step ? `${d.next_step}: ${b.pack.on_deal ? d.name : company?.name}` : `Follow up with ${company?.name}`) : `${verb} ${contact ? `${contact.first} ${contact.last}` : company?.name}`,
       due: offset < 0 ? day(pastWeekday(addDays(b.today, offset))) : offset === 0 ? b.today : dayAhead(b, offset),
       done: i >= total - 4,
       owner: i % 3 === 0 ? b.me : d.owner,

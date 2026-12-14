@@ -70,19 +70,41 @@ export function stamp(d: Date, hour: number, minute: number): string {
   return `${day(d)}T${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}`;
 }
 
-/** Monday to Friday: sales teams do not log calls at weekends. */
+const closed = new Map<number, Set<string>>();
+
+/** Christmas Day, Boxing Day and New Year's Day, each moved to the next free weekday when it falls at a weekend. */
+function holidays(year: number): Set<string> {
+  let out = closed.get(year);
+  if (out) return out;
+  out = new Set<string>();
+  const free = (d: Date) => {
+    while (d.getDay() === 0 || d.getDay() === 6 || out!.has(day(d))) d.setDate(d.getDate() + 1);
+    out!.add(day(d));
+  };
+  free(new Date(year, 0, 1));
+  free(new Date(year, 11, 25));
+  free(new Date(year, 11, 26));
+  closed.set(year, out);
+  return out;
+}
+
+/** A day the team is in: not a weekend, and not a bank holiday over Christmas and New Year. */
+export function isWorkingDay(d: Date): boolean {
+  return d.getDay() !== 0 && d.getDay() !== 6 && !holidays(d.getFullYear()).has(day(d));
+}
+
+/** Monday to Friday: sales teams do not log calls at weekends, nor book meetings on Christmas Day. */
 export function weekday(d: Date): Date {
   const x = new Date(d);
   if (x.getDay() === 6) x.setDate(x.getDate() - 1);
-  if (x.getDay() === 0) x.setDate(x.getDate() + 1);
+  while (!isWorkingDay(x)) x.setDate(x.getDate() + 1);
   return x;
 }
 
-/** The same, for things already done: a weekend goes back to the Friday, so history never lands in the future. */
+/** The same, for things already done: a day off goes back to the last working day, so history never lands in the future. */
 export function pastWeekday(d: Date): Date {
   const x = new Date(d);
-  if (x.getDay() === 6) x.setDate(x.getDate() - 1);
-  if (x.getDay() === 0) x.setDate(x.getDate() - 2);
+  while (!isWorkingDay(x)) x.setDate(x.getDate() - 1);
   return x;
 }
 

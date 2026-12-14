@@ -5,7 +5,8 @@
 
 import { useMemo, useState } from 'react';
 import { OBJECT_LABELS } from '../../../src/shared/objects.ts';
-import type { Filter, ListDef, ObjectType } from '../../../src/shared/types.ts';
+import { PRESETS, typicalDeal } from '../../../src/shared/presets.ts';
+import type { CrmConfig, Filter, ListDef, ObjectType } from '../../../src/shared/types.ts';
 import { enrol, updateMany } from '../actions.ts';
 import { filtersFromWords, useAi } from '../ai.ts';
 import { DEFAULT_COLUMNS, fieldsFor } from '../fields.tsx';
@@ -18,12 +19,18 @@ import { Badge, Button, Card, Confirm, Empty, Icon, Menu, PageHead, Segmented } 
 import { applyView, DataTable, download, toCsv } from '../ui/table.tsx';
 
 const OBJECTS: ObjectType[] = ['contacts', 'companies', 'deals', 'tickets'];
-const EXAMPLES: Record<ObjectType, string[]> = {
-  contacts: ['Hot leads with no owner', 'Customers who agreed to marketing emails', 'Leads quiet for 30 days'],
-  companies: ['Customers renewing in 90 days', 'Prospects with over 50 staff', 'Customers at risk'],
-  deals: ['My deals closing in 30 days', 'Open deals over £10k quiet for 14 days', 'Deals at risk'],
-  tickets: ['Urgent tickets with no owner', 'Tickets created in the last 7 days'],
-};
+/** Lists to try, in the business's words and at its prices: "Open bookings over £17k", not £10k for a letting agent. */
+function examples(object: ObjectType, config: CrmConfig): string[] {
+  const deals = config.terms.deals.toLowerCase();
+  const sector = Boolean(PRESETS[config.preset]?.private);
+  const big = sector ? Math.max(1, Math.round((typicalDeal(config.preset, config.products) * 2) / 1000)) : 10;
+  switch (object) {
+    case 'contacts': return ['Hot leads with no owner', 'Customers who agreed to marketing emails', 'Leads quiet for 30 days'];
+    case 'companies': return ['Customers renewing in 90 days', sector ? `Customers worth over £${big}k a year` : 'Prospects with over 50 staff', 'Customers at risk'];
+    case 'deals': return [`My ${deals} closing in 30 days`, `Open ${deals} over £${big}k quiet for 14 days`, `${config.terms.deals} at risk`];
+    case 'tickets': return ['Urgent tickets with no owner', 'Tickets created in the last 7 days'];
+  }
+}
 
 export function Lists() {
   const snap = useSnap();
@@ -104,10 +111,10 @@ function ListEditor({ list, onDone, onCancel }: { list?: ListDef; onDone?: (id: 
         <div className="ai-card mt-12" style={{ padding: 14 }}>
           <div className="row" style={{ marginBottom: 8 }}><span className="ai-mark"><Icon name="wand" size={13} />Describe who belongs in it</span>{by && <span className="xsmall faint">{by === 'ai' ? 'Built by the AI' : 'Built by pattern'}: check the filters below</span>}</div>
           <form className="row" style={{ gap: 8 }} onSubmit={(e) => { e.preventDefault(); void build(); }}>
-            <input className="input grow" value={words} onChange={(e) => setWords(e.target.value)} placeholder={EXAMPLES[object][0]} aria-label="Describe the list" />
+            <input className="input grow" value={words} onChange={(e) => setWords(e.target.value)} placeholder={examples(object, snap.config)[0]} aria-label="Describe the list" />
             <Button kind="ai" icon="spark" type="submit" busy={busy} disabled={!words.trim()}>{ai === 'on' ? 'Build' : 'Try'}</Button>
           </form>
-          <div className="row wrap mt-8" style={{ gap: 6 }}>{EXAMPLES[object].map((x) => <button key={x} type="button" className="chip" onClick={() => { setWords(x); void build(x); }}>{x}</button>)}</div>
+          <div className="row wrap mt-8" style={{ gap: 6 }}>{examples(object, snap.config).map((x) => <button key={x} type="button" className="chip" onClick={() => { setWords(x); void build(x); }}>{x}</button>)}</div>
         </div>
         <div className="mt-12"><FilterBar fields={fields} filters={filters} onChange={setFilters} meName={meName} /></div>
         <div className="row wrap mt-16" style={{ gap: 8 }}>

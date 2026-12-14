@@ -112,7 +112,7 @@ export function ColumnPicker({ fields, columns, onChange }: { fields: FieldDef[]
       <Button small icon="columns" onClick={(e) => setRect((e.currentTarget as HTMLElement).getBoundingClientRect())}>Columns</Button>
       {rect && (
         <Popover rect={rect} align="right" onClose={() => setRect(null)} width={280}>
-          <div className="input-wrap" style={{ margin: 6 }}><Icon name="search" size={14} /><input className="input input-sm" autoFocus placeholder="Find a property" value={q} onChange={(e) => setQ(e.target.value)} /></div>
+          <div className="input-wrap" style={{ margin: 6 }}><Icon name="search" size={14} /><input className="input input-sm" autoFocus placeholder="Find a field" value={q} onChange={(e) => setQ(e.target.value)} /></div>
           <div style={{ maxHeight: 360, overflow: 'auto' }}>
             {fields.filter((f) => !q || f.label.toLowerCase().includes(q.toLowerCase())).map((f) => {
               const on = columns.includes(f.id);

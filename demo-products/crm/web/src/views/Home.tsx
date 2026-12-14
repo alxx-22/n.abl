@@ -54,6 +54,8 @@ export function Home() {
   const byStage = useMemo(() => run({ title: 'Open pipeline by stage', source: 'deals', measure: 'sum', field: 'value', group: 'stage', filter: { status: 'open', pipeline: pipe.id }, chart: 'bar' }, ctx), [snap.version]);
   const wonByMonth = useMemo(() => run({ title: 'Won by month', source: 'deals', measure: 'sum', field: 'value', group: 'month', filter: { status: 'won', range: '12m', pipeline: pipe.id }, chart: 'column' }, ctx), [snap.version]);
   const done = CHECKLIST.filter((c) => prefs.checklist[c.id]).length;
+  const word = snap.config.terms.deal.toLowerCase();
+  const aDeal = `${/^[aeiou]/.test(word) ? 'an' : 'a'} ${word}`;
   const openTickets = data.tickets.filter((t) => config.ticket_stages.find((s) => s.id === t.stage)?.kind !== 'closed');
 
   return (
@@ -142,7 +144,7 @@ export function Home() {
               <div className="check-list mt-12">
                 {CHECKLIST.map((c) => (
                   <a key={c.id} className={`check-item${prefs.checklist[c.id] ? ' done' : ''}`} href={c.href ?? '#/home'} onClick={(e) => { if (c.copilot) { e.preventDefault(); ui.copilot(c.copilot); } }} style={{ color: 'inherit', textDecoration: 'none' }}>
-                    <span className="tick">{prefs.checklist[c.id] && <Icon name="check" size={12} stroke={3} />}</span><span className="small">{c.label}</span>
+                    <span className="tick">{prefs.checklist[c.id] && <Icon name="check" size={12} stroke={3} />}</span><span className="small">{c.label.replace(/\ba deal\b/, aDeal)}</span>
                   </a>
                 ))}
               </div>

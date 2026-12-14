@@ -357,7 +357,7 @@ export function meetingBrief(meetingId: string, ctx: Ctx): { who: string[]; cont
   const contact = ctx.data.contacts.find((c) => c.id === m.contact);
   const who = [contact ? `${contactName(contact)}, ${contact.title || 'role not recorded'}` : '', ...(deal?.buyers ?? []).filter((x) => x.id !== m.contact).map((x) => { const p = ctx.data.contacts.find((c) => c.id === x.id); return p ? `${contactName(p)} (${x.role.toLowerCase()})` : ''; })].filter(Boolean);
   const context: string[] = [];
-  if (company) context.push(`${company.name}: ${company.sector}, ${company.staff} staff, ${company.town}${company.type === 'customer' ? `, a customer paying ${money(company.arr)} a year` : ''}.`);
+  if (company) context.push(`${company.name}: ${company.sector}${company.private || !company.staff ? '' : `, ${company.staff} staff`}, ${company.town}${company.type === 'customer' ? `, a customer paying ${money(company.arr)} a year` : ''}.`);
   if (deal) {
     const w = winScore(deal, ctx);
     context.push(`${deal.name}: ${money(deal.value)} at ${dealStage(ctx.config, deal)?.label}, closing ${fmtDay(deal.close)}. Win score ${w.score}.`);

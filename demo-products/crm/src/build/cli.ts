@@ -2,8 +2,8 @@
 //
 //   npm run scan -- https://example.co.uk          what the scout finds, as JSON
 //   npm run demo:new -- --url https://example.co.uk --for "Alex Smith"
-//   npm run demo:new -- --company "Halden Ltd" --preset msp     (no website)
-//   npm run demo:sample                            the fictional Quillfield IT demo
+//   npm run demo:new -- --company "Halden Ltd" --preset msp     (no website; also hospitality, realestate …)
+//   npm run demo:sample [-- --preset hospitality]  the fictional samples, or just one of them
 //   npm run demo:list
 //   node src/build/cli.ts revoke <key prefix or id>
 //   npm run artifact [-- --only <id,id>]           dist/ ready to publish
@@ -30,7 +30,12 @@ const DATA = join(ROOT, '.data');
 const SCANS = join(DATA, 'scans');
 const SPACES = join(DATA, 'workspaces');
 const LEDGER = join(DATA, 'keys.json');
-const SAMPLE_HOST = 'quillfield-it.example';
+/** Invented businesses whose made-up websites are read for the samples: one for each kind worth showing. */
+const SAMPLES: { preset: PresetId; dir: string; host: string; name: string }[] = [
+  { preset: 'msp', dir: 'fixtures/site', host: 'quillfield-it.example', name: 'Quillfield IT' },
+  { preset: 'hospitality', dir: 'fixtures/hotel', host: 'wrenmoorhall.example', name: 'Wrenmoor Hall' },
+  { preset: 'realestate', dir: 'fixtures/estate', host: 'halverly-estates.example', name: 'Halverly Estates' },
+];
 
 interface LedgerEntry {
   id: string;
@@ -42,6 +47,8 @@ interface LedgerEntry {
   issued: string;
   expires: string;
   revoked?: string;
+  /** The kind of business; entries from before it was kept are the IT sample. */
+  preset?: PresetId;
 }
 
 function args(argv: string[]) {
@@ -87,7 +94,7 @@ async function issue(profile: BrandProfile, o: { kind: WorkspaceFile['kind']; fo
   await mkdir(SPACES, { recursive: true });
   await writeFile(join(SPACES, `${id}.json`), JSON.stringify(ws));
   const ledger = await readLedger();
-  ledger.push({ id, prefix: prefixOf(n), kind: o.kind, for: o.forName, company: profile.name, site: profile.site, issued: ws.issued, expires: ws.expires });
+  ledger.push({ id, prefix: prefixOf(n), kind: o.kind, for: o.forName, company: profile.name, site: profile.site, issued: ws.issued, expires: ws.expires, preset: config.preset });
   await writeLedger(ledger);
   return { key: formatKey(n), ws };
 }
@@ -135,29 +142,39 @@ async function cmdNew(flags: Record<string, string | boolean>) {
 }
 
 /** The fictional Quillfield IT demo: the fixture site, scanned like a real one. */
-async function cmdSample() {
-  const server = await serveDir(join(ROOT, 'fixtures/site'));
+async function cmdSample(flags: Record<string, string | boolean>) {
+  const want = str(flags.preset);
+  const picks = want ? SAMPLES.filter((x) => x.preset === want) : SAMPLES;
+  if (!picks.length) throw new Error(`--preset is one of ${SAMPLES.map((x) => x.preset).join(', ')}`);
+  for (const sample of picks) await issueSample(sample);
+  console.log('  The samples never expire in the app and hold nothing real, so these keys can be shared freely.\n  A sample\'s earlier key stops working at the next publish.\n');
+}
+
+async function issueSample(sample: (typeof SAMPLES)[number]) {
+  const server = await serveDir(join(ROOT, sample.dir));
   try {
     const r = await scan(server.url, { allowPrivate: true, paceMs: 0, noModel: true, onStage: stage });
     const p = toProfile(r);
+    if (p.industry !== sample.preset) throw new Error(`${sample.name}'s site was read as ${p.industry}, not ${sample.preset}.`);
     // It was read from a local server: show it as the invented site it is, with no links that lead nowhere.
     const local = new URL(server.url).host;
-    const swap = (u: string) => u.replace(`http://${local}`, `https://${SAMPLE_HOST}`);
+    const swap = (u: string) => u.replace(`http://${local}`, `https://${sample.host}`);
     const profile: BrandProfile = {
-      // Its street address and company number look real and could belong to a real firm: leave them out.
-      ...p, site: SAMPLE_HOST, url: `https://${SAMPLE_HOST}/`, pricing_url: null, address: null, company_number: null,
+      // A street address or company number could belong to a real firm: leave them out.
+      ...p, site: sample.host, url: `https://${sample.host}/`, pricing_url: null, address: null, company_number: null,
       policies: p.policies.map((x) => ({ ...x, url: null })), offering: p.offering.map((o) => ({ ...o, url: null })),
       socials: [], pages_read: p.pages_read.map(swap),
-      notes: [...p.notes, 'Quillfield IT is invented: its website was made up for this demo and read the same way a real one is.'],
+      notes: [...p.notes, `${sample.name} is invented: its website was made up for this demo and read the same way a real one is.`],
     };
+    // Only this kind's earlier sample stops working; the other samples keep their keys.
     const ledger = await readLedger();
-    for (const e of ledger.filter((x) => x.kind === 'sample' && !x.revoked)) {
+    for (const e of ledger.filter((x) => x.kind === 'sample' && !x.revoked && (x.preset ?? 'msp') === sample.preset)) {
       e.revoked = new Date().toISOString();
       await rm(join(SPACES, `${e.id}.json`), { force: true });
     }
     await writeLedger(ledger);
     const { key, ws } = await issue(profile, { kind: 'sample', forName: null, days: 365 });
-    console.log(`\n${summary(ws)}\n\n  Sample key: ${key}\n  The sample never expires in the app and holds nothing real, so this key can be shared freely.\n  Earlier sample keys stop working at the next publish.\n`);
+    console.log(`\n${summary(ws)}\n\n  ${sample.name} sample key: ${key}\n`);
   } finally {
     await server.close();
   }
@@ -218,12 +235,12 @@ async function main() {
   switch (cmd) {
     case 'scan': return cmdScan(rest, flags);
     case 'new': return cmdNew(flags);
-    case 'sample': return cmdSample();
+    case 'sample': return cmdSample(flags);
     case 'list': return cmdList();
     case 'revoke': return cmdRevoke(rest);
     case 'artifact': return cmdArtifact(flags);
     default:
-      console.log('Commands: scan <url> · new --url <url> [--for <name>] [--company <name>] [--kind private|shared] [--days 14] [--preset saas|msp|recruitment|agency|services] · sample · list · revoke <prefix> · artifact [--only <id,…|sample>]');
+      console.log(`Commands: scan <url> · new --url <url> [--for <name>] [--company <name>] [--kind private|shared] [--days 14] [--preset ${PRESET_IDS.join('|')}] · sample [--preset ${SAMPLES.map((x) => x.preset).join('|')}] · list · revoke <prefix> · artifact [--only <id,…|sample>]`);
   }
 }
 

@@ -1,8 +1,9 @@
 // One preset per kind of business n.abl sells the CRM to (business/PLAN-2026-12.md:
-// B2B SaaS, IT services and MSPs, tech recruitment, B2B agencies), and a
-// general one for everyone else. A preset is the CRM's vocabulary and shape:
-// its stages, words, fields, the sectors its customers are in, and example
-// products for a business whose website gives no prices.
+// B2B SaaS, IT services and MSPs, tech recruitment, B2B agencies; then hotels
+// and venues, and estate and letting agents), and a general one for everyone
+// else. A preset is the CRM's vocabulary and shape: its stages, words, fields,
+// the sectors its customers are in, and example products for a business whose
+// website gives no prices.
 
 import type { AgentSettings, BrandProfile, CrmConfig, Lifecycle, Member, ObjectType, Pipeline, PresetId, PriceUnit, Product, PropDef, Stage, TicketStage } from './types.ts';
 
@@ -40,6 +41,23 @@ export interface Preset {
   call_notes: string[];
   email_subjects: string[];
   next_steps: string[];
+  /** The main pipeline's name, when "Sales" is not what they call it. */
+  pipeline?: string;
+  /**
+   * Clients who are people rather than firms (a family selling their home, a couple
+   * getting married): the client types they come under, the share of clients they
+   * make up, what each is called on a contact, and the types who only buy once.
+   */
+  private?: { sectors: string[]; share: number; titles: Record<string, string>; once: string[] };
+  /** Sectors a good client is in, when not the first four. */
+  icp?: string[];
+  /** Deals a seller closes next to a B2B seller: a hotel confirms many small bookings. Scales targets, wins and clients. */
+  pace?: number;
+  /** Job titles for the head of sales, the business developer, the service lead and the marketer. */
+  team?: [string, string, string, string];
+  competitors?: string[];
+  quote_terms?: string;
+  hours?: string;
 }
 
 const st = (id: string, label: string, probability: number, kind: Stage['kind'] = 'open'): Stage => ({ id, label, probability, kind });
@@ -186,6 +204,107 @@ export const PRESETS: Record<PresetId, Preset> = {
     email_subjects: ['Proposal for your review', 'Notes from our discovery call', 'Pitch deck', 'Revised scope', 'Kick-off plan'],
     next_steps: ['Discovery call', 'Send proposal', 'Pitch meeting', 'Revise scope', 'Kick-off'],
   },
+  hospitality: {
+    id: 'hospitality',
+    label: 'Hotels, venues and hospitality',
+    pipeline: 'Bookings',
+    terms: { deal: 'Booking', deals: 'Bookings', company: 'Account', companies: 'Accounts', contact: 'Contact', contacts: 'Contacts', value: 'Booking value', annual: 'Spend a year', renewal: 'Rate renewal' },
+    stages: [st('enquiry', 'Enquiry', 10), st('showround', 'Show-round', 25), st('proposal', 'Proposal sent', 40), st('provisional', 'Provisional hold', 60), st('contract', 'Contract sent', 80), st('won', 'Confirmed', 100, 'won'), st('lost', 'Lost', 0, 'lost')],
+    sources: ['Website enquiry', 'Phone', 'Venue-finding agency', 'Repeat booker', 'Wedding fair', 'Social media'],
+    lost_reasons: ['Dates not available', 'Price', 'Chose another venue', 'Event cancelled', 'Numbers too small', 'No response'],
+    ticket_categories: ['Booking change', 'Cancellation', 'Dietary requirements', 'Invoice request', 'Complaint', 'Lost property', 'Special request'],
+    renewals: { label: 'Corporate rate renewals', on: true },
+    fields: [
+      { id: 'event_type', label: 'Event type', type: 'select', options: ['Conference', 'Meeting', 'Wedding', 'Private dining', 'Party', 'Group stay', 'Corporate rate'], on: 'deal' },
+      { id: 'event_date', label: 'Event date', type: 'date', on: 'deal' },
+      { id: 'guests', label: 'Guests', type: 'number', on: 'deal' },
+      { id: 'role', label: 'Role in booking', type: 'select', options: ['Booker', 'Decision maker', 'Event organiser', 'Travel manager', 'Accounts'], on: 'contact' },
+    ],
+    sectors: ['Legal', 'Financial services', 'Technology', 'Event agency', 'Pharmaceuticals', 'Accountancy', 'Education', 'Charity', 'Travel management', 'Engineering'],
+    private: { sectors: ['Wedding', 'Private party'], share: 0.3, titles: { Wedding: 'Wedding client', 'Private party': 'Private client' }, once: ['Wedding', 'Private party'] },
+    icp: ['Wedding', 'Legal', 'Financial services', 'Event agency'],
+    staff: [15, 1200],
+    titles: ['PA to the Managing Director', 'Office Manager', 'Events Manager', 'Executive Assistant', 'Travel Manager', 'HR Director', 'Head of Marketing'],
+    roles: ['Sales Manager', 'Events Sales Executive', 'Corporate Sales Manager', 'Sales Manager'],
+    team: ['Director of Sales', 'Sales Coordinator', 'Guest Relations Manager', 'Marketing Manager'],
+    examples: [
+      { name: 'Day delegate rate', description: 'Meeting room, lunch, refreshments and AV', price: 55, unit: 'person', category: 'Meetings and events', qty: [12, 120] },
+      { name: '24-hour delegate rate', description: 'The day rate plus dinner, a bedroom and breakfast', price: 189, unit: 'person', category: 'Meetings and events', qty: [10, 80] },
+      { name: 'Corporate room rate', description: 'A fixed nightly rate for a firm, breakfast included', price: 129, unit: 'night', category: 'Rooms', qty: [60, 400] },
+      { name: 'Wedding package', description: 'Ceremony, wedding breakfast, evening food and a coordinator', price: 95, unit: 'person', category: 'Weddings', qty: [50, 150] },
+      { name: 'Private dining', description: 'Three courses in a private room', price: 65, unit: 'person', category: 'Dining', qty: [8, 40] },
+      { name: 'Christmas party night', description: 'Three courses, a DJ and a late bar', price: 49, unit: 'person', category: 'Parties', qty: [20, 150] },
+    ],
+    deal_names: ['{company}: {product}'],
+    call_notes: [
+      'Looking for a venue for 80 delegates in May; needs two breakout rooms and parking.',
+      'Show-round went well. They loved the garden room for the drinks reception.',
+      'Asked us to hold two dates while their board decides.',
+      'Wants dinner included in the day rate; will book bedrooms for the speakers.',
+      'They have seen three venues; we are the favourite but a little over budget.',
+      'Final numbers due two weeks before; menu tasting booked for next month.',
+      'The agency is pitching three venues to its client; our proposal is due Friday.',
+      'They book about 200 room nights a year with us and want the same rate next year.',
+    ],
+    email_subjects: ['Your enquiry: dates and availability', 'Proposal for your event', 'Holding your dates', 'Contract and deposit invoice', 'Final numbers and menu choices', 'Booking your show-round'],
+    next_steps: ['Book a show-round', 'Send the proposal', 'Hold the dates', 'Send contract and deposit invoice', 'Confirm final numbers'],
+    competitors: ['Another hotel nearby', 'A city-centre venue', 'A country house venue', 'A cheaper venue', 'Not going ahead'],
+    quote_terms: 'A 25% deposit confirms the booking. The balance is due 14 days before the event. Prices exclude VAT.',
+    hours: 'Every day, 8am to 10pm',
+    pace: 2,
+  },
+  realestate: {
+    id: 'realestate',
+    label: 'Real estate and lettings',
+    pipeline: 'Instructions',
+    terms: { deal: 'Instruction', deals: 'Instructions', company: 'Client', companies: 'Clients', contact: 'Contact', contacts: 'Contacts', value: 'Fee', sector: 'Client type', annual: 'Fees a year', renewal: 'Tenancy renewal' },
+    stages: [st('valuation', 'Valuation booked', 10), st('valued', 'Valuation done', 20), st('instructed', 'Instructed', 35), st('market', 'On the market', 50), st('offer', 'Offer accepted', 70), st('progressing', 'Progressing', 85), st('won', 'Completed', 100, 'won'), st('lost', 'Lost', 0, 'lost')],
+    sources: ['Valuation request', 'Portal enquiry', 'Board in the street', 'Referral', 'Past client', 'Leaflet drop'],
+    lost_reasons: ['Instructed another agent', 'Fee', 'Valuation too low', 'Decided not to move', 'Sale fell through', 'Withdrawn'],
+    ticket_categories: ['Repair request', 'Rent and payments', 'Deposit', 'Safety certificates', 'Viewing request', 'Complaint', 'Moving out'],
+    renewals: { label: 'Tenancy renewals', on: true },
+    fields: [
+      { id: 'instruction', label: 'Instruction', type: 'select', options: ['Sale', 'Let only', 'Fully managed', 'New homes'], on: 'deal' },
+      { id: 'property_type', label: 'Property type', type: 'select', options: ['Detached', 'Semi-detached', 'Terraced', 'Flat', 'Bungalow', 'Commercial'], on: 'deal' },
+      { id: 'bedrooms', label: 'Bedrooms', type: 'number', on: 'deal' },
+      { id: 'price', label: 'Asking price (£)', type: 'number', on: 'deal' },
+      { id: 'rent', label: 'Rent a month (£)', type: 'number', on: 'deal' },
+      { id: 'fee_pct', label: 'Fee (%)', type: 'number', on: 'deal' },
+      { id: 'role', label: 'Client role', type: 'select', options: ['Vendor', 'Landlord', 'Buyer', 'Tenant', 'Developer', 'Agent'], on: 'contact' },
+      { id: 'budget', label: 'Budget (£)', type: 'number', on: 'contact' },
+      { id: 'position', label: 'Buying position', type: 'select', options: ['First-time buyer', 'Nothing to sell', 'Sold, subject to contract', 'On the market', 'Not yet on the market', 'Investor'], on: 'contact' },
+    ],
+    sectors: ['Private vendor', 'Private landlord', 'Portfolio landlord', 'Developer', 'Relocation agent', 'Housing association', 'Investor', 'Corporate tenant'],
+    private: { sectors: ['Private vendor', 'Private landlord'], share: 0.65, titles: { 'Private vendor': 'Vendor', 'Private landlord': 'Landlord' }, once: ['Private vendor'] },
+    staff: [3, 400],
+    titles: ['Managing Director', 'Portfolio Manager', 'Land Director', 'Relocation Consultant', 'Head of Lettings', 'Property Manager', 'Asset Manager'],
+    roles: ['Senior Negotiator', 'Sales Negotiator', 'Lettings Negotiator', 'Senior Negotiator'],
+    team: ['Branch Manager', 'Valuer', 'Property Manager', 'Marketing Manager'],
+    examples: [
+      { name: 'Sole agency sale', description: 'No sale, no fee: 1.2% of the sale price', price: 3600, unit: 'one_off', category: 'Sales', qty: [1, 1] },
+      { name: 'Let only', description: "Marketing, viewings and referencing, for one month's rent", price: 1100, unit: 'one_off', category: 'Lettings', qty: [1, 1] },
+      { name: 'Fully managed lettings', description: 'Rent collection, repairs and inspections: 12% of the rent', price: 150, unit: 'month', category: 'Lettings', qty: [12, 12] },
+      { name: 'Tenancy renewal', description: 'New agreement, rent review and updated certificates', price: 180, unit: 'one_off', category: 'Lettings', qty: [1, 1] },
+      { name: 'New homes marketing', description: 'Launch, show home and plot sales for a development', price: 18000, unit: 'project', category: 'New homes', qty: [1, 1] },
+    ],
+    deal_names: ['{company}: {product}'],
+    call_notes: [
+      'Valuation done: three-bed semi in good order. Suggested marketing at £325,000 to £335,000.',
+      'Comparing us with two other agents; the fee is the sticking point.',
+      'Photos and floor plan booked for Tuesday; live on the portals by Thursday.',
+      'Eleven viewings in the first week; two second viewings booked.',
+      'Offer of £318,000 from a first-time buyer with a mortgage agreed in principle.',
+      "The buyer's survey flagged damp; renegotiating, and the vendor will move £3,000.",
+      'Landlord wants full management; asked about inspections and how fast repairs are done.',
+      'Chain of three; chasing the solicitors for an exchange date.',
+    ],
+    email_subjects: ['Your valuation and our fees', 'Terms of business to sign', 'Your home is live', 'Viewing feedback', 'Offer received', 'Update on your sale'],
+    next_steps: ['Book the valuation', 'Send valuation and terms', 'Book photos and floor plan', 'Chase viewing feedback', 'Chase the solicitors', 'Agree the completion date'],
+    competitors: ['Another local agent', 'An online agent', 'A national chain', 'Selling privately', 'Not moving'],
+    quote_terms: 'Our fee is due on completion: no sale, no fee. Fees exclude VAT.',
+    hours: 'Monday to Friday 9am to 6pm, Saturday 9am to 4pm',
+    pace: 2.5,
+  },
   services: {
     id: 'services',
     label: 'Professional services',
@@ -253,6 +372,8 @@ export function renewalPipeline(label: string): Pipeline {
   };
 }
 
+const sameWord = (a: string, b: string) => a.toLowerCase().replace(/s$/, '') === b.toLowerCase().replace(/s$/, '');
+
 /** Ticket categories the website's own policies suggest: a refunds page means refund requests. */
 export function policyCategories(profile: Pick<BrandProfile, 'policies'> | null | undefined): string[] {
   const map: Partial<Record<string, string>> = { refunds: 'Refunds', cancellation: 'Cancellations', delivery: 'Delivery', warranty: 'Warranty claims', complaints: 'Complaints', sla: 'Service levels', privacy: 'Data requests' };
@@ -284,6 +405,8 @@ export const DEFAULT_AGENTS: AgentSettings = {
 /** A middling deal for this business, from its own prices: what targets are set against. */
 export function typicalDeal(preset: PresetId, products: Product[]): number {
   if (preset === 'recruitment' && !products.some((x) => x.unit === 'day')) return 14000;
+  // An agent's middling deal is a sale fee, not the renewals and add-ons priced around it.
+  if (preset === 'realestate') return Math.max(2500, ...products.filter((x) => /sale|sell/i.test(`${x.name} ${x.category ?? ''}`) && x.unit !== 'month').map((x) => x.price));
   const v = products.map((x) => {
     const [lo, hi] = quantityRange(preset, x);
     return lineValue(x, (lo + hi) / 2, x.price);
@@ -304,12 +427,13 @@ export function defaultConfig(preset: PresetId, products: Product[] | null, me: 
   const examples: Product[] = p.examples.map((e, i) => ({ id: `p${i + 1}`, name: e.name, description: e.description, price: e.price, unit: e.unit, category: e.category, source: 'example', sku: `SKU-${String(i + 1).padStart(3, '0')}`, active: true }));
   // A quarter's target: the head of sales about two and a half middling deals, a BDR one.
   const typical = typicalDeal(preset, products?.length ? products : examples);
+  const own = (i: number) => (p.team ? { 0: p.team[0], 3: p.team[1], 4: p.team[2], 5: p.team[3] }[i] : undefined);
   const team: Member[] = TEAM.map(([f, l, role, teamName, permission, colour], i) => ({
-    id: `u${i + 1}`, name: `${f} ${l}`, role: role || p.roles[i % p.roles.length], colour, team: teamName, permission,
-    quota: teamName === 'Sales' ? roundNice(typical * ([2.5, 1.75, 1.75, 1][i] ?? 0)) : 0,
+    id: `u${i + 1}`, name: `${f} ${l}`, role: own(i) || role || p.roles[i % p.roles.length], colour, team: teamName, permission,
+    quota: teamName === 'Sales' ? roundNice(typical * ([2.5, 1.75, 1.75, 1][i] ?? 0) * (p.pace ?? 1)) : 0,
   }));
   if (me.name && /^[A-Za-z' -]{2,40}$/.test(me.name.trim())) team[0] = { ...team[0], name: me.name.trim().slice(0, 40) };
-  const pipelines: Pipeline[] = [{ id: 'sales', label: preset === 'recruitment' ? 'Roles' : 'Sales', kind: 'new', stages: p.stages.map((s) => ({ ...s })) }];
+  const pipelines: Pipeline[] = [{ id: 'sales', label: p.pipeline ?? 'Sales', kind: 'new', stages: p.stages.map((s) => ({ ...s })) }];
   if (p.renewals.on) pipelines.push(renewalPipeline(p.renewals.label));
   const tools = new Set((profile?.tools_seen ?? []).map((t) => t.toLowerCase()));
   return {
@@ -323,18 +447,19 @@ export function defaultConfig(preset: PresetId, products: Product[] | null, me: 
     lead_statuses: ['New', 'Attempting to contact', 'Connected', 'Qualified', 'Unqualified', 'Bad timing'],
     sources: [...p.sources],
     lost_reasons: [...p.lost_reasons],
-    competitors: ['Incumbent provider', 'A cheaper rival', 'A larger rival', 'In-house team', 'Doing nothing'],
+    competitors: [...(p.competitors ?? ['Incumbent provider', 'A cheaper rival', 'A larger rival', 'In-house team', 'Doing nothing'])],
     properties: presetProps(p),
     team,
     teams: ['Sales', 'Service', 'Marketing'],
     me: 'u1',
     products: (products && products.length ? products : examples).map((x, i) => ({ sku: `SKU-${String(i + 1).padStart(3, '0')}`, active: true, ...x })),
     tax_pct: 20,
-    quotes: { terms: 'Payment within 30 days of invoice. Prices exclude VAT.', valid_days: 30, footer: 'Thank you for the opportunity to quote.', max_discount: 15 },
+    quotes: { terms: p.quote_terms ?? 'Payment within 30 days of invoice. Prices exclude VAT.', valid_days: 30, footer: 'Thank you for the opportunity to quote.', max_discount: 15 },
     service: {
-      categories: [...new Set([...p.ticket_categories, ...policyCategories(profile)])],
+      // A complaints page adds Complaints, unless the trade already files a Complaint.
+      categories: [...p.ticket_categories, ...policyCategories(profile).filter((c) => !p.ticket_categories.some((x) => sameWord(x, c)))],
       sla: { urgent: { first_hours: 1, resolve_hours: 8 }, high: { first_hours: 4, resolve_hours: 24 }, medium: { first_hours: 8, resolve_hours: 48 }, low: { first_hours: 24, resolve_hours: 120 } },
-      hours: 'Monday to Friday, 9am to 5.30pm',
+      hours: p.hours ?? 'Monday to Friday, 9am to 5.30pm',
       csat: true,
     },
     scoring: {
@@ -358,7 +483,7 @@ export function defaultConfig(preset: PresetId, products: Product[] | null, me: 
     agents: structuredClone(DEFAULT_AGENTS),
     ai: { on: true, voice: profile?.tone ?? 'plain, warm and confident', tier: 'quick', never_send: true, show_reasons: true },
     brand: { theme: 'site', glass: 'frosted', backdrop: 'mesh', strength: 'balanced', density: 'comfortable', radius: 'round', show_logo: true, accent: null, primary: null, font_heading: null },
-    icp: { sectors: p.sectors.slice(0, 4), min_staff: p.staff[0], max_staff: Math.round(p.staff[1] * 0.6), titles: p.titles.slice(0, 3) },
+    icp: { sectors: [...(p.icp ?? p.sectors.slice(0, 4))], min_staff: p.staff[0], max_staff: Math.round(p.staff[1] * 0.6), titles: p.titles.slice(0, 3) },
     integrations: {
       gmail: true, outlook: false, slack: true, teams: false, zoom: true, calendly: tools.has('calendly'), xero: tools.has('xero'), quickbooks: false,
       stripe: tools.has('stripe'), docusign: false, linkedin: false, zapier: false,
@@ -409,6 +534,8 @@ export function quantityRange(preset: PresetId, product: Product): [number, numb
     case 'day': return [3, 40];
     case 'hour': return [10, 120];
     case 'year': return [1, 3];
+    case 'night': return [10, 60];
+    case 'person': return [12, 120];
     default: return [1, 2];
   }
 }
@@ -424,9 +551,9 @@ export function lineValue(product: Pick<Product, 'unit'>, qty: number, price: nu
 }
 
 export const UNIT_LABEL: Record<NonNullable<PriceUnit>, string> = {
-  month: 'a month', year: 'a year', user_month: 'per user a month', one_off: 'one-off', hour: 'an hour', day: 'a day', project: 'a project',
+  month: 'a month', year: 'a year', user_month: 'per user a month', one_off: 'one-off', hour: 'an hour', day: 'a day', project: 'a project', night: 'a night', person: 'per person',
 };
 
 export const QTY_LABEL: Record<NonNullable<PriceUnit>, string> = {
-  month: 'months', year: 'years', user_month: 'users', one_off: 'qty', hour: 'hours', day: 'days', project: 'qty',
+  month: 'months', year: 'years', user_month: 'users', one_off: 'qty', hour: 'hours', day: 'days', project: 'qty', night: 'nights', person: 'people',
 };

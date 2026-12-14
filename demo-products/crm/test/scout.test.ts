@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { pricesIn, policyKind } from '../src/scout/extract.ts';
+import { industryCounts, pricesIn, policyKind } from '../src/scout/extract.ts';
 import { toProfile } from '../src/scout/profile.ts';
 import { scan } from '../src/scout/scan.ts';
 import { assertPublicUrl } from '../src/scout/net.ts';
@@ -16,6 +16,21 @@ test('prices are read with what they are per', () => {
   assert.deepEqual(p.map((x) => [x.amount, x.unit]), [[35, 'user_month'], [650, 'day'], [1450, null]]);
   assert.equal(pricesIn('Our clients save £40k a year on average').length, 0);
   assert.equal(pricesIn('Retainers from £2.5k a month')[0].amount, 2500);
+});
+
+test('rooms are priced by the night, menus and meetings by the head, rents by the month', () => {
+  const p = pricesIn('Day delegate rate £55 pp. Rooms from £129 per room per night. Three-course dinner £45 per person. Flats from £950 pcm.');
+  assert.deepEqual(p.map((x) => [x.amount, x.unit]), [[55, 'person'], [129, 'night'], [45, 'person'], [950, 'month']]);
+});
+
+test('hotels and estate agents are told apart by words only their trades use', () => {
+  const hotel = industryCounts('Book your stay at our hotel. Weddings, private dining, meeting rooms and a day delegate rate. Afternoon tea in the garden.');
+  assert.ok(hotel.hospitality >= 5 && hotel.realestate === 0, JSON.stringify(hotel));
+  const agent = industryCounts('Independent estate agents and letting agents. Book a valuation. Properties for sale and homes to let. Landlords, tenants and tenancy renewals.');
+  assert.ok(agent.realestate >= 6 && agent.hospitality === 0, JSON.stringify(agent));
+  // Everyday words elsewhere: a software suite, a checkout, "to let you know", a multi-tenant platform.
+  const software = industryCounts('Our multi-tenant platform has a full suite of tools. We want to let you know about checkout and our software.');
+  assert.equal(software.realestate + software.hospitality, 0, JSON.stringify(software));
 });
 
 test('service pages are not mistaken for policies', () => {
@@ -56,4 +71,49 @@ test('the fictional site is read for its brand, offer, prices and policies', asy
   } finally {
     await server.close();
   }
+});
+
+/** One of the invented sample sites, read the way the CLI reads it (without a browser or a model). */
+async function readSample(dir: string) {
+  const server = await serveDir(join(ROOT, 'fixtures', dir));
+  try {
+    return toProfile(await scan(server.url, { allowPrivate: true, paceMs: 0, noModel: true, noRender: true }));
+  } finally {
+    await server.close();
+  }
+}
+
+test('the fictional hotel is read as a hotel: rooms by the night, dining by the head', async () => {
+  const p = await readSample('hotel');
+  assert.equal(p.name, 'Wrenmoor Hall');
+  assert.equal(p.industry, 'hospitality');
+  // From its Hotel markup: a hotel is not marked up as an Organization.
+  assert.equal(p.phone, '0113 496 0418');
+  assert.equal(p.town, 'Leeds');
+  const offer = (name: string) => p.offering.find((o) => o.name === name);
+  assert.deepEqual([offer('Classic double room')?.price, offer('Classic double room')?.unit, offer('Classic double room')?.category], [145, 'night', 'Rates']);
+  assert.deepEqual([offer('Day delegate rate')?.price, offer('Day delegate rate')?.unit], [52, 'person']);
+  assert.equal(offer('Wedding packages')?.price, 9500);
+  // Its weddings page says what it sells, so it is read.
+  assert.ok(p.pages_read.some((u) => /\/weddings\/?$/.test(u)));
+  assert.ok(p.policies.some((x) => x.kind === 'cancellation' && /12 months/.test(x.summary ?? '')));
+  assert.ok(p.faqs.some((f) => /check-in/i.test(f.q)));
+  const products = productsFrom(p)!;
+  assert.equal(products.find((x) => x.name === 'Wedding packages')?.from, true, '"From £9,500" is the least a wedding costs');
+  assert.equal(compileConfig(p, 'Alex Morgan').preset, 'hospitality');
+});
+
+test('the fictional estate agent is read as one: fees per sale and per calendar month', async () => {
+  const p = await readSample('estate');
+  assert.equal(p.name, 'Halverly Estates');
+  assert.equal(p.industry, 'realestate');
+  assert.equal(p.phone, '0117 496 0731');
+  assert.equal(p.town, 'Bristol');
+  const offer = (name: string) => p.offering.find((o) => o.name === name);
+  assert.deepEqual([offer('Fully managed')?.price, offer('Fully managed')?.unit, offer('Fully managed')?.category], [95, 'month', 'Fees']);
+  assert.equal(offer('Tenant find')?.price, 750);
+  assert.equal(offer('Selling your home')?.price, 2950);
+  assert.ok(p.pages_read.some((u) => /\/lettings\/?$/.test(u)));
+  assert.ok(p.policies.some((x) => x.kind === 'complaints' && /15 working days/.test(x.summary ?? '')));
+  assert.equal(compileConfig(p, 'Alex Morgan').preset, 'realestate');
 });

@@ -27,7 +27,7 @@ export function clean(s: string | null | undefined, n = 200): string | null {
 }
 
 export function industryOf(pages: Page[], model: ScanResult['model']): { industry: PresetId; signals: string[] } {
-  const totals: Record<PresetId, number> = { saas: 0, msp: 0, recruitment: 0, agency: 0, services: 0 };
+  const totals: Record<PresetId, number> = { saas: 0, msp: 0, recruitment: 0, agency: 0, hospitality: 0, realestate: 0, services: 0 };
   pages.forEach((p, i) => {
     for (const [k, n] of Object.entries(p.signals.industry) as [PresetId, number][]) totals[k] += n * (i === 0 ? 2 : 1);
   });
@@ -56,11 +56,14 @@ function offeringsFrom(pages: Page[], model: ScanResult['model']): Offering[] {
   }
   // 2. Plan cards on a pricing page: a heading with a price under it.
   for (const p of pages.filter((x) => /pric|plans|packages|fees|rates/i.test(new URL(x.url).pathname))) {
+    // Named as the site names the page: a hotel's rates, an agent's fees, a software firm's plans.
+    const path = new URL(p.url).pathname;
+    const category = /fees/i.test(path) ? 'Fees' : /rates/i.test(path) ? 'Rates' : /packages/i.test(path) ? 'Packages' : 'Plans';
     for (const h of p.signals.headings) {
       if (h.level < 2 || h.text.length > 40 || /pric|plan|faq|question|compare|feature/i.test(h.text)) continue;
       const price = pricesIn(h.after)[0];
       if (!price) continue;
-      push({ name: h.text, description: clean(h.after.split(/(?<=[.!?])\s+/).filter((x) => !x.includes('£')).join(' '), 110), price_text: price.text, price: price.amount, unit: price.unit, category: 'Plans', source: 'website', url: p.url });
+      push({ name: h.text, description: clean(h.after.split(/(?<=[.!?])\s+/).filter((x) => !x.includes('£')).join(' '), 110), price_text: price.text, price: price.amount, unit: price.unit, category, source: 'website', url: p.url });
     }
   }
   // 3. The model's list, its prices checked against what the pages wrote.

@@ -37,6 +37,17 @@ export const SUFFIX: Record<string, string[]> = {
   'Professional services': ['Consulting', 'Partners', 'Advisory'],
   Energy: ['Energy', 'Renewables', 'Power'],
   Hospitality: ['Hotels', 'Inns', 'Hospitality'],
+  Technology: ['Technologies', 'Systems', 'Digital'],
+  'Event agency': ['Events', 'Live', 'Event Management'],
+  Pharmaceuticals: ['Pharma', 'Life Sciences', 'Therapeutics'],
+  'Travel management': ['Travel', 'Business Travel', 'Journeys'],
+  Engineering: ['Engineering', 'Consulting Engineers', 'Engineers'],
+  'Portfolio landlord': ['Property', 'Residential', 'Lettings'],
+  Developer: ['Homes', 'Developments', 'Living'],
+  'Relocation agent': ['Relocation', 'Relocations', 'Moves'],
+  'Housing association': ['Housing', 'Homes Trust', 'Housing Association'],
+  Investor: ['Capital', 'Investments', 'Property Partners'],
+  'Corporate tenant': ['Group', 'Holdings', 'Services'],
 };
 export const TOWNS: [string, string][] = [['Nottingham', '0115 496 0'], ['Leeds', '0113 496 0'], ['Manchester', '0161 496 0'], ['London', '020 7946 0'], ['Birmingham', '0121 496 0'], ['Bristol', '0117 496 0'], ['Sheffield', '0114 496 0'], ['Leicester', '0116 496 0'], ['Derby', '0115 496 0'], ['Cardiff', '029 2018 0'], ['Newcastle', '0191 498 0'], ['Glasgow', '0141 496 0'], ['Edinburgh', '0131 496 0'], ['Reading', '0118 496 0'], ['Liverpool', '0151 496 0'], ['Stratford-upon-Avon', '0121 496 0']];
 export const ROLES_HIRED = ['Senior Backend Engineer', 'Data Engineer', 'Product Designer', 'DevOps Engineer', 'Engineering Manager', 'Head of Product', 'Frontend Developer', 'Security Analyst', 'Machine Learning Engineer', 'Solutions Architect', 'QA Lead', 'Platform Engineer'];
@@ -163,5 +174,5 @@ export const firstName = (b: Build, member: string) => (b.config.team.find((m) =
 
 /** The second website form, named for the kind of business. */
 export function formTwoName(preset: CrmConfig['preset']): string {
-  return preset === 'saas' ? 'Book a demo' : preset === 'recruitment' ? 'Register a vacancy' : 'Request a quote';
+  return PACKS[preset]?.form?.name ?? (preset === 'saas' ? 'Book a demo' : preset === 'recruitment' ? 'Register a vacancy' : 'Request a quote');
 }

@@ -250,15 +250,19 @@ export function PipelineEditor({ c, put, used }: { c: CrmConfig; put: Put; used?
   );
 }
 
-const TERMS: [keyof Terms, string][] = [['deal', 'One deal'], ['deals', 'Many deals'], ['company', 'One company'], ['companies', 'Many companies'], ['contact', 'One contact'], ['contacts', 'Many contacts'], ['value', 'A deal’s value']];
+// The last three name fields on a company record; a hotel says "Spend a year", a letting agent "Tenancy renewal".
+const TERMS: [keyof Terms, string, string][] = [
+  ['deal', 'One deal', 'Deal'], ['deals', 'Many deals', 'Deals'], ['company', 'One company', 'Company'], ['companies', 'Many companies', 'Companies'], ['contact', 'One contact', 'Contact'], ['contacts', 'Many contacts', 'Contacts'], ['value', 'A deal’s value', 'Value'],
+  ['sector', 'A company’s kind', 'Sector'], ['annual', 'What a customer is worth a year', 'Annual recurring revenue'], ['renewal', 'When a customer renews', 'Renewal date'],
+];
 
 export function TermsEditor({ c, put }: { c: CrmConfig; put: Put }) {
   return (
     <div className="grid g-2" style={{ gap: '10px 16px' }}>
-      {TERMS.map(([k, label]) => (
+      {TERMS.map(([k, label, plain]) => (
         <label key={k} className="col" style={{ gap: 4 }}>
           <span className="xsmall faint">{label}</span>
-          <TextIn label={label} value={c.terms[k]} maxLength={30} onCommit={(v) => v.trim() && put({ ...c, terms: { ...c.terms, [k]: v.trim() } })} />
+          <TextIn label={label} value={c.terms[k] ?? plain} maxLength={30} onCommit={(v) => v.trim() && put({ ...c, terms: { ...c.terms, [k]: v.trim() } })} />
         </label>
       ))}
     </div>
@@ -530,14 +534,14 @@ export function PropertiesEditor({ c, put, object }: { c: CrmConfig; put: Put; o
   const [showBuilt, setShowBuilt] = useState(false);
   const setList = (list: PropDef[]) => put({ ...c, properties: { ...c.properties, [object]: list } });
   const setProp = (id: string, patch: Partial<PropDef>) => setList(custom.map((p) => (p.id === id ? { ...p, ...patch } : p)));
-  const add = () => setList([...custom, { id: newId('cp'), label: 'New property', type: 'text', group: 'Custom', custom: true }]);
+  const add = () => setList([...custom, { id: newId('cp'), label: 'New field', type: 'text', group: 'Custom', custom: true }]);
   const built = systemProps(object, c);
   return (
     <div className="col" style={{ gap: 12 }}>
       {custom.map((p) => (
         <div key={p.id} className="inset col" style={{ gap: 8 }}>
           <div className="row wrap" style={{ gap: 8 }}>
-            <TextIn small label="Property name" value={p.label} maxLength={50} width={220} onCommit={(v) => v.trim() && setProp(p.id, { label: v.trim() })} />
+            <TextIn small label="Field name" value={p.label} maxLength={50} width={220} onCommit={(v) => v.trim() && setProp(p.id, { label: v.trim() })} />
             <select className="select input-sm" style={{ width: 150 }} value={p.type} aria-label="Type" onChange={(e) => {
               const type = e.target.value as PropType;
               setProp(p.id, { type, options: type === 'select' || type === 'multi' ? p.options ?? ['Option 1', 'Option 2'] : undefined });
@@ -545,13 +549,13 @@ export function PropertiesEditor({ c, put, object }: { c: CrmConfig; put: Put; o
             <TextIn small label="Group" value={p.group} maxLength={30} width={130} onCommit={(v) => setProp(p.id, { group: v.trim() || 'Custom' })} />
             <label className="row small nowrap" style={{ gap: 6 }}><input type="checkbox" checked={Boolean(p.required)} onChange={(e) => setProp(p.id, { required: e.target.checked })} />Required when creating</label>
             <span className="spacer" />
-            <Button small kind="ghost" icon="trash" title="Delete property" onClick={() => setList(custom.filter((x) => x.id !== p.id))} />
+            <Button small kind="ghost" icon="trash" title="Delete field" onClick={() => setList(custom.filter((x) => x.id !== p.id))} />
           </div>
           {(p.type === 'select' || p.type === 'multi') && <TextIn small label="Choices, separated by commas" placeholder="Choices, separated by commas" maxLength={600} value={(p.options ?? []).join(', ')} onCommit={(v) => setProp(p.id, { options: v.split(',').map((o) => o.trim()).filter(Boolean) })} />}
         </div>
       ))}
-      {!custom.length && <p className="small faint">No custom properties yet.</p>}
-      <div className="row"><Button small icon="plus" onClick={add}>Add a property</Button><span className="spacer" /><Button small kind="ghost" icon={showBuilt ? 'up' : 'down'} onClick={() => setShowBuilt(!showBuilt)}>{showBuilt ? 'Hide' : 'Show'} the {built.length} built-in ones</Button></div>
+      {!custom.length && <p className="small faint">No custom fields yet.</p>}
+      <div className="row"><Button small icon="plus" onClick={add}>Add a field</Button><span className="spacer" /><Button small kind="ghost" icon={showBuilt ? 'up' : 'down'} onClick={() => setShowBuilt(!showBuilt)}>{showBuilt ? 'Hide' : 'Show'} the {built.length} built-in ones</Button></div>
       {showBuilt && (
         <div className="table-wrap"><table className="table">
           <thead><tr><th>Built in</th><th>Type</th><th>Group</th></tr></thead>

@@ -4,6 +4,8 @@
 
 import { useState } from 'react';
 import { contactName } from '../../../src/shared/agents.ts';
+import { fill as fillIn, PACKS } from '../../../src/shared/content.ts';
+import { PRESETS } from '../../../src/shared/presets.ts';
 import type { FormDef, FormField } from '../../../src/shared/types.ts';
 import { simulateForm } from '../actions.ts';
 import { dayLabel } from '../format.ts';
@@ -202,16 +204,19 @@ function TestForm({ form, saved, onSave }: { form: FormDef; saved: boolean; onSa
     const t = TESTERS[Math.floor(Math.random() * TESTERS.length)];
     const offer = profile.offering[0]?.name ?? 'your services';
     const domain = t.company.toLowerCase().replace(/[^a-z]+/g, '');
+    // Where clients are often people (a couple, a landlord), the visitor writes from a personal address with no company.
+    const personal = Boolean(PRESETS[snap.config.preset]?.private);
+    const enquiry = PACKS[snap.config.preset]?.enquiry;
     const v: Record<string, string> = {};
     for (const x of form.fields) {
       if (x.id === 'name') v[x.id] = `${t.first} ${t.last}`;
       else if (x.id === 'first') v[x.id] = t.first;
       else if (x.id === 'last') v[x.id] = t.last;
-      else if (x.type === 'email') v[x.id] = `${t.first.toLowerCase()}@${domain}.example`;
+      else if (x.type === 'email') v[x.id] = personal ? `${t.first}.${t.last}@mailbox.example`.toLowerCase() : `${t.first.toLowerCase()}@${domain}.example`;
       else if (x.type === 'phone') v[x.id] = `07700 900${String(100 + Math.floor(Math.random() * 800))}`;
-      else if (x.id === 'company') v[x.id] = t.company;
+      else if (x.id === 'company') v[x.id] = personal && !x.required ? '' : t.company;
       else if (x.type === 'select') v[x.id] = x.options?.[1] ?? x.options?.[0] ?? '';
-      else if (x.type === 'textarea') v[x.id] = `Hello, we are looking at ${offer.toLowerCase()} for ${t.company}. Could someone call me this week about pricing and how you would get us started?`;
+      else if (x.type === 'textarea') v[x.id] = enquiry ? fillIn(enquiry, { offer: offer.toLowerCase() }) : `Hello, we are looking at ${offer.toLowerCase()} for ${t.company}. Could someone call me this week about pricing and how you would get us started?`;
       else v[x.id] = '';
     }
     setValues(v);
@@ -222,7 +227,9 @@ function TestForm({ form, saved, onSave }: { form: FormDef; saved: boolean; onSa
     const email = form.fields.find((x) => x.type === 'email');
     const full = values.name ?? `${values.first ?? ''} ${values.last ?? ''}`;
     const [first = 'Test', ...rest] = full.trim().split(/\s+/);
-    const message = form.fields.filter((x) => x.type === 'textarea').map((x) => values[x.id]).filter(Boolean).join('\n\n');
+    // The visitor's choices ("Number of guests: 21 to 50") go with their words, so whoever picks it up sees them.
+    const chosen = form.fields.filter((x) => x.type === 'select' && values[x.id]).map((x) => `${x.label}${/[?:]$/.test(x.label) ? '' : ':'} ${values[x.id]}`);
+    const message = [...form.fields.filter((x) => x.type === 'textarea').map((x) => values[x.id]), chosen.join('\n')].filter(Boolean).join('\n\n');
     const before = new Set(snap.data.contacts.map((c) => c.id));
     simulateForm(form.id, { first, last: rest.join(' ') || 'Visitor', email: (email && values[email.id]) || 'test@visitor.example', company: values.company, message: message || undefined });
     const made = store().get().data.contacts.find((c) => !before.has(c.id));

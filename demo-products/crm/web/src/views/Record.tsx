@@ -7,7 +7,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { contactName } from '../../../src/shared/agents.ts';
 import { companyHealth, dealHealth, duplicates, leadScore, scoreBand, slaState, triageTicket, winScore, type Reason } from '../../../src/shared/insights.ts';
 import { COMPANY_TYPES, dealStage, DEAL_TYPES, FORECAST_LABELS, forecastOf, isOpen, OBJECT_LABELS, PRIORITY_LABELS, stagesOf, ticketStage } from '../../../src/shared/objects.ts';
-import { lineValue, QTY_LABEL } from '../../../src/shared/presets.ts';
+import { lineValue, PRESETS, QTY_LABEL } from '../../../src/shared/presets.ts';
 import { daysBetween } from '../../../src/shared/random.ts';
 import type { Company, Contact, Deal, LineItem, ObjectType, Ticket } from '../../../src/shared/types.ts';
 import { create, enrol, mergeContacts, moveDeal, removeRecords, setEnrollment, update } from '../actions.ts';
@@ -140,12 +140,13 @@ function StagePath({ deal }: { deal: Deal }) {
   const w = winScore(deal, ctx);
   return (
     <section className="card" style={{ padding: 14 }}>
+      {/* Equal steps when there is room; when there is not, the current stage keeps its whole name and the rest shorten. */}
       <div className="row" style={{ gap: 4 }}>
         {open.map((s, i) => {
           const on = s.id === deal.stage;
           const passed = current?.kind === 'won' || (idx >= 0 && i < idx);
           return (
-            <button key={s.id} onClick={() => { moveDeal(deal.id, s.id); tick('board'); }} title={`${s.label} · ${s.probability}%`} className="grow" style={{ height: 34, border: 0, cursor: 'pointer', fontSize: 12, fontWeight: on ? 700 : 550, borderRadius: i === 0 ? '10px 4px 4px 10px' : i === open.length - 1 ? '4px 10px 10px 4px' : 4, background: on ? 'var(--accent)' : passed ? 'var(--accent-soft)' : 'var(--hover)', color: on ? 'var(--on-accent)' : passed ? 'var(--accent-soft-ink)' : 'var(--ink-2)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', padding: '0 8px' }}>
+            <button key={s.id} onClick={() => { moveDeal(deal.id, s.id); tick('board'); }} title={`${s.label} · ${s.probability}%`} style={{ flex: '1 1 0', minWidth: on ? 'max-content' : 0, height: 34, border: 0, cursor: 'pointer', fontSize: 12, fontWeight: on ? 700 : 550, borderRadius: i === 0 ? '10px 4px 4px 10px' : i === open.length - 1 ? '4px 10px 10px 4px' : 4, background: on ? 'var(--accent)' : passed ? 'var(--accent-soft)' : 'var(--hover)', color: on ? 'var(--on-accent)' : passed ? 'var(--accent-soft-ink)' : 'var(--ink-2)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', padding: '0 8px' }}>
               {passed && <span className="inline-icon"><Icon name="check" size={11} stroke={2.5} /></span>}{s.label}
             </button>
           );
@@ -293,11 +294,13 @@ function DealSide({ deal }: { deal: Deal }) {
   const quotes = snap.data.quotes.filter((q) => q.deal === deal.id);
   const people = snap.data.contacts.filter((c) => c.company === deal.company && !deal.buyers.some((b) => b.id === c.id));
   const ROLES = ['Decision maker', 'Champion', 'Influencer', 'Finance', 'User', 'Blocker'];
-  const setBuyers = (buyers: Deal['buyers']) => update('deals', deal.id, { buyers }, { toast: 'Buying group updated' });
+  // A firm's "buying group"; a couple, a landlord or a wedding party are just the people involved.
+  const group = PRESETS[snap.config.preset]?.private ? 'People involved' : 'Buying group';
+  const setBuyers = (buyers: Deal['buyers']) => update('deals', deal.id, { buyers }, { toast: `${group} updated` });
   return (
     <>
       {isOpen(snap.config, deal) && <ScoreCard title="Win score" icon="target" score={w.score} reasons={w.reasons} band={<Badge tone={HEALTH_TONE[h.health]} dot>{HEALTH_LABEL[h.health]}</Badge>} foot={h.reasons.length ? <p className="small mt-8" style={{ color: h.health === 'risk' ? 'var(--danger)' : 'var(--ink-2)' }}><Icon name="alert" size={12} /> {h.reasons.join(' · ')}</p> : undefined} />}
-      <Assoc title="Buying group" icon="users" countOf={deal.buyers.length} action={people.length ? <Menu align="right" width={260} trigger={(open) => <Button small kind="ghost" icon="plus" onClick={open}>Add</Button>} items={people.map((c) => ({ label: contactName(c), hint: c.title, onClick: () => setBuyers([...deal.buyers, { id: c.id, role: 'Influencer' }]) }))} /> : undefined}>
+      <Assoc title={group} icon="users" countOf={deal.buyers.length} action={people.length ? <Menu align="right" width={260} trigger={(open) => <Button small kind="ghost" icon="plus" onClick={open}>Add</Button>} items={people.map((c) => ({ label: contactName(c), hint: c.title, onClick: () => setBuyers([...deal.buyers, { id: c.id, role: 'Influencer' }]) }))} /> : undefined}>
         {deal.buyers.map((b) => {
           const c = byId(snap.data.contacts, b.id);
           if (!c) return null;
@@ -314,7 +317,7 @@ function DealSide({ deal }: { deal: Deal }) {
       <LineItems deal={deal} />
       {company && (
         <Assoc title={snap.config.terms.company} icon="companies">
-          <AssocRow href={hrefOf('companies', company.id)} icon={<CompanyTile name={company.name} size={30} />} title={company.name} sub={`${company.sector} · ${company.staff} staff · ${company.town}`} right={company.type === 'customer' ? <Badge tone="ok">Customer</Badge> : undefined} />
+          <AssocRow href={hrefOf('companies', company.id)} icon={<CompanyTile name={company.name} size={30} />} title={company.name} sub={[company.sector, company.private || !company.staff ? '' : `${company.staff} staff`, company.town].filter(Boolean).join(' · ')} right={company.type === 'customer' ? <Badge tone="ok">Customer</Badge> : undefined} />
         </Assoc>
       )}
       {snap.config.modules.quotes && (

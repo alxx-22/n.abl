@@ -33,7 +33,7 @@ sent anywhere.
 |---|---|
 | Scout: fetch, render, extract, model, map, cache 14 days | The same stages, retuned for B2B sites: pricing plans, services pages, terms and SLAs, tools seen (HubSpot, Calendly…) |
 | Keys: 12 characters from 31 glyphs, `DEMO-XXXX-XXXX-XXXX`, hashed | The same format and alphabet; `src/shared/keys.ts` |
-| Tenant presets per kind of business | Five B2B presets: SaaS, IT services, recruitment, agencies, professional services |
+| Tenant presets per kind of business | Seven presets: SaaS, IT services, recruitment, agencies and professional services, plus hotels and venues, and estate and letting agents |
 | Demo data only, drama numbers | The same rules; emails on `.example` |
 
 Nothing is imported from the voice agent: the shared pieces were copied and
@@ -45,7 +45,7 @@ adapted, so either can move to its own repository.
 JSON file per demo, published with claude.ai's artifact tools. Inside
 claude.ai it can ask Claude (the AI layer) and keep each visitor's changes in
 their own private storage. Moving to `nabl.agency/demo/crm` later means
-serving the same files behind the Worker (§7).
+serving the same files behind the Worker (§8).
 
 **D2. The key is the address.** With no server to check a key, a workspace is
 published as `w/<id>.json`, where the id is 96 bits of SHA-256 over the key.
@@ -140,15 +140,80 @@ settings, the Copilot with and without AI, saving across a reload, dark mode
 and a phone, with screenshots in `eval-results/walkthrough/`. The AI paths are
 tested against a stand-in for claude.ai's model, not the real thing.
 
-## 6. Next
+## 6. Phase 3: hotels and estate agents (built)
+
+Alex's brief: "include hospitality and real estate as redefined business
+scope". Both are now full kinds of business, not words swapped onto the B2B
+set.
+
+**D13. People can be clients.** A wedding couple, a vendor or a landlord is a
+company record marked private: no web address or headcount, a personal
+`.example` email, a mobile on Ofcom's drama range. Deals still always have a
+client, so every page, agent and report works unchanged. Buyers and renters
+who are not yet clients are contacts with no company. Someone who sells their
+home or gets married buys once: no renewal date and at most one won deal.
+
+**D14. Each sector seeds its own world.** `src/shared/sectors.ts` shapes each
+booking or instruction (products by client type, event dates and guests,
+homes with asking prices, rents and fees by town) and adds what only that
+trade has: applicants, their registration calls, viewings with feedback on
+the home's record, and offers on agreed sales. `content.ts` gives each its
+own inbox, tickets, help articles, sequences, campaigns, forms, meeting names
+and workflow wording.
+
+**D15. The scout tells them apart by trade words.** Hotels and estate agents
+are recognised only by words no one else uses ("day delegate", "book a
+valuation", "tenancy"), not everyday ones ("suite", "to let you know",
+"multi-tenant"). Prices are read per night, per person and per calendar
+month. It reads a business's details from `Hotel` and `RealEstateAgent`
+markup as well as `Organization`, and counts a weddings, meetings, selling or
+lettings page as worth reading.
+
+**D16. A sample for each.** Beside Quillfield IT there are two more invented
+businesses, Wrenmoor Hall (a country house hotel and venue near Leeds) and
+Halverly Estates (an estate and letting agent in Bristol), each with a
+made-up website in `fixtures/` that the real scout reads. Each sample has its
+own key, and reissuing one leaves the others' keys working. The names were
+checked against a web search so they do not match a real hotel or agent.
+A website's own prices shape the invented deals: a "from £2,950" sale fee is
+the least a sale earns, a fee of £1,500 a plot is charged for each plot (a
+developer's single plot too, as new homes work, not a private sale), and a
+wedding package is booked once. Products are filed under the site's own word
+for the page they came from: Rates, Fees, Packages, or Plans for a pricing
+page.
+
+Tickets, like inbox messages, come from the kind of client who would send
+them: a wedding couple asks about the cake, not a purchase order; a landlord
+about rent, a developer about show-home viewings. Buyers view homes for sale
+and new builds, renters view homes to let, and a buyer reserves a plot on a
+development rather than offering on it; the vendor or landlord gets a "Viewing
+feedback" meeting, not a viewing of their own home. Show-rounds, menu
+tastings, valuations and inspections are held on site, and a call never is. On
+screen a record's details are "fields", not "properties", so that to an estate
+agent a property is always a home. A website's policies bring the trade's own
+version of their ticket ("Refund after cancelling", not a year's fees paid in
+advance), and no second category beside one the trade already has (Complaints
+beside Complaint).
+
+Also from checking the results, for every kind of business: no meetings at
+weekends or on the Christmas and New Year bank holidays; the inbox and ticket
+sorters learned each sector's words (the sample tickets of every kind are now
+all filed correctly, refunds included); tickets are spread across the clients
+who could raise them, not a handful; the signed-in person's Home never opens
+on £0 won this quarter; a deal's current stage always shows its whole name.
+34 unit tests, including a sector test each, a scout test for each sample site, a check of the ticket sorter
+against every kind's sample and policy tickets, and one that every ticket
+comes from a client who could have raised it.
+
+## 7. Next
 
 1. Alex tries the sample, then one real prospect's demo, and amends this plan.
 2. The model pass in the scout (free tier) for sites whose offer is only in
    prose.
 3. A "Demo sent" stage and a link from n.abl's own CRM to the demo it issued.
-4. Hosting (§7), when decided.
+4. Hosting (§8), when decided.
 
-## 7. When it moves to a server
+## 8. When it moves to a server
 
 Serve `dist/` at `nabl.agency/demo/crm` behind the Worker. The key check moves
 server-side: the door posts the key, the Worker hashes it and looks up the

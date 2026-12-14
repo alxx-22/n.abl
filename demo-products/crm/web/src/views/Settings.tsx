@@ -22,7 +22,7 @@ const SECTIONS: { group: string; items: { id: string; label: string; icon: strin
   ] },
   { group: 'Your CRM', items: [
     { id: 'pipelines', label: 'Pipelines and words', icon: 'deals' },
-    { id: 'properties', label: 'Properties', icon: 'columns' },
+    { id: 'properties', label: 'Fields', icon: 'columns' },
     { id: 'products', label: 'Products and quotes', icon: 'products' },
     { id: 'scoring', label: 'Lead scoring', icon: 'target' },
     { id: 'service', label: 'Service desk', icon: 'tickets' },
@@ -114,7 +114,7 @@ function PropertiesSection({ c, put }: { c: CrmConfig; put: (next: CrmConfig) =>
   const object = (['contacts', 'companies', 'deals', 'tickets'] as ObjectType[]).find((o) => o === route.query.get('object')) ?? 'deals';
   const labels = OBJECT_LABELS(c);
   return (
-    <Card title="Properties" sub="The fields on each record. Custom ones show on the record, in tables, filters, lists, reports and workflows." icon="columns" actions={
+    <Card title="Fields" sub="What each record holds. Custom ones show on the record, in tables, filters, lists, reports and workflows." icon="columns" actions={
       <Segmented label="Record type" value={object} onChange={(v) => setQuery({ object: v })} options={(['deals', 'contacts', 'companies', 'tickets'] as ObjectType[]).map((o) => ({ id: o, label: labels[o].many }))} />
     }>
       <PropertiesEditor key={object} c={c} put={put} object={object} />

@@ -20,7 +20,7 @@ export type WfEvent =
 export const TRIGGER_LABELS: Record<Trigger['kind'], string> = {
   created: 'A record is created',
   stage_is: 'A deal reaches a stage',
-  property_is: 'A property is set to a value',
+  property_is: 'A field is set to a value',
   no_activity: 'Nothing logged for a number of days',
   form_submitted: 'A form is filled in',
   score_above: 'A lead score goes over a number',
@@ -28,7 +28,7 @@ export const TRIGGER_LABELS: Record<Trigger['kind'], string> = {
 };
 
 export const STEP_LABELS: Record<WfStep['kind'], string> = {
-  create_task: 'Create a task', set_property: 'Set a property', assign: 'Assign an owner', notify: 'Send an internal notification', enrol: 'Enrol in a sequence',
+  create_task: 'Create a task', set_property: 'Set a field', assign: 'Assign an owner', notify: 'Send an internal notification', enrol: 'Enrol in a sequence',
   draft_email: 'Draft an email for approval', create_ticket: 'Open a ticket', create_deal: 'Create a deal', wait: 'Wait', branch: 'If / then',
 };
 

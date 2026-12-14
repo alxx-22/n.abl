@@ -78,7 +78,7 @@ export function Workflows() {
 
   return (
     <div className="page-inner">
-      <PageHead title="Workflows" lede="When something happens, do these steps: assign owners, set tasks, update properties, open tickets or deals, enrol people in sequences. New workflows start off until you switch them on." actions={<Button kind="primary" icon="plus" onClick={() => setDraft(blankWorkflow(newId('w'), 'deals', snap.today))}>New workflow</Button>} />
+      <PageHead title="Workflows" lede="When something happens, do these steps: assign owners, set tasks, update fields, open tickets or deals, enrol people in sequences. New workflows start off until you switch them on." actions={<Button kind="primary" icon="plus" onClick={() => setDraft(blankWorkflow(newId('w'), 'deals', snap.today))}>New workflow</Button>} />
       <div className="ai-card">
         <div className="row" style={{ marginBottom: 10 }}><span className="ai-mark"><Icon name="wand" size={13} />Describe what should happen</span><span className="xsmall faint">{ai === 'on' ? 'The AI designs it; you check it before it runs' : 'Drafted by pattern in this view; you check it before it runs'}</span></div>
         <form className="row" style={{ gap: 8 }} onSubmit={(e) => { e.preventDefault(); void draftFrom(); }}>
@@ -214,7 +214,7 @@ function TriggerNode({ w, onChange }: { w: Workflow; onChange: (t: Trigger) => v
           )}
           {t.kind === 'property_is' && (
             <div className="row" style={{ gap: 6 }}>
-              <select className="select input-sm" value={String(t.key ?? '')} onChange={(e) => onChange({ ...t, key: e.target.value, value: '' })} aria-label="Property"><option value="">Property…</option>{props.map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}</select>
+              <select className="select input-sm" value={String(t.key ?? '')} onChange={(e) => onChange({ ...t, key: e.target.value, value: '' })} aria-label="Field"><option value="">Field…</option>{props.map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}</select>
               {opts.length ? <select className="select input-sm" value={String(t.value ?? '')} onChange={(e) => onChange({ ...t, value: e.target.value })} aria-label="Value"><option value="">Value…</option>{opts.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}</select> : <input className="input input-sm" value={String(t.value ?? '')} onChange={(e) => onChange({ ...t, value: e.target.value })} placeholder="Value" aria-label="Value" />}
             </div>
           )}
@@ -335,7 +335,7 @@ function StepBlock({ step, object, first, last, onChange, onRemove, onMove, afte
             {(step.kind === 'set_property' || step.kind === 'branch') && (
               <div className="row" style={{ gap: 6 }}>
                 <span className="small faint">{step.kind === 'branch' ? 'If' : 'Set'}</span>
-                <select className="select input-sm" value={step.prop ?? ''} onChange={(e) => set({ prop: e.target.value, value: '' })} aria-label="Property"><option value="">Property…</option>{props.map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}</select>
+                <select className="select input-sm" value={step.prop ?? ''} onChange={(e) => set({ prop: e.target.value, value: '' })} aria-label="Field"><option value="">Field…</option>{props.map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}</select>
                 <span className="small faint">{step.kind === 'branch' ? 'is' : 'to'}</span>
                 {valueInput}
               </div>

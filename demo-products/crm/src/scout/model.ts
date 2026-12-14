@@ -27,7 +27,7 @@ const SCHEMA = {
     tagline: { type: 'STRING', description: 'Their own one-line description, as on the site. Empty if none.' },
     summary: { type: 'STRING', description: 'One sentence: what they do and for whom, in their terms.' },
     audience: { type: 'STRING', description: 'Who they sell to, in under 8 words, e.g. "UK accountancy and law firms".' },
-    industry: { type: 'STRING', enum: ['saas', 'msp', 'recruitment', 'agency', 'services'], description: 'saas: sells software; msp: IT services or managed IT; recruitment: a recruitment agency; agency: a marketing, creative or lead-generation agency; services: anything else.' },
+    industry: { type: 'STRING', enum: ['saas', 'msp', 'recruitment', 'agency', 'hospitality', 'realestate', 'services'], description: 'saas: sells software; msp: IT services or managed IT; recruitment: a recruitment agency; agency: a marketing, creative or lead-generation agency; hospitality: a hotel, venue, restaurant or events business; realestate: an estate agent, letting agent or property manager; services: anything else.' },
     tone: { type: 'STRING', description: 'How the site writes, in three or four plain words, e.g. "plain, warm, confident".' },
     offering: {
       type: 'ARRAY',

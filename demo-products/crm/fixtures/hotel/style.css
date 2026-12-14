@@ -1,0 +1,11 @@
+body{margin:0;font-family:"Lato",system-ui,sans-serif;color:#2b2723;background:#f8f4ec}
+header{background:#1f3b33;color:#fff;display:flex;align-items:center;gap:32px;padding:18px 40px}
+header img{height:40px}
+nav a{color:#efe7d6;margin-right:20px;text-decoration:none;font-weight:700}
+h1,h2,h3{font-family:"Cormorant Garamond",Georgia,serif;color:#1f3b33}
+main{max-width:1000px;margin:0 auto;padding:40px}
+.btn{display:inline-block;background:#b4874f;color:#fff;padding:12px 22px;border-radius:999px;font-weight:700;text-decoration:none}
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
+.card{background:#fffdf8;border:1px solid #e3d9c6;border-radius:14px;padding:20px}
+footer{background:#172d27;color:#d9e2dc;padding:30px 40px}
+footer a{color:#d9e2dc}

@@ -99,7 +99,8 @@ export function leadScore(c: Contact, ctx: Ctx): Score {
     return points;
   };
   fit += add(on(rules.fit, 'sector'), Boolean(company && ctx.config.icp.sectors.includes(company.sector)));
-  fit += add(on(rules.fit, 'size'), Boolean(company && company.staff >= ctx.config.icp.min_staff && company.staff <= ctx.config.icp.max_staff));
+  // Headcount only means something for a firm; a couple selling their home is the right size by definition.
+  fit += add(on(rules.fit, 'size'), Boolean(company && (company.private || (company.staff >= ctx.config.icp.min_staff && company.staff <= ctx.config.icp.max_staff))));
   fit += add(on(rules.fit, 'senior'), SENIOR.test(c.title) || ctx.config.icp.titles.some((t) => t && c.title.toLowerCase() === t.toLowerCase()));
   fit += add(on(rules.fit, 'referral'), /referral|partner/i.test(c.source));
   const ix = index(ctx.data, ctx.today);
@@ -145,7 +146,7 @@ export function winScore(d: Deal, ctx: Ctx): { score: number; reasons: Reason[] 
   const stage = dealStage(ctx.config, d);
   if (stage?.kind === 'won') return { score: 100, reasons: [{ label: 'Won', points: 0 }] };
   if (stage?.kind === 'lost') return { score: 0, reasons: [{ label: 'Lost', points: 0 }] };
-  const reasons: Reason[] = [{ label: `${stage?.label ?? 'Stage'}: ${stage?.probability ?? 0}% of deals here close`, points: stage?.probability ?? 0 }];
+  const reasons: Reason[] = [{ label: `${stage?.label ?? 'Stage'}: ${stage?.probability ?? 0}% of ${ctx.config.terms.deals.toLowerCase()} here close`, points: stage?.probability ?? 0 }];
   const add = (label: string, points: number) => reasons.push({ label, points });
   const ix = index(ctx.data, ctx.today);
   const quiet = daysQuiet(ctx, 'deal', d.id, d.created);
@@ -215,20 +216,37 @@ export function slaState(t: Ticket, ctx: Pick<Ctx, 'today'> & { now?: string }):
 }
 
 const KEYWORDS: [RegExp, string[]][] = [
+  // Categories only a letting agent or a hotel has come first: they cannot catch anyone else's tickets.
+  [/gas safety|eicr|electrical (safety|certificate)|\bepc\b|safety certificate|smoke alarm|carbon monoxide/i, ['Safety certificates']],
+  [/deposit/i, ['Deposit']],
+  [/given (us )?notice|giving notice|moving out|move out|end of (the|their|my|our) tenancy|vacat/i, ['Moving out']],
+  [/viewing|look round|come and see/i, ['Viewing request']],
+  [/leak|repair|boiler|heating|hot water|damp|mould|blocked|dripping|broken/i, ['Repair request']],
+  [/\brent\b|statement|arrears|standing order/i, ['Rent and payments']],
+  [/vegan|vegetarian|coeliac|gluten|allerg|dietary|halal|kosher/i, ['Dietary requirements']],
+  [/lost property|left (a|my|our|his|her|their)\b|handed in|left behind/i, ['Lost property']],
+  [/cake|early check-?in|late check-?out|anniversary|surprise|flowers|decorations?/i, ['Special request']],
+  [/change of numbers|final numbers|(more|fewer|extra) (guests|delegates|people)|delegates rather than/i, ['Booking change']],
+  [/timesheet/i, ['Timesheets']],
+  [/^do you\b|do you (do|cover|offer|work)|opening hours|weekends?\b/i, ['General enquiry']],
+  [/follow(ed)? up with a report|aftercare|after (the|your) (visit|job|work)/i, ['Aftercare']],
+  // A new starter needs a login too, so this comes before passwords.
+  [/new starter|joiner|leaver|onboard/i, ['New starter', 'Account changes']],
   [/password|locked out|log ?in|sign.?in|access|mfa|two.?factor|sso/i, ['Login and access', 'Password reset', 'Access request', 'Account changes']],
-  [/invoice|charged|billing|payment|refund|price|vat|credit/i, ['Billing', 'Invoice query', 'Refunds']],
+  // Where a refunds page gave the business a Refunds category, a refund goes there rather than to billing.
   [/refund|money back/i, ['Refunds']],
-  [/cancel|notice period|terminate|end (our|the) contract/i, ['Cancellations', 'Contract change']],
-  [/bug|error|broken|not working|crash|slow|outage|down\b|stopped/i, ['Bug report', 'Urgent fix', 'Hardware', 'Network and Wi-Fi']],
+  [/invoice|charged|billing|payment|refund|price|vat|credit|purchase order|\bpo\b/i, ['Billing', 'Invoice query', 'Invoice request', 'Refunds']],
+  [/cancel|notice period|terminate|end (our|the) contract/i, ['Cancellations', 'Cancellation', 'Contract change']],
+  // A phishing email is a security alert and a bouncing email an email problem, before "not working" makes either a fault.
   [/phishing|suspicious|bank details|virus|malware|hack|breach/i, ['Security alert']],
   [/email|outlook|bounce|365|teams/i, ['Email and Microsoft 365', 'Integrations']],
+  [/sync|integration|calendar/i, ['Integrations']],
+  [/bug|error|broken|not working|not sending|crash|slow|outage|down\b|stopped/i, ['Bug report', 'Urgent fix', 'Hardware', 'Network and Wi-Fi']],
   [/wi.?fi|network|internet|vpn/i, ['Network and Wi-Fi']],
   [/laptop|printer|screen|hardware|charge/i, ['Hardware']],
-  [/new starter|joiner|leaver|onboard/i, ['New starter', 'Account changes']],
   [/import|csv|spreadsheet|migrat/i, ['Data import']],
-  [/sync|integration|calendar|connect/i, ['Integrations']],
+  [/connect/i, ['Integrations']],
   [/feature|roadmap|would like|wish/i, ['Feature request']],
-  [/timesheet/i, ['Timesheets']],
   [/interview|reschedule|move .*(interview|meeting)/i, ['Interview scheduling', 'Booking change']],
   [/candidate|shortlist|offer/i, ['Candidate query']],
   [/right.?to.?work|audit|compliance/i, ['Compliance']],
@@ -237,11 +255,12 @@ const KEYWORDS: [RegExp, string[]][] = [
   [/website|page|form/i, ['Website edit', 'Urgent fix']],
   [/booking|appointment|reschedul/i, ['Booking change']],
   [/quote|estimate/i, ['Quote question']],
-  [/complain|not happy|unhappy|disappointed/i, ['Complaint', 'Complaints']],
+  [/complain|not happy|unhappy|disappointed|not what we expect|let down/i, ['Complaint', 'Complaints']],
   [/order|deliver|arriv/i, ['Delivery']],
   [/warranty|faulty|failed/i, ['Warranty claims']],
   [/response time|sla|how quickly/i, ['Service levels']],
   [/gdpr|data protection|personal data|processing agreement/i, ['Data requests']],
+  [/numbers|guests|delegates|change (the|our) (date|booking)|move (the|our) (date|booking)/i, ['Booking change']],
 ];
 
 const URGENT = /urgent|asap|as soon as possible|today|right now|outage|everyone|whole team|can't work|cannot work|bank details|phishing|stopped/i;
@@ -259,16 +278,20 @@ export function triageText(text: string, ctx: Ctx): Triage {
   const cats = ctx.config.service.categories;
   let category = '';
   const reasons: string[] = [];
-  for (const [re, options] of KEYWORDS) {
-    if (!re.test(text)) continue;
-    const found = options.find((o) => cats.includes(o));
-    if (found) {
-      category = found;
-      reasons.push(`Mentions ${re.exec(text)?.[0].toLowerCase()}`);
-      break;
+  const subject = text.split(/[.?!]\s/)[0];
+  for (const part of subject.length < text.length ? [subject, text] : [text]) {
+    for (const [re, options] of KEYWORDS) {
+      if (!re.test(part)) continue;
+      const found = options.find((o) => cats.includes(o));
+      if (found) {
+        category = found;
+        reasons.push(`Mentions ${re.exec(part)?.[0].toLowerCase()}`);
+        break;
+      }
     }
+    if (category) break;
   }
-  if (!category) category = cats.find((c) => /general|enquiry|question/i.test(c)) ?? cats[0] ?? 'General';
+  if (!category) category = cats.find((c) => /general/i.test(c)) ?? cats.find((c) => /enquiry|question/i.test(c)) ?? cats[0] ?? 'General';
   const urgent = URGENT.test(text);
   const upset = UPSET.test(text);
   const priority: Priority = /phishing|bank details|outage|whole team|everyone/i.test(text) ? 'urgent' : urgent ? 'high' : upset ? 'high' : /question|could you|can you|wondering/i.test(text) ? 'low' : 'medium';
@@ -307,6 +330,9 @@ export interface Intent {
   article: Article | null;
 }
 
+/** How a hotel's or an estate agent's buyers ask: a wedding, a party, a show-round, a valuation, a viewing. */
+const SECTOR_SALES = /wedding|getting married|(christmas|birthday|private|engagement|leaving|retirement|summer) party|party (for|of) \d|venue for|show-?round|look round|corporate rate|rate for regular|valuation|value (it|our|my)|be worth|sell (our|my|to)|selling (our|my)|let (my|our|it)\b|full management|still available|still on the market|(book|arrange) a viewing/;
+
 export function classify(conv: Conversation, ctx: Ctx): Intent {
   const text = `${conv.subject}. ${conv.messages.find((m) => m.from === 'them')?.body ?? ''}`;
   const t = text.toLowerCase();
@@ -317,8 +343,10 @@ export function classify(conv: Conversation, ctx: Ctx): Intent {
   const reasons: string[] = [];
   if (/guarantee|limited spaces|reply yes|page one|!!/.test(t)) { intent = 'Spam'; reasons.push('Promotional wording, unknown sender'); }
   else if (/partner|referr|overlap|collaborat/.test(t)) { intent = 'Partnership'; reasons.push('Proposes working together'); }
+  // "What would we be charged if we cancel?" is a question about cancelling, not an invoice.
+  else if (/cancel|refund/.test(t) && !/invoice/.test(t)) { intent = 'Support'; reasons.push('About cancelling or a refund'); }
   else if (/invoice|billing|payment|charged/.test(t)) { intent = 'Billing'; reasons.push('About invoices or payment'); }
-  else if (/pric|quote|demo|team of|see it working|how (would|does) (this|it) work|work with|outgrown|webinar|contract ends/.test(t) && !customer) { intent = 'Sales enquiry'; reasons.push('Asks about buying'); }
+  else if ((/pric|quote|demo|team of|see it working|how (would|does) (this|it) work|work with|outgrown|webinar|contract ends/.test(t) || SECTOR_SALES.test(t)) && !customer) { intent = 'Sales enquiry'; reasons.push('Asks about buying'); }
   else if (customer || /cancel|refund|response time|gdpr|data|not working|help/.test(t)) { intent = 'Support'; reasons.push(customer ? 'From a customer' : 'A question about how things work'); }
   if (known) reasons.push(`Known ${customer ? 'customer' : 'contact'}: ${known.first} ${known.last}`);
   return { intent, confidence: intent === 'Other' ? 0.4 : intent === 'Spam' ? 0.9 : 0.8, sentiment: tri.sentiment, reasons, article: intent === 'Support' || intent === 'Sales enquiry' ? tri.article : null };

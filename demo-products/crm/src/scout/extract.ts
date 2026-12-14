@@ -51,7 +51,10 @@ function jsonLd(html: string): any[] {
 }
 
 const typeOf = (x: any) => [x?.['@type']].flat().map(String).join(' ');
-const ORG_TYPES = /organization|corporation|localbusiness|professionalservice|store|onlinebusiness/i;
+// A hotel or an estate agent marks itself up as one; a HotelRoom is something it sells, not the business.
+const ORG_TYPES = /organization|corporation|localbusiness|professionalservice|store|onlinebusiness|\b(hotel|motel|hostel|resort|lodgingbusiness|bedandbreakfast|realestateagent)\b/i;
+// A restaurant or venue is the business only on a site that names nothing else: on a hotel's site it is the hotel's.
+const PLACE_TYPES = /\b(restaurant|foodestablishment|eventvenue|barorpub|cafeorcoffeeshop|winery|brewery)\b/i;
 
 function meta(html: string, name: string): string | null {
   const re = new RegExp(`<meta[^>]+(?:name|property)=["']${name}["'][^>]*>`, 'i');
@@ -83,7 +86,11 @@ const PRICE_RE = new RegExp(`(?:(from|starting at|starts at|only)\\s+)?${AMOUNT}
 export function unitOf(after: string): PriceUnit {
   const s = after.toLowerCase();
   const perUser = /(per|\/|a|each)\s*(user|seat|licen[cs]e|person|head|employee|device|endpoint)/.test(s);
-  const monthly = /(per|\/|a|each)\s*(month|mo\b|pcm|mth)|monthly|p\/m\b|pm\b/.test(s);
+  const monthly = /(per|\/|a|each)\s*(month|mo\b|pcm|mth)|monthly|calendar month|p\/m\b|pm\b|\bpcm\b/.test(s);
+  // A room is sold by the night, and a menu or a meeting by the head: "£129 per room per night", "£55 pp".
+  if (/(per|\/|a)\s*(room\s*(per|\/|a)\s*)?night|nightly/.test(s)) return 'night';
+  const perHead = /(per|\/|a|each)\s*(person|head|guest|delegate|cover)|\bpp\b|\bpppn\b/.test(s);
+  if (perHead && !monthly) return 'person';
   if (perUser && (monthly || !/year|annum|annual/.test(s))) return 'user_month';
   if (monthly) return 'month';
   if (/(per|\/|a)\s*(year|yr|annum)|annual|yearly|p\.a\./.test(s)) return 'year';
@@ -119,6 +126,9 @@ const INDUSTRY_WORDS: [PresetId, RegExp][] = [
   ['msp', /\b(managed it|it support|managed service|msp|helpdesk|help desk|cyber ?security|microsoft 365|office 365|cyber essentials|network(s|ing)?|backup|disaster recovery|it services|it partner|endpoint)\b/gi],
   ['recruitment', /\b(recruit(ment|ing|er)s?|candidates?|vacanc(y|ies)|talent|hiring|placements?|headhunt|executive search|job seekers?|jobs board|cv)\b/gi],
   ['agency', /\b(agency|marketing|seo|ppc|paid (search|social)|lead generation|demand gen|branding|brand strategy|content marketing|social media|campaigns?|creative|web design|digital marketing|growth marketing)\b/gi],
+  // Words that only these trades use: "suite", "checkout", "to let" and "multi-tenant" are everyday words elsewhere.
+  ['hospitality', /\b(hotels?|guest ?rooms?|bedrooms (and|&) suites|book (a|your) (room|table|stay)|afternoon tea|restaurant|spa (days?|breaks?|treatments?)|weddings?|wedding venue|banqueting|conference (venue|centre|facilities)|meeting rooms?|private dining|day delegate( rate)?|events? (venue|space)s?|function rooms?|bed (and|&) breakfast|overnight stays?|room rates?|best rate guarantee)\b/gi],
+  ['realestate', /\b(estate agents?|estate agency|letting agents?|lettings|letting (and|&) management|property management|(properties|homes|houses|flats|apartments) (for sale|to (let|rent))|free valuation|instant valuation|book a valuation|market appraisal|landlords?|(?<!multi-)tenants?|tenanc(y|ies)|first[- ]time buyers?|sales progression|new homes|conveyancing|rightmove|zoopla|onthemarket|stamp duty|asking price|right to rent|block management|sell(ing)? your (home|property|house))\b/gi],
 ];
 
 /** The words that matched for one kind of business, most frequent first: "managed it", "helpdesk". */
@@ -131,7 +141,7 @@ export function industryWords(text: string, id: PresetId): string[] {
 }
 
 export function industryCounts(text: string): Record<PresetId, number> {
-  const out: Record<PresetId, number> = { saas: 0, msp: 0, recruitment: 0, agency: 0, services: 0 };
+  const out: Record<PresetId, number> = { saas: 0, msp: 0, recruitment: 0, agency: 0, hospitality: 0, realestate: 0, services: 0 };
   for (const [id, re] of INDUSTRY_WORDS) out[id] = (text.match(re) ?? []).length;
   return out;
 }
@@ -280,7 +290,7 @@ export function readPage(html: string, url: string): PageSignals {
   const base = new URL(url);
   const text = htmlToText(html);
   const ld = jsonLd(html);
-  const orgLd = ld.find((x) => ORG_TYPES.test(typeOf(x)) && (x.name || x.url)) ?? {};
+  const orgLd = ld.find((x) => ORG_TYPES.test(typeOf(x)) && (x.name || x.url)) ?? ld.find((x) => PLACE_TYPES.test(typeOf(x)) && (x.name || x.url)) ?? {};
   const addr = Array.isArray(orgLd.address) ? orgLd.address[0] : orgLd.address;
   const org: PageSignals['org'] = {};
   if (typeof orgLd.name === 'string') org.name = htmlToText(orgLd.name).trim();
@@ -430,6 +440,8 @@ export function linkScore(url: string, label: string, origin: string): number {
   if (/contact|get in touch|book|demo|quote/.test(s)) n += 3;
   if (/case stud|clients|customers|work\b|portfolio/.test(s)) n += 1;
   if (/industr|sectors|who we help|for-/.test(s)) n += 2;
+  // A hotel's rooms, weddings and meetings pages, and an agent's selling and letting pages, say what they sell.
+  if (/\b(rooms|stay|accommodation|weddings?|meetings?|conferences?|events|dining|venue|selling|lettings?|landlords?|valuations?|new homes)\b/.test(s)) n += 3;
   // A page one level down a services or products menu is an offering in itself.
   if (/^\/(services?|solutions?|products?|features)\/[^/]+\/?$/.test(u.pathname)) n += 2;
   return n;

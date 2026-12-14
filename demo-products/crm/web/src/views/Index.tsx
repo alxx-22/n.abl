@@ -79,7 +79,7 @@ export function ObjectIndex({ object }: { object: ObjectType }) {
             { label: 'Import from a CSV file', icon: 'upload', onClick: () => setModal('import') },
             { label: `Export ${count(rows.length)} rows`, icon: 'download', onClick: () => exportCsv(rows) },
             { kind: 'sep', label: '' },
-            { label: 'Properties and fields', icon: 'sliders', onClick: () => { location.hash = `#/settings/properties?object=${object}`; } },
+            { label: 'Fields', icon: 'sliders', onClick: () => { location.hash = `#/settings/properties?object=${object}`; } },
           ]} />
           <Button kind="primary" icon="plus" onClick={() => ui.create(object)}>Create {labels.one.toLowerCase()}</Button>
         </>}
@@ -177,7 +177,7 @@ function Insights({ object, onFilter }: { object: ObjectType; onFilter: (f: Filt
       const renewing = customers.filter((c) => c.renewal && c.renewal >= today && daysBetween(today, c.renewal) <= 90);
       return [
         { label: 'Customers', value: count(customers.length), hint: `of ${count(data.companies.length)}`, icon: 'companies', filters: [{ prop: 'type', op: 'is', value: 'customer' }] as Filter[] },
-        { label: 'Annual recurring revenue', value: money(customers.reduce((s, c) => s + c.arr, 0), true), hint: 'from customers', icon: 'pound', filters: null },
+        { label: config.terms.annual ?? 'Annual recurring revenue', value: money(customers.reduce((s, c) => s + c.arr, 0), true), hint: 'from customers', icon: 'pound', filters: null },
         { label: 'Renewing in 90 days', value: count(renewing.length), hint: money(renewing.reduce((s, c) => s + c.arr, 0), true), icon: 'refresh', filters: [{ prop: 'renewal', op: 'next_days', value: 90 }] as Filter[] },
         { label: 'Health at risk', value: count(customers.filter((c) => (fieldsFor('companies', snap, ctx).find((f) => f.id === 'health')!.get(c) as number) < 45).length), hint: 'scored under 45', icon: 'alert', filters: [{ prop: 'health', op: 'lt', value: 45 }] as Filter[] },
       ];
@@ -359,7 +359,7 @@ function BulkEdit({ object, ids, onClose }: { object: ObjectType; ids: string[];
   const [value, setValue] = useState<Value>(null);
   return (
     <Modal title={`Edit ${ids.length} records`} onClose={onClose} footer={<><Button onClick={onClose}>Cancel</Button><Button kind="primary" onClick={() => { updateMany(object, ids, prop.id, value); onClose(); }}>Update {ids.length}</Button></>}>
-      <Field label="Property">
+      <Field label="Field">
         <select className="select" value={prop.id} onChange={(e) => { setProp(defs.find((d) => d.id === e.target.value)!); setValue(null); }}>{defs.map((d) => <option key={d.id} value={d.id}>{d.label}</option>)}</select>
       </Field>
       <div className="mt-12"><Field label="New value"><PropInput key={prop.id} object={object} def={prop} value={value} snap={snap} onCommit={setValue} onCancel={() => {}} autoFocus={false} /></Field></div>
@@ -433,7 +433,7 @@ function ImportCsv({ object, onClose }: { object: ObjectType; onClose: () => voi
         <div className="col" style={{ gap: 12 }}>
           <div className="inset row" style={{ gap: 12 }}>
             <Icon name="upload" size={22} />
-            <div className="grow"><b>Choose a CSV file</b><div className="small muted">The first row names the columns. You match them to properties next.</div></div>
+            <div className="grow"><b>Choose a CSV file</b><div className="small muted">The first row names the columns. You match them to fields next.</div></div>
             <input ref={file} type="file" accept=".csv,text/csv" hidden onChange={async (e) => { const f = e.target.files?.[0]; if (f) setText(await f.text()); }} />
             <Button kind="primary" onClick={() => file.current?.click()}>Choose file</Button>
           </div>
@@ -443,7 +443,7 @@ function ImportCsv({ object, onClose }: { object: ObjectType; onClose: () => voi
         </div>
       ) : (
         <div className="col" style={{ gap: 12 }}>
-          <p className="small muted">{body.length} rows. Match each column to a property; columns set to “Skip” are left out.</p>
+          <p className="small muted">{body.length} rows. Match each column to a field; columns set to “Skip” are left out.</p>
           <div className="table-wrap" style={{ maxHeight: 340 }}>
             <table className="table">
               <thead><tr>{header.map((h, i) => <th key={i}><div className="col" style={{ gap: 4, padding: '6px 0' }}><span>{h}</span><select className="select input-sm" value={map[i] ?? ''} onChange={(e) => setMap(map.map((m, j) => (j === i ? e.target.value : m)))}><option value="">Skip</option>{defs.map((d) => <option key={d.id} value={d.id}>{d.label}</option>)}</select></div></th>)}</tr></thead>

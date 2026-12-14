@@ -3,9 +3,13 @@ import assert from 'node:assert/strict';
 import { briefing, dealHealth, draftFollowUp, forecast, isOpen, runAgents } from '../src/shared/agents.ts';
 import { classify, duplicates, leadScore, triageText } from '../src/shared/insights.ts';
 import { dealStage, ticketStage } from '../src/shared/objects.ts';
-import { defaultConfig, PRESET_IDS } from '../src/shared/presets.ts';
+import { defaultConfig, PRESET_IDS, PRESETS } from '../src/shared/presets.ts';
+import { isWorkingDay, parseDay } from '../src/shared/random.ts';
 import { run, specFromQuestion } from '../src/shared/reports.ts';
 import { seedData } from '../src/shared/seed.ts';
+import { fits } from '../src/shared/seed-more.ts';
+import { PACKS, type TicketIdea } from '../src/shared/content.ts';
+import type { BrandProfile, PolicyKind, Product } from '../src/shared/types.ts';
 import { fillFor, matching } from '../src/shared/workflows.ts';
 
 const today = '2026-12-13'; // a Sunday: weekend handling matters
@@ -25,7 +29,9 @@ for (const preset of PRESET_IDS) {
     assert.ok(d.companies.length >= 30 && d.deals.length >= 30, 'enough to explore');
     // Invented: .example addresses and Ofcom's drama numbers only.
     for (const c of d.companies) {
-      assert.match(c.domain, /\.example$/);
+      // A person (a couple selling their home, a wedding party) has no web address.
+      if (c.private) assert.equal(c.domain, '', `${c.name}: a person has no web address`);
+      else assert.match(c.domain, /\.example$/);
       if (c.phone) assert.match(c.phone, PHONE, `${c.name}: ${c.phone}`);
     }
     for (const p of d.contacts) {
@@ -54,6 +60,8 @@ for (const preset of PRESET_IDS) {
       assert.ok(d.sequences.some((s) => s.id === e.sequence), 'an enrolment’s sequence exists');
     }
     for (const m of d.meetings) assert.ok(m.deal === null || deals.has(m.deal), 'a meeting’s deal exists');
+    // Nobody books a meeting at the weekend or on Christmas Day, except today's, which is whatever today is.
+    for (const m of d.meetings) assert.ok(m.start.slice(0, 10) === today || isWorkingDay(parseDay(m.start.slice(0, 10))), `${m.title} on ${m.start}`);
     // History is history; the diary has a past and a future.
     for (const a of d.activities) assert.ok(a.at.slice(0, 10) <= today, `history is not in the future: ${a.at} ${a.subject}`);
     assert.ok(d.tasks.some((t) => !t.done && t.due < today), 'some tasks overdue');
@@ -149,4 +157,153 @@ test('reports answer plain questions, and workflows fire on what they should', (
   }
   const c = data.contacts[0];
   assert.equal(fillFor('Call {name} back', 'contacts', c, ctx), `Call ${c.first} ${c.last} back`);
+});
+
+test('hotels and venues: people and firms as clients, and bookings that fit the trade', () => {
+  const config = defaultConfig('hospitality', null);
+  const data = seedData(config, { seed: 42, today });
+  const ctx = { data, config, today };
+  const won = config.pipelines[0].stages.find((s) => s.kind === 'won')!.id;
+  const priv = data.companies.filter((c) => c.private);
+  assert.ok(priv.length >= 8 && priv.length < data.companies.length / 2, 'some couples and private parties, mostly firms');
+  for (const c of priv) {
+    assert.equal(c.staff, 0);
+    assert.equal(c.renewal, null, `${c.name}: a wedding does not renew`);
+    assert.ok(data.deals.filter((d) => d.company === c.id && d.stage === won).length <= 1, `${c.name}: one wedding, one party`);
+    for (const p of data.contacts.filter((x) => x.company === c.id)) assert.match(p.email, /@(mailbox|inbox|homemail|post)\.example$/);
+  }
+  // Events have a date and a number of guests; corporate rates renew in their own pipeline.
+  const events = data.deals.filter((d) => d.pipeline === config.pipelines[0].id && d.custom.event_type && d.custom.event_type !== 'Corporate rate');
+  assert.ok(events.length > 20);
+  for (const d of events) assert.ok(d.custom.event_date && Number(d.custom.guests) > 0, `${d.name}: date and guests`);
+  const renewals = config.pipelines.find((p) => p.kind === 'renewal')!;
+  assert.ok(data.deals.some((d) => d.pipeline === renewals.id), 'corporate rate renewals');
+  // The second form asks about the event; the inbox has weddings from people and conferences from firms.
+  assert.equal(data.forms.find((f) => f.id === 'f2')?.name, 'Check availability');
+  const wedding = data.conversations.find((c) => /wedding enquiry/i.test(c.subject));
+  assert.ok(wedding && /@(mailbox|inbox|homemail|post)\.example$/.test(wedding.email), 'a couple writes from a personal address');
+  // Everything that reads the data still runs.
+  assert.ok(runAgents(ctx).length > 0);
+  assert.equal(briefing(ctx).length, 3);
+  assert.ok(forecast(ctx).open > 0);
+  for (const c of data.conversations) classify(c, ctx);
+});
+
+test('estate and letting agents: homes, landlords and buyers', () => {
+  const config = defaultConfig('realestate', null);
+  const data = seedData(config, { seed: 42, today });
+  const ctx = { data, config, today };
+  const main = config.pipelines[0];
+  const won = main.stages.find((s) => s.kind === 'won')!.id;
+  const priv = data.companies.filter((c) => c.private);
+  assert.ok(priv.length > data.companies.length / 2, 'most clients are people');
+  for (const c of priv) {
+    const wins = data.deals.filter((d) => d.company === c.id && d.stage === won).length;
+    if (c.sector === 'Private vendor') {
+      assert.ok(wins <= 1, `${c.name}: sells one home`);
+      assert.equal(c.renewal, null);
+    }
+    if (c.sector === 'Private landlord') assert.ok(wins <= 3, `${c.name}: a handful of lets`);
+  }
+  // A sale's fee is its asking price times the fee, near enough; a let has a rent.
+  const sales = data.deals.filter((d) => d.pipeline === main.id && d.custom.instruction === 'Sale');
+  assert.ok(sales.length > 10);
+  for (const d of sales) {
+    const fee = (Number(d.custom.price) * Number(d.custom.fee_pct)) / 100;
+    assert.ok(Math.abs(d.value - fee) <= 10, `${d.name}: ${d.value} against ${fee}`);
+  }
+  for (const d of data.deals.filter((x) => /Let only|Fully managed/.test(String(x.custom.instruction)))) assert.ok(Number(d.custom.rent) > 0, `${d.name}: a rent`);
+  // Buyers and renters with no company, each registered by a call, never with a work address.
+  const applicants = data.contacts.filter((c) => c.company === null && (c.custom.role === 'Buyer' || c.custom.role === 'Tenant'));
+  assert.ok(applicants.length >= 10);
+  for (const a of applicants) {
+    assert.match(a.email, /@(mailbox|inbox|homemail|post)\.example$/);
+    assert.ok(data.activities.some((x) => x.contact === a.id && /^Registered /.test(x.subject)), `${a.first} ${a.last}: registered`);
+  }
+  // A tenancy renewal is worth one home's fees, not a portfolio's.
+  const renewals = config.pipelines.find((p) => p.kind === 'renewal')!;
+  const tenancy = data.deals.filter((d) => d.pipeline === renewals.id);
+  assert.ok(tenancy.length > 0 && tenancy.every((d) => d.value < 15000), tenancy.map((d) => `${d.name} ${d.value}`).join(', '));
+  // The inbox asks about a home that is on the market.
+  const asking = data.conversations.find((c) => /still available/.test(c.subject));
+  assert.ok(asking && !/\{address\}/.test(asking.subject) && data.deals.some((d) => asking.subject.includes(d.name)), asking?.subject);
+  assert.equal(data.forms.find((f) => f.id === 'f2')?.name, 'Book a valuation');
+  assert.ok(!data.forms.find((f) => f.id === 'f1')?.fields.some((f) => f.id === 'company'), 'no company to ask a homeowner for');
+  assert.ok(PRESETS.realestate.private!.once.includes('Private vendor'));
+  assert.ok(runAgents(ctx).length > 0);
+  assert.equal(briefing(ctx).length, 3);
+  for (const c of data.conversations) classify(c, ctx);
+});
+
+/** A website that has every policy a ticket can come from. */
+const POLICIES: PolicyKind[] = ['refunds', 'cancellation', 'sla', 'delivery', 'complaints', 'warranty'];
+const withPolicies = (preset: (typeof PRESET_IDS)[number]): BrandProfile => ({
+  site: 'example.co.uk', url: 'https://example.co.uk', scanned_at: null, name: 'Example', tagline: null, description: null, logo: null,
+  address: null, town: null, phone: null, email: null, company_number: null, socials: [], theme: null, industry: preset, industry_signals: [],
+  audience: null, offering: [], pricing_url: null, faqs: [], tone: null, tools_seen: [], notes: [], pages_read: [],
+  policies: POLICIES.map((kind) => ({ kind, title: kind, url: null, summary: null, source: 'website' as const })),
+});
+
+test('the ticket sorter files each kind of business’s own tickets where they belong', () => {
+  for (const preset of PRESET_IDS) {
+    const config = defaultConfig(preset, null);
+    const ctx = { data: seedData(config, { seed: 1, today }), config, today };
+    const ideas = PACKS[preset].tickets;
+    const wrong = ideas.filter((t) => triageText(`${t.subject}. ${t.body}`, ctx).category !== t.category).map((t) => t.subject);
+    assert.ok(wrong.length <= 1, `${preset}: ${wrong.join('; ')}`);
+    // A trade's own policy tickets, with the categories its website's policies add.
+    const profile = withPolicies(preset);
+    const full = defaultConfig(preset, null, {}, profile);
+    const fullCtx = { data: seedData(full, { seed: 1, today, profile }), config: full, today };
+    for (const t of Object.values(PACKS[preset].policy_tickets ?? {}).filter((x): x is TicketIdea => Boolean(x))) {
+      assert.equal(triageText(`${t.subject}. ${t.body}`, fullCtx).category, t.category, `${preset}: ${t.subject}`);
+    }
+  }
+});
+
+test('tickets come from the kind of client who would raise them', () => {
+  for (const preset of PRESET_IDS) {
+    const profile = withPolicies(preset);
+    const config = defaultConfig(preset, null, {}, profile);
+    // A complaints page does not add Complaints beside the trade's own Complaint.
+    const cats = config.service.categories.map((c) => c.toLowerCase().replace(/s$/, ''));
+    assert.equal(new Set(cats).size, cats.length, `${preset}: ${config.service.categories.join(', ')}`);
+    const own = PACKS[preset].policy_tickets ?? {};
+    for (const seed of [3, 42]) {
+      const d = seedData(config, { seed, today, profile });
+      const ideas = new Map([...PACKS[preset].tickets, ...Object.values(own)].filter((x): x is TicketIdea => Boolean(x)).map((t) => [t.subject, t]));
+      for (const t of d.tickets) {
+        const idea = ideas.get(t.subject);
+        const company = d.companies.find((c) => c.id === t.company) ?? null;
+        if (idea) assert.ok(fits(idea, company), `${preset}: "${t.subject}" from ${company?.name} (${company?.sector})`);
+      }
+      // Spread across the clients who could ask, not a handful raising them all.
+      const per = new Map<string | null, number>();
+      for (const t of d.tickets) per.set(t.company, (per.get(t.company) ?? 0) + 1);
+      assert.ok(Math.max(...per.values()) <= 5 && per.size >= 12, `${preset}: ${per.size} clients, up to ${Math.max(...per.values())} tickets each`);
+    }
+  }
+});
+
+test('a website’s own prices shape the deals: minimum fees, fees per plot, one wedding package', () => {
+  const product = (id: string, name: string, price: number, unit: Product['unit'], from = false): Product => ({ id, name, description: null, price, unit, category: null, source: 'website', ...(from ? { from } : {}) });
+  const agent = defaultConfig('realestate', [product('p1', 'Selling your home', 2950, 'one_off', true), product('p2', 'New homes', 1500, 'one_off', true), product('p3', 'Tenant find', 750, 'one_off'), product('p4', 'Fully managed', 95, 'month')]);
+  const homes = seedData(agent, { seed: 9, today });
+  const sales = homes.deals.filter((d) => d.custom.instruction === 'Sale');
+  assert.ok(sales.length && sales.every((d) => d.value >= 2950), 'no sale below the site’s "from £2,950"');
+  assert.ok(sales.some((d) => d.value > 2950), 'and more where the percentage is higher');
+  const newHomes = homes.deals.filter((x) => x.custom.instruction === 'New homes');
+  for (const d of newHomes) {
+    const plots = Number(/\((\d+) plots\)/.exec(d.name)?.[1] ?? 0);
+    if (plots) assert.equal(d.value, plots * 1500, `${d.name}: £1,500 for each plot`);
+    else assert.ok(/^Plot \d+, /.test(d.name) && d.value >= 1500 && d.items[0]?.product === 'p2', `${d.name}: one plot at the new homes rate, not a private sale fee`);
+  }
+  assert.ok(newHomes.some((d) => /^Plot /.test(d.name)) && !sales.some((d) => /^Plot /.test(d.name)), 'single plots are new homes work');
+  const hotel = defaultConfig('hospitality', [product('p1', 'Classic double room', 145, 'night'), product('p2', 'Wedding packages', 9500, 'one_off', true), product('p3', 'Afternoon tea', 34, 'person'), product('p4', 'Private dining', 65, 'person')]);
+  const stays = seedData(hotel, { seed: 9, today });
+  for (const d of stays.deals) {
+    const wedding = d.items.find((i) => i.product === 'p2');
+    if (wedding) assert.equal(wedding.qty, 1, `${d.name}: one wedding package`);
+    if (d.items.some((i) => i.product === 'p3')) assert.match(d.name, /afternoon tea/, 'an afternoon tea is named as one');
+  }
 });

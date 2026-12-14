@@ -3,7 +3,7 @@
 // live under `custom`), and how a saved filter matches a record. The index
 // and record pages, lists, workflows and the Copilot all read from here.
 
-import { LIFECYCLE } from './presets.ts';
+import { LIFECYCLE, PRESETS } from './presets.ts';
 import { daysBetween } from './random.ts';
 import type { CrmConfig, Deal, Filter, Forecast, ObjectType, Pipeline, PropDef, Stage, TicketStage, Value } from './types.ts';
 
@@ -78,7 +78,8 @@ export function systemProps(object: ObjectType, config: CrmConfig): PropDef[] {
     case 'companies': return [
       p('name', 'Name', 'text', 'About', { required: true }),
       p('domain', 'Web address', 'text', 'About'),
-      p('sector', 'Sector', 'select', 'About'),
+      p('sector', t.sector ?? 'Sector', 'select', 'About'),
+      ...(PRESETS[config.preset]?.private ? [p('private', 'Private client', 'checkbox', 'About')] : []),
       p('staff', 'Employees', 'number', 'About'),
       p('town', 'Town', 'text', 'About'),
       p('phone', 'Phone', 'phone', 'About'),
@@ -86,8 +87,8 @@ export function systemProps(object: ObjectType, config: CrmConfig): PropDef[] {
       p('type', 'Type', 'select', 'Sales'),
       p('lifecycle', 'Lifecycle stage', 'select', 'Sales'),
       p('tier', 'Tier', 'select', 'Sales'),
-      p('arr', 'Annual recurring revenue', 'currency', 'Customer'),
-      p('renewal', 'Renewal date', 'date', 'Customer'),
+      p('arr', t.annual ?? 'Annual recurring revenue', 'currency', 'Customer'),
+      p('renewal', t.renewal ?? 'Renewal date', 'date', 'Customer'),
       p('nps', 'Last NPS score', 'number', 'Customer'),
       p('source', 'Source', 'select', 'Marketing'),
       p('tags', 'Tags', 'multi', 'About'),

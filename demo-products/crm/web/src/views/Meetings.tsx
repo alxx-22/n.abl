@@ -9,7 +9,7 @@ import { addDays, day, parseDay } from '../../../src/shared/random.ts';
 import type { Meeting } from '../../../src/shared/types.ts';
 import { createMeeting, meetingOutcome, updateMeeting } from '../actions.ts';
 import { meetingPrep, useAi } from '../ai.ts';
-import { dayLabel, plural, timeLabel, weekdayLabel } from '../format.ts';
+import { count, dayLabel, timeLabel, weekdayLabel } from '../format.ts';
 import { aiErrorText } from '../platform.ts';
 import { contactOptions, hrefOf } from '../records.ts';
 import { setQuery, useRoute } from '../router.ts';
@@ -53,7 +53,7 @@ export function Meetings() {
         </>
       } />
       <div className="grid g-4">
-        <Card><Stat label="This week" value={inWeek.length} hint={plural(inWeek.filter((m) => m.status === 'done').length, 'done')} icon="calendar" /></Card>
+        <Card><Stat label="This week" value={inWeek.length} hint={`${count(inWeek.filter((m) => m.status === 'done').length)} done`} icon="calendar" /></Card>
         <Card><Stat label="Coming up" value={next.length} hint={next[0] ? `Next: ${dayLabel(next[0].start, snap.today)} ${timeLabel(next[0].start)}` : 'Nothing booked'} icon="clock" /></Card>
         <Card><Stat label="Need a write-up" value={toWrite.length} hint="Happened, no outcome yet" icon="note" /></Card>
         <Card><Stat label="No-shows, 90 days" value={mine.filter((m) => m.status === 'no_show' && m.start.slice(0, 10) >= day(addDays(snap.today, -90))).length} icon="frown" /></Card>

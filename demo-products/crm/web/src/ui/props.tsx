@@ -4,7 +4,7 @@
 
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { allProps, firstOpen, getValue, optionsOf, type Option } from '../../../src/shared/objects.ts';
-import type { Deal, ObjectType, PropDef, Value } from '../../../src/shared/types.ts';
+import type { Company, Deal, ObjectType, PropDef, Value } from '../../../src/shared/types.ts';
 import { patchFor, update } from '../actions.ts';
 import { dayLabel, distance, money } from '../format.ts';
 import { companyOptions, contactOptions, hrefOf, type AnyRecord } from '../records.ts';
@@ -153,6 +153,8 @@ export function PropertyPanel({ object, record, only, title = 'About' }: { objec
   const [q, setQ] = useState('');
   let defs = allProps(object, snap.config).filter((d) => !HIDE[object]?.includes(d.id));
   if (object === 'deals' && snap.config.pipelines.find((p) => p.id === (record as Deal).pipeline)?.stages.find((s) => s.id === (record as Deal).stage)?.kind !== 'lost') defs = defs.filter((d) => d.id !== 'lost_reason');
+  // A person has no web address or headcount to fill in.
+  if (object === 'companies' && (record as Company).private) defs = defs.filter((d) => d.id !== 'domain' && d.id !== 'staff');
   if (only) defs = only.map((id) => defs.find((d) => d.id === id)).filter((d): d is PropDef => Boolean(d));
   if (hideEmpty) defs = defs.filter((d) => { const v = getValue(record, d); return !(v === null || v === '' || (Array.isArray(v) && !v.length)); });
   if (q) defs = defs.filter((d) => d.label.toLowerCase().includes(q.toLowerCase()));
@@ -161,8 +163,8 @@ export function PropertyPanel({ object, record, only, title = 'About' }: { objec
     <div className="props">
       {!only && (
         <div className="row" style={{ marginBottom: 6 }}>
-          <div className="input-wrap grow"><Icon name="search" size={14} /><input className="input input-sm" placeholder="Find a property" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Find a property" /></div>
-          <button className={`chip${hideEmpty ? ' on' : ''}`} onClick={() => setHideEmpty(!hideEmpty)} title="Hide properties with no value">Hide empty</button>
+          <div className="input-wrap grow"><Icon name="search" size={14} /><input className="input input-sm" placeholder="Find a field" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Find a field" /></div>
+          <button className={`chip${hideEmpty ? ' on' : ''}`} onClick={() => setHideEmpty(!hideEmpty)} title="Hide fields with no value">Hide empty</button>
         </div>
       )}
       {groups.map((g) => (
