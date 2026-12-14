@@ -4,6 +4,7 @@
 // team and volume chosen here are what the demo is full of.
 
 import { useEffect, useMemo, useState } from 'react';
+import { signalWords } from '../../../src/shared/compile.ts';
 import { defaultConfig, PRESET_IDS, PRESETS } from '../../../src/shared/presets.ts';
 import type { CrmConfig, PresetId } from '../../../src/shared/types.ts';
 import { applyBrand, logoPlate, useViewerMode } from '../brand.ts';
@@ -170,7 +171,7 @@ function Found({ draft, choosePreset, myName, rename }: { draft: CrmConfig; choo
       </div>
       <div>
         <h3 style={{ fontSize: 16 }}>What kind of business are you?</h3>
-        <p className="small muted mt-4">We guessed {PRESETS[snap.config.preset].label.toLowerCase()}{p.industry_signals.length ? ` from words like “${p.industry_signals.slice(0, 3).join('”, “')}”` : ''}. It sets your stages, words and examples.</p>
+        <p className="small muted mt-4">We guessed {PRESETS[snap.config.preset].label.toLowerCase()}{p.industry_signals.length ? ` from words like “${signalWords(p.industry_signals).slice(0, 3).join('”, “')}”` : ''}. It sets your stages, words and examples.</p>
         <div className="pick mt-12">
           {PRESET_IDS.map((id) => (
             <button key={id} type="button" className={`pick-item${draft.preset === id ? ' on' : ''}`} aria-pressed={draft.preset === id} onClick={() => choosePreset(id)}>

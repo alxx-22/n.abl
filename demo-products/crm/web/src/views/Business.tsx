@@ -3,6 +3,7 @@
 // AI quotes, the FAQs in the help centre and the tone of every draft. Anything
 // we filled in because the site did not say is marked as an example.
 
+import { signalWords } from '../../../src/shared/compile.ts';
 import { PRESETS, UNIT_LABEL } from '../../../src/shared/presets.ts';
 import { siteMode } from '../../../src/shared/theme.ts';
 import type { PolicyKind } from '../../../src/shared/types.ts';
@@ -81,7 +82,7 @@ export function Business() {
           <dl className="props" style={{ display: 'grid', gridTemplateColumns: '130px minmax(0, 1fr)', gap: '8px 12px', margin: 0 }}>
             {p.description && <><dt className="small faint">About</dt><dd className="small" style={{ margin: 0 }}>{p.description}</dd></>}
             {p.audience && <><dt className="small faint">Sells to</dt><dd className="small" style={{ margin: 0 }}>{p.audience}</dd></>}
-            <dt className="small faint">Set up as</dt><dd className="small" style={{ margin: 0 }}>{PRESETS[snap.config.preset]?.label ?? snap.config.preset}{p.industry_signals.length ? <span className="faint"> · from words like {p.industry_signals.slice(0, 4).join(', ')}</span> : null}</dd>
+            <dt className="small faint">Set up as</dt><dd className="small" style={{ margin: 0 }}>{PRESETS[snap.config.preset]?.label ?? snap.config.preset}{p.industry_signals.length ? <span className="faint"> · from words like {signalWords(p.industry_signals).slice(0, 4).join(', ')}</span> : null}</dd>
             {p.tone && <><dt className="small faint">How you write</dt><dd className="small" style={{ margin: 0 }}>{p.tone}</dd></>}
             {(p.address || p.town) && <><dt className="small faint">Address</dt><dd className="small" style={{ margin: 0 }}>{p.address ?? p.town}</dd></>}
             {p.phone && <><dt className="small faint">Phone</dt><dd className="small" style={{ margin: 0 }}>{p.phone}</dd></>}

@@ -7,6 +7,19 @@ import type { BrandProfile, CrmConfig, Product } from './types.ts';
 
 const words = (s: string) => new Set((s.toLowerCase().match(/[a-z0-9]+/g) ?? []).filter((w) => w.length > 2 || /\d/.test(w)));
 
+/**
+ * The words that showed what kind of business it is, each once: to a reader
+ * "wedding" and "weddings" are one word. Keeps their order and the first way
+ * each is written, so profiles saved before this still read well.
+ */
+export function signalWords(found: string[]): string[] {
+  const seen = new Set<string>();
+  return found.filter((w) => {
+    const k = w.toLowerCase().replace(/(?<=\w{3})s$/, '');
+    return !seen.has(k) && Boolean(seen.add(k));
+  });
+}
+
 /** The preset's product that shares the most words with this name, if any do. */
 function nearestExample(name: string, examples: (typeof PRESETS)[keyof typeof PRESETS]['examples']) {
   const mine = words(name);

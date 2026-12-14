@@ -4,6 +4,7 @@
 // price here, and the workspace compiler (shared/compile.ts) gives it an
 // example price that the demo labels as one.
 
+import { signalWords } from '../shared/compile.ts';
 import { industryWords, pricesIn, type PageSignals } from './extract.ts';
 import type { Page, ScanResult } from './scan.ts';
 import type { BrandProfile, Offering, Policy, PolicyKind, PresetId } from '../shared/types.ts';
@@ -33,7 +34,7 @@ export function industryOf(pages: Page[], model: ScanResult['model']): { industr
   });
   const ranked = (Object.entries(totals) as [PresetId, number][]).filter(([k]) => k !== 'services').sort((a, b) => b[1] - a[1]);
   // What the prospect sees: the words on their own site that made the call.
-  const wordsFor = (id: PresetId) => industryWords(pages.map((p) => p.text).join(' '), id).slice(0, 5);
+  const wordsFor = (id: PresetId) => signalWords(industryWords(pages.map((p) => p.text).join(' '), id)).slice(0, 5);
   if (model?.industry) return { industry: model.industry, signals: wordsFor(model.industry) };
   const [top, second] = ranked;
   // A clear lead, or it is a general services business.

@@ -87,6 +87,8 @@ test('the fictional hotel is read as a hotel: rooms by the night, dining by the 
   const p = await readSample('hotel');
   assert.equal(p.name, 'Wrenmoor Hall');
   assert.equal(p.industry, 'hospitality');
+  // Each word that gave it away is shown once: "weddings", not "weddings", "wedding".
+  assert.equal(new Set(p.industry_signals.map((w) => w.replace(/s$/, ''))).size, p.industry_signals.length, p.industry_signals.join(', '));
   // From its Hotel markup: a hotel is not marked up as an Organization.
   assert.equal(p.phone, '0113 496 0418');
   assert.equal(p.town, 'Leeds');
