@@ -81,7 +81,7 @@ async function issue(profile: BrandProfile, o: { kind: WorkspaceFile['kind']; fo
   const issued = new Date();
   const expires = new Date(issued.getTime() + o.days * 86400000);
   const ws: WorkspaceFile = {
-    v: 1, id, kind: o.kind, for: { name: o.forName, company: profile.name }, issued: issued.toISOString(), expires: expires.toISOString(),
+    v: 2, id, kind: o.kind, for: { name: o.forName, company: profile.name }, issued: issued.toISOString(), expires: expires.toISOString(),
     key_prefix: `DEMO-${prefixOf(n)}`, profile, config, seed: hashSeed(id),
   };
   await mkdir(SPACES, { recursive: true });
@@ -144,7 +144,8 @@ async function cmdSample() {
     const local = new URL(server.url).host;
     const swap = (u: string) => u.replace(`http://${local}`, `https://${SAMPLE_HOST}`);
     const profile: BrandProfile = {
-      ...p, site: SAMPLE_HOST, url: `https://${SAMPLE_HOST}/`, pricing_url: null,
+      // Its street address and company number look real and could belong to a real firm: leave them out.
+      ...p, site: SAMPLE_HOST, url: `https://${SAMPLE_HOST}/`, pricing_url: null, address: null, company_number: null,
       policies: p.policies.map((x) => ({ ...x, url: null })), offering: p.offering.map((o) => ({ ...o, url: null })),
       socials: [], pages_read: p.pages_read.map(swap),
       notes: [...p.notes, 'Quillfield IT is invented: its website was made up for this demo and read the same way a real one is.'],

@@ -4,7 +4,16 @@
 // its stages, words, fields, the sectors its customers are in, and example
 // products for a business whose website gives no prices.
 
-import type { CrmConfig, CustomField, PresetId, PriceUnit, Product, Stage } from './types.ts';
+import type { AgentSettings, BrandProfile, CrmConfig, Lifecycle, Member, ObjectType, Pipeline, PresetId, PriceUnit, Product, PropDef, Stage, TicketStage } from './types.ts';
+
+/** A preset's starting custom property: on which object, and its definition. */
+export interface PresetField {
+  id: string;
+  label: string;
+  type: 'text' | 'number' | 'select' | 'date';
+  options?: string[];
+  on: 'deal' | 'contact';
+}
 
 export interface Preset {
   id: PresetId;
@@ -13,7 +22,11 @@ export interface Preset {
   stages: Stage[];
   sources: string[];
   lost_reasons: string[];
-  fields: CustomField[];
+  fields: PresetField[];
+  /** What their customers ask the help desk about. */
+  ticket_categories: string[];
+  /** The second pipeline: keeping and growing customers. */
+  renewals: { label: string; on: boolean };
   /** Sectors the business's customers are in: the fictional companies in the demo. */
   sectors: string[];
   staff: [number, number];
@@ -39,6 +52,8 @@ export const PRESETS: Record<PresetId, Preset> = {
     stages: [st('lead', 'New lead', 5), st('discovery', 'Discovery', 15), st('demo', 'Demo', 30), st('trial', 'Trial', 50), st('proposal', 'Proposal', 65), st('negotiation', 'Negotiation', 80), st('won', 'Closed won', 100, 'won'), st('lost', 'Closed lost', 0, 'lost')],
     sources: ['Inbound demo request', 'Free trial sign-up', 'Outbound', 'Partner referral', 'Event', 'Content download'],
     lost_reasons: ['Went with a competitor', 'No budget this year', 'No decision', 'Missing a feature', 'Timing'],
+    ticket_categories: ['Login and access', 'Bug report', 'Billing', 'Integrations', 'Data import', 'Feature request', 'Account changes'],
+    renewals: { label: 'Renewals and expansion', on: true },
     fields: [
       { id: 'seats', label: 'Seats', type: 'number', on: 'deal' },
       { id: 'competitor', label: 'Competing with', type: 'select', options: ['None', 'Incumbent tool', 'Spreadsheets', 'Build in-house'], on: 'deal' },
@@ -54,7 +69,7 @@ export const PRESETS: Record<PresetId, Preset> = {
       { name: 'Enterprise', description: 'SSO, audit logs and a named success manager', price: 95, unit: 'user_month', category: 'Plans', qty: [40, 250] },
       { name: 'Onboarding package', description: 'Set-up, data migration and training', price: 2500, unit: 'one_off', category: 'Services', qty: [1, 1] },
     ],
-    deal_names: ['{company}: {product}', '{company} rollout', '{company}: {product} expansion', '{company} pilot'],
+    deal_names: ['{company}: {product}', '{company} rollout', '{company}: {product} (annual plan)', '{company} pilot'],
     call_notes: [
       'Walked through current process; they run it on spreadsheets and lose a day a week to it.',
       'Demo went well. Asked about SSO and how data import works.',
@@ -73,6 +88,8 @@ export const PRESETS: Record<PresetId, Preset> = {
     stages: [st('enquiry', 'Enquiry', 5), st('audit', 'IT audit', 20), st('proposal', 'Proposal', 45), st('review', 'Decision', 65), st('contract', 'Contract sent', 85), st('won', 'Won', 100, 'won'), st('lost', 'Lost', 0, 'lost')],
     sources: ['Website enquiry', 'Referral', 'Vendor partner', 'Outbound', 'Renewal', 'Networking event'],
     lost_reasons: ['Stayed with current provider', 'Price', 'Went in-house', 'No decision', 'Timing'],
+    ticket_categories: ['Password reset', 'Email and Microsoft 365', 'Hardware', 'Network and Wi-Fi', 'Security alert', 'New starter', 'Billing'],
+    renewals: { label: 'Renewals', on: true },
     fields: [
       { id: 'users', label: 'Users', type: 'number', on: 'deal' },
       { id: 'renewal', label: 'Current contract ends', type: 'date', on: 'deal' },
@@ -88,7 +105,7 @@ export const PRESETS: Record<PresetId, Preset> = {
       { name: 'Microsoft 365 migration', description: 'Planned move with no downtime', price: 4500, unit: 'project', category: 'Projects', qty: [1, 1] },
       { name: 'Cyber Essentials certification', description: 'Gap analysis and certification', price: 1800, unit: 'one_off', category: 'Projects', qty: [1, 1] },
     ],
-    deal_names: ['{company}: {product}', '{company} IT contract', '{company}: {product} project', '{company} renewal'],
+    deal_names: ['{company}: {product}', '{company} IT contract', '{company}: {product} project', '{company} support contract'],
     call_notes: [
       'Unhappy with current provider: slow response times, tickets left open.',
       'Walked the office for the audit; ageing server and no tested backups.',
@@ -106,6 +123,8 @@ export const PRESETS: Record<PresetId, Preset> = {
     stages: [st('lead', 'Lead', 5), st('spec', 'Spec call', 20), st('terms', 'Terms agreed', 35), st('live', 'Role live', 50), st('interviews', 'Interviews', 65), st('offer', 'Offer out', 85), st('won', 'Placed', 100, 'won'), st('lost', 'Lost', 0, 'lost')],
     sources: ['Job board signal', 'Existing client', 'Referral', 'Outbound', 'LinkedIn', 'Inbound'],
     lost_reasons: ['Filled by another agency', 'Filled internally', 'Role withdrawn', 'Fee', 'No response'],
+    ticket_categories: ['Candidate query', 'Invoice query', 'Timesheets', 'Interview scheduling', 'Contract change', 'Compliance'],
+    renewals: { label: 'Repeat business', on: false },
     fields: [
       { id: 'salary', label: 'Base salary (£)', type: 'number', on: 'deal' },
       { id: 'fee_pct', label: 'Fee (%)', type: 'number', on: 'deal' },
@@ -139,6 +158,8 @@ export const PRESETS: Record<PresetId, Preset> = {
     stages: [st('enquiry', 'Enquiry', 5), st('discovery', 'Discovery call', 20), st('proposal', 'Proposal', 45), st('pitch', 'Pitch', 60), st('negotiation', 'Negotiation', 80), st('won', 'Won', 100, 'won'), st('lost', 'Lost', 0, 'lost')],
     sources: ['Website enquiry', 'Referral', 'Outbound', 'Award entry', 'LinkedIn', 'Existing client'],
     lost_reasons: ['Chose another agency', 'Budget cut', 'Went in-house', 'No decision', 'Timing'],
+    ticket_categories: ['Campaign change', 'Reporting question', 'Website edit', 'Billing', 'Access request', 'Urgent fix'],
+    renewals: { label: 'Retainer renewals', on: true },
     fields: [
       { id: 'type', label: 'Engagement', type: 'select', options: ['Retainer', 'Project', 'Audit'], on: 'deal' },
       { id: 'months', label: 'Months', type: 'number', on: 'deal' },
@@ -172,6 +193,8 @@ export const PRESETS: Record<PresetId, Preset> = {
     stages: [st('new', 'New lead', 5), st('qualified', 'Qualified', 20), st('meeting', 'Meeting', 40), st('proposal', 'Proposal', 60), st('negotiation', 'Negotiation', 80), st('won', 'Won', 100, 'won'), st('lost', 'Lost', 0, 'lost')],
     sources: ['Website enquiry', 'Referral', 'Outbound', 'Repeat customer', 'Event', 'Phone'],
     lost_reasons: ['Price', 'Chose a competitor', 'No decision', 'Timing', 'Not a fit'],
+    ticket_categories: ['Booking change', 'Quote question', 'Billing', 'Complaint', 'Aftercare', 'General enquiry'],
+    renewals: { label: 'Repeat business', on: false },
     fields: [
       { id: 'urgency', label: 'Urgency', type: 'select', options: ['This month', 'This quarter', 'Later'], on: 'deal' },
       { id: 'role', label: 'Role', type: 'select', options: ['Decision maker', 'Influencer', 'Other'], on: 'contact' },
@@ -197,39 +220,183 @@ export const PRESETS: Record<PresetId, Preset> = {
   },
 };
 
+
 export const PRESET_IDS = Object.keys(PRESETS) as PresetId[];
 
-const TEAM_COLOURS = ['#0e7490', '#7c3aed', '#c2410c', '#15803d', '#be185d'];
-const TEAM_NAMES = [['Sam', 'Patel'], ['Jess', 'Morgan'], ['Tom', 'Reid'], ['Priya', 'Shah']];
+const TEAM: [string, string, string, Member['team'], Member['permission'], string][] = [
+  ['Sam', 'Patel', 'Head of Sales', 'Sales', 'admin', '#0e7490'],
+  ['Jess', 'Morgan', '', 'Sales', 'sales', '#7c3aed'],
+  ['Tom', 'Reid', '', 'Sales', 'sales', '#c2410c'],
+  ['Priya', 'Shah', 'Business Development Rep', 'Sales', 'sales', '#15803d'],
+  ['Leah', 'Okafor', 'Customer Success Lead', 'Service', 'service', '#be185d'],
+  ['Ben', 'Doyle', 'Marketing Manager', 'Marketing', 'marketing', '#4f46e5'],
+];
+
+export const LIFECYCLE: Lifecycle[] = ['subscriber', 'lead', 'mql', 'sql', 'opportunity', 'customer', 'evangelist', 'other'];
+export const LIFECYCLE_LABELS: Record<Lifecycle, string> = {
+  subscriber: 'Subscriber', lead: 'Lead', mql: 'Marketing qualified', sql: 'Sales qualified', opportunity: 'Opportunity', customer: 'Customer', evangelist: 'Advocate', other: 'Other',
+};
+
+export const TICKET_STAGES: TicketStage[] = [
+  { id: 'new', label: 'New', kind: 'open' },
+  { id: 'progress', label: 'In progress', kind: 'open' },
+  { id: 'waiting', label: 'Waiting on customer', kind: 'waiting' },
+  { id: 'closed', label: 'Closed', kind: 'closed' },
+];
+
+export function renewalPipeline(label: string): Pipeline {
+  return {
+    id: 'renewals',
+    label,
+    kind: 'renewal',
+    stages: [st('due', 'Renewal due', 40), st('engaged', 'In conversation', 60), st('terms', 'Terms sent', 80), st('renewed', 'Renewed', 100, 'won'), st('churned', 'Not renewing', 0, 'lost')],
+  };
+}
+
+/** Ticket categories the website's own policies suggest: a refunds page means refund requests. */
+export function policyCategories(profile: Pick<BrandProfile, 'policies'> | null | undefined): string[] {
+  const map: Partial<Record<string, string>> = { refunds: 'Refunds', cancellation: 'Cancellations', delivery: 'Delivery', warranty: 'Warranty claims', complaints: 'Complaints', sla: 'Service levels', privacy: 'Data requests' };
+  return [...new Set((profile?.policies ?? []).map((p) => map[p.kind]).filter((x): x is string => Boolean(x)))];
+}
+
+const presetProps = (p: Preset): Record<ObjectType, PropDef[]> => {
+  const out: Record<ObjectType, PropDef[]> = { contacts: [], companies: [], deals: [], tickets: [] };
+  for (const f of p.fields) {
+    const def: PropDef = { id: f.id, label: f.label, type: f.type, options: f.options ? [...f.options] : undefined, group: 'Custom', custom: true };
+    out[f.on === 'deal' ? 'deals' : 'contacts'].push(def);
+  }
+  return out;
+};
+
+export const DEFAULT_AGENTS: AgentSettings = {
+  chaser: { on: true, mode: 'suggest', quiet_days: 10 },
+  hygiene: { on: true, mode: 'suggest', stuck_days: 30 },
+  qualifier: { on: true, mode: 'suggest', assign: 'round_robin' },
+  triage: { on: true, mode: 'suggest' },
+  renewals: { on: true, mode: 'suggest', days: 90 },
+  steward: { on: true, mode: 'suggest' },
+  coach: { on: true, mode: 'suggest' },
+  logger: { on: true, mode: 'suggest' },
+  prep: { on: true, mode: 'suggest' },
+  forecaster: { on: true, mode: 'suggest' },
+};
+
+/** A middling deal for this business, from its own prices: what targets are set against. */
+export function typicalDeal(preset: PresetId, products: Product[]): number {
+  if (preset === 'recruitment' && !products.some((x) => x.unit === 'day')) return 14000;
+  const v = products.map((x) => {
+    const [lo, hi] = quantityRange(preset, x);
+    return lineValue(x, (lo + hi) / 2, x.price);
+  }).filter((n) => n > 0).sort((a, b) => a - b);
+  return v.length ? v[Math.floor(v.length / 2)] : 10000;
+}
+
+/** Two significant figures, so a target reads like one a person set. */
+const roundNice = (n: number) => {
+  if (n <= 0) return 0;
+  const p = 10 ** Math.max(0, Math.floor(Math.log10(n)) - 1);
+  return Math.round(n / p) * p;
+};
 
 /** The configuration a new demo starts from: the preset's, with the business's own products where the site gave them. */
-export function defaultConfig(preset: PresetId, products: Product[] | null, me: { name?: string | null } = {}): CrmConfig {
+export function defaultConfig(preset: PresetId, products: Product[] | null, me: { name?: string | null } = {}, profile?: BrandProfile | null): CrmConfig {
   const p = PRESETS[preset];
-  const team = TEAM_NAMES.map(([f, l], i) => ({ id: `u${i + 1}`, name: `${f} ${l}`, role: p.roles[i % p.roles.length], colour: TEAM_COLOURS[i] }));
-  const first = (me.name ?? '').trim().split(/\s+/)[0];
-  if (first && /^[A-Za-z' -]{2,40}$/.test(me.name ?? '')) team[0] = { ...team[0], name: me.name!.trim().slice(0, 40), role: 'You' };
-  const examples: Product[] = p.examples.map((e, i) => ({ id: `p${i + 1}`, name: e.name, description: e.description, price: e.price, unit: e.unit, category: e.category, source: 'example' }));
+  const examples: Product[] = p.examples.map((e, i) => ({ id: `p${i + 1}`, name: e.name, description: e.description, price: e.price, unit: e.unit, category: e.category, source: 'example', sku: `SKU-${String(i + 1).padStart(3, '0')}`, active: true }));
+  // A quarter's target: the head of sales about two and a half middling deals, a BDR one.
+  const typical = typicalDeal(preset, products?.length ? products : examples);
+  const team: Member[] = TEAM.map(([f, l, role, teamName, permission, colour], i) => ({
+    id: `u${i + 1}`, name: `${f} ${l}`, role: role || p.roles[i % p.roles.length], colour, team: teamName, permission,
+    quota: teamName === 'Sales' ? roundNice(typical * ([2.5, 1.75, 1.75, 1][i] ?? 0)) : 0,
+  }));
+  if (me.name && /^[A-Za-z' -]{2,40}$/.test(me.name.trim())) team[0] = { ...team[0], name: me.name.trim().slice(0, 40) };
+  const pipelines: Pipeline[] = [{ id: 'sales', label: preset === 'recruitment' ? 'Roles' : 'Sales', kind: 'new', stages: p.stages.map((s) => ({ ...s })) }];
+  if (p.renewals.on) pipelines.push(renewalPipeline(p.renewals.label));
+  const tools = new Set((profile?.tools_seen ?? []).map((t) => t.toLowerCase()));
   return {
+    v: 2,
     preset,
     currency: 'GBP',
     terms: { ...p.terms },
-    stages: p.stages.map((s) => ({ ...s })),
+    pipelines,
+    ticket_stages: TICKET_STAGES.map((s) => ({ ...s })),
+    lifecycle_labels: { ...LIFECYCLE_LABELS },
+    lead_statuses: ['New', 'Attempting to contact', 'Connected', 'Qualified', 'Unqualified', 'Bad timing'],
     sources: [...p.sources],
     lost_reasons: [...p.lost_reasons],
-    fields: p.fields.map((f) => ({ ...f, options: f.options ? [...f.options] : undefined })),
+    competitors: ['Incumbent provider', 'A cheaper rival', 'A larger rival', 'In-house team', 'Doing nothing'],
+    properties: presetProps(p),
     team,
+    teams: ['Sales', 'Service', 'Marketing'],
     me: 'u1',
-    products: products && products.length ? products : examples,
-    agents: {
-      chaser: { on: true, quiet_days: 10 },
-      hygiene: { on: true, stuck_days: 30 },
-      logger: { on: true },
-      scorer: { on: true },
-      briefing: { on: true },
+    products: (products && products.length ? products : examples).map((x, i) => ({ sku: `SKU-${String(i + 1).padStart(3, '0')}`, active: true, ...x })),
+    tax_pct: 20,
+    quotes: { terms: 'Payment within 30 days of invoice. Prices exclude VAT.', valid_days: 30, footer: 'Thank you for the opportunity to quote.', max_discount: 15 },
+    service: {
+      categories: [...new Set([...p.ticket_categories, ...policyCategories(profile)])],
+      sla: { urgent: { first_hours: 1, resolve_hours: 8 }, high: { first_hours: 4, resolve_hours: 24 }, medium: { first_hours: 8, resolve_hours: 48 }, low: { first_hours: 24, resolve_hours: 120 } },
+      hours: 'Monday to Friday, 9am to 5.30pm',
+      csat: true,
     },
-    brand: { strength: 'balanced', mode: 'auto', show_logo: true, accent: null, primary: null, font_heading: null },
-    icp: { sectors: p.sectors.slice(0, 4), min_staff: p.staff[0], max_staff: Math.round(p.staff[1] * 0.6) },
+    scoring: {
+      fit: [
+        { id: 'sector', label: 'In a target sector', points: 30, on: true },
+        { id: 'size', label: 'Company size in range', points: 20, on: true },
+        { id: 'senior', label: 'Senior job title', points: 10, on: true },
+        { id: 'referral', label: 'Came from a referral or partner', points: 10, on: true },
+      ],
+      engagement: [
+        { id: 'touches', label: 'Each logged touch, up to 20', points: 3, on: true },
+        { id: 'recent7', label: 'Active in the last 7 days', points: 20, on: true },
+        { id: 'recent21', label: 'Active in the last 21 days', points: 12, on: true },
+        { id: 'replied', label: 'Has replied to us', points: 6, on: true },
+        { id: 'form', label: 'Filled in a form', points: 8, on: true },
+        { id: 'meeting', label: 'Has a meeting booked', points: 10, on: true },
+      ],
+      mql: 50,
+      sql: 70,
+    },
+    agents: structuredClone(DEFAULT_AGENTS),
+    ai: { on: true, voice: profile?.tone ?? 'plain, warm and confident', tier: 'quick', never_send: true, show_reasons: true },
+    brand: { theme: 'site', glass: 'frosted', backdrop: 'mesh', strength: 'balanced', density: 'comfortable', radius: 'round', show_logo: true, accent: null, primary: null, font_heading: null },
+    icp: { sectors: p.sectors.slice(0, 4), min_staff: p.staff[0], max_staff: Math.round(p.staff[1] * 0.6), titles: p.titles.slice(0, 3) },
+    integrations: {
+      gmail: true, outlook: false, slack: true, teams: false, zoom: true, calendly: tools.has('calendly'), xero: tools.has('xero'), quickbooks: false,
+      stripe: tools.has('stripe'), docusign: false, linkedin: false, zapier: false,
+    },
+    notifications: { approvals: true, mentions: true, sla: true, deals_won: true, digest: true, workflows: true },
+    modules: { service: true, marketing: true, quotes: true, sequences: true, renewals: p.renewals.on },
+    volume: 'standard',
+    fiscal_start: 4,
   };
+}
+
+/**
+ * A config from storage or an older demo, made whole: anything missing comes
+ * from the preset's defaults, so the app never meets a hole.
+ */
+export function normaliseConfig(c: Partial<CrmConfig> & { stages?: Stage[] } | null | undefined, fallback: CrmConfig): CrmConfig {
+  if (!c || typeof c !== 'object') return fallback;
+  const base = c.preset && PRESETS[c.preset] ? defaultConfig(c.preset, null) : fallback;
+  const out = { ...base, ...c, v: 2 as const };
+  // Phase 1 configs had one list of stages and no pipelines.
+  if (!Array.isArray(c.pipelines) || !c.pipelines.length) out.pipelines = c.stages ? [{ id: 'sales', label: 'Sales', kind: 'new', stages: c.stages }] : base.pipelines;
+  out.properties = { ...base.properties, ...(c.properties ?? {}) };
+  out.agents = { ...base.agents } as AgentSettings;
+  for (const k of Object.keys(base.agents) as (keyof AgentSettings)[]) out.agents[k] = { ...base.agents[k], ...((c.agents as Partial<AgentSettings> | undefined)?.[k] ?? {}) } as never;
+  out.brand = { ...base.brand, ...(c.brand ?? {}) };
+  out.service = { ...base.service, ...(c.service ?? {}), sla: { ...base.service.sla, ...(c.service?.sla ?? {}) } };
+  out.scoring = { ...base.scoring, ...(c.scoring ?? {}) };
+  out.quotes = { ...base.quotes, ...(c.quotes ?? {}) };
+  out.ai = { ...base.ai, ...(c.ai ?? {}), never_send: true };
+  out.modules = { ...base.modules, ...(c.modules ?? {}) };
+  out.icp = { ...base.icp, ...(c.icp ?? {}) };
+  out.integrations = { ...base.integrations, ...(c.integrations ?? {}) };
+  out.notifications = { ...base.notifications, ...(c.notifications ?? {}) };
+  out.lifecycle_labels = { ...base.lifecycle_labels, ...(c.lifecycle_labels ?? {}) };
+  out.team = (c.team ?? base.team).map((m, i) => ({ ...base.team[Math.min(i, base.team.length - 1)], ...m }));
+  if (!out.team.some((m) => m.id === out.me)) out.me = out.team[0]?.id ?? 'u1';
+  delete (out as { stages?: unknown }).stages;
+  return out;
 }
 
 /** The example quantities for a product, by name, or a sensible default from its unit. */
@@ -247,11 +414,12 @@ export function quantityRange(preset: PresetId, product: Product): [number, numb
 }
 
 /** A line's value over a contract: monthly prices count twelve months, per-user prices their seats. */
-export function lineValue(product: Pick<Product, 'unit'>, qty: number, price: number): number {
+export function lineValue(product: Pick<Product, 'unit'>, qty: number, price: number, discount = 0): number {
+  const net = price * (1 - Math.min(100, Math.max(0, discount)) / 100);
   switch (product.unit) {
-    case 'user_month': return qty * price * 12;
-    case 'month': return qty * price;
-    default: return qty * price;
+    case 'user_month': return qty * net * 12;
+    case 'month': return qty * net;
+    default: return qty * net;
   }
 }
 

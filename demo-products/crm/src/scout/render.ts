@@ -288,6 +288,12 @@ export function themeFrom(r: Rendered | null, fallback: { theme_color: string | 
   const fontHeading = heading && !generic.test(heading) ? heading : null;
   const fontBody = body && !generic.test(body) ? body : null;
   const google = new Set(fallback.google.map((g) => g.toLowerCase()));
+  // The site's other strong colours, most used first and none alike: the pools of colour behind the CRM's glass.
+  const palette: string[] = [];
+  for (const c of ordered) {
+    if (palette.length >= 5) break;
+    if (standsOut(c) && ![accent, ...palette].some((p) => p && distance(p, c) < 60)) palette.push(c);
+  }
   return {
     accent,
     // The main colour is the header's, whatever it is: a charcoal or navy header is a choice too.
@@ -297,5 +303,6 @@ export function themeFrom(r: Rendered | null, fallback: { theme_color: string | 
     font_body: fontBody,
     heading_google: fontHeading ? google.has(fontHeading.toLowerCase()) : false,
     body_google: fontBody ? google.has(fontBody.toLowerCase()) : false,
+    palette,
   };
 }

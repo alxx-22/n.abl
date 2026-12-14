@@ -39,6 +39,7 @@ test('the fictional site is read for its brand, offer, prices and policies', asy
     assert.ok(p.industry_signals.includes('managed it'));
     assert.equal(p.phone, '0115 496 0123');
     assert.ok(p.theme?.accent, 'colours from the stylesheet when there is no render');
+    assert.ok(Array.isArray(p.theme?.palette) && !p.theme!.palette!.includes(p.theme!.accent!), 'other brand colours, the accent not repeated');
     const essentials = p.offering.find((o) => o.name === 'Essentials');
     assert.equal(essentials?.price, 35);
     assert.equal(essentials?.unit, 'user_month');

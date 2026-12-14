@@ -85,3 +85,17 @@ export function pastWeekday(d: Date): Date {
   if (x.getDay() === 0) x.setDate(x.getDate() - 2);
   return x;
 }
+
+/** The quarter today falls in, counted from the month the financial year starts. */
+export function currentQuarter(today: string, fiscalStart = 1): { start: string; end: string; label: string } {
+  const [y, m] = today.split('-').map(Number);
+  const offset = (m - fiscalStart + 12) % 12;
+  const q = Math.floor(offset / 3);
+  const startMonth = ((fiscalStart - 1 + q * 3) % 12) + 1;
+  const startYear = startMonth > m ? y - 1 : y;
+  const start = `${startYear}-${String(startMonth).padStart(2, '0')}-01`;
+  const endDate = new Date(startYear, startMonth - 1 + 3, 0);
+  const fyStart = fiscalStart === 1 ? startYear : startMonth >= fiscalStart ? startYear : startYear - 1;
+  const fy = fiscalStart === 1 ? `${fyStart}` : `${String(fyStart).slice(2)}/${String(fyStart + 1).slice(2)}`;
+  return { start, end: day(endDate), label: `Q${q + 1} FY${fy}` };
+}

@@ -37,7 +37,7 @@ export function productsFrom(profile: BrandProfile): Product[] | null {
 }
 
 export function compileConfig(profile: BrandProfile, forName?: string | null): CrmConfig {
-  return defaultConfig(profile.industry, productsFrom(profile), { name: forName });
+  return defaultConfig(profile.industry, productsFrom(profile), { name: forName }, profile);
 }
 
 /** A profile with nothing but a name: for a demo built without a website. */

@@ -3,12 +3,16 @@
 // overrides, one per record, in this browser and, inside a claude.ai
 // artifact, in their own private db path as well. Reset throws the overrides
 // away. Every change can be undone. The agents (shared/agents.ts) run again
-// after every change.
+// after every change, and those set to act on their own apply their low-risk
+// changes straight away (BUILD-PLAN D9).
 
 import { useSyncExternalStore } from 'react';
 import { seedData } from '../../src/shared/seed.ts';
 import { runAgents, type Ctx } from '../../src/shared/agents.ts';
+import { firstOpen } from '../../src/shared/objects.ts';
+import { defaultConfig, normaliseConfig } from '../../src/shared/presets.ts';
 import { day } from '../../src/shared/random.ts';
+import { KINDS } from '../../src/shared/types.ts';
 import type { Activity, Approval, Company, Contact, CrmConfig, Data, Deal, Kind, Task, WorkspaceFile } from '../../src/shared/types.ts';
 import { getDb } from './platform.ts';
 
@@ -19,7 +23,7 @@ interface Override {
 }
 
 interface Saved {
-  v: 1;
+  v: 2;
   anchor: string;
   seed: number;
   /** The settings the data was made from, when a reset made it from changed settings. */
@@ -44,15 +48,14 @@ export interface Toast {
   undo: boolean;
 }
 
-const KINDS: Kind[] = ['companies', 'contacts', 'deals', 'activities', 'tasks', 'approvals'];
-const storageKey = (id: string) => `nabl-crm:${id}`;
+const storageKey = (id: string) => `nabl-crm2:${id}`;
 const docId = (key: string) => key.replace(/[^A-Za-z0-9_-]/g, '~');
 
 function readLocal(id: string): Saved | null {
   try {
     const raw = localStorage.getItem(storageKey(id));
     const s = raw ? (JSON.parse(raw) as Saved) : null;
-    return s && s.v === 1 && typeof s.anchor === 'string' ? s : null;
+    return s && s.v === 2 && typeof s.anchor === 'string' ? s : null;
   } catch {
     return null;
   }
@@ -71,23 +74,32 @@ export class Store {
   private synced: Snapshot['synced'] = 'memory';
   toasts: Toast[] = [];
   private toastListeners = new Set<() => void>();
+  /** Set by actions.ts: applies what agents set to act on their own propose. */
+  onAuto: ((list: Approval[]) => void) | null = null;
+  private tried = new Set<string>();
+  private fallback: CrmConfig;
 
   constructor(ws: WorkspaceFile) {
     this.ws = ws;
+    this.fallback = normaliseConfig(ws.config, defaultConfig(ws.config?.preset ?? ws.profile.industry, ws.config?.products ?? null, {}, ws.profile));
     const local = readLocal(ws.id);
-    this.saved = local ?? { v: 1, anchor: day(new Date()), seed: ws.seed, overrides: {} };
+    this.saved = local ?? { v: 2, anchor: day(new Date()), seed: ws.seed, overrides: {} };
     if (local) this.synced = 'local';
-    this.base = seedData(this.saved.seed_config ?? ws.config, { seed: this.saved.seed, today: this.saved.anchor });
+    this.base = this.seed(this.saved.seed_config, this.saved.seed, this.saved.anchor);
     this.persistLocal();
     this.build();
     void this.connect();
+  }
+
+  private seed(config: CrmConfig | undefined, seed: number, anchor: string): Data {
+    return seedData(config ? normaliseConfig(config, this.fallback) : this.fallback, { seed, today: anchor, profile: this.ws.profile });
   }
 
   // ── Reading ────────────────────────────────────────────────────────────
 
   private build() {
     const ov = this.saved.overrides;
-    const config = (ov.config?.v as CrmConfig | undefined) ?? this.ws.config;
+    const config = ov.config?.v ? normaliseConfig(ov.config.v as CrmConfig, this.fallback) : this.fallback;
     const data = {} as Data;
     for (const kind of KINDS) {
       const list = new Map<string, unknown>();
@@ -101,13 +113,24 @@ export class Store {
       (data as unknown as Record<string, unknown[]>)[kind] = [...list.values()];
     }
     data.activities.sort((a, b) => a.at.localeCompare(b.at));
-    // A deal in a stage that was removed from the pipeline shows in the first open stage.
-    const firstOpen = config.stages.find((s) => s.kind === 'open')?.id ?? config.stages[0]?.id;
-    data.deals = data.deals.map((d) => (config.stages.some((s) => s.id === d.stage) ? d : { ...d, stage: firstOpen }));
+    // A deal whose pipeline or stage was removed in Settings shows in the first open stage of what is left.
+    data.deals = data.deals.map((d) => {
+      const pipe = config.pipelines.find((p) => p.id === d.pipeline) ?? config.pipelines[0];
+      if (pipe.id === d.pipeline && pipe.stages.some((s) => s.id === d.stage)) return d;
+      return { ...d, pipeline: pipe.id, stage: firstOpen(config, pipe.id)?.id ?? d.stage };
+    });
+    const stages = new Set(config.ticket_stages.map((s) => s.id));
+    data.tickets = data.tickets.map((t) => (stages.has(t.stage) ? t : { ...t, stage: config.ticket_stages[0].id }));
     const today = day(new Date());
     const ctx: Ctx = { data, config, today, profile: this.ws.profile };
     const approvals = [...data.approvals, ...runAgents(ctx)].sort((a, b) => b.created.localeCompare(a.created));
     this.snap = { ws: this.ws, config, data, approvals, today, version: (this.snap?.version ?? 0) + 1, synced: this.synced };
+    // Agents set to act on their own: their low-risk proposals apply once, after this render.
+    const auto = approvals.filter((a) => a.status === 'pending' && a.risk === 'low' && !this.tried.has(a.id) && (config.agents as unknown as Record<string, { on: boolean; mode: string }>)[a.agent]?.mode === 'auto');
+    if (auto.length && this.onAuto) {
+      for (const a of auto) this.tried.add(a.id);
+      queueMicrotask(() => this.onAuto?.(auto));
+    }
   }
 
   get = () => this.snap;
@@ -137,7 +160,8 @@ export class Store {
   private depth = 0;
 
   /** Several writes as one undo step, one render and one toast. Nested batches join the outer one. */
-  batch(fn: () => void, toast?: string) {
+  /** Many writes as one undo step. A toast given as a function is read after they run, so it can say what happened. */
+  batch(fn: () => void, toast?: string | (() => string | undefined)) {
     if (this.depth > 0) {
       fn();
       return;
@@ -152,7 +176,8 @@ export class Store {
     const steps = this.undoStack.splice(mark);
     if (steps.length) this.undoStack.push({ key: '__batch__', prev: { t: 0, v: steps } });
     this.emit();
-    if (toast) this.toast(toast, steps.length > 0);
+    const text = typeof toast === 'function' ? toast() : toast;
+    if (text) this.toast(text, steps.length > 0);
   }
 
   private done(toast?: string) {
@@ -208,9 +233,10 @@ export class Store {
     const config = this.saved.overrides.config;
     const keys = Object.keys(this.saved.overrides).filter((k) => k !== 'config');
     const seedConfig = (config?.v as CrmConfig | undefined) ?? undefined;
-    this.saved = { v: 1, anchor: day(new Date()), seed: fresh ? (Math.random() * 2 ** 31) >>> 0 : this.ws.seed, seed_config: seedConfig, overrides: config ? { config } : {} };
+    this.saved = { v: 2, anchor: day(new Date()), seed: fresh ? (Math.random() * 2 ** 31) >>> 0 : this.ws.seed, seed_config: seedConfig, overrides: config ? { config } : {} };
     this.undoStack = [];
-    this.base = seedData(seedConfig ?? this.ws.config, { seed: this.saved.seed, today: this.saved.anchor });
+    this.tried.clear();
+    this.base = this.seed(seedConfig, this.saved.seed, this.saved.anchor);
     this.persistLocal();
     this.emit();
     this.toast(fresh ? 'New demo data loaded' : 'Demo data reset', false);
@@ -254,7 +280,7 @@ export class Store {
 
   private dbDoc(key: string) {
     if (!this.db) return null;
-    return this.db.db.doc(`data/users/${this.db.uid}/crm/${this.ws.id}/${docId(key)}`);
+    return this.db.db.doc(`data/users/${this.db.uid}/crm2/${this.ws.id}/${docId(key)}`);
   }
 
   private writing = new Map<string, Promise<void>>();
@@ -282,7 +308,7 @@ export class Store {
     if (!conn) return;
     this.db = conn;
     try {
-      const col = conn.db.collection(`data/users/${conn.uid}/crm/${this.ws.id}`);
+      const col = conn.db.collection(`data/users/${conn.uid}/crm2/${this.ws.id}`);
       const snap = await Promise.race([col.get(), new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 10000))]) as { docs: any[]; metadata?: { fromCache?: boolean } };
       // A cached answer may be older than what another device saved: sync only against the real thing.
       if (snap.metadata?.fromCache) return;
@@ -301,8 +327,8 @@ export class Store {
       const hadRemote = Boolean(meta) || Object.keys(remote).length > 0;
       if (meta && (meta.anchor !== this.saved.anchor || meta.seed !== this.saved.seed)) {
         // Another device set this demo up first: its data is the one to keep.
-        this.saved = { v: 1, anchor: meta.anchor, seed: meta.seed, seed_config: meta.seed_config, overrides: remote };
-        this.base = seedData(meta.seed_config ?? this.ws.config, { seed: meta.seed, today: meta.anchor });
+        this.saved = { v: 2, anchor: meta.anchor, seed: meta.seed, seed_config: meta.seed_config, overrides: remote };
+        this.base = this.seed(meta.seed_config, meta.seed, meta.anchor);
       } else {
         for (const [k, o] of Object.entries(remote)) if (!this.saved.overrides[k] || this.saved.overrides[k].t < o.t) this.saved.overrides[k] = o;
       }
@@ -337,9 +363,13 @@ export function useToasts(): Toast[] {
 
 export const byId = <T extends { id: string }>(list: T[], id: string | null | undefined): T | undefined => (id ? list.find((x) => x.id === id) : undefined);
 
-export function personName(snap: Snapshot, by: string): string {
+export function personName(snap: Snapshot, by: string | null | undefined): string {
+  if (!by) return 'Nobody';
   if (by.startsWith('agent:')) return `${by.slice(6)[0].toUpperCase()}${by.slice(7)} agent`;
-  return snap.config.team.find((m) => m.id === by)?.name ?? 'Someone';
+  if (by.startsWith('workflow:')) return `Workflow: ${snap.data.workflows.find((w) => w.id === by.slice(9))?.name ?? 'removed'}`;
+  return snap.config.team.find((m) => m.id === by)?.name ?? snap.data.contacts.find((c) => c.id === by)?.first ?? 'Someone';
 }
+
+export const member = (snap: Snapshot, id: string | null | undefined) => (id ? snap.config.team.find((m) => m.id === id) : undefined);
 
 export type { Activity, Approval, Company, Contact, Deal, Task };

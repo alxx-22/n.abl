@@ -1,175 +1,221 @@
 // The demo's data, made from the workspace's seed and today's date, so it is
-// the same every time a prospect opens it and always current. Every company
-// and person is invented: names from lists, web addresses on the reserved
-// .example domain, and phone numbers from Ofcom's drama ranges. The deals are
+// the same every time a prospect opens it and always current. The deals are
 // for the business's own products at its own prices where the website gave
-// them. A few deals are left quiet, overdue or stuck on purpose, so the
-// agents have real work to show on first open.
+// them. Some records are left quiet, overdue, stuck, duplicated or missing
+// details on purpose, so the agents have real work to show on first open.
+// This file makes the core CRM; seed-more.ts the help desk, inbox,
+// marketing and automation around it.
 
-import type { Activity, Company, Contact, CrmConfig, Data, Deal, LineItem, Task } from './types.ts';
-import { PRESETS, lineValue, quantityRange } from './presets.ts';
-import { addDays, day, parseDay, pastWeekday, rng, stamp, weekday, type Rng } from './random.ts';
-
-const FIRST = ['Olivia', 'James', 'Amelia', 'Harry', 'Isla', 'Oliver', 'Ava', 'George', 'Mia', 'Noah', 'Sophie', 'Jack', 'Grace', 'Leo', 'Ella', 'Arthur', 'Freya', 'Oscar', 'Chloe', 'Henry', 'Lily', 'Theo', 'Ruby', 'Alfie', 'Hannah', 'Charlie', 'Zara', 'Ethan', 'Imogen', 'Max', 'Aisha', 'Rory', 'Megan', 'Daniel', 'Niamh', 'Samuel', 'Eleanor', 'Joseph', 'Poppy', 'Callum', 'Anya', 'Marcus', 'Holly', 'Ravi', 'Fiona', 'Kwame', 'Laura', 'Owen'];
-const LAST = ['Smith', 'Jones', 'Taylor', 'Brown', 'Williams', 'Wilson', 'Johnson', 'Davies', 'Patel', 'Robinson', 'Wright', 'Thompson', 'Evans', 'Walker', 'White', 'Roberts', 'Green', 'Hall', 'Wood', 'Jackson', 'Clarke', 'Khan', 'Hughes', 'Lewis', 'Harris', 'Edwards', 'Turner', 'Murphy', 'Ahmed', 'Kaur', 'Campbell', 'Kelly', 'Morris', 'Price', 'Bennett', 'Hussain', 'Shaw', 'Chapman', 'Ellis', 'Fraser', 'Okafor', 'Nowak', 'Begum', 'Doyle', 'Fletcher', 'Gray', 'Lloyd', 'Mason'];
-const PREFIX = ['Ashdown', 'Bluefen', 'Brackwell', 'Brindle', 'Copperleaf', 'Dunmore', 'Elmstead', 'Fairhaven', 'Fernley', 'Foxley', 'Glenmoor', 'Greywater', 'Halden', 'Harrowgate', 'Hollins', 'Kestrel Vale', 'Larchmont', 'Linden', 'Marlow Reach', 'Millbrook', 'Northvale', 'Oakhurst', 'Pennant', 'Quarrybank', 'Redbank', 'Ridgeway', 'Saltmarsh', 'Selwood', 'Stonebridge', 'Thornbury', 'Tidewell', 'Upton Moor', 'Westcombe', 'Wrenfield', 'Yarrow', 'Cobalt Hill', 'Evergreen Lane', 'Amberley', 'Birchwood', 'Calder', 'Draycott', 'Ember Fields', 'Gorsefield', 'Heronsgate', 'Ivybridge Row', 'Juniper', 'Kingsmead', 'Lowfield'];
-const SUFFIX: Record<string, string[]> = {
-  Accountancy: ['Accountants', 'Tax Partners', 'Chartered Accountants'],
-  Logistics: ['Freight', 'Logistics', 'Distribution'],
-  Legal: ['Solicitors', 'Law LLP', 'Legal'],
-  Healthcare: ['Health', 'Care Group', 'Clinics'],
-  Dental: ['Dental', 'Dental Practice', 'Smile Clinic'],
-  Manufacturing: ['Engineering', 'Manufacturing', 'Fabrication'],
-  Retail: ['Retail', 'Home', 'Outfitters'],
-  Construction: ['Construction', 'Builders', 'Contracting'],
-  Education: ['Academy Trust', 'College', 'Learning'],
-  'Financial services': ['Wealth', 'Capital', 'Financial Planning'],
-  Property: ['Estates', 'Property Group', 'Lettings'],
-  Charity: ['Trust', 'Foundation', 'Community Trust'],
-  Architecture: ['Architects', 'Design Studio', 'Architecture'],
-  Recruitment: ['Recruitment', 'Talent', 'Resourcing'],
-  SaaS: ['Software', 'Labs', 'Cloud'],
-  Fintech: ['Pay', 'Finance', 'Ledger'],
-  'Cyber security': ['Cyber', 'Security', 'Defence'],
-  'Data and AI': ['Analytics', 'Data', 'AI'],
-  'E-commerce': ['Commerce', 'Store Group', 'Direct'],
-  Healthtech: ['Health Tech', 'Medical Systems', 'Care Tech'],
-  'IT services': ['IT', 'Technology', 'Systems'],
-  Games: ['Games', 'Studios', 'Interactive'],
-  'Professional services': ['Consulting', 'Partners', 'Advisory'],
-  Energy: ['Energy', 'Renewables', 'Power'],
-  Hospitality: ['Hotels', 'Inns', 'Hospitality'],
-};
-const TOWNS: [string, string][] = [['Nottingham', '0115 496 0'], ['Leeds', '0113 496 0'], ['Manchester', '0161 496 0'], ['London', '020 7946 0'], ['Birmingham', '0121 496 0'], ['Bristol', '0117 496 0'], ['Sheffield', '0114 496 0'], ['Leicester', '0116 496 0'], ['Derby', '0115 496 0'], ['Cardiff', '029 2018 0'], ['Newcastle', '0191 498 0'], ['Glasgow', '0141 496 0'], ['Edinburgh', '0131 496 0'], ['Reading', '0118 496 0'], ['Coventry', '024 7696 0'], ['Stratford-upon-Avon', '0121 496 0']];
-const ROLES_HIRED = ['Senior Backend Engineer', 'Data Engineer', 'Product Designer', 'DevOps Engineer', 'Engineering Manager', 'Head of Product', 'Frontend Developer', 'Security Analyst', 'Machine Learning Engineer', 'Solutions Architect', 'QA Lead', 'Platform Engineer'];
-
-const slug = (s: string) => s.toLowerCase().replace(/&/g, 'and').replace(/[^a-z0-9]+/g, '');
-
-/** Spread over the open stages, more deals early in the funnel than late. */
-function openStageWeights(n: number): number[] {
-  return Array.from({ length: n }, (_, i) => n - i * 0.6);
-}
-
-function weighted<T>(r: Rng, items: T[], weights: number[]): T {
-  const total = weights.reduce((a, b) => a + b, 0);
-  let x = r.next() * total;
-  for (let i = 0; i < items.length; i++) {
-    x -= weights[i];
-    if (x <= 0) return items[i];
-  }
-  return items[items.length - 1];
-}
+import { MEETING_TITLES } from './content.ts';
+import { lostStage, wonStage } from './objects.ts';
+import { lineValue, quantityRange } from './presets.ts';
+import { addDays, currentQuarter, day, daysBetween, parseDay, pastWeekday, rng, stamp } from './random.ts';
+import {
+  BUYER_ROLES, NOTES, PREFIX, REPLIES, ROLES_HIRED, SUFFIX, TOWNS, ago, ahead, dayAgo, dayAhead, firstName, formTwoName, makeBuild, newPerson, newPhone, slug, weighted,
+  type Build,
+} from './seed-kit.ts';
+import { seedAutomation, seedGrowth, seedService } from './seed-more.ts';
+import type { Activity, BrandProfile, Company, Contact, CrmConfig, Data, Deal, LineItem, Meeting, Product, Stage, Task } from './types.ts';
 
 export interface SeedOptions {
   seed: number;
   /** The date the demo treats as today: YYYY-MM-DD. */
   today: string;
+  profile?: BrandProfile | null;
 }
 
 export function seedData(config: CrmConfig, opts: SeedOptions): Data {
-  const r = rng(opts.seed);
-  const preset = PRESETS[config.preset];
-  const today = opts.today;
-  const team = config.team.map((m) => m.id);
-  const open = config.stages.filter((s) => s.kind === 'open');
-  // The preset's next steps run in pipeline order, so a deal's next step fits the stage it is in.
-  const stepFor = (stage: string) => {
-    const i = Math.max(0, open.findIndex((x) => x.id === stage));
-    return preset.next_steps[Math.min(preset.next_steps.length - 1, Math.round((i * (preset.next_steps.length - 1)) / Math.max(1, open.length - 1)))];
-  };
-  const won = config.stages.find((s) => s.kind === 'won');
-  const lost = config.stages.find((s) => s.kind === 'lost');
-  const sectors = preset.sectors;
+  const b = makeBuild(rng(opts.seed), config, opts.today, opts.profile ?? null);
+  seedCompanies(b);
+  seedDeals(b);
+  seedHistory(b);
+  seedMeetings(b);
+  seedTasks(b);
+  seedService(b);
+  seedGrowth(b);
+  seedAutomation(b);
+  const d = b.data;
+  d.activities.sort((x, y) => x.at.localeCompare(y.at));
+  d.activities.forEach((a, i) => (a.id = `a${i + 1}`));
+  d.tasks.sort((x, y) => x.due.localeCompare(y.due));
+  return d;
+}
 
-  // Companies.
+const RECURRING = new Set(['user_month', 'month', 'year']);
+
+/** What a customer of this size pays a year for the business's recurring products. */
+function annualValue(b: Build, staff: number): number {
+  const recurring = b.config.products.filter((p) => RECURRING.has(p.unit ?? ''));
+  if (!recurring.length) return 0;
+  const prod = recurring[Math.min(recurring.length - 1, b.r.int(0, recurring.length - 1))];
+  const [lo, hi] = quantityRange(b.config.preset, prod);
+  const qty = prod.unit === 'user_month' ? Math.max(lo, Math.min(hi * 2, Math.round(staff * (0.6 + b.r.next() * 0.4)))) : prod.unit === 'month' ? 12 : 1;
+  return Math.round(lineValue(prod, qty, prod.price));
+}
+
+// ── Companies and people ────────────────────────────────────────────────
+
+function seedCompanies(b: Build) {
+  const { r, config, preset, data } = b;
   const names = r.shuffle(PREFIX);
-  const companies: Company[] = [];
-  const usedNames = new Set<string>();
-  for (let i = 0; i < 34; i++) {
-    const sector = r.pick(sectors);
-    let name = `${names[i % names.length]} ${r.pick(SUFFIX[sector] ?? ['Group', 'Ltd', 'Partners'])}`;
-    if (usedNames.has(name)) name = `${name} ${i}`;
-    usedNames.add(name);
+  const used = new Set<string>();
+  const total = b.n(56);
+  const nCustomers = Math.round(total * 0.3);
+  const nPartners = Math.max(1, Math.round(total * 0.05));
+  const nChurned = Math.max(1, Math.round(total * 0.04));
+  const recurring = config.products.some((p) => RECURRING.has(p.unit ?? ''));
+  let nameAt = 0;
+  const companyName = (sector: string) => {
+    let name = `${names[nameAt++ % names.length]} ${r.pick(SUFFIX[sector] ?? ['Group', 'Partners'])}`;
+    for (let i = 2; used.has(name); i++) name = `${name.replace(/ \d+$/, '')} ${i}`;
+    used.add(name);
+    return name;
+  };
+
+  const make = (type: Company['type'], i: number, opts: { recent?: boolean; small?: boolean } = {}): Company => {
+    const sector = r.chance(0.6) ? r.pick(config.icp.sectors.length ? config.icp.sectors : preset.sectors) : r.pick(preset.sectors);
+    const name = companyName(sector);
     const [town] = r.pick(TOWNS);
     const [lo, hi] = preset.staff;
-    const staff = Math.round(lo + (hi - lo) * r.next() ** 2);
-    companies.push({
-      id: `c${i + 1}`,
+    const staff = opts.small ? r.int(lo, Math.max(lo + 5, Math.round(lo * 3))) : Math.round(lo + (hi - lo) * r.next() ** 2);
+    const nps = type === 'customer' ? weighted(r, [10, 9, 8, 7, 6, 5, 3], [3, 4, 4, 2, 1, 1, 0.6]) : null;
+    const renewal = type === 'customer' && recurring
+      ? dayAhead(b, i % 3 === 0 ? r.int(8, 88) : r.int(95, 360))
+      : null;
+    return {
+      id: b.next('c'),
       name,
       domain: `${slug(name)}.example`,
       sector,
       staff,
       town,
-      owner: r.pick(team),
+      phone: newPhone(b, town, false),
+      owner: r.pick(b.sales),
       source: r.pick(config.sources),
-      created: day(addDays(today, -r.int(20, 400))),
+      created: opts.recent ? dayAgo(b, r.int(1, 9)) : dayAgo(b, type === 'customer' ? r.int(200, 900) : r.int(14, 400)),
       notes: '',
-    });
+      lifecycle: type === 'customer' ? (nps !== null && nps >= 9 && r.chance(0.4) ? 'evangelist' : 'customer') : type === 'prospect' ? 'lead' : 'other',
+      type,
+      tier: staff >= 200 ? 'A' : staff >= 60 ? 'B' : 'C',
+      arr: type === 'customer' ? annualValue(b, staff) : 0,
+      renewal,
+      nps,
+      tags: [type === 'customer' && staff >= 200 ? 'Key account' : '', type === 'partner' ? 'Partner' : '', r.chance(0.08) ? 'Expo 2026' : ''].filter(Boolean),
+      custom: {},
+    };
+  };
+
+  for (let i = 0; i < total; i++) {
+    const type: Company['type'] = i < nCustomers ? 'customer' : i < nCustomers + nPartners ? 'partner' : i < nCustomers + nPartners + nChurned ? 'churned' : 'prospect';
+    data.companies.push(make(type, i));
   }
 
-  // Contacts: one to three at each company.
-  const contacts: Contact[] = [];
-  const usedPeople = new Set<string>();
-  let phoneN = r.int(100, 600);
-  for (const c of companies) {
-    const n = r.chance(0.35) ? 1 : r.chance(0.6) ? 2 : 3;
-    const titles = r.shuffle(preset.titles);
-    const townPhone = TOWNS.find(([t]) => t === c.town)?.[1] ?? '0115 496 0';
-    for (let k = 0; k < n; k++) {
-      let first = r.pick(FIRST);
-      let last = r.pick(LAST);
-      for (let tries = 0; usedPeople.has(`${first} ${last}`) && tries < 10; tries++) {
-        first = r.pick(FIRST);
-        last = r.pick(LAST);
-      }
-      usedPeople.add(`${first} ${last}`);
-      phoneN = (phoneN + r.int(7, 41)) % 1000;
-      const mobile = r.chance(0.5);
-      const custom: Record<string, string | number> = {};
-      for (const f of config.fields.filter((x) => x.on === 'contact')) {
-        if (f.type === 'select' && f.options) custom[f.id] = k === 0 ? f.options[0] : r.pick(f.options);
-        else if (f.type === 'text' && config.preset === 'recruitment') custom[f.id] = r.pick(['Engineering', 'Data', 'Product', 'Security', 'Platform']);
-      }
-      contacts.push({
-        id: `p${contacts.length + 1}`,
-        company: c.id,
-        first,
-        last,
-        title: titles[k % titles.length],
-        email: `${first.toLowerCase()}.${last.toLowerCase()}@${c.domain}`,
-        phone: mobile ? `07700 900${String(phoneN).padStart(3, '0')}` : `${townPhone}${String(phoneN).padStart(3, '0')}`,
-        owner: c.owner,
-        created: day(addDays(c.created, r.int(0, 30))),
-        custom,
-      });
+  const addContact = (c: Company, k: number, more: Partial<Contact> = {}): Contact => {
+    const { first, last } = newPerson(b);
+    const titles = preset.titles;
+    const custom: Contact['custom'] = {};
+    for (const f of config.properties.contacts) {
+      if (f.type === 'select' && f.options?.length) custom[f.id] = k === 0 ? f.options[0] : r.pick(f.options);
+      else if (f.type === 'text' && config.preset === 'recruitment') custom[f.id] = r.pick(['Engineering', 'Data', 'Product', 'Security', 'Platform']);
     }
+    const joined = day(addDays(c.created, r.int(0, 20)));
+    const contact: Contact = {
+      id: b.next('p'),
+      company: c.id,
+      first,
+      last,
+      title: titles[(k + Number(c.id.slice(1))) % titles.length],
+      email: `${first}.${last}@${c.domain}`.toLowerCase().replace(/'/g, ''),
+      phone: newPhone(b, c.town),
+      owner: c.owner,
+      created: joined >= b.today ? c.created : joined,
+      lifecycle: c.type === 'customer' ? (c.lifecycle === 'evangelist' && k === 0 ? 'evangelist' : 'customer') : c.type === 'prospect' ? 'lead' : 'other',
+      lead_status: c.type === 'prospect' ? weighted(r, config.lead_statuses, [1, 2, 2, 1, 0.6, 0.6]) : null,
+      source: c.source,
+      form: null,
+      campaign: null,
+      opt_in: r.chance(0.72),
+      tags: [],
+      custom,
+      ...more,
+    };
+    // Real data has gaps: a few contacts without a job title or a phone number.
+    if (!more.title && r.chance(0.07)) contact.title = '';
+    if (!more.phone && r.chance(0.08)) contact.phone = '';
+    data.contacts.push(contact);
+    return contact;
+  };
+
+  for (const c of [...data.companies]) {
+    const count = c.type === 'customer' ? r.int(2, 4) : c.type === 'prospect' ? (r.chance(0.4) ? 1 : r.chance(0.6) ? 2 : 3) : r.int(1, 2);
+    for (let k = 0; k < count; k++) addContact(c, k);
   }
 
-  // Deals.
-  const deals: Deal[] = [];
-  const dealCompanies = r.shuffle(companies);
-  const plan: { stage: string; status: 'open' | 'won' | 'lost' }[] = [];
-  for (let i = 0; i < 24; i++) plan.push({ stage: weighted(r, open, openStageWeights(open.length)).id, status: 'open' });
-  for (let i = 0; i < 9; i++) plan.push({ stage: won?.id ?? open[open.length - 1].id, status: 'won' });
-  for (let i = 0; i < 5; i++) plan.push({ stage: lost?.id ?? open[0].id, status: 'lost' });
-  const products = config.products.length ? config.products : [];
-  plan.forEach((p, i) => {
-    const company = dealCompanies[i % dealCompanies.length];
-    const people = contacts.filter((x) => x.company === company.id);
-    const contact = people[0];
-    const items: LineItem[] = [];
-    const lines = products.length > 1 && r.chance(0.3) ? 2 : 1;
-    const picks = r.shuffle(products).slice(0, lines);
-    for (const prod of picks) {
-      const [lo, hi] = quantityRange(config.preset, prod);
-      const qty = r.int(lo, hi);
-      items.push({ product: prod.id, qty, price: prod.price });
-    }
-    let value = items.reduce((sum, it) => {
-      const prod = products.find((x) => x.id === it.product);
-      return sum + (prod ? lineValue(prod, it.qty, it.price) : 0);
-    }, 0);
-    const custom: Record<string, string | number> = {};
+  // New inbound leads from the website this week: small firms, one person each, some not yet given an owner.
+  const inbound = b.n(7);
+  for (let i = 0; i < inbound; i++) {
+    const c = make('prospect', i, { recent: true, small: true });
+    c.owner = i % 2 === 0 ? null : r.pick(b.sales);
+    c.source = config.sources[0];
+    data.companies.push(c);
+    addContact(c, 0, { lifecycle: i % 3 === 0 ? 'mql' : 'lead', lead_status: 'New', source: config.sources[0], form: i % 3 === 2 ? 'f1' : 'f2', created: c.created, owner: c.owner, campaign: i % 4 === 1 ? 'g2' : null });
+  }
+
+  // Newsletter subscribers: not ready to talk yet.
+  const prospects = data.companies.filter((c) => c.type === 'prospect');
+  for (let i = 0; i < b.n(6); i++) {
+    const c = prospects[(i * 5) % prospects.length];
+    addContact(c, 3, { lifecycle: 'subscriber', lead_status: null, source: 'Newsletter', form: 'f3', opt_in: true, created: dayAgo(b, r.int(2, 60)), campaign: 'g4' });
+  }
+
+  // Two people entered twice (a trade show list and a business card), for the data steward to find.
+  const twins = data.contacts.filter((x) => x.lifecycle === 'lead' && x.company && !x.form).slice(2, 4);
+  for (const t of twins) {
+    const company = data.companies.find((c) => c.id === t.company)!;
+    data.contacts.push({ ...t, id: b.next('p'), email: `${t.first[0]}.${t.last}@${company.domain}`.toLowerCase().replace(/'/g, ''), phone: '', title: '', owner: null, created: dayAgo(b, r.int(3, 20)), source: 'Event', lead_status: 'New', tags: ['Expo 2026'], custom: {} });
+  }
+}
+
+// ── Deals ───────────────────────────────────────────────────────────────
+
+function itemsFor(b: Build, staff: number, recurringOnly = false): LineItem[] {
+  const products = b.config.products.filter((p) => p.active !== false && (!recurringOnly || RECURRING.has(p.unit ?? '')));
+  const pool = products.length ? products : b.config.products;
+  if (!pool.length) return [];
+  const lines = pool.length > 1 && b.r.chance(0.32) ? 2 : 1;
+  return b.r.shuffle(pool).slice(0, lines).map((prod: Product) => {
+    const [lo, hi] = quantityRange(b.config.preset, prod);
+    const qty = prod.unit === 'user_month' ? Math.max(lo, Math.min(hi, Math.round(staff * (0.5 + b.r.next() * 0.5)))) : b.r.int(lo, hi);
+    return { product: prod.id, qty, price: prod.price };
+  });
+}
+
+const itemsValue = (b: Build, items: LineItem[]) => Math.round(items.reduce((sum, it) => {
+  const prod = b.config.products.find((x) => x.id === it.product);
+  return sum + (prod ? lineValue(prod, it.qty, it.price, it.discount) : 0);
+}, 0));
+
+function seedDeals(b: Build) {
+  const { r, config, preset, data } = b;
+  const main = config.pipelines[0];
+  const open = main.stages.filter((s) => s.kind === 'open');
+  const won = wonStage(config, main.id) ?? open[open.length - 1];
+  const lost = lostStage(config, main.id) ?? open[0];
+  const stepFor = (stage: string) => {
+    const i = Math.max(0, open.findIndex((x) => x.id === stage));
+    return preset.next_steps[Math.min(preset.next_steps.length - 1, Math.round((i * (preset.next_steps.length - 1)) / Math.max(1, open.length - 1)))];
+  };
+  const established = data.companies.filter((c) => c.type === 'prospect' && daysBetween(c.created, b.today) > 12);
+  const customers = data.companies.filter((c) => c.type === 'customer');
+  const people = (companyId: string) => data.contacts.filter((x) => x.company === companyId && x.lifecycle !== 'subscriber');
+
+  const make = (company: Company, stage: Stage, pipeline: string, type: Deal['type'], when: { close: string; created: string; since: string }): Deal => {
+    const team = people(company.id);
+    const contact = team[0];
+    const buyers = team.slice(0, 1 + (r.chance(0.55) ? r.int(1, 2) : 0)).map((x, i) => ({ id: x.id, role: i === 0 ? r.pick(['Champion', 'Decision maker']) : r.pick(BUYER_ROLES.slice(1)) }));
+    let items = type === 'renewal' ? itemsFor(b, company.staff, true) : itemsFor(b, company.staff);
+    let value = itemsValue(b, items);
+    const custom: Deal['custom'] = {};
     let roleName = '';
     if (config.preset === 'recruitment') {
       roleName = r.pick(ROLES_HIRED);
@@ -178,127 +224,293 @@ export function seedData(config: CrmConfig, opts: SeedOptions): Data {
       custom.salary = salary;
       custom.fee_pct = pct;
       custom.exclusive = r.pick(['Contingent', 'Contingent', 'Exclusive', 'Retained']);
-      if (!items.length || products.find((x) => x.id === items[0].product)?.unit !== 'day') value = Math.round((salary * pct) / 100);
+      if (!items.length || config.products.find((x) => x.id === items[0].product)?.unit !== 'day') value = Math.round((salary * pct) / 100);
     }
-    for (const f of config.fields.filter((x) => x.on === 'deal' && custom[x.id] === undefined)) {
+    for (const f of config.properties.deals.filter((x) => custom[x.id] === undefined)) {
       if (f.type === 'number') custom[f.id] = items[0]?.qty ?? r.int(5, 50);
-      else if (f.type === 'select' && f.options) custom[f.id] = r.pick(f.options);
-      else if (f.type === 'date') custom[f.id] = day(addDays(today, r.int(30, 240)));
+      else if (f.type === 'select' && f.options?.length) custom[f.id] = r.pick(f.options);
+      else if (f.type === 'date') custom[f.id] = dayAhead(b, r.int(30, 240));
+    }
+    if (type === 'renewal' && company.arr) {
+      value = Math.round(company.arr * (1 + r.int(0, 8) / 100));
+      if (!items.length) items = [];
     }
     if (!value) value = r.int(4, 60) * 500;
-    value = Math.round(value);
-    const product = products.find((x) => x.id === items[0]?.product);
-    const name = r.pick(preset.deal_names)
-      .replace('{company}', company.name.replace(/ (Ltd|LLP|Group)$/, ''))
-      .replace('{product}', product?.name ?? 'new contract')
-      .replace('{role}', roleName || 'new role')
-      .replace('{n}', String(r.int(2, 3)));
-    // How long it has been running, and when it closes.
-    let created: string, close: string, stageSince: string;
-    if (p.status === 'open') {
-      created = day(addDays(today, -r.int(8, 110)));
-      close = day(addDays(today, r.int(6, 95)));
-      stageSince = day(addDays(today, -r.int(1, 25)));
-    } else {
-      const closedAgo = r.int(3, 175);
-      close = day(addDays(today, -closedAgo));
-      created = day(addDays(close, -r.int(20, 90)));
-      stageSince = close;
-    }
-    deals.push({
-      id: `d${i + 1}`,
+    const product = config.products.find((x) => x.id === items[0]?.product);
+    const short = company.name.replace(/ (Ltd|LLP|Group)$/, '');
+    const name = type === 'renewal' ? `${short}: renewal`
+      : type === 'expansion' ? `${short}: ${product?.name ?? 'expansion'} (more ${product?.unit === 'user_month' ? 'users' : 'scope'})`
+      : r.pick(preset.deal_names).replace('{company}', short).replace('{product}', product?.name ?? 'new contract').replace('{role}', roleName || 'new role').replace('{n}', String(r.int(2, 3)));
+    const isOpenStage = stage.kind === 'open';
+    return {
+      id: b.next('d'),
       name: name.slice(0, 80),
+      pipeline,
+      stage: stage.id,
       company: company.id,
       contact: contact?.id ?? '',
-      owner: company.owner,
-      stage: p.stage,
-      value,
-      close,
-      created,
-      stage_since: stageSince < created ? created : stageSince,
+      buyers,
+      owner: company.owner ?? r.pick(b.sales),
+      value: Math.round(value),
+      close: when.close,
+      created: when.created,
+      stage_since: when.since < when.created ? when.created : when.since,
       source: company.source,
-      next_step: p.status === 'open' ? stepFor(p.stage) : '',
-      next_date: p.status === 'open' ? day(weekday(addDays(today, r.int(1, 12)))) : null,
-      lost_reason: p.status === 'lost' ? r.pick(config.lost_reasons) : null,
+      type,
+      forecast: null,
+      priority: value > 40000 ? 'high' : value > 15000 ? 'medium' : 'low',
+      competitors: type === 'new' && r.chance(0.45) ? [r.pick(config.competitors)] : [],
+      campaign: type === 'new' && r.chance(0.22) ? r.pick(['g1', 'g2', 'g3']) : null,
+      next_step: isOpenStage ? (type === 'renewal' ? 'Renewal call' : stepFor(stage.id)) : '',
+      next_date: isOpenStage ? dayAhead(b, r.int(1, 12)) : null,
+      lost_reason: stage.kind === 'lost' ? r.pick(config.lost_reasons) : null,
       items,
       custom,
-    });
-  });
+    };
+  };
 
-  // Set pieces for the agents: deals gone quiet, a close date that has slipped, one stuck in its stage, one with no next step.
-  const openDeals = deals.filter((d) => open.some((s) => s.id === d.stage));
-  const quiet = new Set(openDeals.slice(0, 5).map((d) => d.id));
-  const slipped = openDeals[5];
-  if (slipped) slipped.close = day(addDays(today, -r.int(3, 12)));
-  const stuck = openDeals[6];
-  if (stuck) stuck.stage_since = day(addDays(today, -r.int(38, 60)));
-  const noStep = openDeals[7];
-  if (noStep) {
-    noStep.next_step = '';
-    noStep.next_date = null;
+  // New business, open: more early in the funnel than late.
+  const openCount = b.n(24);
+  const prospects = r.shuffle(established);
+  for (let i = 0; i < openCount && prospects.length; i++) {
+    const stage = weighted(r, open, open.map((_, j) => open.length - j * 0.6));
+    const created = dayAgo(b, r.int(8, 110));
+    // Late stages close sooner: a contract out for signature is weeks away, an enquiry months.
+    const late = open.indexOf(stage) / Math.max(1, open.length - 1);
+    const close = dayAhead(b, r.int(6, 35) + Math.round((1 - late) * r.int(15, 75)));
+    data.deals.push(make(prospects[i % prospects.length], stage, main.id, 'new', { created, close, since: dayAgo(b, r.int(1, Math.max(1, Math.min(25, daysBetween(created, b.today))))) }));
   }
-  // Two big ones near the end, so the forecast has something to hang on.
-  for (const d of openDeals.filter((x) => open.findIndex((s) => s.id === x.stage) >= open.length - 2).slice(0, 2)) d.value = Math.round(d.value * 1.8);
+  // Won over the last year (they became customers), lost along the way.
+  const wonCount = b.n(20);
+  const quarter = currentQuarter(b.today, config.fiscal_start);
+  // A few late-stage deals land before the quarter ends, so the forecast has a commit and a
+  // best case to talk about. Too near the end of a quarter, nothing is forced in.
+  const left = daysBetween(b.today, quarter.end);
+  if (left >= 7) {
+    const lateOpen = data.deals.filter((d) => d.pipeline === main.id && open.findIndex((s) => s.id === d.stage) >= open.length - 2);
+    for (const d of lateOpen.slice(0, 3)) d.close = dayAhead(b, r.int(2, left - 3));
+  }
+  const inQuarter = daysBetween(quarter.start, b.today);
+  const wonDeals: Deal[] = [];
+  for (let i = 0; i < wonCount && customers.length; i++) {
+    const closedAgo = inQuarter + 1 + Math.round((360 - inQuarter) * r.next() ** 1.3);
+    const close = day(pastWeekday(addDays(b.today, -closedAgo)));
+    const d = make(customers[i % customers.length], won, main.id, 'new', { close, created: day(addDays(close, -r.int(20, 90))), since: close });
+    data.deals.push(d);
+    wonDeals.push(d);
+  }
+  // This quarter's wins, placed so the forecast reads like a real one: part of the way to
+  // target, further the later in the quarter it is, with commit left to cover the rest.
+  if (inQuarter >= 3) {
+    const target = config.team.reduce((n, m) => n + (m.quota || 0), 0);
+    const goal = target * (0.3 + 0.45 * Math.min(1, inQuarter / 90)) * (0.9 + r.next() * 0.2);
+    let sum = 0;
+    for (const d of r.shuffle(wonDeals)) {
+      if (sum >= goal) break;
+      if (sum > 0 && sum + d.value > goal * 1.3) continue;
+      const close = day(pastWeekday(addDays(b.today, -r.int(1, inQuarter))));
+      if (close < quarter.start) continue;
+      d.close = close;
+      d.created = day(addDays(close, -r.int(20, 90)));
+      d.stage_since = close;
+      sum += d.value;
+    }
+  }
+  const lostCount = b.n(10);
+  for (let i = 0; i < lostCount && prospects.length; i++) {
+    const close = day(pastWeekday(addDays(b.today, -r.int(3, 300))));
+    data.deals.push(make(prospects[(openCount + i) % prospects.length], lost, main.id, 'new', { close, created: day(addDays(close, -r.int(20, 80))), since: close }));
+  }
+  // Customers buying more.
+  for (let i = 0; i < b.n(4) && customers.length; i++) {
+    const stage = open[Math.min(open.length - 1, r.int(1, open.length - 1))];
+    const created = dayAgo(b, r.int(10, 60));
+    data.deals.push(make(customers[(i * 3 + 1) % customers.length], stage, main.id, 'expansion', { created, close: dayAhead(b, r.int(10, 70)), since: dayAgo(b, r.int(1, 9)) }));
+  }
 
-  // Activities: each deal's history, newest last.
-  const activities: Activity[] = [];
-  const add = (a: Omit<Activity, 'id'>) => activities.push({ ...a, id: `a${activities.length + 1}` });
-  for (const d of deals) {
-    const contact = contacts.find((x) => x.id === d.contact);
-    const company = companies.find((x) => x.id === d.company)!;
-    const isOpen = open.some((s) => s.id === d.stage);
-    const end = isOpen ? (quiet.has(d.id) ? day(addDays(today, -r.int(12, 26))) : day(addDays(today, -r.int(1, 6)))) : d.close;
-    const span = Math.max(3, Math.round((parseDay(end).getTime() - parseDay(d.created).getTime()) / 86400000));
-    const n = r.int(3, 7);
+  // Renewals: due ones open by how close they are; past ones renewed; churned ones lost.
+  const renewals = config.pipelines.find((p) => p.kind === 'renewal' && p.id !== main.id);
+  if (renewals) {
+    const rOpen = renewals.stages.filter((s) => s.kind === 'open');
+    const rWon = renewals.stages.find((s) => s.kind === 'won');
+    const rLost = renewals.stages.find((s) => s.kind === 'lost');
+    for (const c of customers.filter((x) => x.renewal && daysBetween(b.today, x.renewal) <= 120)) {
+      // Leave one or two for the renewals agent to open.
+      if (daysBetween(b.today, c.renewal!) <= 88 && r.chance(0.3)) continue;
+      const days = daysBetween(b.today, c.renewal!);
+      const stage = rOpen[days > 60 ? 0 : days > 30 ? Math.min(1, rOpen.length - 1) : rOpen.length - 1];
+      data.deals.push(make(c, stage, renewals.id, 'renewal', { created: dayAgo(b, r.int(5, 40)), close: c.renewal!, since: dayAgo(b, r.int(1, 12)) }));
+    }
+    if (rWon) for (const c of customers.filter((x) => x.renewal && daysBetween(b.today, x.renewal) > 150).slice(0, b.n(5))) {
+      const close = day(pastWeekday(addDays(c.renewal!, -365)));
+      if (close >= b.today) continue;
+      data.deals.push(make(c, rWon, renewals.id, 'renewal', { close, created: day(addDays(close, -r.int(30, 60))), since: close }));
+    }
+    if (rLost) for (const c of data.companies.filter((x) => x.type === 'churned')) {
+      const close = dayAgo(b, r.int(20, 160));
+      data.deals.push(make(c, rLost, renewals.id, 'renewal', { close, created: day(addDays(close, -45)), since: close }));
+    }
+  }
+
+  // Set pieces for the agents, on open new-business deals.
+  const openNew = data.deals.filter((d) => d.pipeline === main.id && d.type === 'new' && open.some((s) => s.id === d.stage));
+  const quiet = openNew.slice(0, 5);
+  quiet.forEach((d) => (d.custom.__quiet = 1));
+  if (openNew[5]) openNew[5].close = dayAgo(b, r.int(3, 12));
+  if (openNew[6]) openNew[6].stage_since = dayAgo(b, r.int(38, 60));
+  if (openNew[7]) { openNew[7].next_step = ''; openNew[7].next_date = null; }
+  // The biggest late-stage deals: one talks only to one person, one is up against a rival with no decision maker involved.
+  const late = openNew.filter((d) => open.findIndex((s) => s.id === d.stage) >= open.length - 3).sort((x, y) => y.value - x.value);
+  if (late[0]) { late[0].value = Math.round(late[0].value * 1.8); late[0].buyers = late[0].buyers.slice(0, 1).map((x) => ({ ...x, role: 'Champion' })); late[0].priority = 'high'; }
+  if (late[1]) { late[1].competitors = [config.competitors[0]]; late[1].buyers = late[1].buyers.map((x) => ({ ...x, role: x.role === 'Decision maker' ? 'Influencer' : x.role })); }
+  if (late[2]) late[2].forecast = 'commit';
+
+  // Lifecycles follow the deals: people on an open deal are opportunities; firms with a won deal are customers already.
+  const openIds = new Set(data.deals.filter((d) => d.pipeline === main.id && open.some((s) => s.id === d.stage)).map((d) => d.company));
+  for (const c of data.companies) {
+    if (c.type !== 'prospect') continue;
+    if (openIds.has(c.id)) c.lifecycle = 'opportunity';
+  }
+  const buyerIds = new Set(data.deals.filter((d) => open.some((s) => s.id === d.stage)).flatMap((d) => d.buyers.map((x) => x.id)));
+  for (const p of data.contacts) {
+    const c = data.companies.find((x) => x.id === p.company);
+    if (!c || c.type !== 'prospect' || p.lifecycle === 'subscriber') continue;
+    if (buyerIds.has(p.id)) { p.lifecycle = 'opportunity'; p.lead_status = 'Qualified'; }
+    else if (openIds.has(c.id)) p.lifecycle = 'sql';
+    else if (p.lifecycle === 'lead' && !p.form && r.chance(0.35)) p.lifecycle = 'mql';
+  }
+  // A business without recurring products: a customer's annual value is what they spent with us this year.
+  for (const c of customers) {
+    if (c.arr) continue;
+    const spent = data.deals.filter((d) => d.company === c.id && d.stage === won.id && daysBetween(d.close, b.today) <= 365).reduce((n, d) => n + d.value, 0);
+    c.arr = spent || r.int(6, 40) * 1000;
+  }
+}
+
+// ── History ─────────────────────────────────────────────────────────────
+
+function seedHistory(b: Build) {
+  const { r, config, preset, data } = b;
+  const add = (a: Omit<Activity, 'id'>) => data.activities.push({ ...a, id: b.next('a') });
+  const openStage = (d: Deal) => config.pipelines.find((p) => p.id === d.pipeline)?.stages.find((s) => s.id === d.stage)?.kind === 'open';
+  for (const d of data.deals) {
+    const contact = data.contacts.find((x) => x.id === d.contact);
+    const company = data.companies.find((x) => x.id === d.company)!;
+    const isOpen = openStage(d);
+    const quiet = d.custom.__quiet === 1;
+    delete d.custom.__quiet;
+    const end = isOpen ? (quiet ? dayAgo(b, r.int(12, 26)) : dayAgo(b, r.int(1, 6))) : d.close;
+    const span = Math.max(3, daysBetween(d.created, end));
+    const n = r.int(3, 8);
+    const who = contact ? `${contact.first} ${contact.last}` : company.name;
     for (let k = 0; k < n; k++) {
       const when = pastWeekday(addDays(d.created, Math.round((span * (k + 1)) / n)));
-      if (day(when) >= today) continue;
+      if (day(when) >= b.today) continue;
       const at = stamp(when, r.int(8, 17), r.pick([0, 10, 15, 30, 40, 45]));
       const kind = k === 0 ? 'email' : r.pick(['call', 'email', 'email', 'meeting', 'note'] as const);
-      const who = contact ? `${contact.first} ${contact.last}` : company.name;
-      if (kind === 'call') {
-        add({ kind, at, by: d.owner, company: company.id, contact: contact?.id ?? null, deal: d.id, subject: `Call with ${who}`, body: r.pick(preset.call_notes), direction: r.chance(0.7) ? 'out' : 'in', minutes: r.int(6, 42) });
-      } else if (kind === 'email') {
-        const inbound = r.chance(0.4);
-        add({ kind, at, by: d.owner, company: company.id, contact: contact?.id ?? null, deal: d.id, subject: inbound ? `Re: ${r.pick(preset.email_subjects)}` : r.pick(preset.email_subjects), body: inbound ? `Reply from ${contact?.first ?? 'them'}: thanks, we'll look at this this week.` : `Sent to ${who}.`, direction: inbound ? 'in' : 'out' });
-      } else if (kind === 'meeting') {
-        add({ kind, at, by: d.owner, company: company.id, contact: contact?.id ?? null, deal: d.id, subject: `Meeting: ${r.pick(preset.next_steps).toLowerCase()}`, body: r.pick(preset.call_notes), minutes: r.pick([30, 45, 60]) });
-      } else {
-        add({ kind, at, by: d.owner, company: company.id, contact: contact?.id ?? null, deal: d.id, subject: 'Note', body: r.pick(preset.call_notes) });
-      }
+      const base = { by: d.owner, company: company.id, contact: contact?.id ?? null, deal: d.id };
+      if (kind === 'call') add({ ...base, kind, at, subject: `Call with ${who}`, body: r.pick([...preset.call_notes, ...NOTES]), direction: r.chance(0.7) ? 'out' : 'in', minutes: r.int(6, 42) });
+      else if (kind === 'email') {
+        const inbound = k > 0 && r.chance(0.4);
+        const subject = r.pick(preset.email_subjects);
+        add({ ...base, kind, at, subject: inbound ? `Re: ${subject}` : subject, body: inbound ? r.pick(REPLIES) : `Hi ${contact?.first ?? 'there'},\n\n${r.pick(preset.call_notes)}\n\n${firstName(b, d.owner)}`, direction: inbound ? 'in' : 'out', opened: inbound ? undefined : r.chance(0.72) });
+      } else if (kind === 'meeting') add({ ...base, kind, at, subject: `${r.pick([MEETING_TITLES.discovery, MEETING_TITLES.demo, MEETING_TITLES.proposal])} with ${who}`, body: r.pick([...preset.call_notes, ...NOTES]), minutes: r.pick([30, 45, 60]) });
+      else add({ ...base, kind, at, subject: 'Note', body: r.pick([...preset.call_notes, ...NOTES]) });
     }
-    // The agent logs some of the calls and moves deals on, as the real product does.
-    if (isOpen && !quiet.has(d.id) && r.chance(0.45)) {
-      const when = pastWeekday(addDays(today, -r.int(1, 4)));
-      add({ kind: 'agent', at: stamp(when, r.int(9, 17), r.pick([5, 20, 35, 50])), by: 'agent:logger', company: company.id, contact: contact?.id ?? null, deal: d.id, subject: 'Logged a call from the calendar and set the next step', body: `${r.pick(preset.call_notes)} Next step: ${d.next_step || 'to agree'}.` });
+    if (isOpen && !quiet && r.chance(0.45)) {
+      add({ kind: 'agent', at: ago(b, r.int(1, 4)), by: 'agent:logger', company: company.id, contact: contact?.id ?? null, deal: d.id, subject: 'Logged a call from the calendar and set the next step', body: `${r.pick(preset.call_notes)} Next step: ${d.next_step || 'to agree'}.` });
     }
     if (!isOpen) {
-      add({ kind: 'stage', at: stamp(parseDay(d.close), 16, 30), by: d.owner, company: company.id, contact: contact?.id ?? null, deal: d.id, subject: d.stage === won?.id ? `Marked ${won.label.toLowerCase()}` : `Marked ${lost?.label.toLowerCase() ?? 'lost'}${d.lost_reason ? `: ${d.lost_reason.toLowerCase()}` : ''}`, body: '' });
+      const stage = config.pipelines.find((p) => p.id === d.pipeline)?.stages.find((s) => s.id === d.stage);
+      add({ kind: 'stage', at: stamp(parseDay(d.close), 16, 30), by: d.owner, company: company.id, contact: contact?.id ?? null, deal: d.id, subject: stage?.kind === 'won' ? `Marked ${stage.label.toLowerCase()}` : `Marked ${stage?.label.toLowerCase() ?? 'lost'}${d.lost_reason ? `: ${d.lost_reason.toLowerCase()}` : ''}`, body: '' });
     }
   }
-  activities.sort((a, b) => a.at.localeCompare(b.at));
-  activities.forEach((a, i) => (a.id = `a${i + 1}`));
+  // Account management: customers hear from their owner between deals.
+  for (const c of data.companies.filter((x) => x.type === 'customer')) {
+    const contact = data.contacts.find((x) => x.company === c.id);
+    for (let i = 0; i < r.int(1, 3); i++) {
+      const kind = r.pick(['call', 'email', 'meeting'] as const);
+      add({ kind, at: ago(b, r.int(3, 90)), by: c.owner ?? b.me, company: c.id, contact: contact?.id ?? null, deal: null, subject: kind === 'meeting' ? `Quarterly review with ${c.name}` : kind === 'call' ? `Check-in call with ${contact?.first ?? c.name}` : 'Checking in', body: r.pick(['Happy overall; asked about adding another team.', 'Raised the response time on one ticket; agreed to review at the next quarterly.', 'Wants to talk about next year in the new year.', 'Introduced us to their sister company.']), direction: 'out', minutes: kind === 'email' ? undefined : r.pick([15, 30, 45]) });
+    }
+  }
+  // Forms people filled in.
+  const formNames: Record<string, string> = { f1: 'Contact us', f2: formTwoName(config.preset), f3: 'Newsletter sign-up' };
+  for (const p of data.contacts.filter((x) => x.form)) {
+    add({ kind: 'form', at: stamp(parseDay(p.created), r.int(7, 21), r.pick([3, 17, 34, 48])), by: p.id, company: p.company, contact: p.id, deal: null, subject: `Filled in "${formNames[p.form!] ?? 'a form'}"`, body: p.form === 'f3' ? 'Signed up for the newsletter.' : r.pick(['Looking for a quote for our team. Timing: next quarter.', 'Would like to see how this works for a firm our size.', 'Our contract with our current supplier ends soon; exploring options.']) });
+  }
+}
 
-  // Tasks: a few overdue, a few today, the rest this fortnight; some done.
-  const tasks: Task[] = [];
-  const me = config.me;
-  for (let i = 0; i < 16; i++) {
+// ── Meetings and tasks ──────────────────────────────────────────────────
+
+function seedMeetings(b: Build) {
+  const { r, config, data } = b;
+  const main = config.pipelines[0];
+  const open = main.stages.filter((s) => s.kind === 'open');
+  const openDeals = data.deals.filter((d) => d.pipeline === main.id && open.some((s) => s.id === d.stage));
+  const kindFor = (d: Deal): Meeting['kind'] => {
+    if (d.type === 'renewal') return 'review';
+    const i = open.findIndex((s) => s.id === d.stage);
+    return i <= 0 ? 'discovery' : i < open.length / 2 ? 'demo' : i < open.length - 1 ? 'proposal' : 'review';
+  };
+  const add = (m: Omit<Meeting, 'id'>) => data.meetings.push({ ...m, id: b.next('m') });
+  const forDeal = (d: Deal, start: string, status: Meeting['status'], outcome: string | null) => {
+    const company = data.companies.find((c) => c.id === d.company);
+    const kind = kindFor(d);
+    add({ title: `${MEETING_TITLES[kind]}: ${company?.name ?? d.name}`, start, minutes: kind === 'discovery' ? 30 : kind === 'demo' ? 45 : 60, kind, where: r.chance(0.75) ? 'video' : r.chance(0.5) ? 'phone' : 'onsite', contact: d.contact || null, company: d.company, deal: d.id, owner: d.owner, status, outcome });
+  };
+  // Today: two or three for the person using the demo.
+  const mine = openDeals.filter((d) => d.owner === b.me);
+  const todays = (mine.length >= 3 ? mine : openDeals).slice(0, 3);
+  todays.forEach((d, i) => forDeal(d, stamp(parseDay(b.today), [10, 13, 15][i], i === 1 ? 30 : 0), 'scheduled', null));
+  // The coming fortnight.
+  for (let i = 0; i < b.n(12); i++) {
+    const d = openDeals[(i * 2 + 3) % Math.max(1, openDeals.length)];
+    if (d) forDeal(d, ahead(b, r.int(1, 12)), 'scheduled', null);
+  }
+  // Customer reviews and onboarding.
+  const customers = data.companies.filter((c) => c.type === 'customer');
+  for (let i = 0; i < b.n(4) && customers.length; i++) {
+    const c = customers[(i * 4 + 2) % customers.length];
+    const kind: Meeting['kind'] = i % 2 ? 'qbr' : 'onboarding';
+    add({ title: `${MEETING_TITLES[kind]}: ${c.name}`, start: ahead(b, r.int(1, 10)), minutes: 60, kind, where: 'video', contact: data.contacts.find((x) => x.company === c.id)?.id ?? null, company: c.id, deal: null, owner: c.owner ?? b.me, status: 'scheduled', outcome: null });
+  }
+  // Last fortnight: most written up, two not yet (the logging agent offers to), one no-show.
+  for (let i = 0; i < b.n(10); i++) {
+    const d = openDeals[(i * 3 + 1) % Math.max(1, openDeals.length)];
+    if (!d) continue;
+    const status: Meeting['status'] = i === 4 ? 'no_show' : 'done';
+    forDeal(d, ago(b, r.int(1, 12)), status, status === 'done' && i > 1 ? r.pick([...b.preset.call_notes, ...NOTES]) : null);
+  }
+  data.meetings.sort((x, y) => x.start.localeCompare(y.start));
+}
+
+function seedTasks(b: Build) {
+  const { r, config, data } = b;
+  const main = config.pipelines[0];
+  const open = main.stages.filter((s) => s.kind === 'open');
+  const openDeals = data.deals.filter((d) => open.some((s) => s.id === d.stage) || d.pipeline !== main.id);
+  const total = b.n(22);
+  for (let i = 0; i < total; i++) {
     const d = openDeals[(i * 3) % Math.max(1, openDeals.length)];
     if (!d) break;
-    const offset = i < 3 ? -r.int(1, 4) : i < 7 ? 0 : r.int(1, 14);
-    const owner = i % 3 === 0 ? me : d.owner;
-    tasks.push({
-      id: `t${i + 1}`,
-      title: d.next_step ? `${d.next_step}: ${companies.find((c) => c.id === d.company)?.name}` : `Follow up with ${companies.find((c) => c.id === d.company)?.name}`,
-      // Overdue ones stay overdue and today's stay today, even when the demo is opened at a weekend.
-      due: offset < 0 ? day(pastWeekday(addDays(today, offset))) : offset === 0 ? today : day(weekday(addDays(today, offset))),
-      done: i >= 13,
-      owner,
+    const company = data.companies.find((c) => c.id === d.company);
+    const offset = i < 3 ? -r.int(1, 4) : i < 8 ? 0 : r.int(1, 14);
+    const kind: Task['kind'] = r.pick(['call', 'email', 'todo', 'todo', 'linkedin']);
+    const verb = kind === 'call' ? 'Call' : kind === 'email' ? 'Email' : kind === 'linkedin' ? 'Connect on LinkedIn with' : '';
+    const contact = data.contacts.find((x) => x.id === d.contact);
+    data.tasks.push({
+      id: b.next('t'),
+      title: kind === 'todo' ? (d.next_step ? `${d.next_step}: ${company?.name}` : `Follow up with ${company?.name}`) : `${verb} ${contact ? `${contact.first} ${contact.last}` : company?.name}`,
+      due: offset < 0 ? day(pastWeekday(addDays(b.today, offset))) : offset === 0 ? b.today : dayAhead(b, offset),
+      done: i >= total - 4,
+      owner: i % 3 === 0 ? b.me : d.owner,
+      kind,
+      priority: d.priority,
       deal: d.id,
       contact: d.contact || null,
+      company: d.company,
+      ticket: null,
       by_agent: i % 5 === 2 ? 'logger' : null,
     });
   }
-
-  return { companies, contacts, deals, activities, tasks, approvals: [] };
 }

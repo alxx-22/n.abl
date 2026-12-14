@@ -1,372 +1,245 @@
-// Settings: the prospect reshapes the CRM to fit. Branding, the pipeline and
-// its words, products and prices, custom fields, the agents and the team.
-// Every change is one undo step, and the agents re-run straight after.
+// The first visit: a guided setup over what the scout found. Each step edits
+// a draft; the look changes live as you click. "Build my CRM" saves the
+// settings and makes the practice data from them, so the products, stages,
+// team and volume chosen here are what the demo is full of.
 
-import { useEffect, useRef, useState } from 'react';
-import { PRESETS, UNIT_LABEL } from '../../../src/shared/presets.ts';
-import type { AgentSettings, CrmConfig, CustomField, PriceUnit, Product, Stage } from '../../../src/shared/types.ts';
-import { Card } from '../App.tsx';
-import { newId, store, useSnap } from '../store.ts';
-import { Button, Field, SourceChip } from '../ui.tsx';
+import { useEffect, useMemo, useState } from 'react';
+import { defaultConfig, PRESET_IDS, PRESETS } from '../../../src/shared/presets.ts';
+import type { CrmConfig, PresetId } from '../../../src/shared/types.ts';
+import { applyBrand, logoPlate, useViewerMode } from '../brand.ts';
+import { plural } from '../format.ts';
+import { setPrefs } from '../prefs.ts';
+import { go } from '../router.ts';
+import { store, useSnap } from '../store.ts';
+import { Badge, Button, Icon, Segmented, SourceChip } from '../ui/kit.tsx';
+import { AgentsEditor, AiEditor, BrandEditor, ModulesEditor, PipelineEditor, ProductsEditor, TeamEditor, TermsEditor } from './ConfigParts.tsx';
 
-type Tab = 'brand' | 'pipeline' | 'products' | 'fields' | 'agents' | 'team' | 'data';
-const TABS: [Tab, string][] = [['brand', 'Branding'], ['pipeline', 'Pipeline'], ['products', 'Products'], ['fields', 'Fields'], ['agents', 'Agents'], ['team', 'Team'], ['data', 'Demo data']];
-
-const save = (patch: Partial<CrmConfig>, toast = 'Settings saved') => store().setConfig({ ...store().get().config, ...patch }, toast);
+const STEPS = [
+  { id: 'found', label: 'What we found' },
+  { id: 'look', label: 'Your look' },
+  { id: 'sell', label: 'What you sell' },
+  { id: 'process', label: 'How you sell' },
+  { id: 'team', label: 'Your team' },
+  { id: 'ai', label: 'AI and features' },
+  { id: 'build', label: 'Build it' },
+] as const;
+type StepId = (typeof STEPS)[number]['id'];
 
 export function Setup() {
-  const [tab, setTab] = useState<Tab>('brand');
+  const snap = useSnap();
+  const viewer = useViewerMode();
+  const profile = snap.ws.profile;
+  const [draft, setDraft] = useState<CrmConfig>(() => structuredClone(snap.config));
+  const [step, setStep] = useState<StepId>('found');
+  const [seen, setSeen] = useState<Set<StepId>>(new Set(['found']));
+  const [building, setBuilding] = useState(false);
+  const [myName, setMyName] = useState(() => draft.team.find((m) => m.id === draft.me)?.name ?? '');
+  const at = STEPS.findIndex((s) => s.id === step);
+
+  // The wizard has no shell around it, so it puts the brand on the page itself, live.
+  const [plate, setPlate] = useState<string | null>(null);
+  // The step list is a pale panel, never the sidebar, so the plate is worked out against that.
+  useEffect(() => { const { mode } = applyBrand(profile.theme, draft.brand, viewer); setPlate(logoPlate(profile.theme, '', mode)); }, [draft.brand, viewer]);
+  useEffect(() => { document.title = `Set up ${profile.name} CRM · a demo by n.abl`; }, [profile.name]);
+
+  const goTo = (id: StepId) => {
+    setStep(id);
+    setSeen((s) => new Set([...s, id]));
+    document.querySelector('.wiz-main')?.scrollTo({ top: 0 });
+  };
+  const next = () => goTo(STEPS[Math.min(STEPS.length - 1, at + 1)].id);
+  const back = () => goTo(STEPS[Math.max(0, at - 1)].id);
+
+  // Another kind of business: that preset's process and words, keeping the look, products from the site and the AI's voice.
+  const choosePreset = (preset: PresetId) => {
+    if (preset === draft.preset) return;
+    const fromSite = draft.products.filter((p) => p.source === 'website');
+    const base = defaultConfig(preset, fromSite.length ? fromSite : null, { name: myName }, profile);
+    setDraft({ ...base, brand: draft.brand, ai: { ...base.ai, voice: draft.ai.voice } });
+  };
+  const rename = (name: string) => {
+    setMyName(name);
+    const clean = name.trim();
+    if (/^[A-Za-z' .-]{2,40}$/.test(clean)) setDraft((d) => ({ ...d, team: d.team.map((m) => (m.id === d.me ? { ...m, name: clean } : m)) }));
+  };
+
+  const build = async () => {
+    setBuilding(true);
+    const s = store();
+    s.setConfig(draft);
+    await s.reset(false);
+    setPrefs({ setup: 'done' });
+    go('home');
+  };
+  const skip = () => setPrefs({ setup: 'skipped' });
+
   return (
     <>
-      <div className="tabs" role="tablist">
-        {TABS.map(([id, label]) => <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => setTab(id)}>{label}</button>)}
+      <div className="backdrop" />
+      <div className="wizard">
+        <aside className="wiz-steps glass card">
+          <div className="row" style={{ gap: 10, marginBottom: 18 }}>
+            {profile.logo && draft.brand.show_logo ? <img className={`side-logo${plate ? ' plate' : ''}`} src={profile.logo} alt={profile.name} style={plate ? { background: plate } : undefined} /> : <b style={{ fontSize: 18 }}>{profile.name}</b>}
+          </div>
+          <p className="small muted" style={{ marginBottom: 14 }}>Set up your CRM. It takes about two minutes, and everything can be changed later in Settings.</p>
+          {STEPS.map((s, i) => (
+            <button key={s.id} type="button" className={`wiz-step${s.id === step ? ' on' : ''}${seen.has(s.id) && s.id !== step && i < at ? ' done' : ''}`} onClick={() => goTo(s.id)} aria-current={s.id === step ? 'step' : undefined}>
+              <span className="n">{seen.has(s.id) && i < at ? <Icon name="check" size={12} stroke={3} /> : i + 1}</span>{s.label}
+            </button>
+          ))}
+          <span className="spacer" />
+          <button type="button" className="btn btn-ghost btn-sm mt-24" onClick={skip}>Skip setup and look around</button>
+        </aside>
+
+        <main className="wiz-main glass card">
+          <div className="wiz-body" key={step}>
+          {step === 'found' && <Found draft={draft} choosePreset={choosePreset} myName={myName} rename={rename} />}
+          {step === 'look' && <>
+            <Head title="Your look" text="Taken from your website. Click through the options: the whole page changes as you do." />
+            <BrandEditor c={draft} put={setDraft} profile={profile} />
+            <Preview />
+          </>}
+          {step === 'sell' && <>
+            <Head title="What you sell" text={draft.products.some((p) => p.source === 'website') ? 'Read from your website. Fix any price we got wrong; quotes, deals and forecasts use these.' : 'Your website gave no prices we could read, so these are examples for your kind of business. Make them yours.'} />
+            <ProductsEditor c={draft} put={setDraft} />
+          </>}
+          {step === 'process' && <>
+            <Head title="How you sell" text="The stages a deal goes through, and what you call things. The pipeline board, forecast and agents all follow these." />
+            <PipelineEditor c={draft} put={setDraft} />
+            <div><h3 style={{ fontSize: 16, marginBottom: 10 }}>Your words</h3><TermsEditor c={draft} put={setDraft} /></div>
+          </>}
+          {step === 'team' && <>
+            <Head title="Your team" text="A made-up team to share the work and the targets. Rename them to people you know to make it feel real." />
+            <TeamEditor c={draft} put={setDraft} />
+          </>}
+          {step === 'ai' && <>
+            <Head title="AI and features" text="Pick the parts of the CRM you want, then choose how much the agents may do on their own." />
+            <ModulesEditor c={draft} put={setDraft} />
+            <div><h3 style={{ fontSize: 16, marginBottom: 6 }}>AI</h3><AiEditor c={draft} put={setDraft} /></div>
+            <div><h3 style={{ fontSize: 16, marginBottom: 6 }}>Agents</h3><AgentsEditor c={draft} put={setDraft} compact /></div>
+          </>}
+          {step === 'build' && <Build draft={draft} setDraft={setDraft} />}
+          </div>
+
+          <div className="wiz-foot">
+            {at > 0 && <Button icon="left" onClick={back}>Back</Button>}
+            {/* On a phone the step list, and the skip link in it, is hidden. */}
+            <Button kind="ghost" className="show-sm" onClick={skip}>Skip</Button>
+            <span className="spacer" />
+            {step === 'build'
+              ? <Button kind="primary" icon="rocket" busy={building} onClick={() => void build()}>Build my CRM</Button>
+              : <Button kind="primary" iconRight="right" onClick={next}>Next</Button>}
+          </div>
+        </main>
       </div>
-      {tab === 'brand' && <Branding />}
-      {tab === 'pipeline' && <Pipeline />}
-      {tab === 'products' && <Products />}
-      {tab === 'fields' && <Fields />}
-      {tab === 'agents' && <Agents />}
-      {tab === 'team' && <Team />}
-      {tab === 'data' && <DemoData />}
     </>
   );
 }
 
-// ── Branding ──────────────────────────────────────────────────────────────
-
-const FONTS = ['Inter', 'Manrope', 'DM Sans', 'Plus Jakarta Sans', 'Space Grotesk', 'Outfit', 'Source Serif 4', 'Fraunces', 'Playfair Display', 'Roboto Slab', 'Oswald'];
-
-function Branding() {
-  const snap = useSnap();
-  const b = snap.config.brand;
-  const t = snap.ws.profile.theme;
-  const set = (patch: Partial<CrmConfig['brand']>, toast = 'Branding updated') => save({ brand: { ...b, ...patch } }, toast);
-  // A colour picker fires while it is dragged: wait for it to settle so one choice is one undo step.
-  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
-  const colour = (key: 'accent' | 'primary', v: string) => {
-    clearTimeout(timer.current);
-    timer.current = setTimeout(() => set({ [key]: v }), 300);
-  };
-  const siteFont = t?.font_heading ?? null;
-  return (
-    <div className="cols">
-      <Card title="How strongly it looks like you">
-        <div className="stack">
-          <div className="seg" role="group" aria-label="Strength">
-            {(['subtle', 'balanced', 'bold'] as const).map((s) => <button key={s} type="button" aria-pressed={b.strength === s} onClick={() => set({ strength: s })}>{s[0].toUpperCase() + s.slice(1)}</button>)}
-          </div>
-          <div className="small muted">Subtle keeps a neutral CRM with your accent. Bold puts your header colour on the sidebar too. Colours are always adjusted so text stays readable.</div>
-          <Field label="Light or dark">
-            <div className="seg" role="group" aria-label="Mode">
-              {(['auto', 'light', 'dark'] as const).map((m) => <button key={m} type="button" aria-pressed={b.mode === m} onClick={() => set({ mode: m })}>{m === 'auto' ? 'Follow my device' : m[0].toUpperCase() + m.slice(1)}</button>)}
-            </div>
-          </Field>
-          <label className="row"><input type="checkbox" checked={b.show_logo} onChange={(e) => set({ show_logo: e.target.checked })} style={{ width: 18, height: 18 }} /> Show the logo in the sidebar</label>
-        </div>
-      </Card>
-      <Card title="Colours and font">
-        <div className="stack">
-          <ColourField label="Accent" hint="Buttons, highlights and charts" value={b.accent ?? t?.accent ?? '#0e7490'} site={t?.accent ?? null} custom={Boolean(b.accent)} onChange={(v) => colour('accent', v)} onReset={() => set({ accent: null }, 'Accent back to the website\'s')} />
-          <ColourField label="Header" hint="The sidebar, when the strength is bold" value={b.primary ?? t?.primary ?? '#11202a'} site={t?.primary ?? null} custom={Boolean(b.primary)} onChange={(v) => colour('primary', v)} onReset={() => set({ primary: null }, 'Header back to the website\'s')} />
-          <Field label="Heading font" hint={siteFont ? `Your website uses ${siteFont}${t?.heading_google ? '' : '; we show the nearest free font'}.` : undefined}>
-            <select value={b.font_heading ?? ''} onChange={(e) => set({ font_heading: e.target.value || null })}>
-              <option value="">{siteFont ? `Your website's (${siteFont})` : 'Our default'}</option>
-              {FONTS.filter((f) => f !== siteFont).map((f) => <option key={f}>{f}</option>)}
-            </select>
-          </Field>
-        </div>
-      </Card>
-    </div>
-  );
+function Head({ title, text }: { title: string; text: string }) {
+  return <div><h1>{title}</h1><p className="muted mt-8" style={{ maxWidth: '64ch' }}>{text}</p></div>;
 }
 
-function ColourField({ label, hint, value, site, custom, onChange, onReset }: { label: string; hint: string; value: string; site: string | null; custom: boolean; onChange: (v: string) => void; onReset: () => void }) {
-  const [v, setV] = useState(value);
-  useEffect(() => { setV(value); }, [value]);
+function Found({ draft, choosePreset, myName, rename }: { draft: CrmConfig; choosePreset: (p: PresetId) => void; myName: string; rename: (n: string) => void }) {
+  const snap = useSnap();
+  const p = snap.ws.profile;
+  const fromWeb = draft.products.filter((x) => x.source === 'website').length;
+  const facts = [
+    { icon: 'palette', label: 'Your colours and fonts', ok: Boolean(p.theme?.accent || p.theme?.palette?.length) },
+    { icon: 'products', label: fromWeb ? `${plural(fromWeb, 'product')} with prices` : 'No prices we could read', ok: fromWeb > 0 },
+    { icon: 'shield', label: p.policies.length ? `${plural(p.policies.length, 'policy', 'policies')}: ${p.policies.slice(0, 3).map((x) => x.title).join(', ')}` : 'No policy pages', ok: p.policies.length > 0 },
+    { icon: 'chat', label: p.faqs.length ? `${plural(p.faqs.length, 'question')} your site answers` : 'No FAQs', ok: p.faqs.length > 0 },
+    { icon: 'wand', label: p.tone ? `How you write: ${p.tone}` : 'No clear writing style', ok: Boolean(p.tone) },
+    { icon: 'contacts', label: p.audience ? `Who you sell to: ${p.audience}` : 'Who you sell to: not said', ok: Boolean(p.audience) },
+  ];
   return (
-    <div className="field">
-      <span className="field-label">{label}</span>
-      <div className="row">
-        <input type="color" value={/^#[0-9a-f]{6}$/i.test(v) ? v : '#000000'} onChange={(e) => { setV(e.target.value); onChange(e.target.value); }} aria-label={label} style={{ width: 52, height: 38, padding: 2, border: '1px solid var(--line-strong)', borderRadius: 8, background: 'var(--panel)' }} />
-        <span className="num small">{v}</span>
-        {custom && site && <Button small kind="ghost" onClick={onReset}>Use the website's</Button>}
+    <>
+      <div>
+        <Badge tone="accent">{p.site ? `We read ${plural(p.pages_read.length, 'page')} of ${p.site}` : 'Set up from our examples'}</Badge>
+        <h1 className="mt-12">Welcome to your CRM{myName ? `, ${myName.split(' ')[0]}` : ''}.</h1>
+        <p className="muted mt-8" style={{ maxWidth: '64ch' }}>{p.description ?? p.tagline ?? `We built this around ${p.name}.`} Here is what we found, and what the CRM does with it.</p>
       </div>
-      <span className="field-hint">{hint}{!site ? '. Not found on the website.' : ''}</span>
-    </div>
-  );
-}
-
-// ── Pipeline and words ────────────────────────────────────────────────────
-
-function Pipeline() {
-  const snap = useSnap();
-  const [stages, setStages] = useState<Stage[]>(snap.config.stages);
-  const [terms, setTerms] = useState(snap.config.terms);
-  useEffect(() => { setStages(snap.config.stages); }, [snap.config.stages]);
-  useEffect(() => { setTerms(snap.config.terms); }, [snap.config.terms]);
-  const counts = (id: string) => snap.data.deals.filter((d) => d.stage === id).length;
-  const dirty = JSON.stringify(stages) !== JSON.stringify(snap.config.stages);
-  const valid = stages.some((s) => s.kind === 'open') && stages.some((s) => s.kind === 'won') && stages.some((s) => s.kind === 'lost') && stages.every((s) => s.label.trim());
-  const move = (i: number, by: number) => {
-    const next = [...stages];
-    const [x] = next.splice(i, 1);
-    next.splice(i + by, 0, x);
-    setStages(next);
-  };
-  const edit = (i: number, patch: Partial<Stage>) => setStages(stages.map((s, j) => (j === i ? { ...s, ...patch } : s)));
-  const preset = PRESETS[snap.config.preset];
-  return (
-    <div className="cols">
-      <Card title="Stages" action={<Button small icon="plus" onClick={() => setStages([...stages.filter((s) => s.kind === 'open'), { id: newId('s'), label: 'New stage', probability: 50, kind: 'open' }, ...stages.filter((s) => s.kind !== 'open')])}>Add a stage</Button>}>
-        <div className="stage-row small muted"><span>Name</span><span>Chance to win</span><span>Kind</span><span /></div>
-        {stages.map((s, i) => (
-          <div className="stage-row" key={s.id}>
-            <input className="input" value={s.label} onChange={(e) => edit(i, { label: e.target.value })} aria-label="Stage name" />
-            <label className="row" style={{ flexWrap: 'nowrap', gap: 4 }}><input className="input" inputMode="numeric" value={s.probability} disabled={s.kind !== 'open'} onChange={(e) => edit(i, { probability: Math.min(100, Number(e.target.value.replace(/\D/g, '')) || 0) })} aria-label="Chance to win" />%</label>
-            <select className="input" value={s.kind} onChange={(e) => edit(i, { kind: e.target.value as Stage['kind'], probability: e.target.value === 'won' ? 100 : e.target.value === 'lost' ? 0 : s.probability })} aria-label="Kind">
-              <option value="open">Open</option><option value="won">Won</option><option value="lost">Lost</option>
-            </select>
-            <span className="row" style={{ flexWrap: 'nowrap', gap: 2 }}>
-              <Button small kind="ghost" icon="up" title="Move up" disabled={i === 0} onClick={() => move(i, -1)} />
-              <Button small kind="ghost" icon="down" title="Move down" disabled={i === stages.length - 1} onClick={() => move(i, 1)} />
-              <Button small kind="ghost" icon="trash" title={counts(s.id) ? `Remove (its ${counts(s.id)} move to the first stage)` : 'Remove'} onClick={() => setStages(stages.filter((_, j) => j !== i))} />
-            </span>
-          </div>
-        ))}
-        <div className="row" style={{ marginTop: 12 }}>
-          <Button kind="primary" disabled={!dirty || !valid} onClick={() => save({ stages }, 'Pipeline saved')}>Save pipeline</Button>
-          {dirty && <Button kind="ghost" onClick={() => setStages(snap.config.stages)}>Cancel</Button>}
-          <Button kind="ghost" onClick={() => setStages(preset.stages.map((s) => ({ ...s })))}>Use our {preset.terms.deal.toLowerCase()} stages</Button>
-        </div>
-        {!valid && <div className="small" style={{ color: 'var(--danger)', marginTop: 6 }}>A pipeline needs at least one open stage, one won and one lost, each with a name.</div>}
-        <div className="small muted" style={{ marginTop: 6 }}>{snap.config.terms.deals} in a removed stage move to the first open stage.</div>
-      </Card>
-      <Card title="Your words">
-        <div className="stack">
-          <div className="grid-2">
-            <Field label="A deal is called"><input value={terms.deal} onChange={(e) => setTerms({ ...terms, deal: e.target.value })} /></Field>
-            <Field label="Plural"><input value={terms.deals} onChange={(e) => setTerms({ ...terms, deals: e.target.value })} /></Field>
-            <Field label="A company is called"><input value={terms.company} onChange={(e) => setTerms({ ...terms, company: e.target.value })} /></Field>
-            <Field label="Plural"><input value={terms.companies} onChange={(e) => setTerms({ ...terms, companies: e.target.value })} /></Field>
-            <Field label="A contact is called"><input value={terms.contact} onChange={(e) => setTerms({ ...terms, contact: e.target.value })} /></Field>
-            <Field label="Plural"><input value={terms.contacts} onChange={(e) => setTerms({ ...terms, contacts: e.target.value })} /></Field>
-            <Field label="Value is called"><input value={terms.value} onChange={(e) => setTerms({ ...terms, value: e.target.value })} /></Field>
-          </div>
-          <div className="row">
-            <Button kind="primary" disabled={JSON.stringify(terms) === JSON.stringify(snap.config.terms) || Object.values(terms).some((x) => !x.trim())} onClick={() => save({ terms: Object.fromEntries(Object.entries(terms).map(([k, v]) => [k, v.trim()])) as CrmConfig['terms'] }, 'Words saved')}>Save words</Button>
-          </div>
-          <Field label="Lead sources" hint="One per line">
-            <ListEditor value={snap.config.sources} onSave={(sources) => save({ sources }, 'Sources saved')} />
-          </Field>
-          <Field label="Reasons you lose" hint="One per line">
-            <ListEditor value={snap.config.lost_reasons} onSave={(lost_reasons) => save({ lost_reasons }, 'Reasons saved')} />
-          </Field>
-        </div>
-      </Card>
-    </div>
-  );
-}
-
-function ListEditor({ value, onSave }: { value: string[]; onSave: (v: string[]) => void }) {
-  const [v, setV] = useState(value.join('\n'));
-  useEffect(() => { setV(value.join('\n')); }, [value]);
-  const commit = () => {
-    const list = [...new Set(v.split('\n').map((x) => x.trim()).filter(Boolean))].slice(0, 20);
-    if (list.length && list.join('\n') !== value.join('\n')) onSave(list);
-  };
-  return <textarea value={v} onChange={(e) => setV(e.target.value)} onBlur={commit} rows={Math.min(8, value.length + 1)} />;
-}
-
-// ── Products ──────────────────────────────────────────────────────────────
-
-const UNITS = Object.keys(UNIT_LABEL) as NonNullable<PriceUnit>[];
-
-function Products() {
-  const snap = useSnap();
-  const [list, setList] = useState<Product[]>(snap.config.products);
-  useEffect(() => { setList(snap.config.products); }, [snap.config.products]);
-  const dirty = JSON.stringify(list) !== JSON.stringify(snap.config.products);
-  const edit = (i: number, patch: Partial<Product>) => setList(list.map((p, j) => (j === i ? { ...p, ...patch, source: 'edited' } : p)));
-  const guessed = snap.config.products.filter((p) => p.source === 'guessed' || p.source === 'example').length;
-  return (
-    <Card title="Products and prices" action={<Button small icon="plus" onClick={() => setList([...list, { id: newId('p'), name: 'New product', description: null, price: 100, unit: 'month', category: null, source: 'edited' }])}>Add</Button>}>
-      {guessed > 0 && <div className="small" style={{ marginBottom: 10 }}>{guessed} {guessed === 1 ? 'price is' : 'prices are'} our example{guessed === 1 ? '' : 's'}, because your website did not list {guessed === 1 ? 'it' : 'them'}. Put in your real ones and the AI and the demo data use them.</div>}
-      <div className="stack">
-        {list.map((p, i) => (
-          <div key={p.id} className="card" style={{ padding: 12, boxShadow: 'none' }}>
-            <div className="spread" style={{ marginBottom: 8 }}><SourceChip source={p.source} /><Button small kind="ghost" icon="trash" title="Remove" disabled={list.length <= 1} onClick={() => setList(list.filter((_, j) => j !== i))} /></div>
-            <div className="grid-2">
-              <Field label="Name"><input value={p.name} onChange={(e) => edit(i, { name: e.target.value })} /></Field>
-              <div className="grid-2">
-                <Field label="Price (£)"><input inputMode="decimal" value={p.price} onChange={(e) => edit(i, { price: Number(e.target.value.replace(/[^\d.]/g, '')) || 0 })} /></Field>
-                <Field label="Per">
-                  <select value={p.unit ?? 'one_off'} onChange={(e) => edit(i, { unit: e.target.value as PriceUnit })}>
-                    {UNITS.map((u) => <option key={u} value={u}>{UNIT_LABEL[u]}</option>)}
-                  </select>
-                </Field>
-              </div>
-            </div>
-            <div style={{ marginTop: 8 }}><Field label="Description"><input value={p.description ?? ''} onChange={(e) => edit(i, { description: e.target.value || null })} /></Field></div>
+      <div className="grid g-2" style={{ gap: 8 }}>
+        {facts.map((f) => (
+          <div key={f.label} className="inset row" style={{ gap: 10 }}>
+            <Icon name={f.icon} size={16} />
+            <span className="small grow">{f.label}</span>
+            {f.ok ? <SourceChip source="website" /> : <SourceChip source="example" />}
           </div>
         ))}
       </div>
-      <div className="row" style={{ marginTop: 12 }}>
-        <Button kind="primary" disabled={!dirty || list.some((p) => !p.name.trim())} onClick={() => save({ products: list.map((p) => ({ ...p, name: p.name.trim() })) }, 'Products saved')}>Save products</Button>
-        {dirty && <Button kind="ghost" onClick={() => setList(snap.config.products)}>Cancel</Button>}
-      </div>
-      <div className="small muted" style={{ marginTop: 8 }}>New prices apply to products you add to {snap.config.terms.deals.toLowerCase()} from now on. To see them across the demo data, load new data in Demo data.</div>
-    </Card>
-  );
-}
-
-// ── Custom fields ─────────────────────────────────────────────────────────
-
-function Fields() {
-  const snap = useSnap();
-  const [list, setList] = useState<CustomField[]>(snap.config.fields);
-  useEffect(() => { setList(snap.config.fields); }, [snap.config.fields]);
-  const dirty = JSON.stringify(list) !== JSON.stringify(snap.config.fields);
-  const edit = (i: number, patch: Partial<CustomField>) => setList(list.map((f, j) => (j === i ? { ...f, ...patch } : f)));
-  return (
-    <Card title="Custom fields" action={<Button small icon="plus" onClick={() => setList([...list, { id: newId('f'), label: 'New field', type: 'text', on: 'deal' }])}>Add a field</Button>}>
-      <div className="small muted" style={{ marginBottom: 10 }}>The things your team needs on every {snap.config.terms.deal.toLowerCase()} or {snap.config.terms.contact.toLowerCase()}. They show in the record drawer.</div>
-      <div className="stack">
-        {list.map((f, i) => (
-          <div className="grid-2" key={f.id} style={{ alignItems: 'end', borderBottom: '1px solid var(--line)', paddingBottom: 10 }}>
-            <Field label="Name"><input value={f.label} onChange={(e) => edit(i, { label: e.target.value })} /></Field>
-            <div className="row" style={{ flexWrap: 'nowrap', alignItems: 'end' }}>
-              <Field label="Type">
-                <select value={f.type} onChange={(e) => edit(i, { type: e.target.value as CustomField['type'], options: e.target.value === 'select' ? f.options ?? ['Option 1', 'Option 2'] : undefined })}>
-                  <option value="text">Text</option><option value="number">Number</option><option value="date">Date</option><option value="select">Choice</option>
-                </select>
-              </Field>
-              <Field label="On">
-                <select value={f.on} onChange={(e) => edit(i, { on: e.target.value as CustomField['on'] })}>
-                  <option value="deal">{snap.config.terms.deals}</option><option value="contact">{snap.config.terms.contacts}</option>
-                </select>
-              </Field>
-              <Button kind="ghost" icon="trash" title="Remove" onClick={() => setList(list.filter((_, j) => j !== i))} />
-            </div>
-            {f.type === 'select' && <Field label="Choices" hint="Separate with commas"><input value={(f.options ?? []).join(', ')} onChange={(e) => edit(i, { options: e.target.value.split(',').map((x) => x.trim()).filter(Boolean) })} /></Field>}
-          </div>
-        ))}
-      </div>
-      <div className="row" style={{ marginTop: 12 }}>
-        <Button kind="primary" disabled={!dirty || list.some((f) => !f.label.trim())} onClick={() => save({ fields: list }, 'Fields saved')}>Save fields</Button>
-        {dirty && <Button kind="ghost" onClick={() => setList(snap.config.fields)}>Cancel</Button>}
-      </div>
-    </Card>
-  );
-}
-
-// ── Agents ────────────────────────────────────────────────────────────────
-
-function Agents() {
-  const snap = useSnap();
-  const a = snap.config.agents;
-  const set = (patch: Partial<AgentSettings>) => save({ agents: { ...a, ...patch } }, 'Agents updated');
-  const icp = snap.config.icp;
-  const sectors = [...new Set(snap.data.companies.map((c) => c.sector))].sort();
-  return (
-    <div className="cols">
-      <Card title="What your agents do">
-        <div className="list">
-          <AgentRow on={a.chaser.on} set={(on) => set({ chaser: { ...a.chaser, on } })} name="Chaser" what={`Drafts a follow-up when a ${snap.config.terms.deal.toLowerCase()} has had nothing logged for a while. Each draft takes a new angle and waits for your approval.`}>
-            <label className="row small">After <input className="input" style={{ width: 64, minHeight: 32 }} inputMode="numeric" value={a.chaser.quiet_days} onChange={(e) => { const n = Number(e.target.value.replace(/\D/g, '')); if (n >= 2 && n <= 90) set({ chaser: { ...a.chaser, quiet_days: n } }); }} /> quiet days</label>
-          </AgentRow>
-          <AgentRow on={a.hygiene.on} set={(on) => set({ hygiene: { ...a.hygiene, on } })} name="Hygiene" what="Moves close dates that have passed, flags deals stuck in one stage and suggests a next step where there is none.">
-            <label className="row small">Stuck after <input className="input" style={{ width: 64, minHeight: 32 }} inputMode="numeric" value={a.hygiene.stuck_days} onChange={(e) => { const n = Number(e.target.value.replace(/\D/g, '')); if (n >= 5 && n <= 180) set({ hygiene: { ...a.hygiene, stuck_days: n } }); }} /> days</label>
-          </AgentRow>
-          <AgentRow on={a.logger.on} set={(on) => set({ logger: { on } })} name="Logger" what="Turns call notes into a summary, the next step and tasks. In the live CRM it also logs calls and emails from your phone system and mailbox." />
-          <AgentRow on={a.scorer.on} set={(on) => set({ scorer: { on } })} name="Scorer" what={`Scores every ${snap.config.terms.contact.toLowerCase()} 0 to 100 on fit to your ideal customer and how engaged they are.`} />
-          <AgentRow on={a.briefing.on} set={(on) => set({ briefing: { on } })} name="Briefing" what="Picks the three deals most worth your time each morning, and says why." />
+      <div>
+        <h3 style={{ fontSize: 16 }}>What kind of business are you?</h3>
+        <p className="small muted mt-4">We guessed {PRESETS[snap.config.preset].label.toLowerCase()}{p.industry_signals.length ? ` from words like “${p.industry_signals.slice(0, 3).join('”, “')}”` : ''}. It sets your stages, words and examples.</p>
+        <div className="pick mt-12">
+          {PRESET_IDS.map((id) => (
+            <button key={id} type="button" className={`pick-item${draft.preset === id ? ' on' : ''}`} aria-pressed={draft.preset === id} onClick={() => choosePreset(id)}>
+              <b>{PRESETS[id].label}</b>
+              <span>{PRESETS[id].stages.filter((s) => s.kind === 'open').map((s) => s.label).slice(0, 4).join(' → ')}</span>
+            </button>
+          ))}
         </div>
-      </Card>
-      <Card title="Your ideal customer">
-        <div className="stack">
-          <div className="small muted">The scorer uses this for fit. We started it from what your website says you do.</div>
-          <Field label="Sectors">
-            <div className="chips">
-              {sectors.map((s) => (
-                <button key={s} type="button" className="chip" aria-pressed={icp.sectors.includes(s)} style={icp.sectors.includes(s) ? { background: 'var(--accent-soft)', color: 'var(--accent-soft-ink)', borderColor: 'var(--accent)' } : undefined}
-                  onClick={() => save({ icp: { ...icp, sectors: icp.sectors.includes(s) ? icp.sectors.filter((x) => x !== s) : [...icp.sectors, s] } }, 'Ideal customer updated')}>{s}</button>
-              ))}
-            </div>
-          </Field>
-          <div className="grid-2">
-            <Field label="Staff, from"><input inputMode="numeric" defaultValue={icp.min_staff} onBlur={(e) => { const n = Number(e.target.value) || 1; if (n !== icp.min_staff) save({ icp: { ...icp, min_staff: n } }, 'Ideal customer updated'); }} /></Field>
-            <Field label="to"><input inputMode="numeric" defaultValue={icp.max_staff} onBlur={(e) => { const n = Number(e.target.value) || icp.max_staff; if (n !== icp.max_staff) save({ icp: { ...icp, max_staff: n } }, 'Ideal customer updated'); }} /></Field>
+      </div>
+      <label className="col" style={{ gap: 6, maxWidth: 360 }}>
+        <span className="small" style={{ fontWeight: 600 }}>Your name, for the demo</span>
+        <input className="input" value={myName} maxLength={40} onChange={(e) => rename(e.target.value)} placeholder="Your first and last name" />
+        <span className="xsmall faint">It stays in this demo. Letters only.</span>
+      </label>
+    </>
+  );
+}
+
+/** A slice of the CRM in the chosen look: the real components on the real glass. */
+function Preview() {
+  return (
+    <div className="preview-mini" aria-hidden="true">
+      <div style={{ position: 'absolute', inset: 0, background: 'var(--backdrop)' }} />
+      <div style={{ position: 'absolute', inset: 16, display: 'grid', gridTemplateColumns: '150px 1fr', gap: 12 }}>
+        <div className="glass card side-like" style={{ padding: 12, display: 'flex', flexDirection: 'column', gap: 6, background: 'var(--side)' }}>
+          {['Home', 'Inbox', 'Deals', 'Agents'].map((x, i) => <span key={x} className={`nav-item${i === 2 ? ' on' : ''}`} style={{ height: 28 }}>{x}</span>)}
+        </div>
+        <div className="col" style={{ gap: 10 }}>
+          <div className="glass card" style={{ padding: 14 }}>
+            <span className="xsmall faint">Won this quarter</span>
+            <div className="num" style={{ fontSize: 24, fontWeight: 650, fontFamily: 'var(--font-heading)' }}>£84,300</div>
+            <div className="progress ok mt-8"><i style={{ width: '72%' }} /></div>
+          </div>
+          <div className="row" style={{ gap: 8 }}>
+            <span className="btn btn-primary btn-sm">Approve</span><span className="btn btn-sm">Edit</span><span className="btn btn-ai btn-sm"><Icon name="spark" size={12} />Ask AI</span>
+            <span className="badge badge-ok">Healthy</span><span className="badge badge-warn">Quiet 12 days</span>
           </div>
         </div>
-      </Card>
-    </div>
-  );
-}
-
-function AgentRow({ on, set, name, what, children }: { on: boolean; set: (on: boolean) => void; name: string; what: string; children?: React.ReactNode }) {
-  return (
-    <div className="list-item">
-      <input type="checkbox" checked={on} onChange={(e) => set(e.target.checked)} aria-label={`${name} agent on`} style={{ width: 20, height: 20, marginTop: 2 }} />
-      <div className="grow">
-        <div>{name} agent</div>
-        <div className="small muted">{what}</div>
-        {on && children ? <div style={{ marginTop: 6 }}>{children}</div> : null}
       </div>
     </div>
   );
 }
 
-// ── Team ──────────────────────────────────────────────────────────────────
-
-function Team() {
+function Build({ draft, setDraft }: { draft: CrmConfig; setDraft: (c: CrmConfig) => void }) {
   const snap = useSnap();
-  const [team, setTeam] = useState(snap.config.team);
-  useEffect(() => { setTeam(snap.config.team); }, [snap.config.team]);
-  const dirty = JSON.stringify(team) !== JSON.stringify(snap.config.team);
+  const p = snap.ws.profile;
+  const on = Object.entries(draft.modules).filter(([, v]) => v).length;
+  const agents = Object.values(draft.agents).filter((a) => a.on).length;
+  const acting = Object.values(draft.agents).filter((a) => a.on && a.mode === 'auto').length;
+  const summary = useMemo(() => [
+    `${PRESETS[draft.preset].label}, ${draft.brand.theme === 'site' ? 'light or dark as your site is' : draft.brand.theme}`,
+    `${plural(draft.products.filter((x) => x.active !== false).length, 'product')} on sale`,
+    `${draft.pipelines.length > 1 ? `${draft.pipelines.length} pipelines` : 'One pipeline'}, ${plural(draft.pipelines[0].stages.filter((s) => s.kind === 'open').length, 'open stage')}`,
+    `${plural(draft.team.length, 'person', 'people')} in the team`,
+    `${on} of 5 features, ${agents} agents${acting ? ` (${acting} acting on their own)` : ''}, AI ${draft.ai.on ? 'on' : 'off'}`,
+  ], [draft]);
   return (
-    <Card title="Your team">
-      <div className="small muted" style={{ marginBottom: 10 }}>Rename the team to yours. Who you are decides whose tasks and briefing you see.</div>
-      <div className="stack">
-        {team.map((m, i) => (
-          <div className="grid-2" key={m.id}>
-            <Field label="Name"><input value={m.name} onChange={(e) => setTeam(team.map((x, j) => (j === i ? { ...x, name: e.target.value } : x)))} /></Field>
-            <Field label="Role"><input value={m.role} onChange={(e) => setTeam(team.map((x, j) => (j === i ? { ...x, role: e.target.value } : x)))} /></Field>
-          </div>
-        ))}
-        <Field label="You are">
-          <select value={snap.config.me} onChange={(e) => save({ me: e.target.value }, 'Switched user')}>
-            {snap.config.team.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
-          </select>
-        </Field>
+    <>
+      <Head title="Build your CRM" text={`We will fill it with practice companies, people, ${draft.terms.deals.toLowerCase()}, emails, tickets and meetings, all made up, all built around what ${p.name} sells.`} />
+      <div>
+        <h3 style={{ fontSize: 16, marginBottom: 8 }}>How busy should it be?</h3>
+        <Segmented label="How busy" value={draft.volume} onChange={(v) => setDraft({ ...draft, volume: v })} options={[{ id: 'light', label: 'Quiet' }, { id: 'standard', label: 'Normal' }, { id: 'busy', label: 'Busy' }]} />
+        <p className="xsmall faint mt-8">{draft.volume === 'light' ? 'Fewer records: easy to find your way around.' : draft.volume === 'busy' ? 'A full pipeline and plenty of history: closer to a real team’s CRM.' : 'A healthy pipeline and a few months of history.'}</p>
       </div>
-      <div className="row" style={{ marginTop: 12 }}>
-        <Button kind="primary" disabled={!dirty || team.some((m) => !m.name.trim())} onClick={() => save({ team: team.map((m) => ({ ...m, name: m.name.trim().slice(0, 40), role: m.role.trim().slice(0, 40) })) }, 'Team saved')}>Save team</Button>
-        {dirty && <Button kind="ghost" onClick={() => setTeam(snap.config.team)}>Cancel</Button>}
+      <div className="inset">
+        <b className="small">You chose</b>
+        <ul className="why mt-8">{summary.map((s) => <li key={s}><Icon name="check" size={13} />{s}</li>)}</ul>
       </div>
-    </Card>
-  );
-}
-
-// ── Demo data ─────────────────────────────────────────────────────────────
-
-function DemoData() {
-  const snap = useSnap();
-  const [armed, setArmed] = useState<'' | 'reset' | 'fresh'>('');
-  const go = (fresh: boolean) => {
-    if (armed !== (fresh ? 'fresh' : 'reset')) return setArmed(fresh ? 'fresh' : 'reset');
-    setArmed('');
-    void store().reset(fresh);
-  };
-  return (
-    <Card title="Demo data">
-      <div className="stack">
-        <div className="small">There are {snap.data.companies.length} {snap.config.terms.companies.toLowerCase()}, {snap.data.contacts.length} {snap.config.terms.contacts.toLowerCase()} and {snap.data.deals.length} {snap.config.terms.deals.toLowerCase()}, all invented. Their phone numbers are ones Ofcom keeps for drama and their emails are on .example addresses, so nothing reaches a real person.</div>
-        <div className="small muted">{snap.synced === 'account' ? 'Your changes are saved to your Claude account, so they follow you between devices.' : snap.synced === 'local' ? 'Your changes are saved in this browser.' : 'Your changes last for this visit.'} Settings are kept when you reset the data.</div>
-        <div className="row">
-          <Button onClick={() => go(false)} kind={armed === 'reset' ? 'danger' : 'plain'}>{armed === 'reset' ? 'Click again: undo all my changes' : 'Reset to how it started'}</Button>
-          <Button onClick={() => go(true)} kind={armed === 'fresh' ? 'danger' : 'plain'}>{armed === 'fresh' ? 'Click again: replace the data' : 'Load different companies'}</Button>
-        </div>
-      </div>
-    </Card>
+      <p className="small muted"><Icon name="lock" size={13} /> Nothing in the demo is ever sent to anyone. Every email the AI writes waits for you, and you can reset the data whenever you like.</p>
+    </>
   );
 }

@@ -7,7 +7,9 @@ ask before anything is sent." A prospect opens it with a key and finds it
 already set up for their business.
 
 ```
-Status:       phase 1 built: scout, CLI, app, agents, AI layer, tests, walkthrough
+Status:       phase 2 (v2) built: glass design from the website, set-up wizard,
+              HubSpot-class features, ten agents, workflows that run, AI throughout
+              phase 1 built: scout, CLI, app, agents, AI layer, tests, walkthrough
 Owner:        Alex
 Hosting:      claude.ai artifact only, until decided (§3, D1)
 Next review:  after Alex has tried the sample and one real prospect's demo
@@ -43,7 +45,7 @@ adapted, so either can move to its own repository.
 JSON file per demo, published with claude.ai's artifact tools. Inside
 claude.ai it can ask Claude (the AI layer) and keep each visitor's changes in
 their own private storage. Moving to `nabl.agency/demo/crm` later means
-serving the same files behind the Worker (§6).
+serving the same files behind the Worker (§7).
 
 **D2. The key is the address.** With no server to check a key, a workspace is
 published as `w/<id>.json`, where the id is 96 bits of SHA-256 over the key.
@@ -84,15 +86,69 @@ give are marked "Example price: check it" everywhere they appear.
   drag and drop, undo, logging a call, approving a draft, settings, dark mode
   and a phone, with screenshots.
 
-## 5. Next
+## 5. Phase 2: v2 (built)
+
+Alex's brief after trying phase 1: more modern and minimal, a glass look that
+follows the business's website (light or dark as the site is), and far more
+set-up, features and functionality: "think HubSpot and similar, with extra AI".
+
+**D7. The look follows the website.** Light or dark comes from the site's own
+background, not the viewer's setting (which stays an option). Surfaces are
+frosted glass over a soft mesh of the brand's colours; every text colour is
+still checked for contrast against the glass as it composites on the ground.
+Glass, clear or solid, and mesh, aurora or plain, are settings.
+
+**D8. HubSpot-class objects on one model.** Contacts, companies, deals and
+tickets share property definitions (system ones in code, custom ones in the
+config), so one index page (table or board, filters, saved views, bulk
+actions) and one record page (properties, timeline, associations, AI panel)
+serve all four. Around them: inbox, tasks, meetings, quotes, products,
+sequences, workflows, agents, dashboards and reports, forecast and goals,
+campaigns, forms, knowledge base, lists.
+
+**D9. Agents have autonomy, within guardrails.** Each agent is off, suggests
+(waits in Approvals) or acts on its own for low-risk changes (dates, next
+steps, owners, categories), logged and undoable. Emails and replies always
+wait for a person, and in the demo nothing is ever sent.
+
+**D10. Workflows run.** Enabled workflows fire on events in the demo (deal
+stage changes, records created, tickets opened, forms submitted) and do their
+create-task, set-property, assign, notify, enrol and draft steps for real;
+waits are shown, not slept.
+
+**D11. Set-up is a wizard, then Settings.** On first open a wizard walks
+through what was read from the site, the look, products, pipelines and words,
+team, features, AI and agents, and how much demo data, then builds the
+workspace from those choices. The wizard is per browser, so each visitor to a
+shared demo sees it once. Settings covers the same and more: notifications,
+custom properties, quote terms, lead scoring, service levels, integrations
+(shown, not connected), and the demo data (reset, rebuild, export as JSON).
+Each record list imports a CSV, with its columns matched to properties. An
+audit log page was left out: the timeline and the approvals history already
+show who changed what.
+
+**D12. Scores are rules, said so.** Lead, win and health scores are worked out
+from the record (fit, engagement, stage, activity, tickets) and each shows its
+reasons. The AI explains and drafts; it does not invent the numbers.
+
+Built and checked: 23 unit tests (the seed's links, dates, numbers and emails;
+every agent; scores; forecast; triage; reports and workflows from words; the
+theme's contrast across every look setting), and a walkthrough in Chromium
+over the door, the wizard, every page, the board, a record, logging a call,
+approvals, the inbox, a test form entry, a workflow and a report from words,
+settings, the Copilot with and without AI, saving across a reload, dark mode
+and a phone, with screenshots in `eval-results/walkthrough/`. The AI paths are
+tested against a stand-in for claude.ai's model, not the real thing.
+
+## 6. Next
 
 1. Alex tries the sample, then one real prospect's demo, and amends this plan.
 2. The model pass in the scout (free tier) for sites whose offer is only in
    prose.
 3. A "Demo sent" stage and a link from n.abl's own CRM to the demo it issued.
-4. Hosting (§6), when decided.
+4. Hosting (§7), when decided.
 
-## 6. When it moves to a server
+## 7. When it moves to a server
 
 Serve `dist/` at `nabl.agency/demo/crm` behind the Worker. The key check moves
 server-side: the door posts the key, the Worker hashes it and looks up the
