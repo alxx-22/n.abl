@@ -3,8 +3,9 @@
 // (nabl.agency/demo/*) or run on its own:
 //
 //   /demo/reception…        prospects: key entry, builder, live workspace
+//   /demo/crm/…             prospects: the CRM demo (demo-products/crm, built there)
 //   /demo/admin…            the team console (CONSOLE_PASSWORD)
-//   /demo/api/…             the prospect API (demo.ts) and /demo/api/admin (admin.ts)
+//   /demo/api/…             the prospect API (demo.ts), /demo/api/crm (crm.ts) and /demo/api/admin (admin.ts)
 //   /demo/ws/talk           a call from the browser
 //   /demo/twilio/…          the phone line
 //
@@ -38,10 +39,20 @@ import { BASE, DEV_HEADERS, HttpError, SECURITY_HEADERS, json, readBody, sameOri
 import { handleAdmin, isAdmin } from './admin.ts';
 import { DEMO_CALLS_PER_KEY, DEMO_CALLS_TOTAL, callSecondsLeft, callerId, callsByKey, demoSms, ended, handleDemo, owns, sessionWho } from './demo.ts';
 import { startSweeper } from '../demo/sweeper.ts';
+import { CRM_APP, handleCrm } from './crm.ts';
 import { startPager } from './maintenance.ts';
 
 const WEB = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'web');
 const DIST = join(WEB, 'dist');
+/** The CRM demo's app, built in its own folder (npm run build there); the Docker image keeps the two folders side by side. */
+const CRM_DIST = join(WEB, '..', '..', 'crm', 'web', 'dist');
+/** The CRM wears the business's own fonts, which come from Google Fonts. */
+const CRM_HEADERS: Record<string, string> = {
+  ...SECURITY_HEADERS,
+  'content-security-policy': SECURITY_HEADERS['content-security-policy']
+    .replace("style-src 'self'", "style-src 'self' https://fonts.googleapis.com")
+    .replace("font-src 'self' data:", "font-src 'self' data: https://fonts.gstatic.com"),
+};
 const HMR_PATH = `${BASE}/__vite_hmr`;
 const TYPES: Record<string, string> = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
@@ -142,6 +153,29 @@ export async function startServer(config: Config = loadConfig(), opts: ServerOpt
     res.end();
   };
 
+  /** The CRM's built files. It routes after the # itself, so any other path is its page; w/ holds artifact copies, never served. */
+  const serveCrm = async (req: IncomingMessage, res: ServerResponse, rel: string) => {
+    if (!existsSync(join(CRM_DIST, 'index.html'))) {
+      res.writeHead(503, { 'content-type': 'text/plain; charset=utf-8' });
+      return res.end('The CRM app has not been built. Run `npm run build` in demo-products/crm.');
+    }
+    const file = normalize(`/${rel}`).replace(/^([/\\]*\.\.)+/, '');
+    let full = join(CRM_DIST, file);
+    const isFile = full.startsWith(CRM_DIST) && !/^[/\\]w[/\\]/.test(file) && (await stat(full).then((s) => s.isFile(), () => false));
+    if (!isFile) {
+      if (extname(rel)) return json(res, 404, { error: 'not found' });
+      full = join(CRM_DIST, 'index.html');
+    }
+    const data = await readFile(full);
+    res.writeHead(200, {
+      'content-type': TYPES[extname(full)] ?? 'application/octet-stream',
+      // Fixed file names (app.js, app.css): always check for a newer build.
+      'cache-control': 'no-cache',
+      ...CRM_HEADERS,
+    });
+    res.end(req.method === 'HEAD' ? undefined : data);
+  };
+
   const server = createServer(async (req, res) => {
     const url = new URL(req.url ?? '/', 'http://local');
     const path = url.pathname;
@@ -154,6 +188,7 @@ export async function startServer(config: Config = loadConfig(), opts: ServerOpt
 
       // ── The APIs ────────────────────────────────────────────────────
       if (await handleAdmin(ctx, req, res, path, url)) return;
+      if (await handleCrm(ctx, req, res, path, url)) return;
       if (await handleDemo(ctx, req, res, path, url)) return;
       if (path.startsWith(`${BASE}/api/`)) return json(res, 404, { error: 'Not found.' });
 
@@ -168,6 +203,9 @@ export async function startServer(config: Config = loadConfig(), opts: ServerOpt
         res.writeHead(200, { 'content-type': 'text/plain; charset=utf-8', ...SECURITY_HEADERS });
         return res.end('User-agent: *\nDisallow: /\n');
       }
+      // ── The CRM demo's app ─────────────────────────────────────────
+      if (path === CRM_APP.slice(0, -1)) return redirect(res, CRM_APP + url.search);
+      if (path.startsWith(CRM_APP)) return await serveCrm(req, res, path.slice(CRM_APP.length));
       if (vite) {
         for (const [k, v] of Object.entries(DEV_HEADERS)) res.setHeader(k, v);
         return vite.middlewares(req, res, () => json(res, 404, { error: 'not found' }));

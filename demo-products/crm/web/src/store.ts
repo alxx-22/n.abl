@@ -1,9 +1,12 @@
 // The workspace in the browser. The base data is made from the workspace's
 // seed (shared/seed.ts), never stored; what the visitor changes is kept as
 // overrides, one per record, in this browser and, inside a claude.ai
-// artifact, in their own private db path as well. Reset throws the overrides
-// away. Every change can be undone. The agents (shared/agents.ts) run again
-// after every change, and those set to act on their own apply their low-risk
+// artifact, in their own private db path as well. On n.abl's demo service
+// (hosted.ts) the overrides live on the server instead, shared by everyone
+// with the code: each change is sent within a moment, and every few seconds
+// the page asks for the team's newer ones. Reset throws the overrides away.
+// Every change can be undone. The agents (shared/agents.ts) run again after
+// every change, and those set to act on their own apply their low-risk
 // changes straight away (BUILD-PLAN D9).
 
 import { useSyncExternalStore } from 'react';
@@ -15,6 +18,7 @@ import { day } from '../../src/shared/random.ts';
 import { KINDS } from '../../src/shared/types.ts';
 import type { Activity, Approval, Company, Contact, CrmConfig, Data, Deal, Kind, Task, WorkspaceFile } from '../../src/shared/types.ts';
 import { getDb } from './platform.ts';
+import { ApiError, api, browserId, type ServerChange, type ServerState } from './hosted.ts';
 
 interface Override {
   t: number;
@@ -39,7 +43,37 @@ export interface Snapshot {
   approvals: Approval[];
   today: string;
   version: number;
-  synced: 'local' | 'account' | 'memory';
+  synced: 'local' | 'account' | 'memory' | 'team';
+  /** On the demo service: whether the team has been through the set-up, and how saving is going. Null in an artifact. */
+  team: TeamState | null;
+}
+
+export type Setup = 'todo' | 'done' | 'skipped';
+
+export interface TeamState {
+  setup: Setup;
+  status: 'saved' | 'saving' | 'offline';
+  /** Who else has it open now, by the names they picked. */
+  here: string[];
+}
+
+/** A change that puts a record back as the data first had it (the server keeps one row per record, so this is a row too). */
+const AS_MADE = { __as_made: 1 } as const;
+const asMade = (v: unknown) => Boolean(v && typeof v === 'object' && (v as Record<string, unknown>).__as_made === 1);
+
+/** Which team member this browser is, by id and name, for the CRM's "you" and for who made each change. */
+export interface Member {
+  id: string | null;
+  name: string | null;
+}
+
+interface Remote {
+  generation: number;
+  seq: number;
+  setup: Setup;
+  status: TeamState['status'];
+  here: string[];
+  member: () => Member;
 }
 
 export interface Toast {
@@ -78,10 +112,23 @@ export class Store {
   onAuto: ((list: Approval[]) => void) | null = null;
   private tried = new Set<string>();
   private fallback: CrmConfig;
+  private remote: Remote | null = null;
+  /** Hosted: changes not yet sent, and those on their way. */
+  private queue = new Map<string, Override | undefined>();
+  private sending = new Map<string, Override | undefined>();
 
-  constructor(ws: WorkspaceFile) {
+  constructor(ws: WorkspaceFile, server?: { state: ServerState; member: () => Member }) {
     this.ws = ws;
-    this.fallback = normaliseConfig(ws.config, defaultConfig(ws.config?.preset ?? ws.profile.industry, ws.config?.products ?? null, {}, ws.profile, ws.config?.niche ?? null));
+    this.fallback = fallbackOf(ws);
+    if (server) {
+      this.remote = { generation: 0, seq: 0, setup: 'todo', status: 'saved', here: [], member: server.member };
+      this.synced = 'team';
+      this.saved = { v: 2, anchor: day(new Date()), seed: ws.seed, overrides: {} };
+      this.base = [] as unknown as Data;
+      this.load(server.state, false);
+      this.startSync();
+      return;
+    }
     const local = readLocal(ws.id);
     this.saved = local ?? { v: 2, anchor: day(new Date()), seed: ws.seed, overrides: {} };
     if (local) this.synced = 'local';
@@ -91,15 +138,38 @@ export class Store {
     void this.connect();
   }
 
+  /** Hosted: the team's data as the server holds it, made afresh (at open, and when someone replaced it). */
+  private load(state: ServerState, local: boolean) {
+    const w = state.workspace;
+    this.ws = w.file;
+    this.fallback = fallbackOf(w.file);
+    const overrides: Record<string, Override> = {};
+    for (const c of state.changes) if (!asMade(c.v)) overrides[c.k] = { t: c.t, v: c.v };
+    this.saved = { v: 2, anchor: w.meta.anchor, seed: w.meta.seed, seed_config: w.meta.seed_config ?? undefined, overrides };
+    this.remote!.generation = w.generation;
+    this.remote!.seq = state.seq;
+    this.remote!.setup = w.setup;
+    if (state.here) this.remote!.here = names(state.here);
+    this.queue.clear();
+    this.undoStack = [];
+    this.tried.clear();
+    this.base = this.seed(this.saved.seed_config, this.saved.seed, this.saved.anchor);
+    this.build(local);
+  }
+
   private seed(config: CrmConfig | undefined, seed: number, anchor: string): Data {
     return seedData(config ? normaliseConfig(config, this.fallback) : this.fallback, { seed, today: anchor, profile: this.ws.profile });
   }
 
   // ── Reading ────────────────────────────────────────────────────────────
 
-  private build() {
+  /** `local`: after a change made here. Agents act on their own only then, so two open pages never both act on the same thing. */
+  private build(local = true) {
     const ov = this.saved.overrides;
-    const config = ov.config?.v ? normaliseConfig(ov.config.v as CrmConfig, this.fallback) : this.fallback;
+    let config = ov.config?.v ? normaliseConfig(ov.config.v as CrmConfig, this.fallback) : this.fallback;
+    // Hosted: "you" is whichever team member this browser picked.
+    const mine = this.remote?.member().id;
+    if (mine && config.team.some((m) => m.id === mine)) config = { ...config, me: mine };
     const data = {} as Data;
     for (const kind of KINDS) {
       const list = new Map<string, unknown>();
@@ -124,10 +194,10 @@ export class Store {
     const today = day(new Date());
     const ctx: Ctx = { data, config, today, profile: this.ws.profile };
     const approvals = [...data.approvals, ...runAgents(ctx)].sort((a, b) => b.created.localeCompare(a.created));
-    this.snap = { ws: this.ws, config, data, approvals, today, version: (this.snap?.version ?? 0) + 1, synced: this.synced };
+    this.snap = { ws: this.ws, config, data, approvals, today, version: (this.snap?.version ?? 0) + 1, synced: this.synced, team: this.teamState() };
     // Agents set to act on their own: their low-risk proposals apply once, after this render.
     const auto = approvals.filter((a) => a.status === 'pending' && a.risk === 'low' && !this.tried.has(a.id) && (config.agents as unknown as Record<string, { on: boolean; mode: string }>)[a.agent]?.mode === 'auto');
-    if (auto.length && this.onAuto) {
+    if (auto.length && this.onAuto && (local || !this.remote)) {
       for (const a of auto) this.tried.add(a.id);
       queueMicrotask(() => this.onAuto?.(auto));
     }
@@ -138,8 +208,19 @@ export class Store {
     this.listeners.add(fn);
     return () => this.listeners.delete(fn);
   };
-  private emit() {
-    this.build();
+  private emit(local = true) {
+    this.build(local);
+    for (const fn of this.listeners) fn();
+  }
+
+  private teamState(): TeamState | null {
+    const r = this.remote;
+    return r ? { setup: r.setup, status: r.status, here: r.here } : null;
+  }
+
+  /** Only the team line changed (saving, who is here): a new snapshot without making the data again. */
+  private emitTeam() {
+    this.snap = { ...this.snap, team: this.teamState() };
     for (const fn of this.listeners) fn();
   }
 
@@ -155,6 +236,7 @@ export class Store {
     this.saved.overrides[key] = { t: Date.now(), v };
     this.persistLocal();
     void this.persistRemote(key);
+    this.send(key);
   }
 
   private depth = 0;
@@ -217,6 +299,7 @@ export class Store {
       if (s.prev === undefined) delete this.saved.overrides[s.key];
       else this.saved.overrides[s.key] = s.prev;
       void this.persistRemote(s.key);
+      this.send(s.key);
     };
     restore(step);
     this.persistLocal();
@@ -230,6 +313,18 @@ export class Store {
    * edited products and stages show up across it.
    */
   async reset(fresh: boolean) {
+    if (this.remote) {
+      // The whole team's data: the server replaces it, and every open page loads it afresh.
+      await this.flush();
+      const state = await api<ServerState>('/crm/reset', { method: 'POST', body: { gen: this.remote.generation, fresh, by: this.remote.member().name } }).catch((e: ApiError) => {
+        if (e.code === 'reload') return null;
+        throw e;
+      });
+      if (state) this.applyState(state, true);
+      else await this.reload();
+      this.toast(fresh ? 'New demo data loaded for your team' : 'Demo data reset for your team', false);
+      return;
+    }
     const config = this.saved.overrides.config;
     const keys = Object.keys(this.saved.overrides).filter((k) => k !== 'config');
     const seedConfig = (config?.v as CrmConfig | undefined) ?? undefined;
@@ -266,6 +361,7 @@ export class Store {
   // ── Keeping it ─────────────────────────────────────────────────────────
 
   private persistLocal() {
+    if (this.remote) return;
     try {
       localStorage.setItem(storageKey(this.ws.id), JSON.stringify(this.saved));
       if (this.synced === 'memory') this.synced = 'local';
@@ -287,7 +383,7 @@ export class Store {
 
   /** One write at a time per document, each sending whatever is newest when its turn comes. */
   private persistRemote(key: string): Promise<void> {
-    if (!this.db) return Promise.resolve();
+    if (!this.db || this.remote) return Promise.resolve();
     const next = (this.writing.get(key) ?? Promise.resolve()).then(async () => {
       const o = this.saved.overrides[key];
       try {
@@ -341,6 +437,219 @@ export class Store {
       /* no saved data reachable: carry on in this browser */
     }
   }
+
+  // ── Hosted: the team's changes, through the demo service ───────────────
+
+  private sync: { flush?: ReturnType<typeof setTimeout>; poll?: ReturnType<typeof setInterval>; retryMs: number; flushing: boolean; polling: boolean; off?: () => void } = { retryMs: 0, flushing: false, polling: false };
+
+  /** Queues a change for the server; a burst of changes goes as one request. */
+  private send(key: string) {
+    if (!this.remote) return;
+    this.queue.set(key, this.saved.overrides[key]);
+    this.setStatus('saving');
+    clearTimeout(this.sync.flush);
+    this.sync.flush = setTimeout(() => void this.flush(), 250);
+  }
+
+  private outgoing(list: [string, Override | undefined][]) {
+    const r = this.remote!;
+    return { gen: r.generation, by: r.member().name, changes: list.map(([k, o]) => ({ k, v: o === undefined ? AS_MADE : o.v, t: o?.t ?? Date.now() })) };
+  }
+
+  /** Sends what is queued. Offline or the server busy: keeps it and tries again, less often each time. */
+  async flush(): Promise<void> {
+    if (!this.remote || this.sync.flushing || !this.queue.size) return;
+    this.sync.flushing = true;
+    const batch = [...this.queue.entries()].slice(0, BATCH);
+    for (const [k, o] of batch) {
+      this.sending.set(k, o);
+      this.queue.delete(k);
+    }
+    let retry = false;
+    let reload = false;
+    try {
+      await api('/crm/changes', { method: 'PUT', body: this.outgoing(batch) });
+      this.sync.retryMs = 0;
+    } catch (e) {
+      const err = e as ApiError;
+      if (err.code === 'reload') {
+        // Someone replaced the team's data meanwhile, so these changes were to records that are gone.
+        this.queue.clear();
+        this.toast(err.message, false);
+        reload = true;
+      } else if (err.status === 0 || err.status === 429 || err.status >= 500) {
+        for (const [k, o] of batch) if (!this.queue.has(k)) this.queue.set(k, o);
+        retry = true;
+      } else if (err.status !== 401) {
+        // 401 shows the code screen (hosted.ts), so a message here would only repeat it.
+        this.toast(err.message || 'Some changes could not be saved.', false);
+      }
+    } finally {
+      for (const [k] of batch) this.sending.delete(k);
+      this.sync.flushing = false;
+    }
+    if (reload) await this.reload().catch(() => {});
+    if (retry) {
+      this.setStatus('offline');
+      this.sync.retryMs = Math.min(30_000, Math.max(1000, this.sync.retryMs * 2));
+      clearTimeout(this.sync.flush);
+      this.sync.flush = setTimeout(() => void this.flush(), this.sync.retryMs);
+    } else if (this.queue.size) await this.flush();
+    else this.setStatus('saved');
+  }
+
+  private who() {
+    return `browser=${encodeURIComponent(browserId())}&member=${encodeURIComponent(this.remote?.member().name ?? '')}`;
+  }
+
+  /** The whole workspace again: someone replaced the team's data, or this page fell behind. */
+  async reload() {
+    if (!this.remote) return;
+    this.applyState(await api<ServerState>(`/crm/workspace?${this.who()}`), false);
+  }
+
+  /** `local`: this page asked for it (set-up, reset), so its agents may act on the new data. */
+  applyState(state: ServerState, local: boolean) {
+    this.load(state, local);
+    for (const fn of this.listeners) fn();
+  }
+
+  /** The set-up wizard's "Build it": these settings become the team's, and the data is made again from them. */
+  async finishSetup(config: CrmConfig) {
+    if (!this.remote) {
+      this.setConfig(config);
+      await this.reset(false);
+      return;
+    }
+    await this.flush();
+    this.applyState(await api<ServerState>('/crm/setup', { method: 'POST', body: { config, by: this.remote.member().name } }), true);
+  }
+
+  async skipSetup() {
+    if (!this.remote) return;
+    this.applyState(await api<ServerState>('/crm/setup', { method: 'POST', body: { skip: true } }), true);
+  }
+
+  private startSync() {
+    const poll = () => {
+      if (document.visibilityState === 'visible') void this.poll();
+    };
+    // Hidden pages may be closed without warning, so what is queued goes now.
+    const onVisibility = () => (document.visibilityState === 'visible' ? poll() : void this.flush());
+    // The last moment: whatever is still queued, as much as a closing page may send.
+    const onHide = () => {
+      if (!this.remote || !this.queue.size) return;
+      let list = [...this.queue.entries()];
+      let body = this.outgoing(list);
+      while (list.length > 1 && JSON.stringify(body).length > KEEPALIVE_BYTES) body = this.outgoing((list = list.slice(0, Math.ceil(list.length / 2))));
+      void api('/crm/changes', { method: 'PUT', keepalive: true, body }).catch(() => {});
+    };
+    this.sync.poll = setInterval(poll, POLL_MS);
+    document.addEventListener('visibilitychange', onVisibility);
+    window.addEventListener('focus', poll);
+    window.addEventListener('pagehide', onHide);
+    this.sync.off = () => {
+      document.removeEventListener('visibilitychange', onVisibility);
+      window.removeEventListener('focus', poll);
+      window.removeEventListener('pagehide', onHide);
+    };
+  }
+
+  /** The page is done with this workspace (signed out, or another opened): stop asking the server. */
+  close() {
+    clearInterval(this.sync.poll);
+    clearTimeout(this.sync.flush);
+    this.sync.off?.();
+  }
+
+  /**
+   * The team's changes newer than this page's. A record this page is still
+   * sending its own change to keeps that change: the server has the two in
+   * the order they arrived, and the next poll brings the winner.
+   */
+  private async poll() {
+    const r = this.remote;
+    if (!r || this.sync.polling) return;
+    this.sync.polling = true;
+    try {
+      const res = await api<ChangesReply>(`/crm/changes?since=${r.seq}&gen=${r.generation}&${this.who()}`);
+      if (res.reload) {
+        await this.reload();
+        this.toast('Someone on your team replaced the demo data, so this page has the new data now.', false);
+        return;
+      }
+      let changed = false;
+      for (const c of res.changes) {
+        if (this.queue.has(c.k) || this.sending.has(c.k)) continue;
+        const cur = this.saved.overrides[c.k];
+        if (asMade(c.v)) {
+          if (cur) {
+            delete this.saved.overrides[c.k];
+            changed = true;
+          }
+        } else if (!cur || !same(cur.v, c.v)) {
+          this.saved.overrides[c.k] = { t: c.t, v: c.v };
+          changed = true;
+        }
+      }
+      r.seq = Math.max(r.seq, res.seq);
+      if (res.setup !== r.setup) {
+        r.setup = res.setup;
+        changed = true;
+      }
+      const here = names(res.here ?? []);
+      const moved = here.join('\n') !== r.here.join('\n');
+      r.here = here;
+      if (r.status === 'offline' && !this.queue.size) {
+        r.status = 'saved';
+        changed = true;
+      }
+      if (changed) this.emit(false);
+      else if (moved) this.emitTeam();
+    } catch (e) {
+      if ((e as ApiError).status === 0) this.setStatus('offline');
+    } finally {
+      this.sync.polling = false;
+    }
+  }
+
+  private setStatus(status: TeamState['status']) {
+    if (!this.remote || this.remote.status === status) return;
+    this.remote.status = status;
+    this.emitTeam();
+  }
+}
+
+// ── Hosted helpers ────────────────────────────────────────────────────────
+
+const names = (here: { member: string | null }[]) => [...new Set(here.map((h) => h.member || 'Someone'))].sort();
+
+function fallbackOf(ws: WorkspaceFile): CrmConfig {
+  return normaliseConfig(ws.config, defaultConfig(ws.config?.preset ?? ws.profile.industry, ws.config?.products ?? null, {}, ws.profile, ws.config?.niche ?? null));
+}
+
+/** Equal as data. The server keeps records as jsonb, which reorders keys, so a change coming back is compared this way. */
+function same(a: unknown, b: unknown): boolean {
+  if (a === b) return true;
+  if (!a || !b || typeof a !== 'object' || typeof b !== 'object' || Array.isArray(a) !== Array.isArray(b)) return false;
+  const ka = Object.keys(a as object);
+  if (ka.length !== Object.keys(b as object).length) return false;
+  return ka.every((k) => same((a as Record<string, unknown>)[k], (b as Record<string, unknown>)[k]));
+}
+
+/** How often an open page asks for the team's changes, and the most changes one request carries. */
+const POLL_MS = 3000;
+const BATCH = 400;
+/** A request sent as the page closes may carry about this much. */
+const KEEPALIVE_BYTES = 60_000;
+
+interface ChangesReply {
+  reload?: boolean;
+  generation: number;
+  seq: number;
+  changes: ServerChange[];
+  setup: Setup;
+  here: { member: string | null }[];
 }
 
 // ── React ─────────────────────────────────────────────────────────────────

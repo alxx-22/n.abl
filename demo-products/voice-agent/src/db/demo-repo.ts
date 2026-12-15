@@ -46,6 +46,8 @@ export interface Workspace {
 export const USAGE_KINDS = [
   'opened', 'workspace_created', 'config_saved', 'scouted', 'started', 'reset',
   'call', 'booking', 'order', 'menu_draft', 'faq_draft', 'staff_action',
+  // The CRM demo (server/crm.ts).
+  'crm_opened', 'crm_setup', 'crm_scouted', 'crm_reset', 'crm_changes', 'crm_ai',
 ] as const;
 export type UsageKind = (typeof USAGE_KINDS)[number];
 

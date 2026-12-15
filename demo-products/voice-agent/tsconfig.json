@@ -13,7 +13,10 @@
     "verbatimModuleSyntax": true,
     "erasableSyntaxOnly": true,
     "skipLibCheck": true,
-    "types": ["node"]
+    "types": ["node"],
+    // The CRM demo's server code (../crm/src) loads Chromium through the same
+    // package as ours: check it against ours, so ../crm needs no install here.
+    "paths": { "playwright-core": ["./node_modules/playwright-core"] }
   },
   "include": ["src/**/*.ts", "test/**/*.ts", "test-e2e/**/*.ts", "scripts/**/*.ts"]
 }

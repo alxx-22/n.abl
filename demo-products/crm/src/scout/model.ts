@@ -51,13 +51,25 @@ const SCHEMA = {
 
 const RULES = 'Use ONLY what these pages state. Never invent prices, products, policies or customers. Leave a field empty when the pages do not say.';
 
-export function modelConfigured(): boolean {
-  return Boolean((process.env.GEMINI_API_KEY_SCOUT || process.env.GEMINI_API_KEY) && process.env.TEXT_MODELS);
+/** A key and the models to try in order. The demo server passes its own; the CLI reads .env.local. */
+export interface ModelConfig {
+  key: string;
+  models: string[];
 }
 
-export async function askProfile(digest: string): Promise<ModelOut> {
-  const key = process.env.GEMINI_API_KEY_SCOUT || process.env.GEMINI_API_KEY || '';
-  const models = (process.env.TEXT_MODELS ?? '').split(',').map((m) => m.trim()).filter(Boolean);
+function fromEnv(): ModelConfig {
+  return {
+    key: process.env.GEMINI_API_KEY_SCOUT || process.env.GEMINI_API_KEY || '',
+    models: (process.env.TEXT_MODELS ?? '').split(',').map((m) => m.trim()).filter(Boolean),
+  };
+}
+
+export function modelConfigured(conf: ModelConfig = fromEnv()): boolean {
+  return Boolean(conf.key && conf.models.length);
+}
+
+export async function askProfile(digest: string, conf: ModelConfig = fromEnv()): Promise<ModelOut> {
+  const { key, models } = conf;
   if (!key || !models.length) throw new Error('No model configured.');
   const prompt = `A UK business's website, read for a demo of a CRM set up for them. ${RULES}\nFAQs: questions a customer asks that these pages answer, in their words, at most eight.\n\n${digest}`;
   let last: Error | null = null;

@@ -71,8 +71,14 @@ export function Reception({ path }: { path: string }) {
     document.title = 'Your demo · n.abl';
   }, []);
 
+  // A code for the CRM alone belongs on the CRM's page; the session goes with it.
+  const crmOnly = Boolean(me && me.products && !me.products.includes('reception'));
+  useEffect(() => {
+    if (crmOnly) location.replace(`${BASE}/crm/`);
+  }, [crmOnly]);
+
   let page;
-  if (me === undefined) page = <main className="rx-main"><p className="empty">Loading…</p></main>;
+  if (me === undefined || crmOnly) page = <main className="rx-main"><p className="empty">Loading…</p></main>;
   else if (me === null) page = <Door onIn={setMe} />;
   else {
     const build = /^\/build\/([0-9a-f-]{36})$/.exec(path);
@@ -105,6 +111,7 @@ export function RxTop({ me, children, keep }: { me: Me | null; children?: React.
       <span className="spacer" />
       {me ? (
         <>
+          {me.products?.includes('crm') ? <a className="small" href={`${BASE}/crm/`}>Your CRM demo</a> : null}
           <span className="muted small">
             {me.person_name}
             {me.company ? `, ${me.company}` : ''}

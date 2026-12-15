@@ -16,6 +16,8 @@ import type { TenantProfile } from '../domain/types.ts';
 import { DEFAULT_LIMITS, generateKey, hashKey, limitsFor, normaliseKey, prefixOf, type KeyKind, type Limits } from '../demo/access.ts';
 import { ScoutError, scanProgress, startScan } from '../scout/scan.ts';
 import { scanView } from '../scout/map.ts';
+import { inviteEmail, mailto, productLinks, productsOf } from '../demo/invite.ts';
+import { crmActivity, crmSummary, prepareCrm } from './crm.ts';
 
 export const ADMIN = `${BASE}/api/admin`;
 
@@ -27,6 +29,20 @@ export function isAdmin(req: IncomingMessage, ctx: Ctx): boolean {
   if (!ctx.config.consolePassword) return true;
   const got = Buffer.from(cookie(req, 'va_session') ?? '');
   const want = Buffer.from(adminToken(ctx.config.sessionSecret));
+  return got.length === want.length && timingSafeEqual(got, want);
+}
+
+/**
+ * n.abl's own CRM (its demo-keys function) issuing and following codes:
+ * DEMO_ISSUER_SECRET as a bearer token. It opens the key routes only, never
+ * the rest of the console.
+ */
+function isIssuer(req: IncomingMessage, ctx: Ctx): boolean {
+  const secret = ctx.config.issuerSecret;
+  const m = /^Bearer\s+(\S+)$/.exec(String(req.headers.authorization ?? ''));
+  if (!secret || secret.length < 32 || !m) return false;
+  const got = Buffer.from(m[1]);
+  const want = Buffer.from(secret);
   return got.length === want.length && timingSafeEqual(got, want);
 }
 
@@ -78,7 +94,9 @@ export async function handleAdmin(ctx: Ctx, req: IncomingMessage, res: ServerRes
     json(res, 200, { ok: true });
     return true;
   }
-  if (!isAdmin(req, ctx)) throw new HttpError(401, 'Sign in to the team console.');
+  if (!isAdmin(req, ctx)) {
+    if (!isIssuer(req, ctx) || !/^\/keys(\/[0-9a-f-]{36}(\/(revoke|extend|summary))?)?$/.test(p)) throw new HttpError(401, 'Sign in to the team console.');
+  }
 
   if (p === '/config') return json(res, 200, { ...publicConfig(ctx), numbers: await repo.listNumbers() }), true;
   if (p === '/voices') return json(res, 200, voiceMeta(ctx)), true;
@@ -118,24 +136,33 @@ export async function handleAdmin(ctx: Ctx, req: IncomingMessage, res: ServerRes
     const kind: KeyKind = b.kind === 'shared' ? 'shared' : 'private';
     const days = Math.min(90, Math.max(1, Number(b.days ?? DEFAULT_LIMITS[kind].days)));
     const limits: Partial<Limits> = {};
-    for (const k of ['call_minutes_per_day', 'total_call_minutes_per_day', 'workspaces', 'drafts_per_day', 'scans_per_day'] as const) {
+    for (const k of ['call_minutes_per_day', 'total_call_minutes_per_day', 'workspaces', 'drafts_per_day', 'scans_per_day', 'ai_per_day'] as const) {
       if (b.limits?.[k] !== undefined) limits[k] = Math.min(1000, Math.max(0, Number(b.limits[k])));
     }
+    const products = productsOf(b.products);
+    // The CRM can be built from the prospect's website before they first open it.
+    const website = products.includes('crm') && typeof b.website === 'string' && b.website.trim() ? b.website.trim().slice(0, 200) : null;
     const raw = generateKey();
     const n = normaliseKey(raw)!;
     const key = await demo.createKey({
-      hash: hashKey(n), prefix: prefixOf(n), person_name: person, kind,
+      hash: hashKey(n), prefix: prefixOf(n), person_name: person, kind, products,
       company: String(b.company ?? '').trim().slice(0, 80) || null, email: String(b.email ?? '').trim().slice(0, 120) || null,
       crm_lead_id: String(b.crm_lead_id ?? '').trim().slice(0, 80) || null, issued_by: String(b.issued_by ?? 'console').slice(0, 60),
       notes: String(b.notes ?? '').trim().slice(0, 500) || null, limits, expires_at: new Date(Date.now() + days * 86400000),
     });
+    if (website) await prepareCrm(ctx, key, website);
     // Without PUBLIC_BASE_URL the links are relative, and the console makes
     // them absolute with the address it was opened on (a Codespace, a laptop).
     const origin = config.publicBaseUrl ?? '';
-    // The key rides after the #, which never reaches a server log or another site.
-    return json(res, 201, { key: raw, link: `${origin}${BASE}/reception`, magic_link: `${origin}${BASE}/reception#key=${raw}`, record: { ...key, limits: limitsFor(key.limits, key.kind) } }), true;
+    const links = productLinks(origin, raw, products);
+    // A draft for the sender's own mailbox, never sent from here.
+    const email = inviteEmail({ person_name: person, company: key.company, products, links, key: raw, expires_at: key.expires_at });
+    return json(res, 201, {
+      key: raw, link: `${origin}${BASE}/${products[0] === 'crm' ? 'crm/' : 'reception'}`, magic_link: links[products[0]], links,
+      email: { ...email, mailto: mailto(key.email, email) }, crm_building: Boolean(website), record: { ...key, limits: limitsFor(key.limits, key.kind) },
+    }), true;
   }
-  const keyAction = /^\/keys\/([0-9a-f-]{36})(?:\/(revoke|extend|usage))?$/.exec(p);
+  const keyAction = /^\/keys\/([0-9a-f-]{36})(?:\/(revoke|extend|usage|summary))?$/.exec(p);
   if (keyAction) {
     const k = await demo.keyById(keyAction[1]);
     if (!k) throw new HttpError(404, 'No such key.');
@@ -150,6 +177,17 @@ export async function handleAdmin(ctx: Ctx, req: IncomingMessage, res: ServerRes
       return json(res, 200, {
         key: k, usage: await demo.listUsage(k.id),
         workspaces: ws.map((w) => ({ id: w.tenant.id, slug: w.tenant.slug, name: w.tenant.profile.name, preset: w.preset, started_at: w.started_at })),
+        crm: k.products.includes('crm') ? await crmSummary(ctx, k.id) : null,
+      }), true;
+    }
+    // What n.abl's CRM shows on the lead: when they opened it, who, and what they did.
+    if (keyAction[2] === 'summary') {
+      const ws = await demo.listWorkspaces(k.id);
+      return json(res, 200, {
+        key: { id: k.id, prefix: k.key_prefix, products: k.products, created_at: k.created_at, expires_at: k.expires_at, revoked_at: k.revoked_at, last_used_at: k.last_used_at },
+        activity: await crmActivity(ctx, k.id),
+        reception: k.products.includes('reception') ? { workspaces: ws.length, started: ws.filter((w) => w.started_at).length, presets: [...new Set(ws.map((w) => w.preset))] } : null,
+        crm: k.products.includes('crm') ? await crmSummary(ctx, k.id) : null,
       }), true;
     }
   }

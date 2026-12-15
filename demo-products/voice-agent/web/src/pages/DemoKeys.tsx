@@ -1,14 +1,19 @@
 // The team's side of the demo service: issue a key for a prospect (shown
-// once, with its one-click link), and see, extend or switch off the keys
-// already out.
+// once, with its one-click links and an email to send it in), and see,
+// extend or switch off the keys already out. A key opens the receptionist,
+// the CRM, or both.
 
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { ADMIN_API, api } from '../api.ts';
 import { toast } from '../components/Toaster.tsx';
 
+type Product = 'reception' | 'crm';
+const PRODUCT_NAMES: Record<Product, string> = { reception: 'Receptionist', crm: 'CRM' };
+
 interface KeyRow {
   id: string;
   kind: 'private' | 'shared';
+  products: Product[];
   people: number;
   key_prefix: string;
   person_name: string;
@@ -25,16 +30,26 @@ interface Issued {
   key: string;
   link: string;
   magic_link: string;
-  record: { person_name: string; company: string | null; expires_at: string; kind: 'private' | 'shared' };
+  links: Partial<Record<Product, string>>;
+  email: { subject: string; body: string };
+  crm_building: boolean;
+  record: { person_name: string; company: string | null; email: string | null; expires_at: string; kind: 'private' | 'shared'; products: Product[] };
 }
 
 /** The server sends relative links unless it knows its public address. */
 const full = (link: string) => new URL(link, location.origin).href;
 const day = (iso: string) => new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
 
+/** The email with every link made whole, as a draft for the team's own mail app: never sent from here. */
+function draft(i: Issued) {
+  let body = i.email.body;
+  for (const l of Object.values(i.links)) if (l && !/^https?:/.test(l)) body = body.split(l).join(full(l));
+  return { subject: i.email.subject, body, href: `mailto:${i.record.email ? encodeURI(i.record.email) : ''}?subject=${encodeURIComponent(i.email.subject)}&body=${encodeURIComponent(body)}` };
+}
+
 export function DemoKeys() {
   const [keys, setKeys] = useState<KeyRow[] | null>(null);
-  const [form, setForm] = useState({ kind: 'private' as 'private' | 'shared', person_name: '', company: '', email: '', days: 14 });
+  const [form, setForm] = useState({ kind: 'private' as 'private' | 'shared', person_name: '', company: '', email: '', days: 14, products: ['reception'] as Product[], website: '' });
   const [issued, setIssued] = useState<Issued | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -46,7 +61,7 @@ export function DemoKeys() {
     setBusy(true);
     try {
       setIssued(await api<Issued>(`${ADMIN_API}/keys`, { method: 'POST', body: JSON.stringify(form) }));
-      setForm({ kind: form.kind, person_name: '', company: '', email: '', days: form.kind === 'shared' ? 30 : 14 });
+      setForm({ ...form, person_name: '', company: '', email: '', website: '', days: form.kind === 'shared' ? 30 : 14 });
       void load();
     } catch (err) {
       toast((err as Error).message);
@@ -74,12 +89,20 @@ export function DemoKeys() {
     }
   };
 
+  const toggle = (p: Product) => {
+    const has = form.products.includes(p);
+    const next = has ? form.products.filter((x) => x !== p) : (['reception', 'crm'] as Product[]).filter((x) => x === p || form.products.includes(x));
+    if (next.length) setForm({ ...form, products: next });
+  };
+
   const now = Date.now();
+  const mail = issued ? draft(issued) : null;
   return (
     <section className="wizard panel keys-panel" aria-labelledby="keys-title">
       <h2 id="keys-title">Demo keys for prospects</h2>
       <p className="muted">
-        A key opens <code>/demo/reception</code>, where they build a demo of their own restaurant and ring it. The key is shown once; only a hash is kept.
+        A key opens the AI receptionist (<code>/demo/reception</code>, where they build a demo of their own business and ring it), the CRM
+        (<code>/demo/crm/</code>, set up around their business from their website), or both. Anyone with the key sees the same demo. It is shown once; only a hash is kept.
       </p>
       <fieldset className="key-kind">
         <legend className="visually-hidden">Kind of key</legend>
@@ -92,6 +115,16 @@ export function DemoKeys() {
           <b>Shared</b> <span className="muted">one link for many people (an event, a post). Each person gets their own demo, deleted with everything in it an hour after they press Start.</span>
         </label>
       </fieldset>
+      <fieldset className="key-kind">
+        <legend className="visually-hidden">What the key opens</legend>
+        {(['reception', 'crm'] as Product[]).map((p) => (
+          <label key={p} className={form.products.includes(p) ? 'on' : ''}>
+            <input type="checkbox" checked={form.products.includes(p)} onChange={() => toggle(p)} />
+            <b>{p === 'crm' ? 'AI CRM' : 'AI receptionist'}</b>{' '}
+            <span className="muted">{p === 'crm' ? 'a CRM in their brand, with their products and prices, filled with practice data their team can work in together.' : 'they build a receptionist for their business and ring it.'}</span>
+          </label>
+        ))}
+      </fieldset>
       <form onSubmit={issue} className="key-form">
         <label className="visually-hidden" htmlFor="k-name">Name</label>
         <input id="k-name" required placeholder={form.kind === 'shared' ? 'What it is for (Hospitality expo)' : 'Name (Sam Price)'} value={form.person_name} onChange={(e) => setForm({ ...form, person_name: e.target.value })} />
@@ -101,6 +134,12 @@ export function DemoKeys() {
             <input id="k-company" placeholder="Business (Sam's Kitchen)" value={form.company} onChange={(e) => setForm({ ...form, company: e.target.value })} />
             <label className="visually-hidden" htmlFor="k-email">Email</label>
             <input id="k-email" type="email" placeholder="Email (optional)" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
+          </>
+        ) : null}
+        {form.products.includes('crm') ? (
+          <>
+            <label className="visually-hidden" htmlFor="k-site">Website</label>
+            <input id="k-site" type="url" placeholder="Their website, to build the CRM from (optional)" value={form.website} onChange={(e) => setForm({ ...form, website: e.target.value })} />
           </>
         ) : null}
         <label className="visually-hidden" htmlFor="k-days">Days</label>
@@ -118,15 +157,24 @@ export function DemoKeys() {
           <div className="field-row">
             <code className="mono">{issued.key}</code>
             <button type="button" className="small" onClick={() => copy(issued.key, 'Key')}>Copy key</button>
-            <button type="button" className="small primary" onClick={() => copy(full(issued.magic_link), 'One-click link')}>Copy one-click link</button>
+            {(issued.record.products ?? ['reception']).map((p) => (
+              <button key={p} type="button" className="small" onClick={() => copy(full(issued.links?.[p] ?? issued.magic_link), `${PRODUCT_NAMES[p]} link`)}>Copy {PRODUCT_NAMES[p].toLowerCase()} link</button>
+            ))}
           </div>
-          <span className="muted small">Page: {full(issued.link)}</span>
+          {mail ? (
+            <div className="field-row">
+              <a className="button small primary" href={mail.href}>Open the email in my mail</a>
+              <button type="button" className="small" onClick={() => copy(`Subject: ${mail.subject}\n\n${mail.body}`, 'Email')}>Copy the email</button>
+              <span className="muted small">A draft to check and send yourself{issued.record.email ? `, to ${issued.record.email}` : ''}.</span>
+            </div>
+          ) : null}
+          {issued.crm_building ? <span className="muted small">Reading their website now: the CRM will be in their brand by the time they open it.</span> : null}
         </div>
       ) : null}
 
       <table className="keys">
         <thead>
-          <tr><th>Key</th><th>Kind</th><th>For</th><th>Until</th><th>Demos now</th><th>Calls today</th><th>Last used</th><th /></tr>
+          <tr><th>Key</th><th>Kind</th><th>Opens</th><th>For</th><th>Until</th><th>Demos now</th><th>Calls today</th><th>Last used</th><th /></tr>
         </thead>
         <tbody>
           {(keys ?? []).map((k) => {
@@ -135,6 +183,7 @@ export function DemoKeys() {
               <tr key={k.id} className={state ? 'off' : ''}>
                 <td className="mono">{k.key_prefix}…</td>
                 <td><span className={`badge ${k.kind === 'shared' ? 'info' : ''}`}>{k.kind}</span></td>
+                <td>{(k.products ?? ['reception']).map((p) => PRODUCT_NAMES[p]).join(' + ')}</td>
                 <td>{k.person_name}{k.company ? <span className="muted">, {k.company}</span> : null}</td>
                 <td>{state ?? day(k.expires_at)}</td>
                 <td>{k.workspaces}{k.kind === 'shared' ? <span className="muted"> · {k.people} {k.people === 1 ? 'person' : 'people'}</span> : null}</td>
@@ -147,7 +196,7 @@ export function DemoKeys() {
               </tr>
             );
           })}
-          {keys && !keys.length ? <tr><td colSpan={8} className="muted">No keys yet.</td></tr> : null}
+          {keys && !keys.length ? <tr><td colSpan={9} className="muted">No keys yet.</td></tr> : null}
         </tbody>
       </table>
     </section>

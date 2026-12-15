@@ -33,11 +33,13 @@ export interface Limits {
   drafts_per_day: number;
   /** Website scans in any 24 hours. */
   scans_per_day: number;
+  /** The CRM demo's AI requests in any 24 hours (a Copilot answer that looks things up is several). */
+  ai_per_day: number;
 }
 
 export const DEFAULT_LIMITS: Record<KeyKind, Limits> = {
-  private: { days: 14, call_minutes_per_day: 30, total_call_minutes_per_day: 30, workspaces: 1, drafts_per_day: 20, scans_per_day: 5 },
-  shared: { days: 30, call_minutes_per_day: 15, total_call_minutes_per_day: 300, workspaces: 1, drafts_per_day: 5, scans_per_day: 2 },
+  private: { days: 14, call_minutes_per_day: 30, total_call_minutes_per_day: 30, workspaces: 1, drafts_per_day: 20, scans_per_day: 5, ai_per_day: 250 },
+  shared: { days: 30, call_minutes_per_day: 15, total_call_minutes_per_day: 300, workspaces: 1, drafts_per_day: 5, scans_per_day: 2, ai_per_day: 60 },
 };
 
 export function limitsFor(stored: Partial<Limits> | null | undefined, kind: KeyKind = 'private'): Limits {

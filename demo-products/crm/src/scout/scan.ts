@@ -16,7 +16,7 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { READER, coloursOf, fontsOf, htmlToText, linkScore, readPage, type PageSignals } from './extract.ts';
-import { askProfile, modelConfigured, type ModelOut } from './model.ts';
+import { askProfile, modelConfigured, type ModelConfig, type ModelOut } from './model.ts';
 import { fetchChecked, imageAsDataUrl, robots, assertPublicUrl } from './net.ts';
 import { renderPage, themeFrom, type Rendered } from './render.ts';
 import type { Theme } from '../shared/types.ts';
@@ -59,6 +59,8 @@ export interface ScanOptions {
   noRender?: boolean;
   /** Skip the model even when one is configured. */
   noModel?: boolean;
+  /** The model to use instead of the one in the environment (the demo server's). */
+  model?: ModelConfig;
   onStage?: (stage: string) => void;
 }
 
@@ -232,11 +234,11 @@ async function runScan(start: URL, opts: ScanOptions): Promise<ScanResult> {
 
   // 4. The model, for the gaps.
   let model: ModelOut | null = null;
-  if (!opts.noModel && modelConfigured()) {
+  if (!opts.noModel && modelConfigured(opts.model)) {
     stage('Putting it together');
     try {
       requests++;
-      model = await askProfile(digest(pages));
+      model = await askProfile(digest(pages), opts.model);
     } catch (err) {
       console.warn(`scout ${home.url}: model: ${(err as Error).message.slice(0, 200)}`);
       notes.push(/429|quota/i.test((err as Error).message) ? 'Some details could not be read this time (the free model limit was reached).' : 'Some details could not be read by the model; the code-only reading stands.');
