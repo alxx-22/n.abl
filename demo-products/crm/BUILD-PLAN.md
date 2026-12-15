@@ -7,12 +7,14 @@ ask before anything is sent." A prospect opens it with a key and finds it
 already set up for their business.
 
 ```
-Status:       phase 2 (v2) built: glass design from the website, set-up wizard,
+Status:       phase 4 built: events, 30 niches, a blueprint per niche, the niche report
+              phase 3 built: hotels and estate agents as kinds of business
+              phase 2 (v2) built: glass design from the website, set-up wizard,
               HubSpot-class features, ten agents, workflows that run, AI throughout
               phase 1 built: scout, CLI, app, agents, AI layer, tests, walkthrough
 Owner:        Alex
 Hosting:      claude.ai artifact only, until decided (§3, D1)
-Next review:  after Alex has tried the sample and one real prospect's demo
+Next review:  after Alex has tried the samples and a real prospect's demo in a niche
 ```
 
 ## 1. What done looks like
@@ -45,7 +47,7 @@ adapted, so either can move to its own repository.
 JSON file per demo, published with claude.ai's artifact tools. Inside
 claude.ai it can ask Claude (the AI layer) and keep each visitor's changes in
 their own private storage. Moving to `nabl.agency/demo/crm` later means
-serving the same files behind the Worker (§8).
+serving the same files behind the Worker (§9).
 
 **D2. The key is the address.** With no server to check a key, a workspace is
 published as `w/<id>.json`, where the id is 96 bits of SHA-256 over the key.
@@ -205,15 +207,78 @@ on £0 won this quarter; a deal's current stage always shows its whole name.
 against every kind's sample and policy tickets, and one that every ticket
 comes from a client who could have raised it.
 
-## 7. Next
+## 7. Phase 4: events, niches, templates and the niche report (built)
 
-1. Alex tries the sample, then one real prospect's demo, and amends this plan.
+Alex's brief: "events management maybe like people who set up venues for
+weddings etc, we want to have a very detailed broad scope with a demo POC
+that is the niche of a prospect, it also means we can actually use it as a
+template when it comes to a legitimate deliverable and also helps us
+understand what niche to focus and double down on or what to not focus on".
+
+**D17. Events is a kind of business of its own.** Its six niches are
+planners, corporate events and conferences, venue styling and decor, marquee
+and equipment hire, AV and production, and event catering. Clients are
+couples and families as well as firms, and every booking has an event type,
+date, guests and venue. A booking's products suit its event: a launch or a
+hospitality day for a firm, private-party packages only for people,
+registration only for corporate events that are not parties, heaters only in
+the colder months, and evening food only for weddings and parties.
+
+**D18. A niche under every kind.** 30 niches in `src/shared/niches/`. A niche
+replaces whole lists (stages and their meetings, words, fields, products,
+client types, tickets, enquiries, help articles, sequences, the website form)
+rather than editing them, so each reads as its own trade. The first niche of
+each kind is its all-round form and changes nothing. A product sold in two
+niches of one kind is sold the same way in both (a test checks it), and
+sequences are chosen by what they are for (new leads, open deals, customers,
+lost deals), so a niche with fewer of them still seeds cleanly.
+
+**D19. The scout guesses the niche; the prospect can change it.** Words only
+that niche's sites use decide it, with the home page counted twice. When no
+niche clearly wins, the kind's all-round niche is chosen if the site shows it,
+so an agent that both sells and lets is not read as lettings-only. The wizard
+asks "Which is closest to what you do?", and `--niche` sets it when issuing.
+The ledger keeps what the scout found by itself beside the niche used.
+
+**D20. Every niche is a build plan.** The demo is the proof of concept for a
+niche, and its blueprint is where a real build starts: `templates/` has one
+per niche (Markdown and JSON), with the questions to ask the client and the
+build steps. A demo downloads its own from Settings, with the prospect's
+changes. A test keeps `templates/` in step with the niches.
+
+**D21. Outcomes decide which niches to double down on.** After a demo, its
+outcome is recorded by hand (in talks, became a client, said no, went quiet),
+and `npm run demo:niches` reports each niche's demos, outcomes, win rate and
+how often the scout found it, with a verdict. Samples do not count. Usage
+inside the demo cannot be counted while it is an artifact, because a
+visitor's changes live in their own private storage; it waits for hosting
+(§9).
+
+**A sample for events.** Merrowby Event Styling, an invented venue stylist
+in Manchester, with a made-up website in `fixtures/events`. Its name was
+checked against a web search. The scout reads it as events and venue styling,
+though it says "weddings" as often as a hotel does. Reading it improved the
+scout for every site: a price list's own group headings become product
+groups, a one-sentence price card keeps what it says about the product, the
+last card on a page no longer takes in the footer, and policy periods written
+in words ("six months") are found.
+
+Checks: 66 unit tests, including a niche test (each niche is a working CRM,
+recognised from its own words), the ticket sorter against every niche's
+tickets (all filed correctly), every niche seeded at three sizes and eight
+seeds with no gaps, a scout test for each sample site's kind and niche, every
+niche's blueprint, and the niche report.
+
+## 8. Next
+
+1. Alex tries the samples, then a real prospect's demo in a niche, and
+   records its outcome.
 2. The model pass in the scout (free tier) for sites whose offer is only in
    prose.
 3. A "Demo sent" stage and a link from n.abl's own CRM to the demo it issued.
-4. Hosting (§8), when decided.
+4. Hosting (§9), when decided.
 
-## 8. When it moves to a server
+## 9. When it moves to a server
 
 Serve `dist/` at `nabl.agency/demo/crm` behind the Worker. The key check moves
 server-side: the door posts the key, the Worker hashes it and looks up the
@@ -222,3 +287,10 @@ Visitors' changes move from claude.ai storage to a `crm_` table in the shared
 Supabase project (prefix rule as in the voice agent). The AI layer moves to
 the free-tier model the voice agent uses, behind the Worker, with the same
 tools.
+
+Then usage can join the niche report. The Worker writes a `crm_usage` row per
+workspace per day: pages opened, records changed, AI features and agent
+suggestions used, and whether the wizard was finished. It holds the workspace
+id and counts only, no names or record contents. `demo:niches` joins it to the
+ledger, so a niche whose demos are opened and used, but do not win clients,
+looks different from one whose demos are never opened.

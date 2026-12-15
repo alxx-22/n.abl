@@ -4,8 +4,11 @@
 //   npm run demo:new -- --url https://example.co.uk --for "Alex Smith"
 //   npm run demo:new -- --company "Halden Ltd" --preset msp     (no website; also hospitality, realestate …)
 //   npm run demo:sample [-- --preset hospitality]  the fictional samples, or just one of them
+//   npm run demo:new -- --url https://example.co.uk --niche styling            (when the scout picks the wrong niche)
 //   npm run demo:list
 //   node src/build/cli.ts revoke <key prefix or id>
+//   node src/build/cli.ts outcome <key prefix or id> talking|won|lost|quiet ["note"]
+//   npm run demo:niches                            which niches win clients, from what came of each demo
 //   npm run artifact [-- --only <id,id>]           dist/ ready to publish
 //   npm run templates                              templates/: each niche's CRM as a build plan
 //
@@ -19,11 +22,13 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { blankProfile, compileConfig } from '../shared/compile.ts';
 import { formatKey, generateKey, normaliseKey, prefixOf, workspaceId } from '../shared/keys.ts';
-import { PRESET_IDS } from '../shared/presets.ts';
+import { nichesOf } from '../shared/niches/index.ts';
+import { PRESET_IDS, presetLabel } from '../shared/presets.ts';
 import { hashSeed } from '../shared/random.ts';
 import type { BrandProfile, PresetId, WorkspaceFile } from '../shared/types.ts';
 import { toProfile } from '../scout/profile.ts';
 import { scan, ScoutError } from '../scout/scan.ts';
+import { latest, OUTCOME_LABEL, OUTCOMES, reportText, type LedgerEntry, type Outcome } from './ledger.ts';
 import { serveDir } from './serve.ts';
 import { templateFiles } from './templates.ts';
 
@@ -39,20 +44,6 @@ const SAMPLES: { preset: PresetId; dir: string; host: string; name: string }[] =
   { preset: 'realestate', dir: 'fixtures/estate', host: 'halverly-estates.example', name: 'Halverly Estates' },
   { preset: 'events', dir: 'fixtures/events', host: 'merrowby.example', name: 'Merrowby Event Styling' },
 ];
-
-interface LedgerEntry {
-  id: string;
-  prefix: string;
-  kind: WorkspaceFile['kind'];
-  for: string | null;
-  company: string;
-  site: string | null;
-  issued: string;
-  expires: string;
-  revoked?: string;
-  /** The kind of business; entries from before it was kept are the IT sample. */
-  preset?: PresetId;
-}
 
 function args(argv: string[]) {
   const flags: Record<string, string | boolean> = {};
@@ -82,9 +73,9 @@ async function writeLedger(list: LedgerEntry[]) {
 
 const stage = (s: string) => process.stderr.write(`  ${s}\n`);
 
-async function issue(profile: BrandProfile, o: { kind: WorkspaceFile['kind']; forName: string | null; days: number; preset?: PresetId | null }) {
+async function issue(profile: BrandProfile, o: { kind: WorkspaceFile['kind']; forName: string | null; days: number; preset?: PresetId | null; niche?: string | null; scouted?: string | null }) {
   if (o.preset) profile = { ...profile, industry: o.preset };
-  const config = compileConfig(profile, o.forName);
+  const config = compileConfig(profile, o.forName, o.niche ?? null);
   const key = generateKey();
   const n = normaliseKey(key)!;
   const id = await workspaceId(n);
@@ -97,7 +88,7 @@ async function issue(profile: BrandProfile, o: { kind: WorkspaceFile['kind']; fo
   await mkdir(SPACES, { recursive: true });
   await writeFile(join(SPACES, `${id}.json`), JSON.stringify(ws));
   const ledger = await readLedger();
-  ledger.push({ id, prefix: prefixOf(n), kind: o.kind, for: o.forName, company: profile.name, site: profile.site, issued: ws.issued, expires: ws.expires, preset: config.preset });
+  ledger.push({ id, prefix: prefixOf(n), kind: o.kind, for: o.forName, company: profile.name, site: profile.site, issued: ws.issued, expires: ws.expires, preset: config.preset, niche: config.niche ?? null, scouted: o.scouted ?? null });
   await writeLedger(ledger);
   return { key: formatKey(n), ws };
 }
@@ -107,7 +98,7 @@ function summary(ws: WorkspaceFile) {
   const t = p.theme;
   const priced = ws.config.products.filter((x) => x.source === 'website').length;
   return [
-    `  ${p.name}${p.site ? ` (${p.site})` : ''}: set up as ${ws.config.preset}`,
+    `  ${p.name}${p.site ? ` (${p.site})` : ''}: set up as ${presetLabel(ws.config.preset, ws.config.niche)}${p.niche_signals?.length ? `, from words like ${p.niche_signals.slice(0, 3).map((w) => `"${w}"`).join(', ')}` : ''}`,
     `  look: accent ${t?.accent ?? 'default'}, header ${t?.primary ?? 'default'}, font ${t?.font_heading ?? 'default'}, logo ${p.logo ? 'yes' : 'no'}`,
     `  products: ${ws.config.products.length} (${priced} priced from the site), policies ${p.policies.length}, FAQs ${p.faqs.length}`,
     ...p.notes.map((x) => `  note: ${x}`),
@@ -134,13 +125,18 @@ async function cmdNew(flags: Record<string, string | boolean>) {
   if (kind !== 'private' && kind !== 'shared') throw new Error('--kind is private (one person) or shared (their team).');
   const days = Number(str(flags.days) ?? (kind === 'shared' ? 30 : 14));
   if (!(days >= 1 && days <= 90)) throw new Error('--days is 1 to 90.');
+  const niche = str(flags.niche);
   let profile: BrandProfile;
   if (url) {
     const r = await scan(url, { cacheDir: flags.refresh ? null : SCANS, onStage: stage, noModel: Boolean(flags['no-model']), noRender: Boolean(flags['no-render']) });
     profile = toProfile(r);
     if (company) profile = { ...profile, name: company };
   } else profile = blankProfile(company!, preset ?? 'services');
-  const { key, ws } = await issue(profile, { kind, forName: str(flags.for), days, preset });
+  const kindOf = preset ?? profile.industry;
+  if (niche && !nichesOf(kindOf).some((x) => x.id === niche)) throw new Error(`--niche for ${kindOf} is one of ${nichesOf(kindOf).map((x) => x.id).join(', ')}`);
+  // What the scout found by itself, before any --niche: the niche report shows where it was wrong.
+  const scouted = url && profile.industry === kindOf ? profile.niche ?? null : null;
+  const { key, ws } = await issue(profile, { kind, forName: str(flags.for), days, preset, niche, scouted });
   console.log(`\n${summary(ws)}\n\n  Key: ${key}\n  Open until ${new Date(ws.expires).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}. The key is shown once; it is not saved anywhere.\n  Workspace ${ws.id}. Run npm run artifact and publish dist/ to make it live.\n`);
 }
 
@@ -176,7 +172,7 @@ async function issueSample(sample: (typeof SAMPLES)[number]) {
       await rm(join(SPACES, `${e.id}.json`), { force: true });
     }
     await writeLedger(ledger);
-    const { key, ws } = await issue(profile, { kind: 'sample', forName: null, days: 365 });
+    const { key, ws } = await issue(profile, { kind: 'sample', forName: null, days: 365, scouted: p.niche ?? null });
     console.log(`\n${summary(ws)}\n\n  ${sample.name} sample key: ${key}\n`);
   } finally {
     await server.close();
@@ -190,7 +186,9 @@ async function cmdList() {
   for (const e of ledger) {
     const state = e.revoked ? 'revoked' : e.kind !== 'sample' && Date.parse(e.expires) < now ? 'expired' : 'live';
     const live = existsSync(join(SPACES, `${e.id}.json`));
-    console.log(`DEMO-${e.prefix}-…  ${state.padEnd(7)} ${e.kind.padEnd(7)} ${e.company}${e.for ? ` for ${e.for}` : ''}  until ${e.expires.slice(0, 10)}  ${e.id}${live ? '' : ' (file gone)'}`);
+    const outcome = latest(e);
+    const niche = e.preset ? presetLabel(e.preset, e.niche) : 'IT services and MSP';
+    console.log(`DEMO-${e.prefix}-…  ${state.padEnd(7)} ${e.kind.padEnd(7)} ${e.company}${e.for ? ` for ${e.for}` : ''}  ${niche}  until ${e.expires.slice(0, 10)}${outcome ? `  ${OUTCOME_LABEL[outcome]}` : ''}  ${e.id}${live ? '' : ' (file gone)'}`);
   }
 }
 
@@ -204,6 +202,25 @@ async function cmdRevoke(rest: string[]) {
   await rm(join(SPACES, `${hits[0].id}.json`), { force: true });
   await writeLedger(ledger);
   console.log(`Revoked ${hits[0].company}. It stops opening once the artifact is published again.`);
+}
+
+/** What came of a demo: in talks, became a client, said no, or went quiet. Kept for the niche report. */
+async function cmdOutcome(rest: string[]) {
+  const [who, status, ...note] = rest;
+  if (!who || !OUTCOMES.includes(status as Outcome)) throw new Error(`Usage: outcome <key prefix like DEMO-K7QX, or workspace id> ${OUTCOMES.join('|')} ["note"]`);
+  const q = who.toUpperCase().replace(/^DEMO-/, '').replace(/-.*$/, '');
+  const ledger = await readLedger();
+  const hits = ledger.filter((e) => e.kind !== 'sample' && (e.prefix === q || e.id === who));
+  if (hits.length !== 1) throw new Error(hits.length ? 'More than one demo matches: use the workspace id.' : 'No demo matches. Samples have no outcome.');
+  const e = hits[0];
+  (e.outcomes ??= []).push({ status: status as Outcome, note: note.join(' ').trim() || null, at: new Date().toISOString() });
+  await writeLedger(ledger);
+  console.log(`${e.company}: ${OUTCOME_LABEL[status as Outcome]}. Run npm run demo:niches to see where each niche stands.`);
+}
+
+/** Which niches to double down on: demos and what came of them, per niche, with the untried ones. */
+async function cmdNiches() {
+  console.log(reportText(await readLedger()));
 }
 
 /** dist/: the built page plus one w/<id>.json per live demo, for publish_files. */
@@ -253,10 +270,12 @@ async function main() {
     case 'sample': return cmdSample(flags);
     case 'list': return cmdList();
     case 'revoke': return cmdRevoke(rest);
+    case 'outcome': return cmdOutcome(rest);
+    case 'niches': return cmdNiches();
     case 'artifact': return cmdArtifact(flags);
     case 'templates': return cmdTemplates(flags);
     default:
-      console.log(`Commands: scan <url> · new --url <url> [--for <name>] [--company <name>] [--kind private|shared] [--days 14] [--preset ${PRESET_IDS.join('|')}] · sample [--preset ${SAMPLES.map((x) => x.preset).join('|')}] · list · revoke <prefix> · artifact [--only <id,…|sample>] · templates`);
+      console.log(`Commands: scan <url> · new --url <url> [--for <name>] [--company <name>] [--kind private|shared] [--days 14] [--preset ${PRESET_IDS.join('|')}] [--niche <id>] · sample [--preset ${SAMPLES.map((x) => x.preset).join('|')}] · list · revoke <prefix> · outcome <prefix> ${OUTCOMES.join('|')} ["note"] · niches · artifact [--only <id,…|sample>] · templates`);
   }
 }
 

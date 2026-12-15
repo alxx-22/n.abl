@@ -18,7 +18,7 @@ claude.ai artifact (BUILD-PLAN.md §3).
 
 ```
 npm install
-npm run demo:sample        # the three fictional samples, prints a key for each
+npm run demo:sample        # the four fictional samples, prints a key for each
 npm run artifact -- --only sample
 npm run dev                # or open the app locally at http://localhost:5181
 ```
@@ -31,6 +31,7 @@ read by the same scout as a real prospect's site:
 | Quillfield IT (`fixtures/site`) | IT support | Per-user prices, terms with a notice period, FAQs |
 | Wrenmoor Hall (`fixtures/hotel`) | Hotel and venue | Rooms per night, delegates and dining per head, wedding packages, booking and cancellation terms |
 | Halverly Estates (`fixtures/estate`) | Estate and letting agent | Sale fees, management per calendar month, tenant find, a complaints procedure |
+| Merrowby Event Styling (`fixtures/events`) | Venue stylist | A price list in groups (backdrops, tables and chairs, lighting), prices per chair and per piece, a damage deposit, cancellation terms in words |
 
 `npm run demo:sample -- --preset hospitality` issues one of them again; only
 that sample's old key stops working, at the next publish.
@@ -45,8 +46,11 @@ of `.data`), or use the built `dist/` with any static server.
 npm run demo:new -- --url https://their-site.co.uk --for "Their Name"
 npm run demo:new -- --company "Halden Ltd" --preset msp     # no website
 npm run demo:new -- --company "Their Hotel" --preset hospitality
+npm run demo:new -- --url https://their-site.co.uk --niche styling   # when the scout picks the wrong niche
 npm run demo:list
 node src/build/cli.ts revoke DEMO-K7QX
+node src/build/cli.ts outcome DEMO-K7QX talking "Wants a call next week"
+npm run demo:niches         # which niches win clients
 npm run artifact            # dist/: the page and one w/<id>.json per live demo
 ```
 
@@ -54,8 +58,9 @@ npm run artifact            # dist/: the page and one w/<id>.json per live demo
 result in `.data/scans` for 14 days. The key is printed once and not stored:
 `.data/keys.json` keeps its first four characters and the workspace id.
 Options: `--kind private|shared` (one person for 14 days, or their team for
-30), `--days`, `--preset saas|msp|recruitment|agency|hospitality|realestate|services`
-to override the guess, `--refresh` to scan again, `--no-model`, `--no-render`.
+30), `--days`, `--preset saas|msp|recruitment|agency|hospitality|events|realestate|services`
+and `--niche <id>` to override the guess, `--refresh` to scan again,
+`--no-model`, `--no-render`.
 
 ## Kinds of business
 
@@ -67,7 +72,58 @@ fields, example products and the whole invented world.
 |---|---|---|---|
 | Software, IT and MSPs, recruitment, agencies, professional services | Sales | Firms | The B2B set |
 | Hotels, venues and hospitality | Bookings: enquiry, show-round, proposal, provisional hold, contract, confirmed | Firms (conferences, Christmas parties, corporate rates) and people (weddings, private parties) | Event date and guests on each booking; corporate rates renew in their own pipeline; prices per night and per person; "Check availability" form |
+| Events and weddings | Events: enquiry, consultation, proposal, date held, contract and retainer, booked | Couples and families, and firms (awards dinners, conferences, Christmas parties) | Event type, date, guests and venue on each booking; products chosen for the event (heaters only in the colder months, evening food only for weddings and parties); damage deposits; "Check your date" form |
 | Real estate and lettings | Instructions: valuation, instructed, on the market, offer accepted, progressing, completed | Mostly people (vendors, landlords), with developers, portfolio landlords and relocation agents | Each instruction is a home with its asking price or rent and fee; buyers and renters as applicants with viewings and offers; tenancy renewals; "Book a valuation" form |
+
+### Niches
+
+Under each kind of business is a niche, so a prospect's demo is their own
+trade: a venue stylist sees bookings for flower walls and chair covers, not a
+planner's. There are 30, in `src/shared/niches/`. A niche can change the
+stages and their meetings, the words, fields, products and prices, the kind of
+clients, the tickets, enquiries, help articles, sequences and website form.
+The first niche of each kind is its all-round form, the kind as it is.
+
+| Kind | Niches |
+|---|---|
+| Software | Sales-led, self-serve |
+| IT services and MSP | Managed IT support, cyber security, cloud and Microsoft 365, telecoms and connectivity |
+| Recruitment | Permanent, contract and temporary, executive search |
+| Agency | Digital marketing, web design and development, brand and design, PR and communications |
+| Hotels, venues and hospitality | Hotels, wedding and event venues, restaurants and private dining |
+| Events and weddings | Planners, corporate events and conferences, venue styling and decor, marquee and equipment hire, AV and production, event catering |
+| Real estate and lettings | Sales and lettings, lettings and property management, new homes and land |
+| Professional services | All-round, accountants, law firms, management consultancies, trades and home services |
+
+The scout guesses the niche from words only that niche's websites use
+(each guess shows the words it was based on). When no niche clearly wins, it
+picks the kind's all-round niche if the site shows it, so an agent that sells
+and lets is not taken for a lettings-only one. The wizard asks "Which is
+closest to what you do?", and `--niche` sets it when issuing.
+
+### Templates: a niche as a build plan
+
+`templates/` holds a blueprint for every niche, in Markdown to read and JSON
+for tools, indexed in `templates/README.md`. Each covers the niche's words,
+pipelines and stage meetings, custom fields, an example price list, lead
+scoring, help desk, forms, sequences, workflows, help articles, agents and
+dashboards. It ends with the questions to ask the client and the steps to
+build it, so a real build for a client in that niche starts from it.
+`npm run templates` rewrites the folder; a unit test fails when it is out of
+date with the niches. In a demo, Settings, Demo data and key, downloads the
+same plan for that prospect's set-up, with their changes.
+
+### Which niches to double down on
+
+Each demo records its niche and the niche the scout found by itself. After a
+demo, record what came of it with `outcome <key prefix> talking|won|lost|quiet`.
+`npm run demo:niches` then lists every niche with its demos, how many are in
+talks, became clients, said no or went quiet, the win rate and how often the
+scout found the niche, with a verdict: double down, promising, too early,
+rethink, or untried. It also lists the sites where the scout guessed another
+niche, which is where its words need work. What a prospect does inside the
+demo is not counted yet: the artifact keeps it in their own private storage.
+It will be once the demo is hosted (BUILD-PLAN.md §9).
 
 A client who is a person is a company record marked "Private client": no web
 address or headcount, a personal `.example` email, and wording to match ("A
@@ -116,9 +172,12 @@ the same jobs, so the demo still works.
 | Part | Where | What it does |
 |---|---|---|
 | Scout | `src/scout/` | Fetch, render (Chromium, for the colours, fonts and logo really shown), extract (JSON-LD, prices with their units, policies, FAQs, tools seen), an optional model pass, then a `BrandProfile` |
-| Presets | `src/shared/presets.ts` | Seven kinds of business: pipelines, stages, words, fields, sectors, example products |
+| Presets | `src/shared/presets.ts` | Eight kinds of business: pipelines, stages, words, fields, sectors, example products |
+| Niches | `src/shared/niches/` | 30 niches under the kinds, each with its own shape and content, and the words that give it away |
+| Blueprints | `src/shared/blueprint.ts`, `src/build/templates.ts`, `templates/` | A set-up written down as a build plan, per niche and per demo |
+| Ledger | `src/build/ledger.ts` | The demos issued, their niches and outcomes, and the niche report |
 | Seed | `src/shared/seed*.ts`, `content.ts` | The invented business world, the same every time for a workspace. `.example` emails, Ofcom drama numbers; no meetings at weekends or over Christmas |
-| Sectors | `src/shared/sectors.ts` | Hotels and estate agents: bookings and homes, people as clients, applicants and viewings |
+| Sectors | `src/shared/sectors.ts` | Hotels, events and estate agents: bookings, events and homes, people as clients, applicants and viewings |
 | Objects | `src/shared/objects.ts` | One field model for contacts, companies, deals and tickets |
 | Agents, scores | `src/shared/agents.ts`, `insights.ts` | Proposals with reasons; lead, win and health scores worked out from the record |
 | Workflows, reports | `src/shared/workflows.ts`, `reports.ts` | The workflow engine and the report builder |
