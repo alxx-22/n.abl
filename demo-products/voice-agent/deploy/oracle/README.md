@@ -140,6 +140,18 @@ pages stay as they are. Until then, use `demo-origin.nabl.agency`.
 
 ## Afterwards
 
+- **To send demos from n.abl's own CRM** (a lead's Demo tab): make up
+  another long string of letters and numbers, 32 or more. Add
+  `DEMO_ISSUER_SECRET=` with it to `/opt/nabl/secrets.env` and run
+  `sudo nabl deploy`. In Supabase, open the site's project (the CRM's, not
+  Persian Persuasion), **Edge Functions → Secrets**, and add
+  `DEMO_ISSUER_SECRET` with the same value; then deploy the `demo-keys`
+  function from the repo (`supabase functions deploy demo-keys`). The
+  function calls `https://nabl.agency/demo/api`; until the site forwards
+  `/demo` there, add a second secret, `DEMO_API_URL`, set to
+  `https://demo-origin.nabl.agency/demo/api`. Until all this is done the Demo
+  tab says sending isn't switched on, and the console still issues codes.
+
 - **When a client signs and pays, turn on billing for the Gemini key**
   (Alex's decision, 25 October: demos for prospects stay on the free tier).
   In AI Studio, set up billing for the key's project: the key itself stays
@@ -176,8 +188,10 @@ pages stay as they are. Until then, use `demo-origin.nabl.agency`.
   gets Docker's default seccomp filter plus the four calls the sandbox
   needs ([`seccomp-chromium.json`](seccomp-chromium.json)), and Ubuntu's
   limit on user namespaces goes back to how 22.04 shipped;
-- fetches only `demo-products/voice-agent` from GitHub;
-- builds the image and runs it on localhost, with Caddy in front for HTTPS;
+- fetches only `demo-products/voice-agent` and `demo-products/crm` (the CRM
+  demo) from GitHub;
+- builds one image with both and runs it on localhost, with Caddy in front
+  for HTTPS;
 - installs a timer that runs `nabl update` every five minutes.
 
 The app's settings come from `/opt/nabl/secrets.env`, plus four the script

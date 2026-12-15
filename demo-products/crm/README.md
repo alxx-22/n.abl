@@ -9,10 +9,10 @@ that do real work and an AI Copilot that can look things up and change
 records. Everything an agent wants to send waits for a person, and nothing is
 ever sent from the demo.
 
-It works the way the voice agent's demos do: a scout reads the prospect's
-website, the CLI issues a `DEMO-XXXX-XXXX-XXXX` key, and the prospect types
-the key into the door. Until hosting is settled it is published only as a
-claude.ai artifact (BUILD-PLAN.md §3).
+It runs on the voice agent's demo server, at `nabl.agency/demo/crm`, from
+the same `DEMO-XXXX-XXXX-XXXX` codes: one code opens one CRM, kept on the
+server and shared by everyone the prospect passes the code to. It also still
+works as a claude.ai artifact, as it was built first (BUILD-PLAN.md §3).
 
 ## Try it
 
@@ -40,7 +40,38 @@ that sample's old key stops working, at the next publish.
 copy `.data/workspaces/<id>.json` to `web/public/w/` (gitignored with the rest
 of `.data`), or use the built `dist/` with any static server.
 
-## Issue a demo for a prospect
+## On the demo server
+
+The voice agent's demo server (`../voice-agent`) serves this app's build at
+`/demo/crm/` and keeps each code's CRM:
+
+- **The code.** Issue it from the console (`/demo/admin`: choose CRM, or
+  both demos), or from a lead's Demo tab in n.abl's own CRM. Either gives a
+  ready-written email to send from your own mailbox, with a link that signs
+  them in. The code works on its own at `/demo/crm` too.
+- **Built from their website.** The set-up's first screen asks for their
+  website. The server reads it when they ask, as the receptionist's builder
+  does, and the CRM takes its colours, fonts, logo, products, prices and
+  policies. They can skip it and start blank.
+- **Shared by their team.** One code opens one CRM. Anyone they give the code
+  to opens the same one, picks their name or adds it, and sees the others'
+  changes within seconds. The practice data is made in the browser from the
+  workspace's seed; the server keeps only what people change
+  (`voice_crm_workspaces`, and one row per changed record in
+  `voice_crm_changes`). A shared key, one link for many people, gives each
+  person their own CRM.
+- **AI.** Gemini on the free tier, through the server, with the Copilot's
+  tools. When it is busy, the rules and templates take over.
+- **What they did.** The server counts it (opened, set up, website read,
+  records changed, AI used) and n.abl's CRM shows it on the lead's Demo tab.
+  The code stops working on its end date or when it is cancelled, and its
+  CRM is deleted 30 days after that.
+
+To run it locally: `npm run build` here, then `npm run dev` in
+`../voice-agent`, and open `http://localhost:8787/demo/crm/` with a code
+issued from its console. `npm run e2e:crm` in `../voice-agent` walks it.
+
+## Issue a demo for a prospect (the artifact)
 
 ```
 npm run demo:new -- --url https://their-site.co.uk --for "Their Name"
@@ -121,9 +152,10 @@ demo, record what came of it with `outcome <key prefix> talking|won|lost|quiet`.
 talks, became clients, said no or went quiet, the win rate and how often the
 scout found the niche, with a verdict: double down, promising, too early,
 rethink, or untried. It also lists the sites where the scout guessed another
-niche, which is where its words need work. What a prospect does inside the
-demo is not counted yet: the artifact keeps it in their own private storage.
-It will be once the demo is hosted (BUILD-PLAN.md §9).
+niche, which is where its words need work. What a prospect does inside a
+demo on the server is counted there and shown on the lead in n.abl's CRM; the
+report does not join it in yet (BUILD-PLAN.md §9). In the artifact it is not
+counted at all: claude.ai keeps it in their own private storage.
 
 A client who is a person is a company record marked "Private client": no web
 address or headcount, a personal `.example` email, and wording to match ("A
@@ -184,7 +216,8 @@ the same jobs, so the demo still works.
 | Theme | `src/shared/theme.ts` | Turns any brand's colours into a glass palette, light or dark, that stays readable |
 | App | `web/src/` | React: the door, the wizard, the shell and every page in `views/` |
 | AI | `web/src/ai.ts` | Every AI feature, each with its rule-based stand-in |
-| Store | `web/src/store.ts` | Changes kept as overrides on the seeded data: undo, reset, saved in the browser and, inside claude.ai, in the visitor's own private storage |
+| Store | `web/src/store.ts` | Changes kept as overrides on the seeded data: undo, reset, saved in the browser and, on the demo server, sent to the team's copy (inside claude.ai, the visitor's own private storage) |
+| On the server | `web/src/hosted.ts`, `HostedApp.tsx`; `../voice-agent/src/server/crm.ts`, `src/db/crm-repo.ts` | The code, choosing who you are, the website step, the team's copy and its sync, the AI through the server |
 
 ## Checks
 

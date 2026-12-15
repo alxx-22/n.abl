@@ -5,6 +5,47 @@ For the next session. Read `CLAUDE.md` (rules and commands) first, then
 between them), then "Where things stand" just below. Everything after it
 is history: how each part was built, kept for its detail.
 
+## The CRM demo (15 December, the crm session)
+
+Alex asked for the CRM demo (`crm/`, built as a claude.ai artifact) to work
+the way the receptionist's demo does. Built on `claude/dreamy-goldberg-8adcbv`
+(it has `voice-agent-DEV` merged in), not merged anywhere yet:
+
+- **A code from the console, or from n.abl's own CRM.** The console issues a
+  key for the receptionist, the CRM or both, with a ready-written email to
+  send from Alex's own mail. In the site's CRM, a lead's new **Demo** tab
+  does the same, checks the compliance gate, records the send, moves the
+  lead to the new **Demo Sent** stage, and then shows when they opened it
+  and what they did.
+- **Their CRM, shared by their team.** `/demo/crm` opens one CRM per code,
+  kept on this server (`voice_crm_workspaces`, `voice_crm_changes`). Anyone
+  the prospect gives the code to opens the same CRM and sees the others'
+  changes within seconds.
+- **Built from their website.** The set-up's first step reads it on the
+  server and brands the CRM with their colours, fonts, logo, products,
+  prices and policies.
+- **Tests:** `npm run check` 593/593; `npm run e2e:crm` passes; the CRM's own
+  checks and walk pass; the image was built and run with both apps in it. The
+  site's walkthrough passes its 11 Demo tab checks; 3 of its older checks
+  fail with or without these changes.
+
+**To go live, beyond the Oracle setup below:**
+
+1. Merge the branch into `voice-agent-DEV` (the server deploys from it) and
+   into the site's `dev`/`main`, when Alex says.
+2. The server applies `voice_0015_crm` at start. (By hand it timed out on
+   15 December: the Supabase project looked asleep.)
+3. For the Demo tab: add `DEMO_ISSUER_SECRET` (32 or more random
+   characters) to the server's `secrets.env`, give the site project's
+   `demo-keys` function the same value as a secret, and deploy the function
+   (`supabase functions deploy demo-keys`). Until the site forwards `/demo`,
+   also set its `DEMO_API_URL` secret to
+   `https://demo-origin.nabl.agency/demo/api`. Until then the tab says
+   sending isn't switched on.
+
+The site's migration (`202612151930_demo_sent_from_the_crm`) is already
+applied to the CRM's project, with Alex's OK.
+
 ## Where things stand (24 October)
 
 ### What's built
@@ -100,6 +141,8 @@ tier, and billing goes on the key when a client signs and pays
 1. The hair salon: build it or drop it, and which session builds it.
 2. What comes after the pub.
 3. When to merge `voice-agent-DEV` into `main`.
+4. When to merge `claude/dreamy-goldberg-8adcbv` (the CRM demo and Send
+   demo, 15 December) into `voice-agent-DEV` and the site's `dev`.
 
 ## How to work (Alex's request)
 

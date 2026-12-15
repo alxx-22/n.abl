@@ -80,6 +80,11 @@ export default function SendDemo({ lead, stages, withActivity, onSave, onRecordS
     if (!error) return { ok: true, data }
     let message = ''
     try { message = (await error.context?.json?.())?.error || '' } catch { /* not JSON */ }
+    /* Supabase's own 404, with no sentence of ours, means the function was
+       never deployed: retrying will not help, so say what will. */
+    if (!message && error.context?.status === 404) {
+      message = 'Sending demos is not switched on yet: the demo-keys function is not deployed.'
+    }
     if (!message) {
       message = /fetch|relay|send a request/i.test(String(error.message))
         ? 'The demo function is not reachable. It may not be deployed yet.'

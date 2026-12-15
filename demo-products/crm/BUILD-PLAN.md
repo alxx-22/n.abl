@@ -7,13 +7,16 @@ ask before anything is sent." A prospect opens it with a key and finds it
 already set up for their business.
 
 ```
-Status:       phase 4 built: events, 30 niches, a blueprint per niche, the niche report
+Status:       on the demo server (15 December): codes from the console or n.abl's CRM,
+              one CRM per code shared by the team, built from their website (§9)
+              phase 4 built: events, 30 niches, a blueprint per niche, the niche report
               phase 3 built: hotels and estate agents as kinds of business
               phase 2 (v2) built: glass design from the website, set-up wizard,
               HubSpot-class features, ten agents, workflows that run, AI throughout
               phase 1 built: scout, CLI, app, agents, AI layer, tests, walkthrough
 Owner:        Alex
-Hosting:      claude.ai artifact only, until decided (§3, D1)
+Hosting:      nabl.agency/demo/crm on the demo server, once that server is up;
+              the claude.ai artifact still works (§3, D1)
 Next review:  after Alex has tried the samples and a real prospect's demo in a niche
 ```
 
@@ -38,8 +41,9 @@ sent anywhere.
 | Tenant presets per kind of business | Seven presets: SaaS, IT services, recruitment, agencies and professional services, plus hotels and venues, and estate and letting agents |
 | Demo data only, drama numbers | The same rules; emails on `.example` |
 
-Nothing is imported from the voice agent: the shared pieces were copied and
-adapted, so either can move to its own repository.
+The CRM imports nothing from the voice agent: the shared pieces were copied
+and adapted. The other way round, the demo server imports the CRM's shared
+code and scout (`voice-agent/src/server/crm.ts`), so one image ships both.
 
 ## 3. Decisions
 
@@ -47,7 +51,8 @@ adapted, so either can move to its own repository.
 JSON file per demo, published with claude.ai's artifact tools. Inside
 claude.ai it can ask Claude (the AI layer) and keep each visitor's changes in
 their own private storage. Moving to `nabl.agency/demo/crm` later means
-serving the same files behind the Worker (§9).
+serving the same files behind the Worker (§9). That move was made on 15
+December; the artifact is kept for showing the demo without the server.
 
 **D2. The key is the address.** With no server to check a key, a workspace is
 published as `w/<id>.json`, where the id is 96 bits of SHA-256 over the key.
@@ -290,22 +295,41 @@ each open stage.
    records its outcome.
 2. The model pass in the scout (free tier) for sites whose offer is only in
    prose.
-3. A "Demo sent" stage and a link from n.abl's own CRM to the demo it issued.
-4. Hosting (§9), when decided.
+3. The niche report reads the server's demos too (§9).
 
-## 9. When it moves to a server
+## 9. On the demo server (built 15 December)
 
-Serve `dist/` at `nabl.agency/demo/crm` behind the Worker. The key check moves
-server-side: the door posts the key, the Worker hashes it and looks up the
-workspace by the same id, checks expiry and revocation, and returns the file.
-Visitors' changes move from claude.ai storage to a `crm_` table in the shared
-Supabase project (prefix rule as in the voice agent). The AI layer moves to
-the free-tier model the voice agent uses, behind the Worker, with the same
-tools.
+The plan was to serve `dist/` behind the Worker with a `crm_` table. What was
+built instead puts the CRM on the voice agent's demo server, so a code works
+the way the receptionist's does:
 
-Then usage can join the niche report. The Worker writes a `crm_usage` row per
-workspace per day: pages opened, records changed, AI features and agent
-suggestions used, and whether the wizard was finished. It holds the workspace
-id and counts only, no names or record contents. `demo:niches` joins it to the
-ledger, so a niche whose demos are opened and used, but do not win clients,
-looks different from one whose demos are never opened.
+- **Codes.** The same `voice_demo_keys`, with `products` saying which demos a
+  key opens (`reception`, `crm` or both). The console issues them with a
+  ready-written email; so does n.abl's own CRM (below). The key is checked on
+  the server and gives a session cookie, as for the receptionist.
+- **The app** is this build, served at `/demo/crm/`; it knows it is hosted
+  from its address (`web/src/hosted.ts`). The Worker forwards `/demo/*` to
+  the server, so nothing new is needed there.
+- **One CRM per code, shared.** `voice_crm_workspaces` holds the seed, the
+  settings and what the scout read; `voice_crm_changes` one row per changed
+  record, with who changed it. Pages send their changes and ask for others'
+  every few seconds; a reset or a new set-up moves the whole team on together.
+  A shared key gives each person their own.
+- **The website** is read on the server when the prospect asks, by this
+  folder's scout, at the set-up's first step.
+- **AI**: Gemini's free tier through `/demo/api/crm/ai`, the same tools as
+  the artifact's Copilot; the rules take over when it fails.
+- **Usage**: `voice_demo_usage` rows (`crm_opened`, `crm_setup`,
+  `crm_scouted`, `crm_reset`, `crm_changes`, `crm_ai`), counts only.
+- **Send demo from n.abl's CRM.** A lead's Demo tab issues a code through
+  the site's `demo-keys` Edge Function (which calls the server's key routes
+  with `DEMO_ISSUER_SECRET`), checks the send gate, records the send, moves
+  the lead to the new Demo Sent stage and opens the email in Alex's own mail.
+  The tab asks the server what they did each time it is opened, rather than
+  the server pushing it, and keeps a summary on the lead (`demo_*` columns,
+  migration `202612151930_demo_sent_from_the_crm.sql`).
+
+Still to do: `demo:niches` reads only the CLI's ledger, so demos issued from
+the console or the CRM are not in the niche report. It should read their
+niches and outcomes from the server (the workspace's settings and the lead's
+stage), joined to their usage.

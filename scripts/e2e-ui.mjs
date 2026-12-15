@@ -476,6 +476,21 @@ async function run() {
         await page.selectOption('select[id^="stage-"]', 'Replied').catch(() => {})
         await page.waitForTimeout(600)
 
+        // Before the function is deployed, Supabase answers 404 with no sentence of ours.
+        const notDeployed = (route) => route.fulfill({
+          status: 404, contentType: 'application/json',
+          body: JSON.stringify({ code: 'NOT_FOUND', message: 'Requested function was not found' }),
+        })
+        await page.route('**/functions/v1/demo-keys', notDeployed)
+        await page.click('#crm-tab-demo')
+        await page.waitForTimeout(900)
+        const missing = await page.evaluate(() =>
+          [...document.querySelectorAll('#crm-panel-demo .crm-warn')].map((n) => n.innerText).join(' | '))
+        check('with the function not deployed, the Demo tab says so', /not deployed/i.test(missing), missing)
+        await page.unroute('**/functions/v1/demo-keys', notDeployed)
+        await page.click('#crm-tab-overview').catch(() => {})
+        await page.waitForTimeout(300)
+
         await page.click('#crm-tab-demo')
         await page.waitForSelector('[id^="demo-email-"]', { timeout: 5000 }).catch(() => {})
         const form = await page.evaluate(() => ({
