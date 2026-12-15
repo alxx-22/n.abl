@@ -135,7 +135,7 @@ function seedCompanies(b: Build) {
     const custom: Contact['custom'] = sector ? sector.contact(b, c, k) : {};
     if (!sector) for (const f of config.properties.contacts) {
       if (f.type === 'select' && f.options?.length) custom[f.id] = k === 0 ? f.options[0] : r.pick(f.options);
-      else if (f.type === 'text' && config.preset === 'recruitment') custom[f.id] = r.pick(['Engineering', 'Data', 'Product', 'Security', 'Platform']);
+      else if (f.type === 'text' && config.preset === 'recruitment') custom[f.id] = r.pick(preset.hires?.teams ?? ['Engineering', 'Data', 'Product', 'Security', 'Platform']);
     }
     const joined = day(addDays(c.created, r.int(0, 20)));
     const contact: Contact = {
@@ -257,13 +257,24 @@ function seedDeals(b: Build) {
     const custom: Deal['custom'] = shape ? { ...shape.custom } : {};
     let roleName = '';
     if (config.preset === 'recruitment') {
-      roleName = r.pick(ROLES_HIRED);
-      const salary = r.int(9, 18) * 5000;
-      const pct = r.pick([15, 18, 20, 22, 25]);
+      // The niche's roles and salary band: an executive search fills boards, a contract desk fills day-rate roles.
+      const hires = preset.hires;
+      roleName = r.pick(hires?.roles ?? ROLES_HIRED);
+      const [lo, hi] = hires?.salary ?? [45000, 90000];
+      const salary = r.int(lo / 5000, hi / 5000) * 5000;
+      const pct = r.pick(hires?.fees ?? [15, 18, 20, 22, 25]);
       custom.salary = salary;
       custom.fee_pct = pct;
-      custom.exclusive = r.pick(['Contingent', 'Contingent', 'Exclusive', 'Retained']);
-      if (!items.length || config.products.find((x) => x.id === items[0].product)?.unit !== 'day') value = Math.round((salary * pct) / 100);
+      custom.exclusive = r.pick(hires?.terms ?? ['Contingent', 'Contingent', 'Exclusive', 'Retained']);
+      const first = config.products.find((x) => x.id === items[0]?.product);
+      if (hires?.from_salary !== false && (!items.length || first?.unit !== 'day')) value = Math.round((salary * pct) / 100);
+      // A contractor's day rate and our margin on it, for the contract desk's own fields.
+      if (first && (first.unit === 'day' || first.unit === 'hour')) {
+        custom.margin = first.price;
+        custom.days = first.unit === 'day' ? items[0].qty : Math.round(items[0].qty / 8);
+        custom.day_rate = Math.round((first.price * (first.unit === 'day' ? 1 : 8)) / (0.12 + r.next() * 0.08) / 25) * 25;
+        custom.ir35 = r.pick(['Inside', 'Inside', 'Outside', 'Not set']);
+      }
     }
     for (const f of config.properties.deals.filter((x) => custom[x.id] === undefined)) {
       if (f.type === 'number') custom[f.id] = items[0]?.qty ?? r.int(5, 50);
@@ -505,7 +516,7 @@ function seedHistory(b: Build) {
     }
   }
   // Forms people filled in.
-  const formNames: Record<string, string> = { f1: 'Contact us', f2: formTwoName(config.preset), f3: 'Newsletter sign-up' };
+  const formNames: Record<string, string> = { f1: 'Contact us', f2: formTwoName(config.preset, config.niche), f3: 'Newsletter sign-up' };
   for (const p of data.contacts.filter((x) => x.form)) {
     add({ kind: 'form', at: stamp(parseDay(p.created), r.int(7, 21), r.pick([3, 17, 34, 48])), by: p.id, company: p.company, contact: p.id, deal: null, subject: `Filled in "${formNames[p.form!] ?? 'a form'}"`, body: p.form === 'f3' ? 'Signed up for the newsletter.' : r.pick(b.pack.form_notes ?? ['Looking for a quote for our team. Timing: next quarter.', 'Would like to see how this works for a firm our size.', 'Our contract with our current supplier ends soon; exploring options.']) });
   }
@@ -513,8 +524,8 @@ function seedHistory(b: Build) {
 
 // ── Meetings and tasks ──────────────────────────────────────────────────
 
-/** Meetings that only happen at the hotel or the home itself. */
-const AT_THE_PLACE = /^(Show-round|Menu tasting|Valuation|Photos and floor plan|Property inspection|Accompanied viewing)$/i;
+/** Meetings that only happen at the place itself: the hotel, the venue, the site or the home. */
+const AT_THE_PLACE = /^(Show-round|Menu tasting|Valuation|Rental valuation|Photos and floor plan|Property inspection|Accompanied viewing|Venue visit|Site visit|Site survey|Site appraisal|Tech recce)$/i;
 
 function seedMeetings(b: Build) {
   const { r, config, data } = b;

@@ -5,7 +5,7 @@
 
 import { useMemo, useState } from 'react';
 import { OBJECT_LABELS } from '../../../src/shared/objects.ts';
-import { PRESETS, typicalDeal } from '../../../src/shared/presets.ts';
+import { presetFor, typicalDeal } from '../../../src/shared/presets.ts';
 import type { CrmConfig, Filter, ListDef, ObjectType } from '../../../src/shared/types.ts';
 import { enrol, updateMany } from '../actions.ts';
 import { filtersFromWords, useAi } from '../ai.ts';
@@ -22,7 +22,7 @@ const OBJECTS: ObjectType[] = ['contacts', 'companies', 'deals', 'tickets'];
 /** Lists to try, in the business's words and at its prices: "Open bookings over £17k", not £10k for a letting agent. */
 function examples(object: ObjectType, config: CrmConfig): string[] {
   const deals = config.terms.deals.toLowerCase();
-  const sector = Boolean(PRESETS[config.preset]?.private);
+  const sector = Boolean(presetFor(config.preset, config.niche).private);
   const big = sector ? Math.max(1, Math.round((typicalDeal(config.preset, config.products) * 2) / 1000)) : 10;
   switch (object) {
     case 'contacts': return ['Hot leads with no owner', 'Customers who agreed to marketing emails', 'Leads quiet for 30 days'];

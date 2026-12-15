@@ -3,7 +3,7 @@
 // live under `custom`), and how a saved filter matches a record. The index
 // and record pages, lists, workflows and the Copilot all read from here.
 
-import { LIFECYCLE, PRESETS } from './presets.ts';
+import { LIFECYCLE, presetFor } from './presets.ts';
 import { daysBetween } from './random.ts';
 import type { CrmConfig, Deal, Filter, Forecast, ObjectType, Pipeline, PropDef, Stage, TicketStage, Value } from './types.ts';
 
@@ -79,7 +79,7 @@ export function systemProps(object: ObjectType, config: CrmConfig): PropDef[] {
       p('name', 'Name', 'text', 'About', { required: true }),
       p('domain', 'Web address', 'text', 'About'),
       p('sector', t.sector ?? 'Sector', 'select', 'About'),
-      ...(PRESETS[config.preset]?.private ? [p('private', 'Private client', 'checkbox', 'About')] : []),
+      ...(presetFor(config.preset, config.niche).private ? [p('private', 'Private client', 'checkbox', 'About')] : []),
       p('staff', 'Employees', 'number', 'About'),
       p('town', 'Town', 'text', 'About'),
       p('phone', 'Phone', 'phone', 'About'),

@@ -5,6 +5,7 @@
 // told to state only what the pages say. Without a key the scout's code-only
 // reading stands. Same free-tier setup as the voice agent (its D13).
 
+import { NICHES } from '../shared/niches/index.ts';
 import type { PolicyKind, PresetId } from '../shared/types.ts';
 
 export interface ModelOut {
@@ -13,6 +14,8 @@ export interface ModelOut {
   summary: string;
   audience: string;
   industry: PresetId;
+  /** The niche within the industry, by id: "styling" for a venue stylist. */
+  niche?: string;
   tone: string;
   offering: { name: string; description: string; price_text: string; category: string }[];
   policies: { kind: PolicyKind; summary: string }[];
@@ -20,6 +23,8 @@ export interface ModelOut {
 }
 
 const S = { type: 'STRING' };
+/** Each industry's niches, as the model chooses between them: "events: planner (Wedding and event planners), styling (Venue styling and decor)". */
+const NICHE_HINT = [...new Set(NICHES.map((n) => n.preset))].map((p) => `${p}: ${NICHES.filter((n) => n.preset === p).map((n) => `${n.id} (${n.label})`).join(', ')}`).join('; ');
 const SCHEMA = {
   type: 'OBJECT',
   properties: {
@@ -27,7 +32,8 @@ const SCHEMA = {
     tagline: { type: 'STRING', description: 'Their own one-line description, as on the site. Empty if none.' },
     summary: { type: 'STRING', description: 'One sentence: what they do and for whom, in their terms.' },
     audience: { type: 'STRING', description: 'Who they sell to, in under 8 words, e.g. "UK accountancy and law firms".' },
-    industry: { type: 'STRING', enum: ['saas', 'msp', 'recruitment', 'agency', 'hospitality', 'realestate', 'services'], description: 'saas: sells software; msp: IT services or managed IT; recruitment: a recruitment agency; agency: a marketing, creative or lead-generation agency; hospitality: a hotel, venue, restaurant or events business; realestate: an estate agent, letting agent or property manager; services: anything else.' },
+    industry: { type: 'STRING', enum: ['saas', 'msp', 'recruitment', 'agency', 'hospitality', 'events', 'realestate', 'services'], description: 'saas: sells software; msp: IT services or managed IT; recruitment: a recruitment agency; agency: a marketing, creative or lead-generation agency; hospitality: a hotel, a wedding or event venue, or a restaurant; events: a wedding or event planner, venue stylist, marquee or furniture hire firm, AV and production company or event caterer; realestate: an estate agent, letting agent or property manager; services: anything else.' },
+    niche: { type: 'STRING', description: `Within the industry chosen, the closest niche id. ${NICHE_HINT}` },
     tone: { type: 'STRING', description: 'How the site writes, in three or four plain words, e.g. "plain, warm, confident".' },
     offering: {
       type: 'ARRAY',

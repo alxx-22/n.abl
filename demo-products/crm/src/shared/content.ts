@@ -2,10 +2,13 @@
 // raise with the help desk, what lands in the inbox, the sales sequences, the
 // campaigns and the how-to articles. All invented. {product}, {business},
 // {sector}, {first}, {me}, {company} and {address} are filled in by the seeder.
-// The B2B presets share one inbox, set of sequences and campaigns; a hotel or
-// an estate agent has its own, because "pricing for a team of 25" reads wrong
-// to a couple planning a wedding.
+// The B2B presets share one inbox, set of sequences and campaigns; a hotel, an
+// events business or an estate agent has its own, because "pricing for a team
+// of 25" reads wrong to a couple planning a wedding. A niche can replace any
+// part (packFor).
 
+import { EVENTS_PACK } from './content-events.ts';
+import { nicheOf } from './niches/index.ts';
 import type { FormField, PolicyKind, Priority, PresetId, SeqStep } from './types.ts';
 
 export interface TicketIdea {
@@ -294,6 +297,7 @@ export const PACKS: Record<PresetId, Pack> = {
     handover: { name: 'Confirmed: hand over to the events team', description: 'A confirmed booking books the planning meeting and opens a ticket for the events team.', task: 'Book the planning meeting for {name}', ticket: 'Event planning: {name}', log: 'Booked the planning meeting and opened an events ticket for' },
     renewal_task: "Pull last year's room nights for {name}",
   },
+  events: EVENTS_PACK,
   realestate: {
     webinar: 'what to do before you sell',
     partner: 'mortgage broker whose clients need an agent',
@@ -448,6 +452,12 @@ export const PACKS: Record<PresetId, Pack> = {
     ],
   },
 };
+
+/** A kind of business's words, with its niche's own in place: a marquee firm's tickets, a stylist's help articles. */
+export function packFor(preset: PresetId, niche?: string | null): Pack {
+  const own = nicheOf(preset, niche)?.pack;
+  return own ? { ...PACKS[preset], ...own } : PACKS[preset];
+}
 
 /** What lands in a shared inbox, whatever the business. */
 export const INBOX: InboxIdea[] = [

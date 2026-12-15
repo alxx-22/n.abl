@@ -3,7 +3,7 @@
 
 import { useState } from 'react';
 import { OBJECT_LABELS } from '../../../src/shared/objects.ts';
-import { PRESETS } from '../../../src/shared/presets.ts';
+import { presetLabel } from '../../../src/shared/presets.ts';
 import type { CrmConfig, ObjectType } from '../../../src/shared/types.ts';
 import { setConfig } from '../actions.ts';
 import { dayLabel } from '../format.ts';
@@ -155,7 +155,7 @@ function DataSection() {
       <Card title="This demo" icon="key">
         <Row title="Made for">{ws.for.name || ws.for.company ? <span className="small">{[ws.for.name, ws.for.company].filter(Boolean).join(', ')}</span> : <span className="small faint">A sample</span>}</Row>
         <Row title="Key">{<span className="small num">{ws.key_prefix}-…</span>}</Row>
-        <Row title="Set up as"><span className="small">{PRESETS[c.preset]?.label ?? c.preset}</span></Row>
+        <Row title="Set up as"><span className="small">{presetLabel(c.preset, c.niche)}</span></Row>
         <Row title="Opens until">{ws.kind === 'sample' ? <Badge tone="line">No end date</Badge> : <span className="small">{dayLabel(ws.expires.slice(0, 10))}</span>}</Row>
         <Row title="Your changes" desc={saved}><Badge tone={snap.synced === 'memory' ? 'warn' : 'ok'}>{snap.synced === 'account' ? 'Synced' : snap.synced === 'local' ? 'This browser' : 'Not saved'}</Badge></Row>
       </Card>

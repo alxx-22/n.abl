@@ -11,7 +11,7 @@ import { money, pct, plural } from '../format.ts';
 import { newId, useSnap } from '../store.ts';
 import { Badge, Button, Card, Empty, Field, Icon, Modal, PageHead, SearchInput, SourceChip, Stat, Toggle } from '../ui/kit.tsx';
 
-const UNITS: (NonNullable<PriceUnit> | '')[] = ['', 'one_off', 'month', 'user_month', 'year', 'day', 'hour', 'project'];
+const UNITS: (NonNullable<PriceUnit> | '')[] = ['', 'one_off', 'month', 'user_month', 'year', 'day', 'hour', 'project', 'night', 'person', 'item'];
 
 export function Products() {
   const snap = useSnap();

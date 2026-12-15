@@ -215,35 +215,90 @@ export function slaState(t: Ticket, ctx: Pick<Ctx, 'today'> & { now?: string }):
   return mins <= 120 ? 'due_soon' : 'ok';
 }
 
+// An unhappy client is a complaint whatever went wrong, so the whole message is read for this before anything else.
+const COMPLAINT = /complain|not happy|unhappy|disappointed|let down|not what we expect|not as (agreed|promised|described)|(did not|didn't) expect|would like to talk about it|(was|were|came( out)?|arrived) (\w+ )?late\b|waited (for )?(an hour|over an hour|\d+ minutes|twenty|thirty|forty)|queued for|was rushed/i;
+
 const KEYWORDS: [RegExp, string[]][] = [
-  // Categories only a letting agent or a hotel has come first: they cannot catch anyone else's tickets.
-  [/gas safety|eicr|electrical (safety|certificate)|\bepc\b|safety certificate|smoke alarm|carbon monoxide/i, ['Safety certificates']],
+  // A rule only files into a category this business has, so a trade's own rules cannot catch another trade's tickets.
+  // Order still matters where one business has two categories a ticket could fit: the first rule wins.
+  [/gas safety|gas certificate|eicr|electrical (safety|certificate)|\bepc\b|safety certificate|smoke alarm|carbon monoxide/i, ['Safety certificates', 'Certificate request']],
   [/deposit/i, ['Deposit']],
   [/given (us )?notice|giving notice|moving out|move out|end of (the|their|my|our) tenancy|vacat/i, ['Moving out']],
   [/viewing|look round|come and see/i, ['Viewing request']],
   [/leak|repair|boiler|heating|hot water|damp|mould|blocked|dripping|broken/i, ['Repair request']],
   [/\brent\b|statement|arrears|standing order/i, ['Rent and payments']],
-  [/vegan|vegetarian|coeliac|gluten|allerg|dietary|halal|kosher/i, ['Dietary requirements']],
+  [/vegan|vegetarian|coeliac|gluten|allerg|dietary|halal|kosher/i, ['Dietary requirements', 'Dietary needs']],
   [/lost property|left (a|my|our|his|her|their)\b|handed in|left behind/i, ['Lost property']],
   [/cake|early check-?in|late check-?out|anniversary|surprise|flowers|decorations?/i, ['Special request']],
-  [/change of numbers|final numbers|(more|fewer|extra) (guests|delegates|people)|delegates rather than/i, ['Booking change']],
+
+  // Events, and the venues and caterers that share their words.
+  // With no date category of its own, a business files a moved date under its cancellations policy, which covers it.
+  [/move (the|our|it) (\w+ )?(date|wedding|event|booking|install\w*|job|visit|appointment|survey|stay)|moving (our|the) (date|wedding|event|conference|day)|move (it )?(to|from) (a|the) \w+day|change (the|our) date|new date|different date|another date|date (has )?moved|(has|have) moved to/i, ['Change of date', 'Booking change', 'Cancellations', 'Cancellation']],
+  [/guest numbers|delegate numbers|change of numbers|final numbers|numbers have|(more|fewer|extra) (\w+ )?(guests|delegates|people|covers|tables)|delegates rather than|head ?count|\b(go|going) from \d+ to \d+|\b\w+ more for\b/i, ['Guest numbers', 'Delegate numbers', 'Booking change']],
+  [/cut out|went (blank|down|off|dead)|stopped working|during the (panel|keynote|speech|speeches|talk|session|ceremony|dinner|show)/i, ['Fault on the day', 'On the day']],
+  [/run sheet|running order|on the day|timings for the day|day itself/i, ['On the day', 'Fault on the day', 'Suppliers on the day', 'Crew and timings']],
+  [/photographer|videographer|florist|\bband\b|\bdj\b|celebrant|caterer|supplier/i, ['Supplier question', 'Suppliers on the day']],
+  [/weather|\bwind(s|y)?\b|gusts?\b|forecast|\brain(y|ing)?\b|\bstorm|snow|heatwave/i, ['Weather']],
+  [/damage|broken|breakage|smashed|chipped|stain|missing/i, ['Damage or breakage', 'Damaged or missing items']],
+  [/\bgate\b|narrow|parking|soft ground|slope|power supply|\d+.?amp\b|power in|sockets?\b|generator/i, ['Site and access', 'Venue access and power']],
+  [/get-?in|get-?out|\bcrew\b|call time|what time (will|do|does|is|are|can)|arrive to set up|when will you (arrive|collect)|delivery time|the lorry/i, ['Crew and timings', 'Set-up and collection', 'Delivery and collection']],
+  [/menu|main course|starter|dessert|canap|lunch(es)?\b|swap (the )?\w+ for/i, ['Menu changes']],
+  [/\bwine\b|corkage|\bbar\b|drinks|cocktail|prosecco|champagne|\bbeer\b|fizz/i, ['Bar and drinks']],
+  [/slides|files|playback|holding slide|presentation|showreel|logo (files?|in)/i, ['Show files and content', 'File request']],
+  [/\bprint(ed|ing)?\b|proofs?\b|paper|cmyk/i, ['Print question']],
+  [/feedback|concepts?\b|route (one|two|three|\d)/i, ['Feedback round']],
+  [/artwork|label|packaging|font|colours?\b|palette|mood board|design/i, ['Artwork change', 'Design changes']],
+  [/\b(can|could) (we|you|i) (also )?add\b|\badd(ing)? (a|an|some|another|\w+ more)\b|\b(one|two|three|four|five|six|ten|twelve|twenty|\d+) more\b|also like|upgrade/i, ['Add-on request', 'Change to order', 'Kit list changes']],
+
+  // Other niches' own categories.
+  [/\bir35\b|status determination|\bsds\b/i, ['IR35']],
+  [/phase (one|two|three|\d)|programme (update|status)|steering group|actions? (are )?(slipping|late)|progress/i, ['Programme update']],
+  [/scope|change request|timeline and the cost|\badd(ing)? an? (\w+ )?(site|team|phase|workstream)/i, ['Change request']],
+  [/\bextend|extension/i, ['Extension']],
+  [/referenc/i, ['Referencing']],
+  [/confidential|discreet|(does not|doesn't) know yet/i, ['Confidentiality']],
+  [/journalist|reporter|press (enquiry|request)|for (a )?comment|a comment (by|today|on)|media (request|enquiry)/i, ['Media request']],
+  [/viral|being shared|backlash|crisis|negative (review|story|post|press)/i, ['Crisis']],
+  [/\bsnag/i, ['Snagging']],
+  [/show ?home/i, ['Show home']],
+  [/brochure|photos|photograph|advert|marketing|portal listing/i, ['Marketing']],
+  [/where are we (on|with)|solicitor|exchange|completion|\bchain\b|mortgage offer/i, ['Sales progress']],
+  [/price list|prices? (go|going|goes) (up|down)|new prices/i, ['Price list']],
+  [/reservation|reserve (a|the) plot/i, ['Reservations']],
+  [/\bvat\b/i, ['VAT return']],
+  [/hmrc|penalty|tax office|compliance check/i, ['HMRC letter']],
+  [/tax return|self.?assessment|\butr\b/i, ['Tax return']],
+  [/payroll|payslip|\bp60\b|\bp45\b|\bpaye\b/i, ['Payroll']],
+  [/\bid\b|identity|passport|driving licence|proof of address|money.?laundering|\baml\b/i, ['ID checks']],
+  [/again|came back|come back|same (fault|problem)|still (leaking|dripping|broken|not working)/i, ['Callback']],
+  [/handset|desk phone|moving (a|the|our) (phone|line|handset)|office move|new extension/i, ['Moves and changes']],
+  [/alert|abroad|overseas|unusual sign|unknown (device|location)/i, ['Security alert']],
+  [/phishing|suspicious|spoof|fake (invoice|email)|link (that )?looks/i, ['Phishing report', 'Security alert']],
+  [/stolen|lost (a|my|our|the) (laptop|phone|device)|ransom|incident/i, ['Incident', 'Security alert']],
+  [/cyber essentials|iso 27001|certificat|reassessment/i, ['Certification']],
+  [/pen ?test|vulnerab|patch(ing)?\b|findings/i, ['Vulnerability finding']],
+  [/site is down|website (is )?down|error page|whole site|outage/i, ['Urgent fix']],
+  [/new feature|\badd(ing)? \w+( \w+)? to (the|our) (shop|site|website|app|checkout)|could we (sell|offer)/i, ['New feature', 'Feature request']],
+
   [/timesheet/i, ['Timesheets']],
   [/^do you\b|do you (do|cover|offer|work)|opening hours|weekends?\b/i, ['General enquiry']],
   [/follow(ed)? up with a report|aftercare|after (the|your) (visit|job|work)/i, ['Aftercare']],
   // A new starter needs a login too, so this comes before passwords.
   [/new starter|joiner|leaver|onboard/i, ['New starter', 'Account changes']],
-  [/password|locked out|log ?in|sign.?in|access|mfa|two.?factor|sso/i, ['Login and access', 'Password reset', 'Access request', 'Account changes']],
+  [/password|locked out|log ?in|sign.?in|access|mfa|two.?factor|sso/i, ['Login and access', 'Password reset', 'Access request', 'Account changes', 'Sign-in and MFA']],
   // Where a refunds page gave the business a Refunds category, a refund goes there rather than to billing.
   [/refund|money back/i, ['Refunds']],
-  [/invoice|charged|billing|payment|refund|price|vat|credit|purchase order|\bpo\b/i, ['Billing', 'Invoice query', 'Invoice request', 'Refunds']],
-  [/cancel|notice period|terminate|end (our|the) contract/i, ['Cancellations', 'Cancellation', 'Contract change']],
+  [/invoice|charged|billing|payment|refund|price|\bvat\b|credit|purchase order|\bpo\b|balance|retainer|deposit/i, ['Billing', 'Invoice query', 'Invoice request', 'Payments and invoices', 'Payments and deposits', 'Refunds']],
+  // A postponement is a cancellation where the policy says so, and otherwise a change of date.
+  [/postpon/i, ['Cancellations', 'Cancellation', 'Change of date', 'Booking change']],
+  [/cancel|notice period|terminate|end (our|the) contract/i, ['Cancellations', 'Cancellation', 'Contract change', 'Contract query']],
   // A phishing email is a security alert and a bouncing email an email problem, before "not working" makes either a fault.
   [/phishing|suspicious|bank details|virus|malware|hack|breach/i, ['Security alert']],
-  [/email|outlook|bounce|365|teams/i, ['Email and Microsoft 365', 'Integrations']],
+  [/email|outlook|bounce|365|teams/i, ['Email and Microsoft 365', 'Microsoft 365', 'Hosting and email', 'Integrations']],
   [/sync|integration|calendar/i, ['Integrations']],
-  [/bug|error|broken|not working|not sending|crash|slow|outage|down\b|stopped/i, ['Bug report', 'Urgent fix', 'Hardware', 'Network and Wi-Fi']],
+  [/bug|error|broken|not working|not sending|crash|slow|outage|down\b|stopped/i, ['Bug report', 'Urgent fix', 'Hardware', 'Network and Wi-Fi', 'Broadband down']],
   [/wi.?fi|network|internet|vpn/i, ['Network and Wi-Fi']],
-  [/laptop|printer|screen|hardware|charge/i, ['Hardware']],
+  [/laptop|printer|screen|hardware|charge|device|enrol/i, ['Hardware', 'Devices']],
   [/import|csv|spreadsheet|migrat/i, ['Data import']],
   [/connect/i, ['Integrations']],
   [/feature|roadmap|would like|wish/i, ['Feature request']],
@@ -251,13 +306,12 @@ const KEYWORDS: [RegExp, string[]][] = [
   [/candidate|shortlist|offer/i, ['Candidate query']],
   [/right.?to.?work|audit|compliance/i, ['Compliance']],
   [/campaign|ads?\b|ad copy|pause/i, ['Campaign change']],
-  [/report|numbers|analytics/i, ['Reporting question']],
+  [/report|numbers|analytics/i, ['Reporting question', 'Report question', 'Coverage report']],
   [/website|page|form/i, ['Website edit', 'Urgent fix']],
   [/booking|appointment|reschedul/i, ['Booking change']],
   [/quote|estimate/i, ['Quote question']],
-  [/complain|not happy|unhappy|disappointed|not what we expect|let down/i, ['Complaint', 'Complaints']],
   [/order|deliver|arriv/i, ['Delivery']],
-  [/warranty|faulty|failed/i, ['Warranty claims']],
+  [/warranty|faulty|failed/i, ['Warranty claims', 'Warranty']],
   [/response time|sla|how quickly/i, ['Service levels']],
   [/gdpr|data protection|personal data|processing agreement/i, ['Data requests']],
   [/numbers|guests|delegates|change (the|our) (date|booking)|move (the|our) (date|booking)/i, ['Booking change']],
@@ -274,12 +328,75 @@ export interface Triage {
   article: Article | null;
 }
 
-export function triageText(text: string, ctx: Ctx): Triage {
+// Words in a category's name that say nothing about what a ticket is about.
+const VAGUE = new Set(['request', 'question', 'query', 'change', 'chang', 'update', 'issue', 'general', 'enquiry', 'report', 'item', 'thing', 'list']);
+const near = (a: string, b: string) => {
+  let k = 0;
+  while (k < a.length && k < b.length && a[k] === b[k]) k++;
+  return k >= 4 && k >= Math.min(a.length, b.length) - 1;
+};
+
+/** A category the text names: "gales forecast, is the weather a problem?" is Weather; "a snag in the kitchen" is Snagging. */
+function byName(text: string, cats: string[]): { category: string; word: string } | null {
+  // The words as written, for the reason, beside the stems they are matched by.
+  const said = (text.toLowerCase().match(/[a-z0-9]+/g) ?? []).filter((w) => w.length > 2 && !STOP.has(w));
+  const mine = said.map((w) => w.replace(/(ing|ed|es|s)$/, ''));
+  let best: { category: string; at: number } | null = null;
+  for (const c of cats) {
+    for (const w of words(c)) {
+      if (VAGUE.has(w)) continue;
+      const at = mine.findIndex((x) => near(x, w));
+      if (at >= 0 && (!best || at < best.at)) best = { category: c, at };
+    }
+  }
+  return best && { category: best.category, word: said[best.at] };
+}
+
+const SEEN = new WeakMap<Ticket, Set<string>>();
+const ticketWords = (t: Ticket) => {
+  let w = SEEN.get(t);
+  if (!w) SEEN.set(t, (w = words(`${t.subject} ${t.messages.find((m) => m.from === 'them')?.body ?? ''}`)));
+  return w;
+};
+
+/**
+ * How the team filed tickets like this one before. Each earlier ticket that shares at least two telling words votes for
+ * its category, weighted by how alike the two are; the most alike one is named as the reason. It is how a niche's own
+ * categories (a marquee firm's Weather, a builder's Snagging) get filed without a rule written for each.
+ */
+function byHistory(text: string, ctx: Ctx, cats: string[], except?: string): { category: string; like: Ticket } | null {
+  const mine = words(text);
+  if (mine.size < 2) return null;
+  const votes = new Map<string, number>();
+  let best: { t: Ticket; score: number } | null = null;
+  for (const t of ctx.data.tickets) {
+    if (t.id === except || !t.category || !cats.includes(t.category)) continue;
+    const theirs = ticketWords(t);
+    let n = 0;
+    for (const w of mine) if (theirs.has(w)) n++;
+    if (n < 2) continue;
+    const score = n / Math.sqrt(mine.size * theirs.size);
+    votes.set(t.category, (votes.get(t.category) ?? 0) + score);
+    if (!best || score > best.score) best = { t, score };
+  }
+  if (!best) return null;
+  const [category] = [...votes].sort((a, b) => b[1] - a[1])[0];
+  const like = category === best.t.category ? best.t : ctx.data.tickets.find((t) => t.category === category && t.id !== except && ticketWords(t).size) ?? best.t;
+  return { category, like };
+}
+
+export function triageText(text: string, ctx: Ctx, except?: string): Triage {
   const cats = ctx.config.service.categories;
   let category = '';
   const reasons: string[] = [];
   const subject = text.split(/[.?!]\s/)[0];
-  for (const part of subject.length < text.length ? [subject, text] : [text]) {
+  const upsetAbout = COMPLAINT.exec(text);
+  const complaint = upsetAbout && cats.find((c) => /^complaints?$/i.test(c));
+  if (complaint) {
+    category = complaint;
+    reasons.push(`Sounds like a complaint: "${upsetAbout[0].toLowerCase()}"`);
+  }
+  for (const part of category ? [] : subject.length < text.length ? [subject, text] : [text]) {
     for (const [re, options] of KEYWORDS) {
       if (!re.test(part)) continue;
       const found = options.find((o) => cats.includes(o));
@@ -291,6 +408,20 @@ export function triageText(text: string, ctx: Ctx): Triage {
     }
     if (category) break;
   }
+  if (!category) {
+    const named = byName(subject, cats) ?? byName(text, cats);
+    if (named) {
+      category = named.category;
+      reasons.push(`Mentions ${named.word}`);
+    }
+  }
+  if (!category) {
+    const like = byHistory(text, ctx, cats, except);
+    if (like) {
+      category = like.category;
+      reasons.push(`Like ticket #${like.like.number}, "${like.like.subject}"`);
+    }
+  }
   if (!category) category = cats.find((c) => /general/i.test(c)) ?? cats.find((c) => /enquiry|question/i.test(c)) ?? cats[0] ?? 'General';
   const urgent = URGENT.test(text);
   const upset = UPSET.test(text);
@@ -300,7 +431,7 @@ export function triageText(text: string, ctx: Ctx): Triage {
   return { category, priority, sentiment: upset ? 'upset' : urgent ? 'concerned' : 'calm', reasons, article: bestArticle(text, ctx.data.articles) };
 }
 
-export const triageTicket = (t: Ticket, ctx: Ctx) => triageText(`${t.subject}. ${t.messages.find((m) => m.from === 'them')?.body ?? ''}`, ctx);
+export const triageTicket = (t: Ticket, ctx: Ctx) => triageText(`${t.subject}. ${t.messages.find((m) => m.from === 'them')?.body ?? ''}`, ctx, t.id);
 
 const STOP = new Set(['the', 'and', 'for', 'you', 'your', 'our', 'are', 'can', 'what', 'how', 'with', 'this', 'that', 'have', 'has', 'was', 'from', 'but', 'not', 'any', 'all', 'its', 'out', 'who', 'about', 'there', 'would', 'could', 'they', 'them', 'will', 'just', 'need', 'please', 'thanks', 'hi', 'hello', 'do', 'we', 'is', 'it', 'of', 'to', 'in', 'on', 'a', 'an', 'if', 'or', 'be', 'at', 'as', 'by', 'so', 'my', 'me', 'us', 'get']);
 const words = (s: string) => new Set((s.toLowerCase().match(/[a-z0-9]+/g) ?? []).filter((w) => w.length > 2 && !STOP.has(w)).map((w) => w.replace(/(ing|ed|es|s)$/, '')));

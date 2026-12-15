@@ -7,7 +7,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { contactName } from '../../../src/shared/agents.ts';
 import { companyHealth, dealHealth, duplicates, leadScore, scoreBand, slaState, triageTicket, winScore, type Reason } from '../../../src/shared/insights.ts';
 import { COMPANY_TYPES, dealStage, DEAL_TYPES, FORECAST_LABELS, forecastOf, isOpen, OBJECT_LABELS, PRIORITY_LABELS, stagesOf, ticketStage } from '../../../src/shared/objects.ts';
-import { lineValue, PRESETS, QTY_LABEL } from '../../../src/shared/presets.ts';
+import { lineValue, presetFor, QTY_LABEL } from '../../../src/shared/presets.ts';
 import { daysBetween } from '../../../src/shared/random.ts';
 import type { Company, Contact, Deal, LineItem, ObjectType, Ticket } from '../../../src/shared/types.ts';
 import { create, enrol, mergeContacts, moveDeal, removeRecords, setEnrollment, update } from '../actions.ts';
@@ -295,7 +295,7 @@ function DealSide({ deal }: { deal: Deal }) {
   const people = snap.data.contacts.filter((c) => c.company === deal.company && !deal.buyers.some((b) => b.id === c.id));
   const ROLES = ['Decision maker', 'Champion', 'Influencer', 'Finance', 'User', 'Blocker'];
   // A firm's "buying group"; a couple, a landlord or a wedding party are just the people involved.
-  const group = PRESETS[snap.config.preset]?.private ? 'People involved' : 'Buying group';
+  const group = presetFor(snap.config.preset, snap.config.niche).private ? 'People involved' : 'Buying group';
   const setBuyers = (buyers: Deal['buyers']) => update('deals', deal.id, { buyers }, { toast: `${group} updated` });
   return (
     <>

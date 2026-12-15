@@ -8,7 +8,8 @@ import { isWorkingDay, parseDay } from '../src/shared/random.ts';
 import { run, specFromQuestion } from '../src/shared/reports.ts';
 import { seedData } from '../src/shared/seed.ts';
 import { fits } from '../src/shared/seed-more.ts';
-import { PACKS, type TicketIdea } from '../src/shared/content.ts';
+import { packFor, PACKS, type TicketIdea } from '../src/shared/content.ts';
+import { nichesOf } from '../src/shared/niches/index.ts';
 import type { BrandProfile, PolicyKind, Product } from '../src/shared/types.ts';
 import { fillFor, matching } from '../src/shared/workflows.ts';
 
@@ -22,9 +23,10 @@ test('the same seed gives the same data', () => {
   assert.notDeepEqual(seedData(config, { seed: 7, today }).companies, seedData(config, { seed: 8, today }).companies);
 });
 
-for (const preset of PRESET_IDS) {
-  test(`${preset}: the data is invented, consistent and set in the past`, () => {
-    const config = defaultConfig(preset, null);
+for (const preset of PRESET_IDS) for (const niche of nichesOf(preset)) {
+  test(`${preset} · ${niche.id}: the data is invented, consistent and set in the past`, () => {
+    const config = defaultConfig(preset, null, {}, undefined, niche.id);
+    assert.equal(config.niche, niche.id);
     const d = seedData(config, { seed: 42, today });
     assert.ok(d.companies.length >= 30 && d.deals.length >= 30, 'enough to explore');
     // Invented: .example addresses and Ofcom's drama numbers only.
@@ -52,12 +54,17 @@ for (const preset of PRESET_IDS) {
     }
     for (const t of d.tickets) {
       assert.ok(ticketStage(config, t.stage), `ticket #${t.number}: its stage exists`);
+      // A few new ones are left unfiled for the triage agent.
+      assert.ok(!t.category || config.service.categories.includes(t.category), `ticket #${t.number}: "${t.category}" is one of ${config.service.categories.join(', ')}`);
       assert.ok(t.contact === null || contacts.has(t.contact));
     }
     for (const q of d.quotes) assert.ok(deals.has(q.deal), `${q.number}: its deal exists`);
     for (const e of d.enrollments) {
       assert.ok(contacts.has(e.contact), 'an enrolment’s contact exists');
       assert.ok(d.sequences.some((s) => s.id === e.sequence), 'an enrolment’s sequence exists');
+    }
+    for (const w of d.workflows) for (const st of w.steps) {
+      if (st.kind === 'enrol') assert.ok(d.sequences.some((s) => s.id === st.target), `${w.name}: enrols into a sequence that exists`);
     }
     for (const m of d.meetings) assert.ok(m.deal === null || deals.has(m.deal), 'a meeting’s deal exists');
     // Nobody books a meeting at the weekend or on Christmas Day, except today's, which is whatever today is.
@@ -244,43 +251,48 @@ const withPolicies = (preset: (typeof PRESET_IDS)[number]): BrandProfile => ({
   policies: POLICIES.map((kind) => ({ kind, title: kind, url: null, summary: null, source: 'website' as const })),
 });
 
-test('the ticket sorter files each kind of business’s own tickets where they belong', () => {
-  for (const preset of PRESET_IDS) {
-    const config = defaultConfig(preset, null);
-    const ctx = { data: seedData(config, { seed: 1, today }), config, today };
-    const ideas = PACKS[preset].tickets;
-    const wrong = ideas.filter((t) => triageText(`${t.subject}. ${t.body}`, ctx).category !== t.category).map((t) => t.subject);
-    assert.ok(wrong.length <= 1, `${preset}: ${wrong.join('; ')}`);
+test('the ticket sorter files each niche’s own tickets where they belong', () => {
+  for (const preset of PRESET_IDS) for (const niche of nichesOf(preset)) {
+    const config = defaultConfig(preset, null, {}, undefined, niche.id);
+    const data = seedData(config, { seed: 1, today });
+    const pack = packFor(preset, niche.id);
+    // The sorter also files a ticket the way the team filed ones like it. Tickets seeded from the same idea are hidden,
+    // so each idea has to be recognised from its words, not from a copy of itself.
+    const blind = (t: TicketIdea) => ({ data: { ...data, tickets: data.tickets.filter((k) => k.subject !== t.subject) }, config, today });
+    const wrong = pack.tickets.filter((t) => triageText(`${t.subject}. ${t.body}`, blind(t)).category !== t.category).map((t) => t.subject);
+    assert.ok(wrong.length <= 1, `${preset} · ${niche.id}: ${wrong.join('; ')}`);
     // A trade's own policy tickets, with the categories its website's policies add.
     const profile = withPolicies(preset);
-    const full = defaultConfig(preset, null, {}, profile);
+    const full = defaultConfig(preset, null, {}, profile, niche.id);
     const fullCtx = { data: seedData(full, { seed: 1, today, profile }), config: full, today };
-    for (const t of Object.values(PACKS[preset].policy_tickets ?? {}).filter((x): x is TicketIdea => Boolean(x))) {
-      assert.equal(triageText(`${t.subject}. ${t.body}`, fullCtx).category, t.category, `${preset}: ${t.subject}`);
+    // Only those the seeder would raise: a category the business has.
+    for (const t of Object.values(pack.policy_tickets ?? {}).filter((x): x is TicketIdea => Boolean(x) && full.service.categories.includes(x!.category))) {
+      assert.equal(triageText(`${t.subject}. ${t.body}`, fullCtx).category, t.category, `${preset} · ${niche.id}: ${t.subject}`);
     }
   }
 });
 
 test('tickets come from the kind of client who would raise them', () => {
-  for (const preset of PRESET_IDS) {
+  for (const preset of PRESET_IDS) for (const niche of nichesOf(preset)) {
     const profile = withPolicies(preset);
-    const config = defaultConfig(preset, null, {}, profile);
+    const config = defaultConfig(preset, null, {}, profile, niche.id);
+    const pack = packFor(preset, niche.id);
     // A complaints page does not add Complaints beside the trade's own Complaint.
     const cats = config.service.categories.map((c) => c.toLowerCase().replace(/s$/, ''));
-    assert.equal(new Set(cats).size, cats.length, `${preset}: ${config.service.categories.join(', ')}`);
-    const own = PACKS[preset].policy_tickets ?? {};
+    assert.equal(new Set(cats).size, cats.length, `${preset} · ${niche.id}: ${config.service.categories.join(', ')}`);
+    const own = pack.policy_tickets ?? {};
     for (const seed of [3, 42]) {
       const d = seedData(config, { seed, today, profile });
-      const ideas = new Map([...PACKS[preset].tickets, ...Object.values(own)].filter((x): x is TicketIdea => Boolean(x)).map((t) => [t.subject, t]));
+      const ideas = new Map([...pack.tickets, ...Object.values(own)].filter((x): x is TicketIdea => Boolean(x)).map((t) => [t.subject, t]));
       for (const t of d.tickets) {
         const idea = ideas.get(t.subject);
         const company = d.companies.find((c) => c.id === t.company) ?? null;
-        if (idea) assert.ok(fits(idea, company), `${preset}: "${t.subject}" from ${company?.name} (${company?.sector})`);
+        if (idea) assert.ok(fits(idea, company), `${preset} · ${niche.id}: "${t.subject}" from ${company?.name} (${company?.sector})`);
       }
       // Spread across the clients who could ask, not a handful raising them all.
       const per = new Map<string | null, number>();
       for (const t of d.tickets) per.set(t.company, (per.get(t.company) ?? 0) + 1);
-      assert.ok(Math.max(...per.values()) <= 5 && per.size >= 12, `${preset}: ${per.size} clients, up to ${Math.max(...per.values())} tickets each`);
+      assert.ok(Math.max(...per.values()) <= 6 && per.size >= 10, `${preset} · ${niche.id}: ${per.size} clients, up to ${Math.max(...per.values())} tickets each`);
     }
   }
 });

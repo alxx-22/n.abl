@@ -1,10 +1,12 @@
 // One preset per kind of business n.abl sells the CRM to (business/PLAN-2026-12.md:
 // B2B SaaS, IT services and MSPs, tech recruitment, B2B agencies; then hotels
-// and venues, and estate and letting agents), and a general one for everyone
-// else. A preset is the CRM's vocabulary and shape: its stages, words, fields,
-// the sectors its customers are in, and example products for a business whose
-// website gives no prices.
+// and venues, events and weddings, and estate and letting agents), and a
+// general one for everyone else. A preset is the CRM's vocabulary and shape:
+// its stages, words, fields, the sectors its customers are in, and example
+// products for a business whose website gives no prices. Each preset has
+// niches (niches/), which narrow it to what a prospect actually does.
 
+import { nicheOf, nichesOf } from './niches/index.ts';
 import type { AgentSettings, BrandProfile, CrmConfig, Lifecycle, Member, ObjectType, Pipeline, PresetId, PriceUnit, Product, PropDef, Stage, TicketStage } from './types.ts';
 
 /** A preset's starting custom property: on which object, and its definition. */
@@ -58,6 +60,12 @@ export interface Preset {
   competitors?: string[];
   quote_terms?: string;
   hours?: string;
+  /**
+   * A recruiter's roles: the jobs it fills, the salary band, its fee percentages,
+   * the teams it hires for and its terms. A contract recruiter earns a margin on
+   * each day worked, not a fee on a salary (from_salary false).
+   */
+  hires?: { roles: string[]; salary: [number, number]; fees: number[]; teams: string[]; terms?: string[]; from_salary?: boolean };
 }
 
 const st = (id: string, label: string, probability: number, kind: Stage['kind'] = 'open'): Stage => ({ id, label, probability, kind });
@@ -253,6 +261,57 @@ export const PRESETS: Record<PresetId, Preset> = {
     hours: 'Every day, 8am to 10pm',
     pace: 2,
   },
+  events: {
+    id: 'events',
+    label: 'Events and weddings',
+    pipeline: 'Events',
+    terms: { deal: 'Event', deals: 'Events', company: 'Client', companies: 'Clients', contact: 'Contact', contacts: 'Contacts', value: 'Event value', sector: 'Client type', annual: 'Spend a year', renewal: 'Repeat event' },
+    stages: [st('enquiry', 'Enquiry', 10), st('consultation', 'Consultation', 25), st('proposal', 'Proposal sent', 45), st('held', 'Date held', 65), st('contract', 'Contract and retainer', 85), st('won', 'Booked', 100, 'won'), st('lost', 'Lost', 0, 'lost')],
+    sources: ['Website enquiry', 'Instagram', 'Wedding fair', 'Venue recommendation', 'Referral', 'Past client', 'Wedding directory'],
+    lost_reasons: ['Date not available', 'Over budget', 'Chose another planner', 'Event cancelled', 'Planning it themselves', 'Went quiet'],
+    ticket_categories: ['Change of date', 'Guest numbers', 'Add-on request', 'Payments and invoices', 'Supplier question', 'On the day', 'Complaint'],
+    renewals: { label: 'Repeat events', on: false },
+    fields: [
+      { id: 'event_type', label: 'Event type', type: 'select', options: ['Wedding', 'Civil partnership', 'Birthday', 'Anniversary', 'Corporate event', 'Conference', 'Awards dinner', 'Christmas party', 'Summer party', 'Charity gala'], on: 'deal' },
+      { id: 'event_date', label: 'Event date', type: 'date', on: 'deal' },
+      { id: 'guests', label: 'Guests', type: 'number', on: 'deal' },
+      { id: 'venue', label: 'Venue', type: 'text', on: 'deal' },
+      { id: 'budget', label: 'Overall budget (£)', type: 'number', on: 'deal' },
+      { id: 'role', label: 'Role', type: 'select', options: ['Couple', 'Booker', 'Event organiser', 'Decision maker', 'Venue coordinator', 'Accounts'], on: 'contact' },
+    ],
+    sectors: ['Corporate', 'Charity', 'Venue', 'Professional services', 'Technology', 'Membership body', 'Education'],
+    private: { sectors: ['Wedding', 'Private party'], share: 0.65, titles: { Wedding: 'Wedding client', 'Private party': 'Private client' }, once: ['Wedding', 'Private party'] },
+    icp: ['Wedding', 'Corporate', 'Charity', 'Venue'],
+    staff: [8, 1500],
+    titles: ['Events Manager', 'Head of Events', 'PA to the Managing Director', 'Office Manager', 'Head of Marketing', 'HR Director', 'Fundraising Manager', 'Venue Manager'],
+    roles: ['Lead Planner', 'Event Planner', 'Sales Coordinator', 'Event Planner'],
+    team: ['Founder and Lead Planner', 'Planning Coordinator', 'Client Experience Manager', 'Marketing Manager'],
+    examples: [
+      { name: 'Full wedding planning', description: 'From first ideas to the last dance: venue, suppliers, budget and the day', price: 4800, unit: 'one_off', category: 'Weddings', qty: [1, 1] },
+      { name: 'Partial planning', description: 'We take over six months out and run the day', price: 2600, unit: 'one_off', category: 'Weddings', qty: [1, 1] },
+      { name: 'On-the-day coordination', description: 'The final eight weeks and the day itself, run to the minute', price: 950, unit: 'one_off', category: 'Weddings', qty: [1, 1] },
+      { name: 'Private party planning', description: 'Milestone birthdays and anniversaries, planned and run', price: 1800, unit: 'one_off', category: 'Parties', qty: [1, 1] },
+      { name: 'Corporate event management', description: 'Venue, suppliers, run sheet and our team on the day', price: 3500, unit: 'project', category: 'Corporate', qty: [1, 1] },
+      { name: 'Extra planning hours', description: 'More time for a bigger or more complex event', price: 75, unit: 'hour', category: 'Add-ons', qty: [4, 20] },
+    ],
+    deal_names: ['{company}: {product}'],
+    call_notes: [
+      'Engaged at Christmas; looking at a late-summer wedding next year for about 120 guests.',
+      'They have the venue booked and need help with everything else; budget around £30,000.',
+      'Loved the mood board; asked us to keep the flowers seasonal and the colours soft.',
+      'Comparing us with one other planner; the price is close and they want to meet in person.',
+      'Asked us to hold the date while they talk the budget through with their parents.',
+      'Summer party for 250 staff; the venue is fixed, they want a theme and someone to run the day.',
+      'Final numbers are due six weeks before; the seating plan is the sticking point.',
+      'Retainer paid; first planning meeting booked for next month.',
+    ],
+    email_subjects: ['Your wedding enquiry', 'Our planning packages', 'Your proposal and mood board', 'Holding your date', 'Contract and retainer invoice', 'Your planning timeline'],
+    next_steps: ['Book the consultation', 'Send the proposal', 'Hold the date', 'Send contract and retainer invoice', 'Book the first planning meeting'],
+    competitors: ['Another planner', 'The venue coordinator', 'Planning it themselves', 'A larger agency', 'Not going ahead'],
+    quote_terms: 'A 30% retainer secures your date. The balance is due six weeks before the event. Prices exclude VAT.',
+    hours: 'Monday to Friday 9am to 6pm, and on event days',
+    pace: 1.5,
+  },
   realestate: {
     id: 'realestate',
     label: 'Real estate and lettings',
@@ -342,6 +401,20 @@ export const PRESETS: Record<PresetId, Preset> = {
 
 export const PRESET_IDS = Object.keys(PRESETS) as PresetId[];
 
+/** A kind of business narrowed to one of its niches: the niche's stages, words and products over the kind's own. */
+export function presetFor(preset: PresetId, niche?: string | null): Preset {
+  const base = PRESETS[preset];
+  const shape = nicheOf(preset, niche)?.shape;
+  return shape ? { ...base, ...shape } : base;
+}
+
+/** "Events and weddings · Venue styling and decor": the kind of business, and the niche when it is not the kind's first. */
+export function presetLabel(preset: PresetId, niche?: string | null): string {
+  const n = nicheOf(preset, niche);
+  const first = nichesOf(preset)[0];
+  return n && first && n.id !== first.id ? `${PRESETS[preset].label} · ${n.label}` : PRESETS[preset]?.label ?? preset;
+}
+
 const TEAM: [string, string, string, Member['team'], Member['permission'], string][] = [
   ['Sam', 'Patel', 'Head of Sales', 'Sales', 'admin', '#0e7490'],
   ['Jess', 'Morgan', '', 'Sales', 'sales', '#7c3aed'],
@@ -422,8 +495,10 @@ const roundNice = (n: number) => {
 };
 
 /** The configuration a new demo starts from: the preset's, with the business's own products where the site gave them. */
-export function defaultConfig(preset: PresetId, products: Product[] | null, me: { name?: string | null } = {}, profile?: BrandProfile | null): CrmConfig {
-  const p = PRESETS[preset];
+export function defaultConfig(preset: PresetId, products: Product[] | null, me: { name?: string | null } = {}, profile?: BrandProfile | null, niche?: string | null): CrmConfig {
+  // The niche asked for, else the one the website showed, else the kind's first.
+  const n = nicheOf(preset, niche ?? profile?.niche ?? null);
+  const p = presetFor(preset, n?.id);
   const examples: Product[] = p.examples.map((e, i) => ({ id: `p${i + 1}`, name: e.name, description: e.description, price: e.price, unit: e.unit, category: e.category, source: 'example', sku: `SKU-${String(i + 1).padStart(3, '0')}`, active: true }));
   // A quarter's target: the head of sales about two and a half middling deals, a BDR one.
   const typical = typicalDeal(preset, products?.length ? products : examples);
@@ -439,6 +514,7 @@ export function defaultConfig(preset: PresetId, products: Product[] | null, me: 
   return {
     v: 2,
     preset,
+    niche: n?.id ?? null,
     currency: 'GBP',
     terms: { ...p.terms },
     pipelines,
@@ -501,8 +577,10 @@ export function defaultConfig(preset: PresetId, products: Product[] | null, me: 
  */
 export function normaliseConfig(c: Partial<CrmConfig> & { stages?: Stage[] } | null | undefined, fallback: CrmConfig): CrmConfig {
   if (!c || typeof c !== 'object') return fallback;
-  const base = c.preset && PRESETS[c.preset] ? defaultConfig(c.preset, null) : fallback;
+  const base = c.preset && PRESETS[c.preset] ? defaultConfig(c.preset, null, {}, null, c.niche ?? null) : fallback;
   const out = { ...base, ...c, v: 2 as const };
+  // A config from before niches is the kind's first niche, which is what it was built from.
+  out.niche = nicheOf(out.preset, c.niche ?? null)?.id ?? null;
   // Phase 1 configs had one list of stages and no pipelines.
   if (!Array.isArray(c.pipelines) || !c.pipelines.length) out.pipelines = c.stages ? [{ id: 'sales', label: 'Sales', kind: 'new', stages: c.stages }] : base.pipelines;
   out.properties = { ...base.properties, ...(c.properties ?? {}) };
@@ -526,7 +604,8 @@ export function normaliseConfig(c: Partial<CrmConfig> & { stages?: Stage[] } | n
 
 /** The example quantities for a product, by name, or a sensible default from its unit. */
 export function quantityRange(preset: PresetId, product: Product): [number, number] {
-  const e = PRESETS[preset].examples.find((x) => x.name === product.name);
+  // A niche's example products have their own quantities: chairs by the guest, tables by the ten.
+  const e = [...PRESETS[preset].examples, ...nichesOf(preset).flatMap((n) => n.shape?.examples ?? [])].find((x) => x.name === product.name);
   if (e) return e.qty;
   switch (product.unit) {
     case 'user_month': return [5, 80];
@@ -536,6 +615,7 @@ export function quantityRange(preset: PresetId, product: Product): [number, numb
     case 'year': return [1, 3];
     case 'night': return [10, 60];
     case 'person': return [12, 120];
+    case 'item': return [10, 120];
     default: return [1, 2];
   }
 }
@@ -551,9 +631,9 @@ export function lineValue(product: Pick<Product, 'unit'>, qty: number, price: nu
 }
 
 export const UNIT_LABEL: Record<NonNullable<PriceUnit>, string> = {
-  month: 'a month', year: 'a year', user_month: 'per user a month', one_off: 'one-off', hour: 'an hour', day: 'a day', project: 'a project', night: 'a night', person: 'per person',
+  month: 'a month', year: 'a year', user_month: 'per user a month', one_off: 'one-off', hour: 'an hour', day: 'a day', project: 'a project', night: 'a night', person: 'per person', item: 'each',
 };
 
 export const QTY_LABEL: Record<NonNullable<PriceUnit>, string> = {
-  month: 'months', year: 'years', user_month: 'users', one_off: 'qty', hour: 'hours', day: 'days', project: 'qty', night: 'nights', person: 'people',
+  month: 'months', year: 'years', user_month: 'users', one_off: 'qty', hour: 'hours', day: 'days', project: 'qty', night: 'nights', person: 'people', item: 'items',
 };

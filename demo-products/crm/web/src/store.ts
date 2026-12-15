@@ -81,7 +81,7 @@ export class Store {
 
   constructor(ws: WorkspaceFile) {
     this.ws = ws;
-    this.fallback = normaliseConfig(ws.config, defaultConfig(ws.config?.preset ?? ws.profile.industry, ws.config?.products ?? null, {}, ws.profile));
+    this.fallback = normaliseConfig(ws.config, defaultConfig(ws.config?.preset ?? ws.profile.industry, ws.config?.products ?? null, {}, ws.profile, ws.config?.niche ?? null));
     const local = readLocal(ws.id);
     this.saved = local ?? { v: 2, anchor: day(new Date()), seed: ws.seed, overrides: {} };
     if (local) this.synced = 'local';

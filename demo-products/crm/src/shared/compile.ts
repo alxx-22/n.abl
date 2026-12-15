@@ -2,7 +2,7 @@
 // kind of business, its own products at its own prices, and its look. Pure,
 // so the CLI and the tests use the same code.
 
-import { PRESETS, defaultConfig } from './presets.ts';
+import { PRESETS, defaultConfig, presetFor } from './presets.ts';
 import type { BrandProfile, CrmConfig, Product } from './types.ts';
 
 const words = (s: string) => new Set((s.toLowerCase().match(/[a-z0-9]+/g) ?? []).filter((w) => w.length > 2 || /\d/.test(w)));
@@ -33,7 +33,8 @@ function nearestExample(name: string, examples: (typeof PRESETS)[keyof typeof PR
 }
 
 export function productsFrom(profile: BrandProfile): Product[] | null {
-  const examples = PRESETS[profile.industry].examples;
+  // The niche's own example products first: a guessed price for a flower wall comes from a stylist's list.
+  const examples = presetFor(profile.industry, profile.niche ?? null).examples;
   if (!profile.offering.length) return null;
   const priced = profile.offering.filter((o) => o.price !== null && o.price > 0).sort((a, b) => a.price! - b.price!);
   const middle = priced.length ? priced[Math.floor(priced.length / 2)] : null;
@@ -49,8 +50,8 @@ export function productsFrom(profile: BrandProfile): Product[] | null {
   });
 }
 
-export function compileConfig(profile: BrandProfile, forName?: string | null): CrmConfig {
-  return defaultConfig(profile.industry, productsFrom(profile), { name: forName }, profile);
+export function compileConfig(profile: BrandProfile, forName?: string | null, niche?: string | null): CrmConfig {
+  return defaultConfig(profile.industry, productsFrom(niche ? { ...profile, niche } : profile), { name: forName }, profile, niche ?? profile.niche ?? null);
 }
 
 /** A profile with nothing but a name: for a demo built without a website. */

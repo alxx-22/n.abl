@@ -12,7 +12,7 @@ import { useEffect, useState } from 'react';
 import { briefing, contactName, dealHealth, draftFollowUp, draftReply, forecast, forecastStory, meetingBrief } from '../../src/shared/agents.ts';
 import { companyHealth, daysQuiet, leadScore, triageText, winScore } from '../../src/shared/insights.ts';
 import { dealStage, isOpen, propDef, stageOf, ticketOpen } from '../../src/shared/objects.ts';
-import { PRESETS, UNIT_LABEL } from '../../src/shared/presets.ts';
+import { presetFor, UNIT_LABEL } from '../../src/shared/presets.ts';
 import { addDays, day, daysBetween } from '../../src/shared/random.ts';
 import { answerLine, run, sanitise, SOURCES, specFromQuestion } from '../../src/shared/reports.ts';
 import { STEP_LABELS, TRIGGER_LABELS } from '../../src/shared/workflows.ts';
@@ -400,14 +400,14 @@ export function summariseByRule(object: ObjectType, id: string): string {
     const c = byId(s.data.companies, id)!;
     const h = companyHealth(c, ctx);
     // A person reads as one: "A landlord and a customer", not "a customer in private landlord".
-    const who = PRESETS[s.config.preset]?.private?.titles[c.sector] ?? c.sector;
+    const who = presetFor(s.config.preset, s.config.niche).private?.titles[c.sector] ?? c.sector;
     const first = c.private
       ? `• A ${who.toLowerCase()}${c.type === 'customer' ? ` and a customer, worth ${money(c.arr)} this year` : c.type === 'churned' ? ', no longer a customer' : ', not yet a customer'}.`
       : `• ${c.type === 'customer' ? `Customer worth ${money(c.arr)} a year` : `A ${c.type}`} in ${c.sector.toLowerCase()}${c.staff ? `, ${c.staff} staff` : ''}.`;
     return [first, `• Health ${h.score}: ${h.reasons.slice(0, 2).map((r) => lower(r.label)).join('; ') || 'steady'}.`, c.renewal ? `• Renews ${dayLabel(c.renewal, s.today)}.` : c.private ? '' : '• No renewal date recorded.'].filter(Boolean).join('\n');
   }
   const t = byId(s.data.tickets, id)!;
-  const tri = triageText(`${t.subject}. ${t.messages[0]?.body ?? ''}`, ctx);
+  const tri = triageText(`${t.subject}. ${t.messages[0]?.body ?? ''}`, ctx, t.id);
   return [`• ${t.subject} (${t.priority} priority, ${t.category || tri.category}).`, `• Sounds ${tri.sentiment}.${tri.article ? ` The help article "${tri.article.title}" covers it.` : ''}`, `• Next: ${t.first_response ? 'follow up and close when they confirm' : 'reply inside the promised time'}.`].join('\n');
 }
 

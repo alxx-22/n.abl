@@ -96,6 +96,8 @@ export function unitOf(after: string): PriceUnit {
   if (/(per|\/|a)\s*(year|yr|annum)|annual|yearly|p\.a\./.test(s)) return 'year';
   if (/(per|\/|an?)\s*(hour|hr)\b|hourly/.test(s)) return 'hour';
   if (/(per|\/|a)\s*day|day rate|daily/.test(s)) return 'day';
+  // Hired or made by the piece: "£4.20 per chair", "£38 per centrepiece", "£75 each".
+  if (/(per|\/|a|each)\s*(item|chair|table|piece|unit|letter|heater|cover|centrepiece|cloth)s?\b|^\s*each\b/.test(s)) return 'item';
   if (/one[- ]?off|once|setup|set-up|fixed fee|per project|project/.test(s)) return /project/.test(s) ? 'project' : 'one_off';
   return null;
 }
@@ -128,6 +130,8 @@ const INDUSTRY_WORDS: [PresetId, RegExp][] = [
   ['agency', /\b(agency|marketing|seo|ppc|paid (search|social)|lead generation|demand gen|branding|brand strategy|content marketing|social media|campaigns?|creative|web design|digital marketing|growth marketing)\b/gi],
   // Words that only these trades use: "suite", "checkout", "to let" and "multi-tenant" are everyday words elsewhere.
   ['hospitality', /\b(hotels?|guest ?rooms?|bedrooms (and|&) suites|book (a|your) (room|table|stay)|afternoon tea|restaurant|spa (days?|breaks?|treatments?)|weddings?|wedding venue|banqueting|conference (venue|centre|facilities)|meeting rooms?|private dining|day delegate( rate)?|events? (venue|space)s?|function rooms?|bed (and|&) breakfast|overnight stays?|room rates?|best rate guarantee)\b/gi],
+  // Planners, stylists, hire firms, production companies and caterers: words a hotel rarely uses.
+  ['events', /\b(wedding planners?|wedding planning|event planners?|event planning|events? (company|agency|management|organisers?|coordinators?)|on[- ]the[- ]day coordinat(ion|or)|venue (styling|stylists?|dressing|decor)|event styling|wedding styl(ing|ists?)|chair covers?|chair sashes|centrepieces?|flower walls?|starlight backdrops?|light[- ]up letters|balloon arch(es)?|marquees?|marquee hire|stretch tents?|tipis?|furniture hire|event hire|equipment hire|dance floors?|audio[- ]visual|av (hire|production)|event production|technical production|staging|stage hire|led (screens?|walls?)|live[- ]?stream(ing)?|event caterers?|event catering|wedding catering|caterers?|canap[eé]s|hog roasts?|grazing tables?|mobile bars?|corporate events?|conference management|awards (dinners?|ceremon(y|ies))|delegate (registration|management))\b/gi],
   ['realestate', /\b(estate agents?|estate agency|letting agents?|lettings|letting (and|&) management|property management|(properties|homes|houses|flats|apartments) (for sale|to (let|rent))|free valuation|instant valuation|book a valuation|market appraisal|landlords?|(?<!multi-)tenants?|tenanc(y|ies)|first[- ]time buyers?|sales progression|new homes|conveyancing|rightmove|zoopla|onthemarket|stamp duty|asking price|right to rent|block management|sell(ing)? your (home|property|house))\b/gi],
 ];
 
@@ -141,7 +145,7 @@ export function industryWords(text: string, id: PresetId): string[] {
 }
 
 export function industryCounts(text: string): Record<PresetId, number> {
-  const out: Record<PresetId, number> = { saas: 0, msp: 0, recruitment: 0, agency: 0, hospitality: 0, realestate: 0, services: 0 };
+  const out: Record<PresetId, number> = { saas: 0, msp: 0, recruitment: 0, agency: 0, hospitality: 0, events: 0, realestate: 0, services: 0 };
   for (const [id, re] of INDUSTRY_WORDS) out[id] = (text.match(re) ?? []).length;
   return out;
 }

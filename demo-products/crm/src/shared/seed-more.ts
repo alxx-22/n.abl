@@ -3,7 +3,7 @@
 // the website had them), the shared inbox, campaigns, forms, sequences,
 // quotes, workflows, saved lists, dashboards, goals and the agents' log.
 
-import { CAMPAIGNS, INBOX, SEQUENCES, fill, type TicketIdea } from './content.ts';
+import { CAMPAIGNS, INBOX, SEQUENCES, fill, type SequenceIdea, type TicketIdea } from './content.ts';
 import { lostStage, wonStage } from './objects.ts';
 import { typicalDeal } from './presets.ts';
 import { addDays, day, daysBetween, parseDay, stamp } from './random.ts';
@@ -181,6 +181,15 @@ export function seedService(b: Build) {
 
 // ── Marketing and sales engagement ──────────────────────────────────────
 
+/**
+ * The seeded sequence that does a job: new leads, open deals, customers or lost deals. A niche's pack need not have all
+ * four, so people are enrolled, and workflows enrol, by job; a job with no sequence enrols nobody.
+ */
+function sequenceFor(b: Build, job: SequenceIdea['for']): Sequence | undefined {
+  const i = (b.pack.sequences ?? SEQUENCES).findIndex((s) => s.for === job);
+  return i < 0 ? undefined : b.data.sequences.find((s) => s.id === `s${i + 1}`);
+}
+
 export function seedGrowth(b: Build) {
   const { r, config, data } = b;
   const product = [...config.products].sort((x, y) => y.price - x.price)[0]?.name ?? 'our service';
@@ -206,7 +215,7 @@ export function seedGrowth(b: Build) {
       ...(mostlyPrivate ? [] : [{ id: 'company', label: b.preset.private ? 'Company, if any' : 'Company', type: 'text' as const, required: false }]), { id: 'message', label: 'How can we help?', type: 'textarea', required: true },
     ] },
     sectorForm ? { id: 'f2', name: sectorForm.name, creates: 'contact', views: r.int(600, 1800), live: true, created: dayAgo(b, 200), campaign: 'g2', thank_you: sectorForm.thank_you, fields: sectorForm.fields.map((f) => ({ ...f, ...(f.options ? { options: [...f.options] } : {}) })) }
-    : { id: 'f2', name: formTwoName(config.preset), creates: 'contact', views: r.int(600, 1800), live: true, created: dayAgo(b, 200), campaign: 'g2', thank_you: 'Thanks. Someone from the team will call you to arrange a time.', fields: [
+    : { id: 'f2', name: formTwoName(config.preset, config.niche), creates: 'contact', views: r.int(600, 1800), live: true, created: dayAgo(b, 200), campaign: 'g2', thank_you: 'Thanks. Someone from the team will call you to arrange a time.', fields: [
       { id: 'name', label: 'Your name', type: 'text', required: true }, { id: 'email', label: 'Work email', type: 'email', required: true }, { id: 'company', label: 'Company', type: 'text', required: true },
       { id: 'size', label: 'Company size', type: 'select', required: true, options: ['1 to 10', '11 to 50', '51 to 200', '201 to 500', 'More than 500'] }, { id: 'message', label: 'What are you looking for?', type: 'textarea', required: false },
     ] },
@@ -218,15 +227,18 @@ export function seedGrowth(b: Build) {
 
   // Sequences, with business words filled in and each contact's own left as tokens.
   const fixed = { business: b.business, product, sector: (config.icp.sectors[0] ?? 'growing').toLowerCase() };
-  const owners = [b.sales[3] ?? b.me, b.me, b.service[0] ?? b.me, b.me];
-  const seqs: Sequence[] = (b.pack.sequences ?? SEQUENCES).map((s, i) => ({
-    id: `s${i + 1}`, name: s.name, goal: s.goal, owner: owners[i], on: true, created: dayAgo(b, r.int(60, 300)), ai: false,
+  const owners: Record<SequenceIdea['for'], string> = { leads: b.sales[3] ?? b.me, deals: b.me, customers: b.service[0] ?? b.me, lost: b.me };
+  const ideas = b.pack.sequences ?? SEQUENCES;
+  const seqs: Sequence[] = ideas.map((s, i) => ({
+    id: `s${i + 1}`, name: s.name, goal: s.goal, owner: owners[s.for], on: true, created: dayAgo(b, r.int(60, 300)), ai: false,
     steps: s.steps.map((x, k) => ({ ...x, id: `s${i + 1}-${k + 1}`, subject: fill(x.subject, fixed), body: fill(x.body, fixed) })),
   }));
   data.sequences.push(...seqs);
+  const seqFor = (job: SequenceIdea['for']) => sequenceFor(b, job);
   const main = config.pipelines[0];
   const open = main.stages.filter((s) => s.kind === 'open');
-  const enrol = (seq: Sequence, contact: string, status: Enrollment['status'], startedAgo: number) => {
+  const enrol = (seq: Sequence | undefined, contact: string, status: Enrollment['status'], startedAgo: number) => {
+    if (!seq) return;
     const step = status === 'finished' ? seq.steps.length : status === 'active' ? Math.min(seq.steps.length - 1, Math.max(1, Math.round(startedAgo / 3))) : r.int(1, seq.steps.length - 1);
     const opened = r.int(Math.min(1, step), step);
     const e: Enrollment = { id: b.next('e'), sequence: seq.id, contact, step, status, started: dayAgo(b, startedAgo), updated: dayAgo(b, Math.max(1, Math.min(startedAgo, r.int(1, 5)))), opened, clicked: r.int(0, opened), by: seq.owner };
@@ -238,17 +250,17 @@ export function seedGrowth(b: Build) {
   const leads = data.contacts.filter((x) => (x.lifecycle === 'lead' || x.lifecycle === 'mql') && daysBetween(x.created, b.today) <= 30).slice(0, b.n(14));
   leads.forEach((p, i) => {
     const startedAgo = Math.max(1, daysBetween(p.created, b.today));
-    enrol(seqs[0], p.id, startedAgo <= 3 ? 'active' : weighted(r, ['active', 'replied', 'booked', 'finished', 'unenrolled'] as const, [3, 2, 1.5, 1, 0.5]), startedAgo + (i % 2));
+    enrol(seqFor('leads'), p.id, startedAgo <= 3 ? 'active' : weighted(r, ['active', 'replied', 'booked', 'finished', 'unenrolled'] as const, [3, 2, 1.5, 1, 0.5]), startedAgo + (i % 2));
   });
   const late = data.deals.filter((d) => d.pipeline === main.id && open.findIndex((s) => s.id === d.stage) >= Math.floor(open.length / 2));
-  late.slice(0, b.n(6)).forEach((d) => d.contact && enrol(seqs[1], d.contact, r.chance(0.7) ? 'active' : 'replied', r.int(2, 12)));
+  late.slice(0, b.n(6)).forEach((d) => d.contact && enrol(seqFor('deals'), d.contact, r.chance(0.7) ? 'active' : 'replied', r.int(2, 12)));
   const renewing = data.companies.filter((c) => c.type === 'customer' && c.renewal && daysBetween(b.today, c.renewal) <= 90);
   renewing.slice(0, b.n(5)).forEach((c) => {
     const p = data.contacts.find((x) => x.company === c.id);
-    if (p) enrol(seqs[2], p.id, r.chance(0.7) ? 'active' : 'booked', r.int(2, 14));
+    if (p) enrol(seqFor('customers'), p.id, r.chance(0.7) ? 'active' : 'booked', r.int(2, 14));
   });
   const lost = lostStage(config, main.id);
-  data.deals.filter((d) => d.stage === lost?.id && daysBetween(d.close, b.today) > 45).slice(0, b.n(6)).forEach((d) => d.contact && enrol(seqs[3], d.contact, weighted(r, ['active', 'finished', 'unenrolled'] as const, [3, 1, 1]), r.int(3, 20)));
+  data.deals.filter((d) => d.stage === lost?.id && daysBetween(d.close, b.today) > 45).slice(0, b.n(6)).forEach((d) => d.contact && enrol(seqFor('lost'), d.contact, weighted(r, ['active', 'finished', 'unenrolled'] as const, [3, 1, 1]), r.int(3, 20)));
 
   // Quotes on deals far enough along, and on recent wins.
   const won = wonStage(config, main.id);
@@ -282,9 +294,11 @@ export function seedAutomation(b: Build) {
   const sector = Boolean(b.preset.private);
   const wf = (w: Omit<Workflow, 'created' | 'ai'>): Workflow => ({ ...w, created: dayAgo(b, r.int(40, 300)), ai: false });
   const step = (id: string, kind: Workflow['steps'][number]['kind'], more: Partial<Workflow['steps'][number]> = {}) => ({ id, kind, ...more });
+  const seqFor = (job: SequenceIdea['for']) => sequenceFor(b, job);
+  const enrolIn = (id: string, job: SequenceIdea['for']) => { const seq = seqFor(job); return seq ? [step(id, 'enrol', { target: seq.id })] : []; };
   data.workflows.push(
     wf({ id: 'w1', name: 'Route new inbound leads', description: 'Every new enquiry gets an owner, a call within the hour and the follow-up sequence.', object: 'contacts', trigger: { kind: 'created' }, on: true, runs: r.int(110, 260), last_run: ago(b, 1),
-      steps: [step('w1-1', 'assign', { target: 'round_robin' }), step('w1-2', 'set_property', { prop: 'lead_status', value: 'New' }), step('w1-3', 'create_task', { text: 'Call {name} within the hour', days: 0 }), step('w1-4', 'enrol', { target: 's1' })] }),
+      steps: [step('w1-1', 'assign', { target: 'round_robin' }), step('w1-2', 'set_property', { prop: 'lead_status', value: 'New' }), step('w1-3', 'create_task', { text: 'Call {name} within the hour', days: 0 }), ...enrolIn('w1-4', 'leads')] }),
     hand
       ? wf({ id: 'w2', name: hand.name, description: hand.description, object: 'deals', trigger: { kind: 'stage_is', key: won?.id, pipeline: main.id }, on: true, runs: r.int(30, 80), last_run: ago(b, r.int(2, 9)),
         steps: [step('w2-1', 'create_task', { text: hand.task, days: 2 }), ...(hand.ticket ? [step('w2-2', 'create_ticket', { text: hand.ticket })] : []), step('w2-3', 'notify', { text: `${won?.label ?? 'Won'}: {name}` })] })
@@ -295,12 +309,12 @@ export function seedAutomation(b: Build) {
     wf({ id: 'w4', name: 'Urgent tickets to the service lead', description: 'Urgent tickets skip the queue.', object: 'tickets', trigger: { kind: 'property_is', key: 'priority', value: 'urgent' }, on: true, runs: r.int(8, 40), last_run: ago(b, r.int(1, 6)),
       steps: [step('w4-1', 'assign', { target: lead }), step('w4-2', 'notify', { text: 'Urgent ticket: {name}' })] }),
     ...(renewals ? [wf({ id: 'w5', name: 'Renewal coming up', description: 'Ninety days out: a renewal deal, a value summary to prepare and the renewal sequence.', object: 'companies', trigger: { kind: 'renewal_within', value: 90 }, on: true, runs: r.int(20, 60), last_run: ago(b, r.int(1, 8)),
-      steps: [step('w5-1', 'create_deal', { target: renewals.id, text: '{name}: renewal' }), step('w5-2', 'create_task', { text: b.pack.renewal_task ?? 'Prepare a value summary for {name}', days: 3 }), step('w5-3', 'enrol', { target: 's3' })] })] : []),
+      steps: [step('w5-1', 'create_deal', { target: renewals.id, text: '{name}: renewal' }), step('w5-2', 'create_task', { text: b.pack.renewal_task ?? 'Prepare a value summary for {name}', days: 3 }), ...enrolIn('w5-3', 'customers')] })] : []),
     wf({ id: 'w6', name: 'Hot lead alert', description: 'A score over 70 makes a lead sales-qualified and tells the owner.', object: 'contacts', trigger: { kind: 'score_above', value: 70 }, on: true, runs: r.int(30, 90), last_run: ago(b, r.int(1, 4)),
       steps: [step('w6-1', 'set_property', { prop: 'lifecycle', value: 'sql' }), step('w6-2', 'notify', { text: 'Hot lead: {name}' })] }),
-    wf({ id: 'w7', name: 'Lost deals: try again in six months', description: 'Waits six months after a loss, then starts the win-back sequence.', object: 'deals', trigger: { kind: 'stage_is', key: lost?.id, pipeline: main.id }, on: false, runs: r.int(10, 30), last_run: ago(b, r.int(20, 60)),
-      steps: [step('w7-1', 'wait', { days: 180 }), step('w7-2', 'enrol', { target: 's4' })] }),
-    wf({ id: 'w8', name: `"${b.pack.form?.name ?? formTwoName(config.preset)}" form`, description: `Referrals go to you; everyone else round the team. Each gets a new ${config.terms.deal.toLowerCase()} to work.`, object: 'contacts', trigger: { kind: 'form_submitted', key: 'f2' }, on: true, runs: r.int(40, 120), last_run: ago(b, r.int(1, 3)),
+    ...(seqFor('lost') ? [wf({ id: 'w7', name: 'Lost deals: try again in six months', description: 'Waits six months after a loss, then starts the win-back sequence.', object: 'deals', trigger: { kind: 'stage_is', key: lost?.id, pipeline: main.id }, on: false, runs: r.int(10, 30), last_run: ago(b, r.int(20, 60)),
+      steps: [step('w7-1', 'wait', { days: 180 }), ...enrolIn('w7-2', 'lost')] })] : []),
+    wf({ id: 'w8', name: `"${b.pack.form?.name ?? formTwoName(config.preset, config.niche)}" form`, description: `Referrals go to you; everyone else round the team. Each gets a new ${config.terms.deal.toLowerCase()} to work.`, object: 'contacts', trigger: { kind: 'form_submitted', key: 'f2' }, on: true, runs: r.int(40, 120), last_run: ago(b, r.int(1, 3)),
       // Most of these people have no company, so the deal is named after them.
       steps: [step('w8-1', 'branch', { prop: 'source', value: 'Referral', yes: [step('w8-1y', 'assign', { target: b.me })], no: [step('w8-1n', 'assign', { target: 'round_robin' })] }), step('w8-2', 'create_deal', { target: main.id, text: b.pack.form?.deal ?? (sector ? '{name}: new enquiry' : '{company}: new enquiry') })] }),
   );

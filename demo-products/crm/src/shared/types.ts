@@ -2,7 +2,7 @@
 // CRM's configuration, and the records the demo fills it with. Pure types,
 // imported by the scout and CLI (Node) and by the web app (the browser).
 
-export type PresetId = 'saas' | 'msp' | 'recruitment' | 'agency' | 'hospitality' | 'realestate' | 'services';
+export type PresetId = 'saas' | 'msp' | 'recruitment' | 'agency' | 'hospitality' | 'events' | 'realestate' | 'services';
 
 /** Where a value came from, so the demo can say "from your website" or "an example: check it". */
 export type Source = 'website' | 'guessed' | 'example' | 'edited';
@@ -21,7 +21,8 @@ export interface Theme {
   palette?: string[];
 }
 
-export type PriceUnit = 'month' | 'year' | 'user_month' | 'one_off' | 'hour' | 'day' | 'project' | 'night' | 'person' | null;
+/** `item` is a price for each thing hired or made: a chair, a table, a centrepiece. */
+export type PriceUnit = 'month' | 'year' | 'user_month' | 'one_off' | 'hour' | 'day' | 'project' | 'night' | 'person' | 'item' | null;
 
 export interface Offering {
   name: string;
@@ -67,6 +68,9 @@ export interface BrandProfile {
   theme: Theme | null;
   industry: PresetId;
   industry_signals: string[];
+  /** The niche within that kind of business ("venue styling"), and the site's words that showed it. Older profiles have none. */
+  niche?: string | null;
+  niche_signals?: string[];
   /** Who they sell to, in a few words: "UK accountancy firms". */
   audience: string | null;
   offering: Offering[];
@@ -204,6 +208,8 @@ export interface Terms {
 export interface CrmConfig {
   v: 2;
   preset: PresetId;
+  /** The niche within the kind of business, which shapes its stages, words, products and demo data. Older configs have none. */
+  niche?: string | null;
   currency: 'GBP';
   terms: Terms;
   /** Deal pipelines; the first is the main one. */

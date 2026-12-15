@@ -4,8 +4,8 @@
 
 import { useState } from 'react';
 import { contactName } from '../../../src/shared/agents.ts';
-import { fill as fillIn, PACKS } from '../../../src/shared/content.ts';
-import { PRESETS } from '../../../src/shared/presets.ts';
+import { fill as fillIn, packFor } from '../../../src/shared/content.ts';
+import { presetFor } from '../../../src/shared/presets.ts';
 import type { FormDef, FormField } from '../../../src/shared/types.ts';
 import { simulateForm } from '../actions.ts';
 import { dayLabel } from '../format.ts';
@@ -205,8 +205,8 @@ function TestForm({ form, saved, onSave }: { form: FormDef; saved: boolean; onSa
     const offer = profile.offering[0]?.name ?? 'your services';
     const domain = t.company.toLowerCase().replace(/[^a-z]+/g, '');
     // Where clients are often people (a couple, a landlord), the visitor writes from a personal address with no company.
-    const personal = Boolean(PRESETS[snap.config.preset]?.private);
-    const enquiry = PACKS[snap.config.preset]?.enquiry;
+    const personal = Boolean(presetFor(snap.config.preset, snap.config.niche).private);
+    const enquiry = packFor(snap.config.preset, snap.config.niche).enquiry;
     const v: Record<string, string> = {};
     for (const x of form.fields) {
       if (x.id === 'name') v[x.id] = `${t.first} ${t.last}`;

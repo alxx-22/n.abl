@@ -3,8 +3,8 @@
 // company and person is invented: names from lists, web addresses on the
 // reserved .example domain, and phone numbers from Ofcom's drama ranges.
 
-import { PACKS, type Pack } from './content.ts';
-import { PRESETS, type Preset } from './presets.ts';
+import { packFor, type Pack } from './content.ts';
+import { presetFor, type Preset } from './presets.ts';
 import { addDays, day, pastWeekday, stamp, weekday, type Rng } from './random.ts';
 import type { BrandProfile, CrmConfig, Data } from './types.ts';
 
@@ -48,6 +48,21 @@ export const SUFFIX: Record<string, string[]> = {
   'Housing association': ['Housing', 'Homes Trust', 'Housing Association'],
   Investor: ['Capital', 'Investments', 'Property Partners'],
   'Corporate tenant': ['Group', 'Holdings', 'Services'],
+  // Events, venues, trades and search clients.
+  Corporate: ['Group', 'Holdings', 'Services'],
+  Venue: ['Barn', 'Hall', 'Manor', 'House'],
+  Hotel: ['Hotel', 'House Hotel', 'Lodge'],
+  'Wedding planner': ['Weddings', 'Wedding Co', 'Weddings and Events'],
+  'Event planner': ['Events', 'Event Co', 'Occasions'],
+  Festival: ['Festival', 'Fest', 'Live'],
+  School: ['School', 'Academy', 'High School'],
+  'Sports club': ['Rugby Club', 'Cricket Club', 'Golf Club'],
+  'Local council': ['Town Council', 'Parish Council'],
+  'Membership body': ['Institute', 'Association', 'Society'],
+  'Private equity': ['Capital Partners', 'Equity', 'Investments'],
+  'Property management': ['Property Management', 'Estates', 'Block Management'],
+  'Letting agent': ['Lettings', 'Property', 'Homes'],
+  Builder: ['Builders', 'Construction', 'Developments'],
 };
 export const TOWNS: [string, string][] = [['Nottingham', '0115 496 0'], ['Leeds', '0113 496 0'], ['Manchester', '0161 496 0'], ['London', '020 7946 0'], ['Birmingham', '0121 496 0'], ['Bristol', '0117 496 0'], ['Sheffield', '0114 496 0'], ['Leicester', '0116 496 0'], ['Derby', '0115 496 0'], ['Cardiff', '029 2018 0'], ['Newcastle', '0191 498 0'], ['Glasgow', '0141 496 0'], ['Edinburgh', '0131 496 0'], ['Reading', '0118 496 0'], ['Liverpool', '0151 496 0'], ['Stratford-upon-Avon', '0121 496 0']];
 export const ROLES_HIRED = ['Senior Backend Engineer', 'Data Engineer', 'Product Designer', 'DevOps Engineer', 'Engineering Manager', 'Head of Product', 'Frontend Developer', 'Security Analyst', 'Machine Learning Engineer', 'Solutions Architect', 'QA Lead', 'Platform Engineer'];
@@ -109,8 +124,8 @@ export function makeBuild(r: Rng, config: CrmConfig, today: string, profile: Bra
   const sales = ofTeam('Sales');
   return {
     r, config, today, profile,
-    preset: PRESETS[config.preset],
-    pack: PACKS[config.preset],
+    preset: presetFor(config.preset, config.niche),
+    pack: packFor(config.preset, config.niche),
     n: (x) => Math.max(1, Math.round(x * k)),
     sales: sales.length ? sales : config.team.map((m) => m.id),
     service: ofTeam('Service').length ? ofTeam('Service') : [config.me],
@@ -172,7 +187,7 @@ export function weighted<T>(r: Rng, items: T[], weights: number[]): T {
 
 export const firstName = (b: Build, member: string) => (b.config.team.find((m) => m.id === member)?.name ?? 'Sam').split(' ')[0];
 
-/** The second website form, named for the kind of business. */
-export function formTwoName(preset: CrmConfig['preset']): string {
-  return PACKS[preset]?.form?.name ?? (preset === 'saas' ? 'Book a demo' : preset === 'recruitment' ? 'Register a vacancy' : 'Request a quote');
+/** The second website form, named for the kind of business and its niche. */
+export function formTwoName(preset: CrmConfig['preset'], niche?: string | null): string {
+  return packFor(preset, niche)?.form?.name ?? (preset === 'saas' ? 'Book a demo' : preset === 'recruitment' ? 'Register a vacancy' : 'Request a quote');
 }

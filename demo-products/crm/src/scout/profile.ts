@@ -5,6 +5,7 @@
 // example price that the demo labels as one.
 
 import { signalWords } from '../shared/compile.ts';
+import { nicheScores, nichesOf } from '../shared/niches/index.ts';
 import { industryWords, pricesIn, type PageSignals } from './extract.ts';
 import type { Page, ScanResult } from './scan.ts';
 import type { BrandProfile, Offering, Policy, PolicyKind, PresetId } from '../shared/types.ts';
@@ -28,7 +29,7 @@ export function clean(s: string | null | undefined, n = 200): string | null {
 }
 
 export function industryOf(pages: Page[], model: ScanResult['model']): { industry: PresetId; signals: string[] } {
-  const totals: Record<PresetId, number> = { saas: 0, msp: 0, recruitment: 0, agency: 0, hospitality: 0, realestate: 0, services: 0 };
+  const totals: Record<PresetId, number> = { saas: 0, msp: 0, recruitment: 0, agency: 0, hospitality: 0, events: 0, realestate: 0, services: 0 };
   pages.forEach((p, i) => {
     for (const [k, n] of Object.entries(p.signals.industry) as [PresetId, number][]) totals[k] += n * (i === 0 ? 2 : 1);
   });
@@ -40,6 +41,24 @@ export function industryOf(pages: Page[], model: ScanResult['model']): { industr
   // A clear lead, or it is a general services business.
   if (top[1] >= 6 && top[1] >= (second?.[1] ?? 0) * 1.4) return { industry: top[0], signals: wordsFor(top[0]) };
   return { industry: 'services', signals: [] };
+}
+
+/**
+ * The niche within the kind of business: the model's pick where it made one,
+ * else the niche whose own words the site uses clearly most ("chair covers",
+ * "flower wall"). Null when the site does not say, so the wizard asks.
+ */
+export function nicheFrom(pages: Page[], industry: PresetId, model: ScanResult['model']): { niche: string | null; signals: string[] } {
+  const own = nichesOf(industry);
+  if (!own.length) return { niche: null, signals: [] };
+  // The home page counts twice, as it does for the kind of business.
+  const text = pages.map((p, i) => (i === 0 ? `${p.text}\n${p.text}` : p.text)).join('\n');
+  const scores = nicheScores(text, industry);
+  const picked = model?.niche && own.some((n) => n.id === model.niche) ? model.niche : null;
+  if (picked) return { niche: picked, signals: signalWords(scores.find((s) => s.niche.id === picked)?.words ?? []).slice(0, 5) };
+  const [top, second] = scores;
+  if (top && top.score >= 3 && top.score >= (second?.score ?? 0) * 1.4) return { niche: top.niche.id, signals: signalWords(top.words).slice(0, 5) };
+  return { niche: null, signals: [] };
 }
 
 function offeringsFrom(pages: Page[], model: ScanResult['model']): Offering[] {
@@ -126,6 +145,7 @@ export function toProfile(r: ScanResult): BrandProfile {
   const socials: BrandProfile['socials'] = [];
   for (const s of all('socials').flat()) if (!socials.some((x) => x.kind === s.kind)) socials.push(s);
   const { industry, signals } = industryOf(r.pages, r.model);
+  const niche = nicheFrom(r.pages, industry, r.model);
   const faqs: BrandProfile['faqs'] = [];
   for (const f of [...all('faqs').flat(), ...(r.model?.faqs ?? [])]) {
     if (faqs.length >= 10) break;
@@ -156,6 +176,8 @@ export function toProfile(r: ScanResult): BrandProfile {
     theme: r.theme,
     industry,
     industry_signals: signals,
+    niche: niche.niche,
+    niche_signals: niche.signals,
     audience: clean(r.model?.audience, 80),
     offering,
     pricing_url: pricing?.url ?? null,
