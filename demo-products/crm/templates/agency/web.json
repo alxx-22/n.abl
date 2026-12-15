@@ -1,0 +1,708 @@
+{
+  "v": 1,
+  "title": "Web design and development: CRM blueprint",
+  "kind": {
+    "id": "agency",
+    "label": "Marketing and B2B agency"
+  },
+  "niche": {
+    "id": "web",
+    "label": "Web design and development",
+    "blurb": "Design and build websites and online shops, then host and look after them.",
+    "words": [
+      "web design",
+      "website design",
+      "web development",
+      "wordpress",
+      "shopify",
+      "webflow",
+      "ecommerce websites",
+      "ux design",
+      "website hosting",
+      "website maintenance",
+      "bespoke websites",
+      "web agency"
+    ]
+  },
+  "business": null,
+  "made": "2027-01-04",
+  "terms": {
+    "deal": "Opportunity",
+    "deals": "Opportunities",
+    "company": "Client",
+    "companies": "Clients",
+    "contact": "Contact",
+    "contacts": "Contacts",
+    "value": "Value"
+  },
+  "pipelines": [
+    {
+      "name": "Sales",
+      "purpose": "Winning new business",
+      "stages": [
+        {
+          "label": "Enquiry",
+          "probability": 5,
+          "kind": "open",
+          "meeting": "Discovery call"
+        },
+        {
+          "label": "Discovery call",
+          "probability": 20,
+          "kind": "open",
+          "meeting": "Demo"
+        },
+        {
+          "label": "Proposal",
+          "probability": 45,
+          "kind": "open",
+          "meeting": "Demo"
+        },
+        {
+          "label": "Scoping workshop",
+          "probability": 65,
+          "kind": "open",
+          "meeting": "Proposal walk-through"
+        },
+        {
+          "label": "Contract sent",
+          "probability": 85,
+          "kind": "open",
+          "meeting": "Decision meeting"
+        },
+        {
+          "label": "Won",
+          "probability": 100,
+          "kind": "won",
+          "meeting": null
+        },
+        {
+          "label": "Lost",
+          "probability": 0,
+          "kind": "lost",
+          "meeting": null
+        }
+      ]
+    },
+    {
+      "name": "Care plan renewals",
+      "purpose": "Keeping and growing clients",
+      "stages": [
+        {
+          "label": "Renewal due",
+          "probability": 40,
+          "kind": "open",
+          "meeting": null
+        },
+        {
+          "label": "In conversation",
+          "probability": 60,
+          "kind": "open",
+          "meeting": null
+        },
+        {
+          "label": "Terms sent",
+          "probability": 80,
+          "kind": "open",
+          "meeting": null
+        },
+        {
+          "label": "Renewed",
+          "probability": 100,
+          "kind": "won",
+          "meeting": null
+        },
+        {
+          "label": "Not renewing",
+          "probability": 0,
+          "kind": "lost",
+          "meeting": null
+        }
+      ]
+    }
+  ],
+  "fields": [
+    {
+      "record": "Contact",
+      "label": "Role",
+      "type": "select",
+      "options": [
+        "Decision maker",
+        "Marketing lead",
+        "Finance",
+        "Other"
+      ]
+    },
+    {
+      "record": "Opportunity",
+      "label": "Engagement",
+      "type": "select",
+      "options": [
+        "Website build",
+        "Retainer",
+        "Care plan"
+      ]
+    },
+    {
+      "record": "Opportunity",
+      "label": "Platform",
+      "type": "select",
+      "options": [
+        "WordPress",
+        "Shopify",
+        "Webflow",
+        "Bespoke"
+      ]
+    },
+    {
+      "record": "Opportunity",
+      "label": "Target launch",
+      "type": "date",
+      "options": null
+    }
+  ],
+  "products": [
+    {
+      "name": "Website design and build",
+      "category": "Projects",
+      "price": 12000,
+      "unit": "a project",
+      "description": "Discovery, design, build and launch",
+      "typical": "one"
+    },
+    {
+      "name": "Online shop",
+      "category": "Projects",
+      "price": 18500,
+      "unit": "a project",
+      "description": "A Shopify or WooCommerce shop with payments and stock",
+      "typical": "one"
+    },
+    {
+      "name": "Website care plan",
+      "category": "Care plans",
+      "price": 150,
+      "unit": "a month",
+      "description": "Updates, backups, security and an hour of changes a month",
+      "typical": "12 months"
+    },
+    {
+      "name": "Development retainer",
+      "category": "Retainers",
+      "price": 1800,
+      "unit": "a month",
+      "description": "Two developer days a week for improvements",
+      "typical": "6 to 12 months"
+    },
+    {
+      "name": "UX audit",
+      "category": "Audits",
+      "price": 2400,
+      "unit": "one-off",
+      "description": "Usability review with a prioritised fix list",
+      "typical": "one"
+    }
+  ],
+  "sources": [
+    "Website enquiry",
+    "Referral",
+    "Outbound",
+    "Award entry",
+    "LinkedIn",
+    "Existing client"
+  ],
+  "lost_reasons": [
+    "Chose another agency",
+    "Budget cut",
+    "Went in-house",
+    "No decision",
+    "Timing"
+  ],
+  "competitors": [
+    "A freelancer",
+    "A bigger agency",
+    "A website builder",
+    "Their in-house developer",
+    "Not going ahead"
+  ],
+  "service": {
+    "categories": [
+      "Website edit",
+      "Bug report",
+      "Hosting and email",
+      "Access request",
+      "Billing",
+      "Urgent fix",
+      "New feature"
+    ],
+    "hours": "Monday to Friday, 9am to 5.30pm",
+    "sla": [
+      {
+        "priority": "urgent",
+        "first_hours": 1,
+        "resolve_hours": 8
+      },
+      {
+        "priority": "high",
+        "first_hours": 4,
+        "resolve_hours": 24
+      },
+      {
+        "priority": "medium",
+        "first_hours": 8,
+        "resolve_hours": 48
+      },
+      {
+        "priority": "low",
+        "first_hours": 24,
+        "resolve_hours": 120
+      }
+    ],
+    "examples": [
+      "Site is down",
+      "Login for our new marketer",
+      "Homepage banner change",
+      "Contact form not sending",
+      "Emails going to spam",
+      "Adding gift cards to the shop"
+    ]
+  },
+  "quotes": {
+    "terms": "Payment within 30 days of invoice. Prices exclude VAT.",
+    "valid_days": 30,
+    "max_discount": 15
+  },
+  "scoring": {
+    "fit": [
+      {
+        "label": "In a target sector",
+        "points": 30
+      },
+      {
+        "label": "Company size in range",
+        "points": 20
+      },
+      {
+        "label": "Senior job title",
+        "points": 10
+      },
+      {
+        "label": "Came from a referral or partner",
+        "points": 10
+      }
+    ],
+    "engagement": [
+      {
+        "label": "Each logged touch, up to 20",
+        "points": 3
+      },
+      {
+        "label": "Active in the last 7 days",
+        "points": 20
+      },
+      {
+        "label": "Active in the last 21 days",
+        "points": 12
+      },
+      {
+        "label": "Has replied to us",
+        "points": 6
+      },
+      {
+        "label": "Filled in a form",
+        "points": 8
+      },
+      {
+        "label": "Has a meeting booked",
+        "points": 10
+      }
+    ],
+    "mql": 50,
+    "sql": 70
+  },
+  "sequences": [
+    {
+      "name": "New inbound lead",
+      "goal": "Book a first call within a week of the enquiry",
+      "steps": [
+        {
+          "day": 0,
+          "kind": "email",
+          "subject": "Your enquiry about Online shop",
+          "auto": true
+        },
+        {
+          "day": 1,
+          "kind": "call",
+          "subject": "Qualifying call",
+          "auto": false
+        },
+        {
+          "day": 3,
+          "kind": "email",
+          "subject": "How saas teams use Online shop",
+          "auto": true
+        },
+        {
+          "day": 5,
+          "kind": "linkedin",
+          "subject": "Connect on LinkedIn",
+          "auto": false
+        },
+        {
+          "day": 9,
+          "kind": "email",
+          "subject": "Shall I close this off?",
+          "auto": true
+        }
+      ]
+    },
+    {
+      "name": "After the proposal",
+      "goal": "Get to a decision by the close date",
+      "steps": [
+        {
+          "day": 0,
+          "kind": "email",
+          "subject": "Your proposal from us",
+          "auto": false
+        },
+        {
+          "day": 2,
+          "kind": "call",
+          "subject": "Walk through the proposal",
+          "auto": false
+        },
+        {
+          "day": 5,
+          "kind": "email",
+          "subject": "Answers to the usual questions",
+          "auto": false
+        },
+        {
+          "day": 6,
+          "kind": "task",
+          "subject": "Check whether finance need anything",
+          "auto": false
+        },
+        {
+          "day": 10,
+          "kind": "email",
+          "subject": "A decision by the end of the month?",
+          "auto": false
+        }
+      ]
+    },
+    {
+      "name": "Renewal outreach",
+      "goal": "Renew, and find room to grow",
+      "steps": [
+        {
+          "day": 0,
+          "kind": "email",
+          "subject": "Your renewal with us",
+          "auto": false
+        },
+        {
+          "day": 3,
+          "kind": "task",
+          "subject": "Prepare a value summary",
+          "auto": false
+        },
+        {
+          "day": 4,
+          "kind": "call",
+          "subject": "Renewal call",
+          "auto": false
+        },
+        {
+          "day": 6,
+          "kind": "email",
+          "subject": "Renewal terms",
+          "auto": false
+        }
+      ]
+    },
+    {
+      "name": "Win back lost deals",
+      "goal": "Reopen the conversation six months on",
+      "steps": [
+        {
+          "day": 0,
+          "kind": "email",
+          "subject": "Six months on",
+          "auto": true
+        },
+        {
+          "day": 5,
+          "kind": "linkedin",
+          "subject": "Engage on LinkedIn",
+          "auto": false
+        },
+        {
+          "day": 12,
+          "kind": "email",
+          "subject": "One thing that might change the answer",
+          "auto": true
+        }
+      ]
+    }
+  ],
+  "workflows": [
+    {
+      "name": "Route new inbound leads",
+      "when": "When a contact is created",
+      "then": [
+        "Assign an owner, round the sales team",
+        "Set lead status to new",
+        "Create a task: \"Call {name} within the hour\", due today",
+        "Enrol in the \"New inbound lead\" sequence"
+      ],
+      "on": true
+    },
+    {
+      "name": "Won: hand over to delivery",
+      "when": "When an opportunity reaches Won",
+      "then": [
+        "Create a task: \"Book the kick-off call for {name}\", due in 2 days",
+        "Open a ticket: \"Onboarding: {name}\"",
+        "Notify the owner: \"Won: {name}\""
+      ],
+      "on": true
+    },
+    {
+      "name": "Chase quiet deals",
+      "when": "When an opportunity has had nothing logged for 14 days",
+      "then": [
+        "Create a task: \"Re-engage {name}\", due in 1 day",
+        "Draft an email for approval: \"A new angle for {company}\""
+      ],
+      "on": true
+    },
+    {
+      "name": "Urgent tickets to the service lead",
+      "when": "When a ticket's priority is urgent",
+      "then": [
+        "Assign to the customer success lead",
+        "Notify the owner: \"Urgent ticket: {name}\""
+      ],
+      "on": true
+    },
+    {
+      "name": "Renewal coming up",
+      "when": "When a customer's renewal is 90 days away",
+      "then": [
+        "Create a deal in Care plan renewals: \"{name}: renewal\"",
+        "Create a task: \"Prepare a value summary for {name}\", due in 3 days",
+        "Enrol in the \"Renewal outreach\" sequence"
+      ],
+      "on": true
+    },
+    {
+      "name": "Hot lead alert",
+      "when": "When a lead's score goes over 70",
+      "then": [
+        "Set lifecycle stage to Sales qualified",
+        "Notify the owner: \"Hot lead: {name}\""
+      ],
+      "on": true
+    },
+    {
+      "name": "Lost deals: try again in six months",
+      "when": "When an opportunity reaches Lost",
+      "then": [
+        "Wait 180 days",
+        "Enrol in the \"Win back lost deals\" sequence"
+      ],
+      "on": false
+    },
+    {
+      "name": "\"Request a quote\" form",
+      "when": "When someone fills in \"Request a quote\"",
+      "then": [
+        "If source is referral",
+        "Create a deal in Sales: \"{company}: new enquiry\""
+      ],
+      "on": true
+    }
+  ],
+  "forms": [
+    {
+      "name": "Contact us",
+      "creates": "a conversation in the inbox",
+      "fields": [
+        "Your name",
+        "Work email",
+        "Phone (optional)",
+        "Company (optional)",
+        "How can we help"
+      ]
+    },
+    {
+      "name": "Request a quote",
+      "creates": "a contact",
+      "fields": [
+        "Your name",
+        "Work email",
+        "Company",
+        "Company size (1 to 10, 11 to 50, 51 to 200, 201 to 500, More than 500)",
+        "What are you looking for (optional)"
+      ]
+    },
+    {
+      "name": "Newsletter sign-up",
+      "creates": "a contact",
+      "fields": [
+        "First name (optional)",
+        "Email"
+      ]
+    }
+  ],
+  "articles": [
+    {
+      "title": "Requesting a website change",
+      "category": "Working with us"
+    },
+    {
+      "title": "Reading your monthly report",
+      "category": "Reporting"
+    },
+    {
+      "title": "Briefing a new campaign",
+      "category": "Working with us"
+    }
+  ],
+  "agents": [
+    {
+      "name": "Follow-up writer",
+      "does": "Spots deals gone quiet and drafts a follow-up with a fresh angle, never \"just checking in\".",
+      "on": true,
+      "mode": "suggests"
+    },
+    {
+      "name": "Pipeline keeper",
+      "does": "Moves close dates that have passed, flags deals stuck in a stage and sets missing next steps.",
+      "on": true,
+      "mode": "suggests"
+    },
+    {
+      "name": "Lead qualifier",
+      "does": "Scores new leads, gives each an owner, marks the hot ones sales-qualified and drafts the first reply.",
+      "on": true,
+      "mode": "suggests"
+    },
+    {
+      "name": "Service triage",
+      "does": "Sorts new tickets by category and priority, routes them and drafts replies from your help articles and policies.",
+      "on": true,
+      "mode": "suggests"
+    },
+    {
+      "name": "Renewals watcher",
+      "does": "Opens a renewal deal ahead of each renewal date and flags customers whose health is slipping.",
+      "on": true,
+      "mode": "suggests"
+    },
+    {
+      "name": "Data steward",
+      "does": "Finds duplicate contacts to merge and records with no owner.",
+      "on": true,
+      "mode": "suggests"
+    },
+    {
+      "name": "Deal coach",
+      "does": "Reads each big deal like a sales manager: one contact, a rival with no decision maker, no quote yet.",
+      "on": true,
+      "mode": "suggests"
+    },
+    {
+      "name": "Meeting logger",
+      "does": "Logs calls from the calendar and asks you to write up meetings that happened with no notes.",
+      "on": true,
+      "mode": "suggests"
+    },
+    {
+      "name": "Meeting prep",
+      "does": "Writes a one-page brief before each meeting: who is coming, where the deal stands, what to ask.",
+      "on": true,
+      "mode": "suggests"
+    },
+    {
+      "name": "Forecast analyst",
+      "does": "Reads the pipeline each week and writes what moved, what slipped and what is at risk.",
+      "on": true,
+      "mode": "suggests"
+    }
+  ],
+  "dashboards": [
+    {
+      "name": "Sales overview",
+      "reports": [
+        "Open pipeline",
+        "Won in the last 90 days",
+        "Deals won in the last 90 days",
+        "Revenue won by month",
+        "Won by owner, last 90 days",
+        "Open pipeline by stage",
+        "Activity in the last 30 days",
+        "Where won revenue comes from",
+        "Why we lose",
+        "Open deals by forecast category"
+      ]
+    },
+    {
+      "name": "Service",
+      "reports": [
+        "Open tickets",
+        "Average satisfaction (out of 5)",
+        "Tickets in the last 90 days",
+        "Tickets opened by week",
+        "Open tickets by priority",
+        "Tickets by category, last 90 days",
+        "Tickets by channel"
+      ]
+    },
+    {
+      "name": "Marketing",
+      "reports": [
+        "New contacts in the last 30 days",
+        "Contacts by lifecycle stage",
+        "New contacts by week",
+        "Contacts by source",
+        "Won revenue by campaign"
+      ]
+    }
+  ],
+  "modules": [
+    "Help desk",
+    "Marketing",
+    "Quotes",
+    "Sequences",
+    "Renewals"
+  ],
+  "questions": [
+    "Which of these stages do you use, and what has to be true before a opportunity moves on? We assumed: Enquiry, Discovery call, Proposal, Scoping workshop, Contract sent.",
+    "How do you price, and do you quote packages or line by line? We assumed: Website design and build at £12,000 a project, Online shop at £18,500 a project, Website care plan at £150 a month, Development retainer at £1,800 a month.",
+    "Where do opportunities come from? We assumed: Website enquiry, Referral, Outbound, Award entry, LinkedIn, Existing client.",
+    "Who do you lose to, and why? We assumed a freelancer, a bigger agency, a website builder, their in-house developer, not going ahead; because of chose another agency, budget cut, went in-house, no decision, timing.",
+    "What do clients ask you most? We assumed: Website edit, Bug report, Hosting and email, Access request, Billing, Urgent fix, New feature.",
+    "What happens once a opportunity is won?",
+    "What do you record about each opportunity and contact today, and where: spreadsheets, a booking system, email?",
+    "What does a good month look like: how many opportunities, worth how much, and how many enquiries to win them?",
+    "Which emails may the CRM send on its own, and which must always wait for a person?"
+  ],
+  "build": [
+    "Set the words: a deal is a \"Opportunity\", a company a \"Client\", a contact a \"Contact\" and a deal's value its \"Value\".",
+    "Create the \"Sales\" pipeline with its 7 stages, each stage's chance of winning and its usual meeting.",
+    "Create the \"Care plan renewals\" pipeline with its 5 stages, each stage's chance of winning and its usual meeting.",
+    "Add the 4 custom fields, with their options, and check each against what the client records today.",
+    "Load the price list: 5 products, with the client's own prices and VAT at 20%.",
+    "Import their clients and contacts, then their open opportunities at the right stage.",
+    "Connect email and calendar, so emails and meetings are logged without typing.",
+    "Publish the website forms (Contact us, Request a quote, Newsletter sign-up) and test each from the client's site.",
+    "Turn on the help desk with these categories and reply times, and write the help articles from the client's own policies.",
+    "Switch on the 7 workflows and 4 sequences one at a time, after the client has read each email.",
+    "Start every agent in suggest mode. After two weeks, let the ones the team trusts make small changes on their own.",
+    "Train the team: one session for selling, one for service, and a weekly look at the forecast for the first month."
+  ]
+}

@@ -1,0 +1,689 @@
+{
+  "v": 1,
+  "title": "Wedding and event venues: CRM blueprint",
+  "kind": {
+    "id": "hospitality",
+    "label": "Hotels, venues and hospitality"
+  },
+  "niche": {
+    "id": "venue",
+    "label": "Wedding and event venues",
+    "blurb": "A venue without bedrooms: a barn, a hall or a country house that sells weddings, parties and events.",
+    "words": [
+      "exclusive use",
+      "wedding venue",
+      "barn venue",
+      "ceremony room",
+      "civil ceremonies",
+      "licensed for ceremonies",
+      "orangery",
+      "marquee lawn",
+      "event space",
+      "venue hire",
+      "dry hire",
+      "function room",
+      "reception venue",
+      "country house venue"
+    ]
+  },
+  "business": null,
+  "made": "2027-01-04",
+  "terms": {
+    "deal": "Booking",
+    "deals": "Bookings",
+    "company": "Client",
+    "companies": "Clients",
+    "contact": "Contact",
+    "contacts": "Contacts",
+    "value": "Booking value",
+    "sector": "Client type",
+    "annual": "Spend a year",
+    "renewal": "Repeat booking"
+  },
+  "pipelines": [
+    {
+      "name": "Bookings",
+      "purpose": "Winning new business",
+      "stages": [
+        {
+          "label": "Enquiry",
+          "probability": 10,
+          "kind": "open",
+          "meeting": "Enquiry call"
+        },
+        {
+          "label": "Show-round",
+          "probability": 25,
+          "kind": "open",
+          "meeting": "Show-round"
+        },
+        {
+          "label": "Proposal sent",
+          "probability": 40,
+          "kind": "open",
+          "meeting": "Proposal walk-through"
+        },
+        {
+          "label": "Date held",
+          "probability": 60,
+          "kind": "open",
+          "meeting": "Menu tasting"
+        },
+        {
+          "label": "Contract and deposit",
+          "probability": 80,
+          "kind": "open",
+          "meeting": "Final details"
+        },
+        {
+          "label": "Confirmed",
+          "probability": 100,
+          "kind": "won",
+          "meeting": null
+        },
+        {
+          "label": "Lost",
+          "probability": 0,
+          "kind": "lost",
+          "meeting": null
+        }
+      ]
+    }
+  ],
+  "fields": [
+    {
+      "record": "Contact",
+      "label": "Role in booking",
+      "type": "select",
+      "options": [
+        "Booker",
+        "Decision maker",
+        "Event organiser",
+        "Travel manager",
+        "Accounts"
+      ]
+    },
+    {
+      "record": "Booking",
+      "label": "Event type",
+      "type": "select",
+      "options": [
+        "Conference",
+        "Meeting",
+        "Wedding",
+        "Private dining",
+        "Party",
+        "Group stay",
+        "Corporate rate"
+      ]
+    },
+    {
+      "record": "Booking",
+      "label": "Event date",
+      "type": "date",
+      "options": null
+    },
+    {
+      "record": "Booking",
+      "label": "Guests",
+      "type": "number",
+      "options": null
+    }
+  ],
+  "products": [
+    {
+      "name": "Exclusive-use wedding",
+      "category": "Weddings",
+      "price": 8500,
+      "unit": "one-off",
+      "description": "The whole venue from noon until midnight, with our coordinator",
+      "typical": "one"
+    },
+    {
+      "name": "Midweek wedding",
+      "category": "Weddings",
+      "price": 5200,
+      "unit": "one-off",
+      "description": "Exclusive use from Monday to Thursday",
+      "typical": "one"
+    },
+    {
+      "name": "Wedding food and drink",
+      "category": "Weddings",
+      "price": 85,
+      "unit": "per person",
+      "description": "Drinks reception, wedding breakfast and evening food",
+      "typical": "60 to 160 people"
+    },
+    {
+      "name": "Private party hire",
+      "category": "Parties",
+      "price": 2200,
+      "unit": "one-off",
+      "description": "The barn and the bar for an evening",
+      "typical": "one"
+    },
+    {
+      "name": "Christmas party night",
+      "category": "Parties",
+      "price": 45,
+      "unit": "per person",
+      "description": "Three courses, a DJ and a late bar",
+      "typical": "20 to 150 people"
+    },
+    {
+      "name": "Day delegate rate",
+      "category": "Meetings and events",
+      "price": 48,
+      "unit": "per person",
+      "description": "Meeting space, lunch, refreshments and AV",
+      "typical": "12 to 120 people"
+    },
+    {
+      "name": "Dry hire",
+      "category": "Venue hire",
+      "price": 1800,
+      "unit": "a day",
+      "description": "The space on its own, for your own caterer and suppliers",
+      "typical": "1 to 2 days"
+    }
+  ],
+  "sources": [
+    "Website enquiry",
+    "Wedding fair",
+    "Instagram",
+    "Wedding directory",
+    "Planner recommendation",
+    "Open day",
+    "Past guest"
+  ],
+  "lost_reasons": [
+    "Date not available",
+    "Over budget",
+    "Chose another venue",
+    "Wanted rooms on site",
+    "Event cancelled",
+    "Went quiet"
+  ],
+  "competitors": [
+    "Another barn venue",
+    "A hotel with bedrooms",
+    "A marquee at home",
+    "A cheaper venue",
+    "Not going ahead"
+  ],
+  "service": {
+    "categories": [
+      "Booking change",
+      "Guest numbers",
+      "Suppliers on the day",
+      "Payments and deposits",
+      "Dietary requirements",
+      "Complaint",
+      "Special request"
+    ],
+    "hours": "Monday to Saturday 9am to 6pm, and on event days",
+    "sla": [
+      {
+        "priority": "urgent",
+        "first_hours": 1,
+        "resolve_hours": 8
+      },
+      {
+        "priority": "high",
+        "first_hours": 4,
+        "resolve_hours": 24
+      },
+      {
+        "priority": "medium",
+        "first_hours": 8,
+        "resolve_hours": 48
+      },
+      {
+        "priority": "low",
+        "first_hours": 24,
+        "resolve_hours": 120
+      }
+    ],
+    "examples": [
+      "Invoice needs our PO number",
+      "When is the next payment?",
+      "Music stopped at 11pm",
+      "Can we move to a Friday?",
+      "Two vegans and a coeliac guest",
+      "Twelve more evening guests",
+      "What time can the florist arrive?",
+      "Can we bring our own cake?"
+    ]
+  },
+  "quotes": {
+    "terms": "A £2,000 deposit holds your date. Half the balance is due six months before and the rest six weeks before. Prices exclude VAT.",
+    "valid_days": 30,
+    "max_discount": 15
+  },
+  "scoring": {
+    "fit": [
+      {
+        "label": "In a target sector",
+        "points": 30
+      },
+      {
+        "label": "Company size in range",
+        "points": 20
+      },
+      {
+        "label": "Senior job title",
+        "points": 10
+      },
+      {
+        "label": "Came from a referral or partner",
+        "points": 10
+      }
+    ],
+    "engagement": [
+      {
+        "label": "Each logged touch, up to 20",
+        "points": 3
+      },
+      {
+        "label": "Active in the last 7 days",
+        "points": 20
+      },
+      {
+        "label": "Active in the last 21 days",
+        "points": 12
+      },
+      {
+        "label": "Has replied to us",
+        "points": 6
+      },
+      {
+        "label": "Filled in a form",
+        "points": 8
+      },
+      {
+        "label": "Has a meeting booked",
+        "points": 10
+      }
+    ],
+    "mql": 50,
+    "sql": 70
+  },
+  "sequences": [
+    {
+      "name": "New event enquiry",
+      "goal": "Book a show-round within a week of the enquiry",
+      "steps": [
+        {
+          "day": 0,
+          "kind": "email",
+          "subject": "Your enquiry with us",
+          "auto": true
+        },
+        {
+          "day": 1,
+          "kind": "call",
+          "subject": "Enquiry call",
+          "auto": false
+        },
+        {
+          "day": 3,
+          "kind": "email",
+          "subject": "Ideas for your event",
+          "auto": true
+        },
+        {
+          "day": 4,
+          "kind": "task",
+          "subject": "Send a sample menu",
+          "auto": false
+        },
+        {
+          "day": 8,
+          "kind": "email",
+          "subject": "Shall I release your dates?",
+          "auto": true
+        }
+      ]
+    },
+    {
+      "name": "After the proposal",
+      "goal": "Turn a provisional hold into a signed contract",
+      "steps": [
+        {
+          "day": 0,
+          "kind": "email",
+          "subject": "Your proposal from us",
+          "auto": false
+        },
+        {
+          "day": 2,
+          "kind": "call",
+          "subject": "Walk through the proposal",
+          "auto": false
+        },
+        {
+          "day": 5,
+          "kind": "email",
+          "subject": "Answers to the usual questions",
+          "auto": false
+        },
+        {
+          "day": 6,
+          "kind": "task",
+          "subject": "Check the deposit invoice details",
+          "auto": false
+        },
+        {
+          "day": 10,
+          "kind": "email",
+          "subject": "Your hold ends on Friday",
+          "auto": false
+        }
+      ]
+    },
+    {
+      "name": "Corporate rate renewal",
+      "goal": "Renew the rate and grow the room nights",
+      "steps": [
+        {
+          "day": 0,
+          "kind": "email",
+          "subject": "Your corporate rate for next year",
+          "auto": false
+        },
+        {
+          "day": 3,
+          "kind": "task",
+          "subject": "Pull last year's room nights",
+          "auto": false
+        },
+        {
+          "day": 4,
+          "kind": "call",
+          "subject": "Rate review call",
+          "auto": false
+        },
+        {
+          "day": 6,
+          "kind": "email",
+          "subject": "Your new rate agreement",
+          "auto": false
+        }
+      ]
+    },
+    {
+      "name": "Win back lost bookings",
+      "goal": "Host them next time",
+      "steps": [
+        {
+          "day": 0,
+          "kind": "email",
+          "subject": "Planning your next event?",
+          "auto": true
+        },
+        {
+          "day": 5,
+          "kind": "task",
+          "subject": "Invite them to the open evening",
+          "auto": false
+        },
+        {
+          "day": 12,
+          "kind": "email",
+          "subject": "Dates we can offer",
+          "auto": true
+        }
+      ]
+    }
+  ],
+  "workflows": [
+    {
+      "name": "Route new inbound leads",
+      "when": "When a contact is created",
+      "then": [
+        "Assign an owner, round the sales team",
+        "Set lead status to new",
+        "Create a task: \"Call {name} within the hour\", due today",
+        "Enrol in the \"New event enquiry\" sequence"
+      ],
+      "on": true
+    },
+    {
+      "name": "Confirmed: meet the coordinator",
+      "when": "When a booking reaches Confirmed",
+      "then": [
+        "Create a task: \"Book the first planning meeting for {name}\", due in 2 days",
+        "Open a ticket: \"Planning: {name}\"",
+        "Notify the owner: \"Confirmed: {name}\""
+      ],
+      "on": true
+    },
+    {
+      "name": "Chase quiet deals",
+      "when": "When a booking has had nothing logged for 14 days",
+      "then": [
+        "Create a task: \"Re-engage {name}\", due in 1 day",
+        "Draft an email for approval: \"A new angle for {company}\""
+      ],
+      "on": true
+    },
+    {
+      "name": "Urgent tickets to the service lead",
+      "when": "When a ticket's priority is urgent",
+      "then": [
+        "Assign to the client experience manager",
+        "Notify the owner: \"Urgent ticket: {name}\""
+      ],
+      "on": true
+    },
+    {
+      "name": "Hot lead alert",
+      "when": "When a lead's score goes over 70",
+      "then": [
+        "Set lifecycle stage to Sales qualified",
+        "Notify the owner: \"Hot lead: {name}\""
+      ],
+      "on": true
+    },
+    {
+      "name": "Lost deals: try again in six months",
+      "when": "When a booking reaches Lost",
+      "then": [
+        "Wait 180 days",
+        "Enrol in the \"Win back lost bookings\" sequence"
+      ],
+      "on": false
+    },
+    {
+      "name": "\"Check availability\" form",
+      "when": "When someone fills in \"Check availability\"",
+      "then": [
+        "If source is referral",
+        "Create a deal in Bookings: \"{name}: new enquiry\""
+      ],
+      "on": true
+    }
+  ],
+  "forms": [
+    {
+      "name": "Contact us",
+      "creates": "a conversation in the inbox",
+      "fields": [
+        "Your name",
+        "Email",
+        "Phone (optional)",
+        "How can we help"
+      ]
+    },
+    {
+      "name": "Check availability",
+      "creates": "a contact",
+      "fields": [
+        "Your name",
+        "Email",
+        "Phone (optional)",
+        "What are you planning (Meeting or conference, Wedding, Private dining, Christmas party, Group stay)",
+        "Number of guests (Up to 20, 21 to 50, 51 to 100, 101 to 200, More than 200)",
+        "Dates you have in mind, and anything else (optional)"
+      ]
+    },
+    {
+      "name": "Newsletter sign-up",
+      "creates": "a contact",
+      "fields": [
+        "First name (optional)",
+        "Email"
+      ]
+    }
+  ],
+  "articles": [
+    {
+      "title": "Deposits and payments",
+      "category": "Bookings"
+    },
+    {
+      "title": "Your suppliers on the day",
+      "category": "The day"
+    },
+    {
+      "title": "Final numbers and the table plan",
+      "category": "Planning"
+    },
+    {
+      "title": "Places to stay nearby",
+      "category": "Guests"
+    }
+  ],
+  "agents": [
+    {
+      "name": "Follow-up writer",
+      "does": "Spots deals gone quiet and drafts a follow-up with a fresh angle, never \"just checking in\".",
+      "on": true,
+      "mode": "suggests"
+    },
+    {
+      "name": "Pipeline keeper",
+      "does": "Moves close dates that have passed, flags deals stuck in a stage and sets missing next steps.",
+      "on": true,
+      "mode": "suggests"
+    },
+    {
+      "name": "Lead qualifier",
+      "does": "Scores new leads, gives each an owner, marks the hot ones sales-qualified and drafts the first reply.",
+      "on": true,
+      "mode": "suggests"
+    },
+    {
+      "name": "Service triage",
+      "does": "Sorts new tickets by category and priority, routes them and drafts replies from your help articles and policies.",
+      "on": true,
+      "mode": "suggests"
+    },
+    {
+      "name": "Renewals watcher",
+      "does": "Opens a renewal deal ahead of each renewal date and flags customers whose health is slipping.",
+      "on": true,
+      "mode": "suggests"
+    },
+    {
+      "name": "Data steward",
+      "does": "Finds duplicate contacts to merge and records with no owner.",
+      "on": true,
+      "mode": "suggests"
+    },
+    {
+      "name": "Deal coach",
+      "does": "Reads each big deal like a sales manager: one contact, a rival with no decision maker, no quote yet.",
+      "on": true,
+      "mode": "suggests"
+    },
+    {
+      "name": "Meeting logger",
+      "does": "Logs calls from the calendar and asks you to write up meetings that happened with no notes.",
+      "on": true,
+      "mode": "suggests"
+    },
+    {
+      "name": "Meeting prep",
+      "does": "Writes a one-page brief before each meeting: who is coming, where the deal stands, what to ask.",
+      "on": true,
+      "mode": "suggests"
+    },
+    {
+      "name": "Forecast analyst",
+      "does": "Reads the pipeline each week and writes what moved, what slipped and what is at risk.",
+      "on": true,
+      "mode": "suggests"
+    }
+  ],
+  "dashboards": [
+    {
+      "name": "Sales overview",
+      "reports": [
+        "Open pipeline",
+        "Won in the last 90 days",
+        "Deals won in the last 90 days",
+        "Revenue won by month",
+        "Won by owner, last 90 days",
+        "Open pipeline by stage",
+        "Activity in the last 30 days",
+        "Where won revenue comes from",
+        "Why we lose",
+        "Open deals by forecast category"
+      ]
+    },
+    {
+      "name": "Service",
+      "reports": [
+        "Open tickets",
+        "Average satisfaction (out of 5)",
+        "Tickets in the last 90 days",
+        "Tickets opened by week",
+        "Open tickets by priority",
+        "Tickets by category, last 90 days",
+        "Tickets by channel"
+      ]
+    },
+    {
+      "name": "Marketing",
+      "reports": [
+        "New contacts in the last 30 days",
+        "Contacts by lifecycle stage",
+        "New contacts by week",
+        "Contacts by source",
+        "Won revenue by campaign"
+      ]
+    }
+  ],
+  "modules": [
+    "Help desk",
+    "Marketing",
+    "Quotes",
+    "Sequences"
+  ],
+  "questions": [
+    "Which of these stages do you use, and what has to be true before a booking moves on? We assumed: Enquiry, Show-round, Proposal sent, Date held, Contract and deposit.",
+    "How do you price, and do you quote packages or line by line? We assumed: Exclusive-use wedding at £8,500 one-off, Midweek wedding at £5,200 one-off, Wedding food and drink at £85 per person, Private party hire at £2,200 one-off.",
+    "Where do bookings come from? We assumed: Website enquiry, Wedding fair, Instagram, Wedding directory, Planner recommendation, Open day, Past guest.",
+    "Who do you lose to, and why? We assumed another barn venue, a hotel with bedrooms, a marquee at home, a cheaper venue, not going ahead; because of date not available, over budget, chose another venue, wanted rooms on site, event cancelled, went quiet.",
+    "What do clients ask you most? We assumed: Booking change, Guest numbers, Suppliers on the day, Payments and deposits, Dietary requirements, Complaint, Special request.",
+    "What happens once a booking is won? We assumed: book the first planning meeting for the client.",
+    "What do you record about each booking and contact today, and where: spreadsheets, a booking system, email?",
+    "What does a good month look like: how many bookings, worth how much, and how many enquiries to win them?",
+    "Which emails may the CRM send on its own, and which must always wait for a person?"
+  ],
+  "build": [
+    "Set the words: a deal is a \"Booking\", a company a \"Client\", a contact a \"Contact\" and a deal's value its \"Booking value\".",
+    "Create the \"Bookings\" pipeline with its 7 stages, each stage's chance of winning and its usual meeting.",
+    "Add the 4 custom fields, with their options, and check each against what the client records today.",
+    "Load the price list: 7 products, with the client's own prices and VAT at 20%.",
+    "Import their clients and contacts, then their open bookings at the right stage.",
+    "Connect email and calendar, so emails and meetings are logged without typing.",
+    "Publish the website forms (Contact us, Check availability, Newsletter sign-up) and test each from the client's site.",
+    "Turn on the help desk with these categories and reply times, and write the help articles from the client's own policies.",
+    "Switch on the 6 workflows and 4 sequences one at a time, after the client has read each email.",
+    "Start every agent in suggest mode. After two weeks, let the ones the team trusts make small changes on their own.",
+    "Train the team: one session for selling, one for service, and a weekly look at the forecast for the first month."
+  ]
+}

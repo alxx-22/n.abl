@@ -1,0 +1,690 @@
+{
+  "v": 1,
+  "title": "Venue styling and decor: CRM blueprint",
+  "kind": {
+    "id": "events",
+    "label": "Events and weddings"
+  },
+  "niche": {
+    "id": "styling",
+    "label": "Venue styling and decor",
+    "blurb": "Dress venues for weddings and parties: flower walls, backdrops, chair covers and centrepieces.",
+    "words": [
+      "venue styling",
+      "venue stylist",
+      "venue dressing",
+      "event styling",
+      "wedding styling",
+      "wedding stylist",
+      "chair covers",
+      "chair sashes",
+      "centrepieces",
+      "centrepiece",
+      "flower wall",
+      "starlight backdrop",
+      "light-up letters",
+      "love letters",
+      "balloon arch",
+      "table styling",
+      "decor hire",
+      "prop hire",
+      "neon sign",
+      "uplighting",
+      "draping",
+      "table runners",
+      "charger plates"
+    ]
+  },
+  "business": null,
+  "made": "2027-01-04",
+  "terms": {
+    "deal": "Booking",
+    "deals": "Bookings",
+    "company": "Client",
+    "companies": "Clients",
+    "contact": "Contact",
+    "contacts": "Contacts",
+    "value": "Booking value",
+    "sector": "Client type",
+    "annual": "Spend a year",
+    "renewal": "Repeat booking"
+  },
+  "pipelines": [
+    {
+      "name": "Bookings",
+      "purpose": "Winning new business",
+      "stages": [
+        {
+          "label": "Enquiry",
+          "probability": 10,
+          "kind": "open",
+          "meeting": "Enquiry call"
+        },
+        {
+          "label": "Design consultation",
+          "probability": 25,
+          "kind": "open",
+          "meeting": "Design consultation"
+        },
+        {
+          "label": "Quote sent",
+          "probability": 45,
+          "kind": "open",
+          "meeting": "Quote walk-through"
+        },
+        {
+          "label": "Date held",
+          "probability": 70,
+          "kind": "open",
+          "meeting": "Final details call"
+        },
+        {
+          "label": "Booked",
+          "probability": 100,
+          "kind": "won",
+          "meeting": null
+        },
+        {
+          "label": "Lost",
+          "probability": 0,
+          "kind": "lost",
+          "meeting": null
+        }
+      ]
+    }
+  ],
+  "fields": [
+    {
+      "record": "Contact",
+      "label": "Role",
+      "type": "select",
+      "options": [
+        "Couple",
+        "Planner",
+        "Venue coordinator",
+        "Booker",
+        "Accounts"
+      ]
+    },
+    {
+      "record": "Booking",
+      "label": "Event type",
+      "type": "select",
+      "options": [
+        "Wedding",
+        "Civil partnership",
+        "Birthday",
+        "Anniversary",
+        "Baby shower",
+        "Christmas party",
+        "Summer party",
+        "Charity gala",
+        "Prom",
+        "Corporate event"
+      ]
+    },
+    {
+      "record": "Booking",
+      "label": "Event date",
+      "type": "date",
+      "options": null
+    },
+    {
+      "record": "Booking",
+      "label": "Guests",
+      "type": "number",
+      "options": null
+    },
+    {
+      "record": "Booking",
+      "label": "Tables",
+      "type": "number",
+      "options": null
+    },
+    {
+      "record": "Booking",
+      "label": "Venue",
+      "type": "text",
+      "options": null
+    },
+    {
+      "record": "Booking",
+      "label": "Colours",
+      "type": "text",
+      "options": null
+    }
+  ],
+  "products": [
+    {
+      "name": "Full venue styling",
+      "category": "Packages",
+      "price": 2400,
+      "unit": "one-off",
+      "description": "Design, everything you need, and our team to set it up and take it down",
+      "typical": "one"
+    },
+    {
+      "name": "Flower wall",
+      "category": "Backdrops",
+      "price": 395,
+      "unit": "each",
+      "description": "A full-height silk flower wall, in white, blush or mixed",
+      "typical": "1 to 2 items"
+    },
+    {
+      "name": "Starlight backdrop",
+      "category": "Backdrops",
+      "price": 450,
+      "unit": "one-off",
+      "description": "A fairy-light curtain behind the top table",
+      "typical": "one"
+    },
+    {
+      "name": "Centrepieces",
+      "category": "Tables",
+      "price": 38,
+      "unit": "each",
+      "description": "Tall or low, with flowers and candles, for each table",
+      "typical": "6 to 20 items"
+    },
+    {
+      "name": "Chair covers and sashes",
+      "category": "Chairs",
+      "price": 3.5,
+      "unit": "each",
+      "description": "Fitted covers with a sash in your colours",
+      "typical": "60 to 180 items"
+    },
+    {
+      "name": "Light-up letters",
+      "category": "Lighting",
+      "price": 75,
+      "unit": "each",
+      "description": "Five-foot letters: your initials, LOVE or MR & MRS",
+      "typical": "2 to 6 items"
+    },
+    {
+      "name": "Table styling",
+      "category": "Tables",
+      "price": 45,
+      "unit": "each",
+      "description": "Runners, chargers, napkins and candles for each table",
+      "typical": "6 to 20 items"
+    },
+    {
+      "name": "Set-up and breakdown",
+      "category": "Service",
+      "price": 180,
+      "unit": "one-off",
+      "description": "Our team on the day, before guests arrive and after they leave",
+      "typical": "one"
+    }
+  ],
+  "sources": [
+    "Instagram",
+    "Website enquiry",
+    "Wedding fair",
+    "Venue recommendation",
+    "Planner referral",
+    "Past client",
+    "TikTok"
+  ],
+  "lost_reasons": [
+    "Date not available",
+    "Over budget",
+    "Venue supplies its own",
+    "Chose another stylist",
+    "Doing it themselves",
+    "Went quiet"
+  ],
+  "competitors": [
+    "The venue's own package",
+    "Another stylist",
+    "Doing it themselves",
+    "The florist",
+    "Not going ahead"
+  ],
+  "service": {
+    "categories": [
+      "Design changes",
+      "Guest numbers",
+      "Add-on request",
+      "Payments and deposits",
+      "Set-up and collection",
+      "Damage or breakage",
+      "Complaint"
+    ],
+    "hours": "Tuesday to Saturday 9am to 5pm, and on event days",
+    "sla": [
+      {
+        "priority": "urgent",
+        "first_hours": 1,
+        "resolve_hours": 8
+      },
+      {
+        "priority": "high",
+        "first_hours": 4,
+        "resolve_hours": 24
+      },
+      {
+        "priority": "medium",
+        "first_hours": 8,
+        "resolve_hours": 48
+      },
+      {
+        "priority": "low",
+        "first_hours": 24,
+        "resolve_hours": 120
+      }
+    ],
+    "examples": [
+      "What time will you arrive?",
+      "Centrepieces not as agreed",
+      "Adding a flower wall",
+      "Can we change the colours?",
+      "A broken charger plate",
+      "Damage deposit not back yet",
+      "When is the balance due?",
+      "Two more tables"
+    ]
+  },
+  "quotes": {
+    "terms": "A 25% deposit secures your date and the balance is due four weeks before. A £150 damage deposit is returned within seven days of collection. Prices exclude VAT.",
+    "valid_days": 30,
+    "max_discount": 15
+  },
+  "scoring": {
+    "fit": [
+      {
+        "label": "In a target sector",
+        "points": 30
+      },
+      {
+        "label": "Company size in range",
+        "points": 20
+      },
+      {
+        "label": "Senior job title",
+        "points": 10
+      },
+      {
+        "label": "Came from a referral or partner",
+        "points": 10
+      }
+    ],
+    "engagement": [
+      {
+        "label": "Each logged touch, up to 20",
+        "points": 3
+      },
+      {
+        "label": "Active in the last 7 days",
+        "points": 20
+      },
+      {
+        "label": "Active in the last 21 days",
+        "points": 12
+      },
+      {
+        "label": "Has replied to us",
+        "points": 6
+      },
+      {
+        "label": "Filled in a form",
+        "points": 8
+      },
+      {
+        "label": "Has a meeting booked",
+        "points": 10
+      }
+    ],
+    "mql": 50,
+    "sql": 70
+  },
+  "sequences": [
+    {
+      "name": "New enquiry",
+      "goal": "Book a design consultation within a week",
+      "steps": [
+        {
+          "day": 0,
+          "kind": "email",
+          "subject": "Your styling enquiry",
+          "auto": true
+        },
+        {
+          "day": 2,
+          "kind": "email",
+          "subject": "A few rooms we have styled",
+          "auto": true
+        },
+        {
+          "day": 6,
+          "kind": "task",
+          "subject": "Follow up personally",
+          "auto": false
+        }
+      ]
+    },
+    {
+      "name": "After the quote",
+      "goal": "Hear back within ten days",
+      "steps": [
+        {
+          "day": 0,
+          "kind": "email",
+          "subject": "Your quote and mood board",
+          "auto": true
+        },
+        {
+          "day": 3,
+          "kind": "call",
+          "subject": "Quote follow-up call",
+          "auto": false
+        },
+        {
+          "day": 7,
+          "kind": "email",
+          "subject": "Holding your date",
+          "auto": true
+        }
+      ]
+    },
+    {
+      "name": "After the big day",
+      "goal": "A review and a referral from every client",
+      "steps": [
+        {
+          "day": 0,
+          "kind": "email",
+          "subject": "Thank you",
+          "auto": true
+        },
+        {
+          "day": 14,
+          "kind": "email",
+          "subject": "Would you leave us a review?",
+          "auto": true
+        },
+        {
+          "day": 44,
+          "kind": "task",
+          "subject": "Ask to share the photos",
+          "auto": false
+        }
+      ]
+    },
+    {
+      "name": "Is your date still free?",
+      "goal": "Win back clients who went quiet",
+      "steps": [
+        {
+          "day": 0,
+          "kind": "email",
+          "subject": "Still planning?",
+          "auto": true
+        },
+        {
+          "day": 7,
+          "kind": "task",
+          "subject": "Invite them to the studio open day",
+          "auto": false
+        }
+      ]
+    }
+  ],
+  "workflows": [
+    {
+      "name": "Route new inbound leads",
+      "when": "When a contact is created",
+      "then": [
+        "Assign an owner, round the sales team",
+        "Set lead status to new",
+        "Create a task: \"Call {name} within the hour\", due today",
+        "Enrol in the \"New enquiry\" sequence"
+      ],
+      "on": true
+    },
+    {
+      "name": "Booked: design meeting",
+      "when": "When a booking reaches Booked",
+      "then": [
+        "Create a task: \"Book the design meeting for {name}\", due in 2 days",
+        "Open a ticket: \"Set-up plan: {name}\"",
+        "Notify the owner: \"Booked: {name}\""
+      ],
+      "on": true
+    },
+    {
+      "name": "Chase quiet deals",
+      "when": "When a booking has had nothing logged for 14 days",
+      "then": [
+        "Create a task: \"Re-engage {name}\", due in 1 day",
+        "Draft an email for approval: \"A new angle for {company}\""
+      ],
+      "on": true
+    },
+    {
+      "name": "Urgent tickets to the service lead",
+      "when": "When a ticket's priority is urgent",
+      "then": [
+        "Assign to the client care manager",
+        "Notify the owner: \"Urgent ticket: {name}\""
+      ],
+      "on": true
+    },
+    {
+      "name": "Hot lead alert",
+      "when": "When a lead's score goes over 70",
+      "then": [
+        "Set lifecycle stage to Sales qualified",
+        "Notify the owner: \"Hot lead: {name}\""
+      ],
+      "on": true
+    },
+    {
+      "name": "Lost deals: try again in six months",
+      "when": "When a booking reaches Lost",
+      "then": [
+        "Wait 180 days",
+        "Enrol in the \"Is your date still free?\" sequence"
+      ],
+      "on": false
+    },
+    {
+      "name": "\"Check your date\" form",
+      "when": "When someone fills in \"Check your date\"",
+      "then": [
+        "If source is referral",
+        "Create a deal in Bookings: \"{name}: new enquiry\""
+      ],
+      "on": true
+    }
+  ],
+  "forms": [
+    {
+      "name": "Contact us",
+      "creates": "a conversation in the inbox",
+      "fields": [
+        "Your name",
+        "Email",
+        "Phone (optional)",
+        "How can we help"
+      ]
+    },
+    {
+      "name": "Check your date",
+      "creates": "a contact",
+      "fields": [
+        "Your name",
+        "Email",
+        "Phone (optional)",
+        "What is it for (Wedding, Birthday or anniversary, Corporate or charity event, Prom, Something else)",
+        "Number of guests (Up to 50, 51 to 100, 101 to 150, 151 to 250, More than 250)",
+        "Your venue",
+        "Your date, colours and ideas (optional)"
+      ]
+    },
+    {
+      "name": "Newsletter sign-up",
+      "creates": "a contact",
+      "fields": [
+        "First name (optional)",
+        "Email"
+      ]
+    }
+  ],
+  "articles": [
+    {
+      "title": "Deposits and payments",
+      "category": "Payments"
+    },
+    {
+      "title": "Your design consultation",
+      "category": "Planning"
+    },
+    {
+      "title": "Set-up and collection",
+      "category": "The day"
+    },
+    {
+      "title": "Changing numbers or colours",
+      "category": "Bookings"
+    },
+    {
+      "title": "Looking after hired items",
+      "category": "Hire"
+    }
+  ],
+  "agents": [
+    {
+      "name": "Follow-up writer",
+      "does": "Spots deals gone quiet and drafts a follow-up with a fresh angle, never \"just checking in\".",
+      "on": true,
+      "mode": "suggests"
+    },
+    {
+      "name": "Pipeline keeper",
+      "does": "Moves close dates that have passed, flags deals stuck in a stage and sets missing next steps.",
+      "on": true,
+      "mode": "suggests"
+    },
+    {
+      "name": "Lead qualifier",
+      "does": "Scores new leads, gives each an owner, marks the hot ones sales-qualified and drafts the first reply.",
+      "on": true,
+      "mode": "suggests"
+    },
+    {
+      "name": "Service triage",
+      "does": "Sorts new tickets by category and priority, routes them and drafts replies from your help articles and policies.",
+      "on": true,
+      "mode": "suggests"
+    },
+    {
+      "name": "Renewals watcher",
+      "does": "Opens a renewal deal ahead of each renewal date and flags customers whose health is slipping.",
+      "on": true,
+      "mode": "suggests"
+    },
+    {
+      "name": "Data steward",
+      "does": "Finds duplicate contacts to merge and records with no owner.",
+      "on": true,
+      "mode": "suggests"
+    },
+    {
+      "name": "Deal coach",
+      "does": "Reads each big deal like a sales manager: one contact, a rival with no decision maker, no quote yet.",
+      "on": true,
+      "mode": "suggests"
+    },
+    {
+      "name": "Meeting logger",
+      "does": "Logs calls from the calendar and asks you to write up meetings that happened with no notes.",
+      "on": true,
+      "mode": "suggests"
+    },
+    {
+      "name": "Meeting prep",
+      "does": "Writes a one-page brief before each meeting: who is coming, where the deal stands, what to ask.",
+      "on": true,
+      "mode": "suggests"
+    },
+    {
+      "name": "Forecast analyst",
+      "does": "Reads the pipeline each week and writes what moved, what slipped and what is at risk.",
+      "on": true,
+      "mode": "suggests"
+    }
+  ],
+  "dashboards": [
+    {
+      "name": "Sales overview",
+      "reports": [
+        "Open pipeline",
+        "Won in the last 90 days",
+        "Deals won in the last 90 days",
+        "Revenue won by month",
+        "Won by owner, last 90 days",
+        "Open pipeline by stage",
+        "Activity in the last 30 days",
+        "Where won revenue comes from",
+        "Why we lose",
+        "Open deals by forecast category"
+      ]
+    },
+    {
+      "name": "Service",
+      "reports": [
+        "Open tickets",
+        "Average satisfaction (out of 5)",
+        "Tickets in the last 90 days",
+        "Tickets opened by week",
+        "Open tickets by priority",
+        "Tickets by category, last 90 days",
+        "Tickets by channel"
+      ]
+    },
+    {
+      "name": "Marketing",
+      "reports": [
+        "New contacts in the last 30 days",
+        "Contacts by lifecycle stage",
+        "New contacts by week",
+        "Contacts by source",
+        "Won revenue by campaign"
+      ]
+    }
+  ],
+  "modules": [
+    "Help desk",
+    "Marketing",
+    "Quotes",
+    "Sequences"
+  ],
+  "questions": [
+    "Which of these stages do you use, and what has to be true before a booking moves on? We assumed: Enquiry, Design consultation, Quote sent, Date held.",
+    "How do you price, and do you quote packages or line by line? We assumed: Full venue styling at £2,400 one-off, Flower wall at £395 each, Starlight backdrop at £450 one-off, Centrepieces at £38 each.",
+    "Where do bookings come from? We assumed: Instagram, Website enquiry, Wedding fair, Venue recommendation, Planner referral, Past client, TikTok.",
+    "Who do you lose to, and why? We assumed the venue's own package, another stylist, doing it themselves, the florist, not going ahead; because of date not available, over budget, venue supplies its own, chose another stylist, doing it themselves, went quiet.",
+    "What do clients ask you most? We assumed: Design changes, Guest numbers, Add-on request, Payments and deposits, Set-up and collection, Damage or breakage, Complaint.",
+    "What happens once a booking is won? We assumed: book the design meeting for the client.",
+    "What do you record about each booking and contact today, and where: spreadsheets, a booking system, email?",
+    "What does a good month look like: how many bookings, worth how much, and how many enquiries to win them?",
+    "Which emails may the CRM send on its own, and which must always wait for a person?"
+  ],
+  "build": [
+    "Set the words: a deal is a \"Booking\", a company a \"Client\", a contact a \"Contact\" and a deal's value its \"Booking value\".",
+    "Create the \"Bookings\" pipeline with its 6 stages, each stage's chance of winning and its usual meeting.",
+    "Add the 7 custom fields, with their options, and check each against what the client records today.",
+    "Load the price list: 8 products, with the client's own prices and VAT at 20%.",
+    "Import their clients and contacts, then their open bookings at the right stage.",
+    "Connect email and calendar, so emails and meetings are logged without typing.",
+    "Publish the website forms (Contact us, Check your date, Newsletter sign-up) and test each from the client's site.",
+    "Turn on the help desk with these categories and reply times, and write the help articles from the client's own policies.",
+    "Switch on the 6 workflows and 4 sequences one at a time, after the client has read each email.",
+    "Start every agent in suggest mode. After two weeks, let the ones the team trusts make small changes on their own.",
+    "Train the team: one session for selling, one for service, and a weekly look at the forecast for the first month."
+  ]
+}

@@ -1,0 +1,699 @@
+{
+  "v": 1,
+  "title": "Sales-led software: CRM blueprint",
+  "kind": {
+    "id": "saas",
+    "label": "Software (B2B SaaS)"
+  },
+  "niche": {
+    "id": "sales-led",
+    "label": "Sales-led software",
+    "blurb": "Software sold by a sales team: demos, trials and annual contracts.",
+    "words": [
+      "book a demo",
+      "request a demo",
+      "talk to sales",
+      "contact sales",
+      "enterprise plan",
+      "annual contract",
+      "single sign-on",
+      "implementation",
+      "customer success manager"
+    ]
+  },
+  "business": null,
+  "made": "2027-01-04",
+  "terms": {
+    "deal": "Deal",
+    "deals": "Deals",
+    "company": "Account",
+    "companies": "Accounts",
+    "contact": "Contact",
+    "contacts": "Contacts",
+    "value": "Annual value"
+  },
+  "pipelines": [
+    {
+      "name": "Sales",
+      "purpose": "Winning new business",
+      "stages": [
+        {
+          "label": "New lead",
+          "probability": 5,
+          "kind": "open",
+          "meeting": "Discovery call"
+        },
+        {
+          "label": "Discovery",
+          "probability": 15,
+          "kind": "open",
+          "meeting": "Demo"
+        },
+        {
+          "label": "Demo",
+          "probability": 30,
+          "kind": "open",
+          "meeting": "Demo"
+        },
+        {
+          "label": "Trial",
+          "probability": 50,
+          "kind": "open",
+          "meeting": "Proposal walk-through"
+        },
+        {
+          "label": "Proposal",
+          "probability": 65,
+          "kind": "open",
+          "meeting": "Proposal walk-through"
+        },
+        {
+          "label": "Negotiation",
+          "probability": 80,
+          "kind": "open",
+          "meeting": "Decision meeting"
+        },
+        {
+          "label": "Closed won",
+          "probability": 100,
+          "kind": "won",
+          "meeting": null
+        },
+        {
+          "label": "Closed lost",
+          "probability": 0,
+          "kind": "lost",
+          "meeting": null
+        }
+      ]
+    },
+    {
+      "name": "Renewals and expansion",
+      "purpose": "Keeping and growing clients",
+      "stages": [
+        {
+          "label": "Renewal due",
+          "probability": 40,
+          "kind": "open",
+          "meeting": null
+        },
+        {
+          "label": "In conversation",
+          "probability": 60,
+          "kind": "open",
+          "meeting": null
+        },
+        {
+          "label": "Terms sent",
+          "probability": 80,
+          "kind": "open",
+          "meeting": null
+        },
+        {
+          "label": "Renewed",
+          "probability": 100,
+          "kind": "won",
+          "meeting": null
+        },
+        {
+          "label": "Not renewing",
+          "probability": 0,
+          "kind": "lost",
+          "meeting": null
+        }
+      ]
+    }
+  ],
+  "fields": [
+    {
+      "record": "Contact",
+      "label": "Buying role",
+      "type": "select",
+      "options": [
+        "Decision maker",
+        "Champion",
+        "Influencer",
+        "User"
+      ]
+    },
+    {
+      "record": "Deal",
+      "label": "Seats",
+      "type": "number",
+      "options": null
+    },
+    {
+      "record": "Deal",
+      "label": "Competing with",
+      "type": "select",
+      "options": [
+        "None",
+        "Incumbent tool",
+        "Spreadsheets",
+        "Build in-house"
+      ]
+    }
+  ],
+  "products": [
+    {
+      "name": "Starter",
+      "category": "Plans",
+      "price": 29,
+      "unit": "per user a month",
+      "description": "For small teams getting started",
+      "typical": "5 to 20 users"
+    },
+    {
+      "name": "Growth",
+      "category": "Plans",
+      "price": 59,
+      "unit": "per user a month",
+      "description": "Automations, integrations and reporting",
+      "typical": "10 to 60 users"
+    },
+    {
+      "name": "Enterprise",
+      "category": "Plans",
+      "price": 95,
+      "unit": "per user a month",
+      "description": "SSO, audit logs and a named success manager",
+      "typical": "40 to 250 users"
+    },
+    {
+      "name": "Onboarding package",
+      "category": "Services",
+      "price": 2500,
+      "unit": "one-off",
+      "description": "Set-up, data migration and training",
+      "typical": "one"
+    }
+  ],
+  "sources": [
+    "Inbound demo request",
+    "Free trial sign-up",
+    "Outbound",
+    "Partner referral",
+    "Event",
+    "Content download"
+  ],
+  "lost_reasons": [
+    "Went with a competitor",
+    "No budget this year",
+    "No decision",
+    "Missing a feature",
+    "Timing"
+  ],
+  "competitors": [
+    "Incumbent provider",
+    "A cheaper rival",
+    "A larger rival",
+    "In-house team",
+    "Doing nothing"
+  ],
+  "service": {
+    "categories": [
+      "Login and access",
+      "Bug report",
+      "Billing",
+      "Integrations",
+      "Data import",
+      "Feature request",
+      "Account changes"
+    ],
+    "hours": "Monday to Friday, 9am to 5.30pm",
+    "sla": [
+      {
+        "priority": "urgent",
+        "first_hours": 1,
+        "resolve_hours": 8
+      },
+      {
+        "priority": "high",
+        "first_hours": 4,
+        "resolve_hours": 24
+      },
+      {
+        "priority": "medium",
+        "first_hours": 8,
+        "resolve_hours": 48
+      },
+      {
+        "priority": "low",
+        "first_hours": 24,
+        "resolve_hours": 120
+      }
+    ],
+    "examples": [
+      "Invoice shows the wrong number of seats",
+      "Can't log in after a password reset",
+      "Help importing last year's data",
+      "Dashboards very slow this morning",
+      "Is single sign-on available?",
+      "Report export stops at 1,000 rows",
+      "Calendar sync has stopped",
+      "Remove a leaver's access today"
+    ]
+  },
+  "quotes": {
+    "terms": "Payment within 30 days of invoice. Prices exclude VAT.",
+    "valid_days": 30,
+    "max_discount": 15
+  },
+  "scoring": {
+    "fit": [
+      {
+        "label": "In a target sector",
+        "points": 30
+      },
+      {
+        "label": "Company size in range",
+        "points": 20
+      },
+      {
+        "label": "Senior job title",
+        "points": 10
+      },
+      {
+        "label": "Came from a referral or partner",
+        "points": 10
+      }
+    ],
+    "engagement": [
+      {
+        "label": "Each logged touch, up to 20",
+        "points": 3
+      },
+      {
+        "label": "Active in the last 7 days",
+        "points": 20
+      },
+      {
+        "label": "Active in the last 21 days",
+        "points": 12
+      },
+      {
+        "label": "Has replied to us",
+        "points": 6
+      },
+      {
+        "label": "Filled in a form",
+        "points": 8
+      },
+      {
+        "label": "Has a meeting booked",
+        "points": 10
+      }
+    ],
+    "mql": 50,
+    "sql": 70
+  },
+  "sequences": [
+    {
+      "name": "New inbound lead",
+      "goal": "Book a first call within a week of the enquiry",
+      "steps": [
+        {
+          "day": 0,
+          "kind": "email",
+          "subject": "Your enquiry about Onboarding package",
+          "auto": true
+        },
+        {
+          "day": 1,
+          "kind": "call",
+          "subject": "Qualifying call",
+          "auto": false
+        },
+        {
+          "day": 3,
+          "kind": "email",
+          "subject": "How accountancy teams use Onboarding package",
+          "auto": true
+        },
+        {
+          "day": 5,
+          "kind": "linkedin",
+          "subject": "Connect on LinkedIn",
+          "auto": false
+        },
+        {
+          "day": 9,
+          "kind": "email",
+          "subject": "Shall I close this off?",
+          "auto": true
+        }
+      ]
+    },
+    {
+      "name": "After the proposal",
+      "goal": "Get to a decision by the close date",
+      "steps": [
+        {
+          "day": 0,
+          "kind": "email",
+          "subject": "Your proposal from us",
+          "auto": false
+        },
+        {
+          "day": 2,
+          "kind": "call",
+          "subject": "Walk through the proposal",
+          "auto": false
+        },
+        {
+          "day": 5,
+          "kind": "email",
+          "subject": "Answers to the usual questions",
+          "auto": false
+        },
+        {
+          "day": 6,
+          "kind": "task",
+          "subject": "Check whether finance need anything",
+          "auto": false
+        },
+        {
+          "day": 10,
+          "kind": "email",
+          "subject": "A decision by the end of the month?",
+          "auto": false
+        }
+      ]
+    },
+    {
+      "name": "Renewal outreach",
+      "goal": "Renew, and find room to grow",
+      "steps": [
+        {
+          "day": 0,
+          "kind": "email",
+          "subject": "Your renewal with us",
+          "auto": false
+        },
+        {
+          "day": 3,
+          "kind": "task",
+          "subject": "Prepare a value summary",
+          "auto": false
+        },
+        {
+          "day": 4,
+          "kind": "call",
+          "subject": "Renewal call",
+          "auto": false
+        },
+        {
+          "day": 6,
+          "kind": "email",
+          "subject": "Renewal terms",
+          "auto": false
+        }
+      ]
+    },
+    {
+      "name": "Win back lost deals",
+      "goal": "Reopen the conversation six months on",
+      "steps": [
+        {
+          "day": 0,
+          "kind": "email",
+          "subject": "Six months on",
+          "auto": true
+        },
+        {
+          "day": 5,
+          "kind": "linkedin",
+          "subject": "Engage on LinkedIn",
+          "auto": false
+        },
+        {
+          "day": 12,
+          "kind": "email",
+          "subject": "One thing that might change the answer",
+          "auto": true
+        }
+      ]
+    }
+  ],
+  "workflows": [
+    {
+      "name": "Route new inbound leads",
+      "when": "When a contact is created",
+      "then": [
+        "Assign an owner, round the sales team",
+        "Set lead status to new",
+        "Create a task: \"Call {name} within the hour\", due today",
+        "Enrol in the \"New inbound lead\" sequence"
+      ],
+      "on": true
+    },
+    {
+      "name": "Won: hand over to delivery",
+      "when": "When a deal reaches Closed won",
+      "then": [
+        "Create a task: \"Book the kick-off call for {name}\", due in 2 days",
+        "Open a ticket: \"Onboarding: {name}\"",
+        "Notify the owner: \"Won: {name}\""
+      ],
+      "on": true
+    },
+    {
+      "name": "Chase quiet deals",
+      "when": "When a deal has had nothing logged for 14 days",
+      "then": [
+        "Create a task: \"Re-engage {name}\", due in 1 day",
+        "Draft an email for approval: \"A new angle for {company}\""
+      ],
+      "on": true
+    },
+    {
+      "name": "Urgent tickets to the service lead",
+      "when": "When a ticket's priority is urgent",
+      "then": [
+        "Assign to the customer success lead",
+        "Notify the owner: \"Urgent ticket: {name}\""
+      ],
+      "on": true
+    },
+    {
+      "name": "Renewal coming up",
+      "when": "When a customer's renewal is 90 days away",
+      "then": [
+        "Create a deal in Renewals and expansion: \"{name}: renewal\"",
+        "Create a task: \"Prepare a value summary for {name}\", due in 3 days",
+        "Enrol in the \"Renewal outreach\" sequence"
+      ],
+      "on": true
+    },
+    {
+      "name": "Hot lead alert",
+      "when": "When a lead's score goes over 70",
+      "then": [
+        "Set lifecycle stage to Sales qualified",
+        "Notify the owner: \"Hot lead: {name}\""
+      ],
+      "on": true
+    },
+    {
+      "name": "Lost deals: try again in six months",
+      "when": "When a deal reaches Closed lost",
+      "then": [
+        "Wait 180 days",
+        "Enrol in the \"Win back lost deals\" sequence"
+      ],
+      "on": false
+    },
+    {
+      "name": "\"Book a demo\" form",
+      "when": "When someone fills in \"Book a demo\"",
+      "then": [
+        "If source is referral",
+        "Create a deal in Sales: \"{company}: new enquiry\""
+      ],
+      "on": true
+    }
+  ],
+  "forms": [
+    {
+      "name": "Contact us",
+      "creates": "a conversation in the inbox",
+      "fields": [
+        "Your name",
+        "Work email",
+        "Phone (optional)",
+        "Company (optional)",
+        "How can we help"
+      ]
+    },
+    {
+      "name": "Book a demo",
+      "creates": "a contact",
+      "fields": [
+        "Your name",
+        "Work email",
+        "Company",
+        "Company size (1 to 10, 11 to 50, 51 to 200, 201 to 500, More than 500)",
+        "What are you looking for (optional)"
+      ]
+    },
+    {
+      "name": "Newsletter sign-up",
+      "creates": "a contact",
+      "fields": [
+        "First name (optional)",
+        "Email"
+      ]
+    }
+  ],
+  "articles": [
+    {
+      "title": "Inviting your team",
+      "category": "Getting started"
+    },
+    {
+      "title": "Importing your data",
+      "category": "Getting started"
+    },
+    {
+      "title": "Connecting your calendar and email",
+      "category": "Integrations"
+    },
+    {
+      "title": "Exporting reports",
+      "category": "Reporting"
+    }
+  ],
+  "agents": [
+    {
+      "name": "Follow-up writer",
+      "does": "Spots deals gone quiet and drafts a follow-up with a fresh angle, never \"just checking in\".",
+      "on": true,
+      "mode": "suggests"
+    },
+    {
+      "name": "Pipeline keeper",
+      "does": "Moves close dates that have passed, flags deals stuck in a stage and sets missing next steps.",
+      "on": true,
+      "mode": "suggests"
+    },
+    {
+      "name": "Lead qualifier",
+      "does": "Scores new leads, gives each an owner, marks the hot ones sales-qualified and drafts the first reply.",
+      "on": true,
+      "mode": "suggests"
+    },
+    {
+      "name": "Service triage",
+      "does": "Sorts new tickets by category and priority, routes them and drafts replies from your help articles and policies.",
+      "on": true,
+      "mode": "suggests"
+    },
+    {
+      "name": "Renewals watcher",
+      "does": "Opens a renewal deal ahead of each renewal date and flags customers whose health is slipping.",
+      "on": true,
+      "mode": "suggests"
+    },
+    {
+      "name": "Data steward",
+      "does": "Finds duplicate contacts to merge and records with no owner.",
+      "on": true,
+      "mode": "suggests"
+    },
+    {
+      "name": "Deal coach",
+      "does": "Reads each big deal like a sales manager: one contact, a rival with no decision maker, no quote yet.",
+      "on": true,
+      "mode": "suggests"
+    },
+    {
+      "name": "Meeting logger",
+      "does": "Logs calls from the calendar and asks you to write up meetings that happened with no notes.",
+      "on": true,
+      "mode": "suggests"
+    },
+    {
+      "name": "Meeting prep",
+      "does": "Writes a one-page brief before each meeting: who is coming, where the deal stands, what to ask.",
+      "on": true,
+      "mode": "suggests"
+    },
+    {
+      "name": "Forecast analyst",
+      "does": "Reads the pipeline each week and writes what moved, what slipped and what is at risk.",
+      "on": true,
+      "mode": "suggests"
+    }
+  ],
+  "dashboards": [
+    {
+      "name": "Sales overview",
+      "reports": [
+        "Open pipeline",
+        "Won in the last 90 days",
+        "Deals won in the last 90 days",
+        "Revenue won by month",
+        "Won by owner, last 90 days",
+        "Open pipeline by stage",
+        "Activity in the last 30 days",
+        "Where won revenue comes from",
+        "Why we lose",
+        "Open deals by forecast category"
+      ]
+    },
+    {
+      "name": "Service",
+      "reports": [
+        "Open tickets",
+        "Average satisfaction (out of 5)",
+        "Tickets in the last 90 days",
+        "Tickets opened by week",
+        "Open tickets by priority",
+        "Tickets by category, last 90 days",
+        "Tickets by channel"
+      ]
+    },
+    {
+      "name": "Marketing",
+      "reports": [
+        "New contacts in the last 30 days",
+        "Contacts by lifecycle stage",
+        "New contacts by week",
+        "Contacts by source",
+        "Won revenue by campaign"
+      ]
+    }
+  ],
+  "modules": [
+    "Help desk",
+    "Marketing",
+    "Quotes",
+    "Sequences",
+    "Renewals"
+  ],
+  "questions": [
+    "Which of these stages do you use, and what has to be true before a deal moves on? We assumed: New lead, Discovery, Demo, Trial, Proposal, Negotiation.",
+    "How do you price, and do you quote packages or line by line? We assumed: Starter at £29 per user a month, Growth at £59 per user a month, Enterprise at £95 per user a month, Onboarding package at £2,500 one-off.",
+    "Where do deals come from? We assumed: Inbound demo request, Free trial sign-up, Outbound, Partner referral, Event, Content download.",
+    "Who do you lose to, and why? We assumed incumbent provider, a cheaper rival, a larger rival, in-house team, doing nothing; because of went with a competitor, no budget this year, no decision, missing a feature, timing.",
+    "What do accounts ask you most? We assumed: Login and access, Bug report, Billing, Integrations, Data import, Feature request, Account changes.",
+    "What happens once a deal is won?",
+    "What do you record about each deal and contact today, and where: spreadsheets, a booking system, email?",
+    "What does a good month look like: how many deals, worth how much, and how many enquiries to win them?",
+    "Which emails may the CRM send on its own, and which must always wait for a person?"
+  ],
+  "build": [
+    "Set the words: a deal is a \"Deal\", a company a \"Account\", a contact a \"Contact\" and a deal's value its \"Annual value\".",
+    "Create the \"Sales\" pipeline with its 8 stages, each stage's chance of winning and its usual meeting.",
+    "Create the \"Renewals and expansion\" pipeline with its 5 stages, each stage's chance of winning and its usual meeting.",
+    "Add the 3 custom fields, with their options, and check each against what the client records today.",
+    "Load the price list: 4 products, with the client's own prices and VAT at 20%.",
+    "Import their accounts and contacts, then their open deals at the right stage.",
+    "Connect email and calendar, so emails and meetings are logged without typing.",
+    "Publish the website forms (Contact us, Book a demo, Newsletter sign-up) and test each from the client's site.",
+    "Turn on the help desk with these categories and reply times, and write the help articles from the client's own policies.",
+    "Switch on the 7 workflows and 4 sequences one at a time, after the client has read each email.",
+    "Start every agent in suggest mode. After two weeks, let the ones the team trusts make small changes on their own.",
+    "Train the team: one session for selling, one for service, and a weekly look at the forecast for the first month."
+  ]
+}

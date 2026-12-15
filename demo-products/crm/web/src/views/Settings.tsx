@@ -2,6 +2,7 @@
 // away as one undo step, and the agents and workflows see it at once.
 
 import { useState } from 'react';
+import { blueprint, blueprintMarkdown } from '../../../src/shared/blueprint.ts';
 import { OBJECT_LABELS } from '../../../src/shared/objects.ts';
 import { presetLabel } from '../../../src/shared/presets.ts';
 import type { CrmConfig, ObjectType } from '../../../src/shared/types.ts';
@@ -131,6 +132,9 @@ function DataSection() {
     [snap.config.terms.companies, snap.data.companies.length], [snap.config.terms.contacts, snap.data.contacts.length], [snap.config.terms.deals, snap.data.deals.length],
     ['Tickets', snap.data.tickets.length], ['Activities', snap.data.activities.length], ['Meetings', snap.data.meetings.length],
   ] as const;
+  const slug = ws.profile.name.replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '').toLowerCase() || 'crm';
+  // Made when asked for, from the CRM as it is now, changes included.
+  const plan = () => blueprint({ data: snap.data, config: snap.config, today: snap.today, profile: ws.profile }, { business: ws.profile.name });
   const saved = snap.synced === 'account' ? 'Saved to your Claude account, so it is the same on any device.' : snap.synced === 'local' ? 'Saved in this browser.' : 'Not saved: this browser blocks storage, so changes last until you close it.';
   return (
     <>
@@ -150,6 +154,14 @@ function DataSection() {
         </Row>
         <Row title="Run the setup again" desc="Walk through the setup steps from the start.">
           <Button icon="rocket" onClick={() => setPrefs({ setup: 'todo' })}>Open setup</Button>
+        </Row>
+      </Card>
+      <Card title="Your set-up as a build plan" icon="layers" sub="Everything you have shaped here, written down as the plan for a real CRM: the words, stages, fields, price list, forms, automation and agents, then the questions we would ask you first.">
+        <Row title="Build plan" desc="A document to read, print or share with your team.">
+          <Button icon="download" onClick={() => download(`${slug}-crm-blueprint.md`, blueprintMarkdown(plan()), 'text/markdown')}>Download</Button>
+        </Row>
+        <Row title="For other tools" desc="The same plan as JSON.">
+          <Button icon="download" onClick={() => download(`${slug}-crm-blueprint.json`, JSON.stringify(plan(), null, 2), 'application/json')}>Download JSON</Button>
         </Row>
       </Card>
       <Card title="This demo" icon="key">

@@ -7,6 +7,7 @@
 //   npm run demo:list
 //   node src/build/cli.ts revoke <key prefix or id>
 //   npm run artifact [-- --only <id,id>]           dist/ ready to publish
+//   npm run templates                              templates/: each niche's CRM as a build plan
 //
 // A key is printed once and never written down: .data/keys.json holds its
 // first four characters and the workspace id, which is all list and revoke
@@ -24,6 +25,7 @@ import type { BrandProfile, PresetId, WorkspaceFile } from '../shared/types.ts';
 import { toProfile } from '../scout/profile.ts';
 import { scan, ScoutError } from '../scout/scan.ts';
 import { serveDir } from './serve.ts';
+import { templateFiles } from './templates.ts';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const DATA = join(ROOT, '.data');
@@ -230,6 +232,18 @@ async function cmdArtifact(flags: Record<string, string | boolean>) {
   console.log(`dist/ ready: ${all.length} entries\n${included.join('\n') || '  (no demos: the page opens but no key works)'}`);
 }
 
+/** templates/: every niche's demo set-up as a build plan, in Markdown to read and JSON for tools, with an index. */
+async function cmdTemplates(flags: Record<string, string | boolean>) {
+  const out = resolve(ROOT, str(flags.out) ?? 'templates');
+  await rm(out, { recursive: true, force: true });
+  const files = templateFiles();
+  for (const [path, text] of files) {
+    await mkdir(dirname(join(out, path)), { recursive: true });
+    await writeFile(join(out, path), text);
+  }
+  console.log(`templates/ ready: ${[...files.keys()].filter((f) => f.endsWith('.md') && f !== 'README.md').length} niches, each as .md and .json, with README.md as the index.`);
+}
+
 async function main() {
   const [cmd, ...argv] = process.argv.slice(2);
   const { flags, rest } = args(argv);
@@ -240,8 +254,9 @@ async function main() {
     case 'list': return cmdList();
     case 'revoke': return cmdRevoke(rest);
     case 'artifact': return cmdArtifact(flags);
+    case 'templates': return cmdTemplates(flags);
     default:
-      console.log(`Commands: scan <url> · new --url <url> [--for <name>] [--company <name>] [--kind private|shared] [--days 14] [--preset ${PRESET_IDS.join('|')}] · sample [--preset ${SAMPLES.map((x) => x.preset).join('|')}] · list · revoke <prefix> · artifact [--only <id,…|sample>]`);
+      console.log(`Commands: scan <url> · new --url <url> [--for <name>] [--company <name>] [--kind private|shared] [--days 14] [--preset ${PRESET_IDS.join('|')}] · sample [--preset ${SAMPLES.map((x) => x.preset).join('|')}] · list · revoke <prefix> · artifact [--only <id,…|sample>] · templates`);
   }
 }
 

@@ -1,0 +1,745 @@
+{
+  "v": 1,
+  "title": "Marquee, furniture and equipment hire: CRM blueprint",
+  "kind": {
+    "id": "events",
+    "label": "Events and weddings"
+  },
+  "niche": {
+    "id": "hire",
+    "label": "Marquee, furniture and equipment hire",
+    "blurb": "Hire out marquees, furniture, linen, heating and power for weddings, parties and festivals.",
+    "words": [
+      "marquee",
+      "marquees",
+      "marquee hire",
+      "stretch tent",
+      "tipi",
+      "tipis",
+      "furniture hire",
+      "chair hire",
+      "table hire",
+      "chiavari",
+      "trestle tables",
+      "linen hire",
+      "tableware hire",
+      "crockery hire",
+      "glassware hire",
+      "dance floor",
+      "patio heaters",
+      "generator",
+      "toilet hire",
+      "luxury toilets",
+      "event hire",
+      "equipment hire"
+    ]
+  },
+  "business": null,
+  "made": "2027-01-04",
+  "terms": {
+    "deal": "Hire",
+    "deals": "Hires",
+    "company": "Customer",
+    "companies": "Customers",
+    "contact": "Contact",
+    "contacts": "Contacts",
+    "value": "Hire value",
+    "sector": "Customer type",
+    "annual": "Hire a year",
+    "renewal": "Repeat hire"
+  },
+  "pipelines": [
+    {
+      "name": "Hires",
+      "purpose": "Winning new business",
+      "stages": [
+        {
+          "label": "Enquiry",
+          "probability": 10,
+          "kind": "open",
+          "meeting": "Enquiry call"
+        },
+        {
+          "label": "Site visit",
+          "probability": 25,
+          "kind": "open",
+          "meeting": "Site visit"
+        },
+        {
+          "label": "Quote sent",
+          "probability": 45,
+          "kind": "open",
+          "meeting": "Quote call"
+        },
+        {
+          "label": "Provisional booking",
+          "probability": 65,
+          "kind": "open",
+          "meeting": "Final details call"
+        },
+        {
+          "label": "Confirmed",
+          "probability": 100,
+          "kind": "won",
+          "meeting": null
+        },
+        {
+          "label": "Lost",
+          "probability": 0,
+          "kind": "lost",
+          "meeting": null
+        }
+      ]
+    },
+    {
+      "name": "Repeat hires",
+      "purpose": "Keeping and growing clients",
+      "stages": [
+        {
+          "label": "Renewal due",
+          "probability": 40,
+          "kind": "open",
+          "meeting": null
+        },
+        {
+          "label": "In conversation",
+          "probability": 60,
+          "kind": "open",
+          "meeting": null
+        },
+        {
+          "label": "Terms sent",
+          "probability": 80,
+          "kind": "open",
+          "meeting": null
+        },
+        {
+          "label": "Renewed",
+          "probability": 100,
+          "kind": "won",
+          "meeting": null
+        },
+        {
+          "label": "Not renewing",
+          "probability": 0,
+          "kind": "lost",
+          "meeting": null
+        }
+      ]
+    }
+  ],
+  "fields": [
+    {
+      "record": "Contact",
+      "label": "Role",
+      "type": "select",
+      "options": [
+        "Customer",
+        "Planner",
+        "Site contact",
+        "Event organiser",
+        "Accounts"
+      ]
+    },
+    {
+      "record": "Hire",
+      "label": "Event type",
+      "type": "select",
+      "options": [
+        "Wedding",
+        "Birthday",
+        "Garden party",
+        "Festival",
+        "Corporate event",
+        "Christmas party",
+        "Summer party",
+        "Charity gala",
+        "Prom",
+        "Fete or show"
+      ]
+    },
+    {
+      "record": "Hire",
+      "label": "Event date",
+      "type": "date",
+      "options": null
+    },
+    {
+      "record": "Hire",
+      "label": "Guests",
+      "type": "number",
+      "options": null
+    },
+    {
+      "record": "Hire",
+      "label": "Site",
+      "type": "text",
+      "options": null
+    },
+    {
+      "record": "Hire",
+      "label": "Ground",
+      "type": "select",
+      "options": [
+        "Grass",
+        "Hard standing",
+        "Mixed",
+        "Not checked yet"
+      ]
+    }
+  ],
+  "products": [
+    {
+      "name": "Marquee, 9m x 18m",
+      "category": "Marquees",
+      "price": 2950,
+      "unit": "one-off",
+      "description": "Clear-span marquee for up to 120 seated, with lining and matting",
+      "typical": "one"
+    },
+    {
+      "name": "Stretch tent",
+      "category": "Marquees",
+      "price": 1650,
+      "unit": "one-off",
+      "description": "Open-sided stretch tent for up to 80, for gardens and festivals",
+      "typical": "one"
+    },
+    {
+      "name": "Chiavari chairs",
+      "category": "Furniture",
+      "price": 4.2,
+      "unit": "each",
+      "description": "Gold, silver or white, with a seat pad",
+      "typical": "60 to 200 items"
+    },
+    {
+      "name": "Round tables",
+      "category": "Furniture",
+      "price": 9,
+      "unit": "each",
+      "description": "Six-foot rounds that seat ten",
+      "typical": "6 to 20 items"
+    },
+    {
+      "name": "Table linen",
+      "category": "Linen",
+      "price": 8,
+      "unit": "each",
+      "description": "Floor-length white cloths for round tables",
+      "typical": "6 to 20 items"
+    },
+    {
+      "name": "Dance floor",
+      "category": "Extras",
+      "price": 450,
+      "unit": "one-off",
+      "description": "Black and white, 16ft by 16ft, laid on site",
+      "typical": "one"
+    },
+    {
+      "name": "Patio heaters",
+      "category": "Extras",
+      "price": 65,
+      "unit": "each",
+      "description": "Gas heaters, with the bottles",
+      "typical": "2 to 8 items"
+    },
+    {
+      "name": "Silent generator",
+      "category": "Power",
+      "price": 295,
+      "unit": "a day",
+      "description": "Power for the lighting, the caterer and the band",
+      "typical": "1 to 2 days"
+    },
+    {
+      "name": "Delivery and collection",
+      "category": "Delivery",
+      "price": 120,
+      "unit": "one-off",
+      "description": "Delivery, set-up and collection within 30 miles",
+      "typical": "one"
+    }
+  ],
+  "sources": [
+    "Website enquiry",
+    "Phone call",
+    "Repeat customer",
+    "Planner referral",
+    "Venue recommendation",
+    "Wedding fair",
+    "Google ads"
+  ],
+  "lost_reasons": [
+    "Kit not free on the date",
+    "Over budget",
+    "Site not suitable",
+    "Chose another hire firm",
+    "Event cancelled",
+    "Went quiet"
+  ],
+  "competitors": [
+    "Another hire firm",
+    "The venue's own furniture",
+    "A cheaper marquee firm",
+    "Buying their own",
+    "Not going ahead"
+  ],
+  "service": {
+    "categories": [
+      "Delivery and collection",
+      "Change to order",
+      "Damaged or missing items",
+      "Site and access",
+      "Payments and deposits",
+      "Weather",
+      "Complaint"
+    ],
+    "hours": "Monday to Saturday 8am to 6pm",
+    "sla": [
+      {
+        "priority": "urgent",
+        "first_hours": 1,
+        "resolve_hours": 8
+      },
+      {
+        "priority": "high",
+        "first_hours": 4,
+        "resolve_hours": 24
+      },
+      {
+        "priority": "medium",
+        "first_hours": 8,
+        "resolve_hours": 48
+      },
+      {
+        "priority": "low",
+        "first_hours": 24,
+        "resolve_hours": 120
+      }
+    ],
+    "examples": [
+      "Wind forecast for Saturday",
+      "Two chairs arrived broken",
+      "Missing table linen",
+      "Delivery time on Friday",
+      "The gate is narrower than we said",
+      "Collection was late",
+      "Balance invoice",
+      "Twenty more chairs"
+    ]
+  },
+  "quotes": {
+    "terms": "A 30% deposit holds the kit for your date. The balance is due 14 days before delivery. Damaged or missing items are charged at cost. Prices exclude VAT.",
+    "valid_days": 30,
+    "max_discount": 15
+  },
+  "scoring": {
+    "fit": [
+      {
+        "label": "In a target sector",
+        "points": 30
+      },
+      {
+        "label": "Company size in range",
+        "points": 20
+      },
+      {
+        "label": "Senior job title",
+        "points": 10
+      },
+      {
+        "label": "Came from a referral or partner",
+        "points": 10
+      }
+    ],
+    "engagement": [
+      {
+        "label": "Each logged touch, up to 20",
+        "points": 3
+      },
+      {
+        "label": "Active in the last 7 days",
+        "points": 20
+      },
+      {
+        "label": "Active in the last 21 days",
+        "points": 12
+      },
+      {
+        "label": "Has replied to us",
+        "points": 6
+      },
+      {
+        "label": "Filled in a form",
+        "points": 8
+      },
+      {
+        "label": "Has a meeting booked",
+        "points": 10
+      }
+    ],
+    "mql": 50,
+    "sql": 70
+  },
+  "sequences": [
+    {
+      "name": "New enquiry",
+      "goal": "A site visit or a quote within a week",
+      "steps": [
+        {
+          "day": 0,
+          "kind": "email",
+          "subject": "Your hire enquiry",
+          "auto": true
+        },
+        {
+          "day": 1,
+          "kind": "call",
+          "subject": "Enquiry call",
+          "auto": false
+        },
+        {
+          "day": 4,
+          "kind": "email",
+          "subject": "A few set-ups like yours",
+          "auto": true
+        }
+      ]
+    },
+    {
+      "name": "After the quote",
+      "goal": "A provisional booking within ten days",
+      "steps": [
+        {
+          "day": 0,
+          "kind": "email",
+          "subject": "Your quote",
+          "auto": true
+        },
+        {
+          "day": 3,
+          "kind": "call",
+          "subject": "Quote follow-up call",
+          "auto": false
+        },
+        {
+          "day": 7,
+          "kind": "email",
+          "subject": "Holding the kit for you",
+          "auto": true
+        }
+      ]
+    },
+    {
+      "name": "Rebook for next season",
+      "goal": "Rebook repeat hires before the season fills",
+      "steps": [
+        {
+          "day": 0,
+          "kind": "email",
+          "subject": "Next year's hire",
+          "auto": false
+        },
+        {
+          "day": 2,
+          "kind": "task",
+          "subject": "Check last year's job sheet",
+          "auto": false
+        },
+        {
+          "day": 5,
+          "kind": "call",
+          "subject": "Rebooking call",
+          "auto": false
+        }
+      ]
+    },
+    {
+      "name": "Still need kit?",
+      "goal": "Win back hires that went elsewhere",
+      "steps": [
+        {
+          "day": 0,
+          "kind": "email",
+          "subject": "If plans change",
+          "auto": true
+        },
+        {
+          "day": 60,
+          "kind": "email",
+          "subject": "Booking for next year",
+          "auto": true
+        }
+      ]
+    }
+  ],
+  "workflows": [
+    {
+      "name": "Route new inbound leads",
+      "when": "When a contact is created",
+      "then": [
+        "Assign an owner, round the sales team",
+        "Set lead status to new",
+        "Create a task: \"Call {name} within the hour\", due today",
+        "Enrol in the \"New enquiry\" sequence"
+      ],
+      "on": true
+    },
+    {
+      "name": "Confirmed: book the crew",
+      "when": "When a hire reaches Confirmed",
+      "then": [
+        "Create a task: \"Book delivery and the crew for {name}\", due in 2 days",
+        "Open a ticket: \"Job sheet: {name}\"",
+        "Notify the owner: \"Confirmed: {name}\""
+      ],
+      "on": true
+    },
+    {
+      "name": "Chase quiet deals",
+      "when": "When a hire has had nothing logged for 14 days",
+      "then": [
+        "Create a task: \"Re-engage {name}\", due in 1 day",
+        "Draft an email for approval: \"A new angle for {company}\""
+      ],
+      "on": true
+    },
+    {
+      "name": "Urgent tickets to the service lead",
+      "when": "When a ticket's priority is urgent",
+      "then": [
+        "Assign to the operations manager",
+        "Notify the owner: \"Urgent ticket: {name}\""
+      ],
+      "on": true
+    },
+    {
+      "name": "Renewal coming up",
+      "when": "When a customer's renewal is 90 days away",
+      "then": [
+        "Create a deal in Repeat hires: \"{name}: renewal\"",
+        "Create a task: \"Send next season's prices to {name}\", due in 3 days",
+        "Enrol in the \"Rebook for next season\" sequence"
+      ],
+      "on": true
+    },
+    {
+      "name": "Hot lead alert",
+      "when": "When a lead's score goes over 70",
+      "then": [
+        "Set lifecycle stage to Sales qualified",
+        "Notify the owner: \"Hot lead: {name}\""
+      ],
+      "on": true
+    },
+    {
+      "name": "Lost deals: try again in six months",
+      "when": "When a hire reaches Lost",
+      "then": [
+        "Wait 180 days",
+        "Enrol in the \"Still need kit?\" sequence"
+      ],
+      "on": false
+    },
+    {
+      "name": "\"Get a hire quote\" form",
+      "when": "When someone fills in \"Get a hire quote\"",
+      "then": [
+        "If source is referral",
+        "Create a deal in Hires: \"{name}: new enquiry\""
+      ],
+      "on": true
+    }
+  ],
+  "forms": [
+    {
+      "name": "Contact us",
+      "creates": "a conversation in the inbox",
+      "fields": [
+        "Your name",
+        "Email",
+        "Phone (optional)",
+        "Company, if any (optional)",
+        "How can we help"
+      ]
+    },
+    {
+      "name": "Get a hire quote",
+      "creates": "a contact",
+      "fields": [
+        "Your name",
+        "Email",
+        "Phone",
+        "What is it for (Wedding, Party, Festival or fete, Corporate event, Something else)",
+        "What do you need (A marquee, Furniture only, A marquee and furniture, Power, heating or toilets, Not sure yet)",
+        "Where is it? (town or venue)",
+        "Your date, numbers and anything else (optional)"
+      ]
+    },
+    {
+      "name": "Newsletter sign-up",
+      "creates": "a contact",
+      "fields": [
+        "First name (optional)",
+        "Email"
+      ]
+    }
+  ],
+  "articles": [
+    {
+      "title": "Deposits, balance and damage",
+      "category": "Payments"
+    },
+    {
+      "title": "What we need to know about your site",
+      "category": "Planning"
+    },
+    {
+      "title": "Delivery and collection",
+      "category": "Delivery"
+    },
+    {
+      "title": "If the weather turns",
+      "category": "Weather"
+    },
+    {
+      "title": "Looking after hired items",
+      "category": "Hire"
+    }
+  ],
+  "agents": [
+    {
+      "name": "Follow-up writer",
+      "does": "Spots deals gone quiet and drafts a follow-up with a fresh angle, never \"just checking in\".",
+      "on": true,
+      "mode": "suggests"
+    },
+    {
+      "name": "Pipeline keeper",
+      "does": "Moves close dates that have passed, flags deals stuck in a stage and sets missing next steps.",
+      "on": true,
+      "mode": "suggests"
+    },
+    {
+      "name": "Lead qualifier",
+      "does": "Scores new leads, gives each an owner, marks the hot ones sales-qualified and drafts the first reply.",
+      "on": true,
+      "mode": "suggests"
+    },
+    {
+      "name": "Service triage",
+      "does": "Sorts new tickets by category and priority, routes them and drafts replies from your help articles and policies.",
+      "on": true,
+      "mode": "suggests"
+    },
+    {
+      "name": "Renewals watcher",
+      "does": "Opens a renewal deal ahead of each renewal date and flags customers whose health is slipping.",
+      "on": true,
+      "mode": "suggests"
+    },
+    {
+      "name": "Data steward",
+      "does": "Finds duplicate contacts to merge and records with no owner.",
+      "on": true,
+      "mode": "suggests"
+    },
+    {
+      "name": "Deal coach",
+      "does": "Reads each big deal like a sales manager: one contact, a rival with no decision maker, no quote yet.",
+      "on": true,
+      "mode": "suggests"
+    },
+    {
+      "name": "Meeting logger",
+      "does": "Logs calls from the calendar and asks you to write up meetings that happened with no notes.",
+      "on": true,
+      "mode": "suggests"
+    },
+    {
+      "name": "Meeting prep",
+      "does": "Writes a one-page brief before each meeting: who is coming, where the deal stands, what to ask.",
+      "on": true,
+      "mode": "suggests"
+    },
+    {
+      "name": "Forecast analyst",
+      "does": "Reads the pipeline each week and writes what moved, what slipped and what is at risk.",
+      "on": true,
+      "mode": "suggests"
+    }
+  ],
+  "dashboards": [
+    {
+      "name": "Sales overview",
+      "reports": [
+        "Open pipeline",
+        "Won in the last 90 days",
+        "Deals won in the last 90 days",
+        "Revenue won by month",
+        "Won by owner, last 90 days",
+        "Open pipeline by stage",
+        "Activity in the last 30 days",
+        "Where won revenue comes from",
+        "Why we lose",
+        "Open deals by forecast category"
+      ]
+    },
+    {
+      "name": "Service",
+      "reports": [
+        "Open tickets",
+        "Average satisfaction (out of 5)",
+        "Tickets in the last 90 days",
+        "Tickets opened by week",
+        "Open tickets by priority",
+        "Tickets by category, last 90 days",
+        "Tickets by channel"
+      ]
+    },
+    {
+      "name": "Marketing",
+      "reports": [
+        "New contacts in the last 30 days",
+        "Contacts by lifecycle stage",
+        "New contacts by week",
+        "Contacts by source",
+        "Won revenue by campaign"
+      ]
+    }
+  ],
+  "modules": [
+    "Help desk",
+    "Marketing",
+    "Quotes",
+    "Sequences",
+    "Renewals"
+  ],
+  "questions": [
+    "Which of these stages do you use, and what has to be true before a hire moves on? We assumed: Enquiry, Site visit, Quote sent, Provisional booking.",
+    "How do you price, and do you quote packages or line by line? We assumed: Marquee, 9m x 18m at £2,950 one-off, Stretch tent at £1,650 one-off, Chiavari chairs at £4.20 each, Round tables at £9 each.",
+    "Where do hires come from? We assumed: Website enquiry, Phone call, Repeat customer, Planner referral, Venue recommendation, Wedding fair, Google ads.",
+    "Who do you lose to, and why? We assumed another hire firm, the venue's own furniture, a cheaper marquee firm, buying their own, not going ahead; because of kit not free on the date, over budget, site not suitable, chose another hire firm, event cancelled, went quiet.",
+    "What do customers ask you most? We assumed: Delivery and collection, Change to order, Damaged or missing items, Site and access, Payments and deposits, Weather, Complaint.",
+    "What happens once a hire is won? We assumed: book delivery and the crew for the customer.",
+    "What do you record about each hire and contact today, and where: spreadsheets, a booking system, email?",
+    "What does a good month look like: how many hires, worth how much, and how many enquiries to win them?",
+    "Which emails may the CRM send on its own, and which must always wait for a person?"
+  ],
+  "build": [
+    "Set the words: a deal is a \"Hire\", a company a \"Customer\", a contact a \"Contact\" and a deal's value its \"Hire value\".",
+    "Create the \"Hires\" pipeline with its 6 stages, each stage's chance of winning and its usual meeting.",
+    "Create the \"Repeat hires\" pipeline with its 5 stages, each stage's chance of winning and its usual meeting.",
+    "Add the 6 custom fields, with their options, and check each against what the client records today.",
+    "Load the price list: 9 products, with the client's own prices and VAT at 20%.",
+    "Import their customers and contacts, then their open hires at the right stage.",
+    "Connect email and calendar, so emails and meetings are logged without typing.",
+    "Publish the website forms (Contact us, Get a hire quote, Newsletter sign-up) and test each from the client's site.",
+    "Turn on the help desk with these categories and reply times, and write the help articles from the client's own policies.",
+    "Switch on the 7 workflows and 4 sequences one at a time, after the client has read each email.",
+    "Start every agent in suggest mode. After two weeks, let the ones the team trusts make small changes on their own.",
+    "Train the team: one session for selling, one for service, and a weekly look at the forecast for the first month."
+  ]
+}

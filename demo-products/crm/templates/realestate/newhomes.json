@@ -1,0 +1,683 @@
+{
+  "v": 1,
+  "title": "New homes and land: CRM blueprint",
+  "kind": {
+    "id": "realestate",
+    "label": "Real estate and lettings"
+  },
+  "niche": {
+    "id": "newhomes",
+    "label": "New homes and land",
+    "blurb": "Sell new-build developments plot by plot for housebuilders, and land with planning.",
+    "words": [
+      "new homes",
+      "new build",
+      "new-build",
+      "developments",
+      "plots",
+      "show home",
+      "part exchange",
+      "housebuilder",
+      "housebuilders",
+      "reservation fee",
+      "off-plan",
+      "off plan",
+      "land and new homes",
+      "site sales",
+      "land with planning"
+    ]
+  },
+  "business": null,
+  "made": "2027-01-04",
+  "terms": {
+    "deal": "Instruction",
+    "deals": "Instructions",
+    "company": "Client",
+    "companies": "Clients",
+    "contact": "Contact",
+    "contacts": "Contacts",
+    "value": "Fee",
+    "sector": "Client type",
+    "annual": "Fees a year",
+    "renewal": "Next phase"
+  },
+  "pipelines": [
+    {
+      "name": "Developments",
+      "purpose": "Winning new business",
+      "stages": [
+        {
+          "label": "Site appraisal",
+          "probability": 10,
+          "kind": "open",
+          "meeting": "Site appraisal"
+        },
+        {
+          "label": "Pricing report",
+          "probability": 20,
+          "kind": "open",
+          "meeting": "Pricing meeting"
+        },
+        {
+          "label": "Instructed",
+          "probability": 35,
+          "kind": "open",
+          "meeting": "Launch planning"
+        },
+        {
+          "label": "On the market",
+          "probability": 50,
+          "kind": "open",
+          "meeting": "Weekly sales meeting"
+        },
+        {
+          "label": "Plots reserved",
+          "probability": 70,
+          "kind": "open",
+          "meeting": "Exchange progress call"
+        },
+        {
+          "label": "Exchanges",
+          "probability": 85,
+          "kind": "open",
+          "meeting": "Completion planning"
+        },
+        {
+          "label": "Completed",
+          "probability": 100,
+          "kind": "won",
+          "meeting": null
+        },
+        {
+          "label": "Lost",
+          "probability": 0,
+          "kind": "lost",
+          "meeting": null
+        }
+      ]
+    }
+  ],
+  "fields": [
+    {
+      "record": "Contact",
+      "label": "Client role",
+      "type": "select",
+      "options": [
+        "Developer",
+        "Buyer",
+        "Vendor",
+        "Agent"
+      ]
+    },
+    {
+      "record": "Contact",
+      "label": "Budget (£)",
+      "type": "number",
+      "options": null
+    },
+    {
+      "record": "Contact",
+      "label": "Buying position",
+      "type": "select",
+      "options": [
+        "First-time buyer",
+        "Nothing to sell",
+        "Sold, subject to contract",
+        "On the market",
+        "Not yet on the market",
+        "Investor"
+      ]
+    },
+    {
+      "record": "Instruction",
+      "label": "Instruction",
+      "type": "select",
+      "options": [
+        "New homes",
+        "Sale"
+      ]
+    },
+    {
+      "record": "Instruction",
+      "label": "Property type",
+      "type": "select",
+      "options": [
+        "Detached",
+        "Semi-detached",
+        "Terraced",
+        "Flat",
+        "Bungalow"
+      ]
+    },
+    {
+      "record": "Instruction",
+      "label": "Bedrooms",
+      "type": "number",
+      "options": null
+    },
+    {
+      "record": "Instruction",
+      "label": "Asking price (£)",
+      "type": "number",
+      "options": null
+    },
+    {
+      "record": "Instruction",
+      "label": "Fee (%)",
+      "type": "number",
+      "options": null
+    }
+  ],
+  "products": [
+    {
+      "name": "New homes marketing",
+      "category": "New homes",
+      "price": 18000,
+      "unit": "a project",
+      "description": "Launch, show home, plot sales and sales progression for a development",
+      "typical": "one"
+    },
+    {
+      "name": "Development appraisal",
+      "category": "New homes",
+      "price": 950,
+      "unit": "one-off",
+      "description": "Pricing report and sales advice before you build",
+      "typical": "one"
+    },
+    {
+      "name": "Part-exchange sale",
+      "category": "Sales",
+      "price": 2400,
+      "unit": "one-off",
+      "description": "Selling a buyer's old home so they can buy a plot",
+      "typical": "one"
+    }
+  ],
+  "sources": [
+    "Developer referral",
+    "Repeat developer",
+    "Land enquiry",
+    "Planning watch",
+    "Portal enquiry",
+    "Networking event"
+  ],
+  "lost_reasons": [
+    "Instructed another agent",
+    "Fee",
+    "Developer sells direct",
+    "Planning refused",
+    "Site sold",
+    "Withdrawn"
+  ],
+  "competitors": [
+    "A national new homes team",
+    "Another local agent",
+    "The developer selling direct",
+    "An online agent",
+    "Not going ahead"
+  ],
+  "service": {
+    "categories": [
+      "Show home",
+      "Price list",
+      "Reservations",
+      "Sales progress",
+      "Snagging",
+      "Marketing",
+      "Complaint"
+    ],
+    "hours": "Monday to Friday 9am to 6pm, Saturday 9am to 4pm",
+    "sla": [
+      {
+        "priority": "urgent",
+        "first_hours": 1,
+        "resolve_hours": 8
+      },
+      {
+        "priority": "high",
+        "first_hours": 4,
+        "resolve_hours": 24
+      },
+      {
+        "priority": "medium",
+        "first_hours": 8,
+        "resolve_hours": 48
+      },
+      {
+        "priority": "low",
+        "first_hours": 24,
+        "resolve_hours": 120
+      }
+    ],
+    "examples": [
+      "Where are we on plot 14?"
+    ]
+  },
+  "quotes": {
+    "terms": "Fees are due on the completion of each plot. Marketing costs are agreed and invoiced at launch. Fees exclude VAT.",
+    "valid_days": 30,
+    "max_discount": 15
+  },
+  "scoring": {
+    "fit": [
+      {
+        "label": "In a target sector",
+        "points": 30
+      },
+      {
+        "label": "Company size in range",
+        "points": 20
+      },
+      {
+        "label": "Senior job title",
+        "points": 10
+      },
+      {
+        "label": "Came from a referral or partner",
+        "points": 10
+      }
+    ],
+    "engagement": [
+      {
+        "label": "Each logged touch, up to 20",
+        "points": 3
+      },
+      {
+        "label": "Active in the last 7 days",
+        "points": 20
+      },
+      {
+        "label": "Active in the last 21 days",
+        "points": 12
+      },
+      {
+        "label": "Has replied to us",
+        "points": 6
+      },
+      {
+        "label": "Filled in a form",
+        "points": 8
+      },
+      {
+        "label": "Has a meeting booked",
+        "points": 10
+      }
+    ],
+    "mql": 50,
+    "sql": 70
+  },
+  "sequences": [
+    {
+      "name": "New valuation enquiry",
+      "goal": "Book the valuation within a week of the enquiry",
+      "steps": [
+        {
+          "day": 0,
+          "kind": "email",
+          "subject": "Your valuation with us",
+          "auto": true
+        },
+        {
+          "day": 1,
+          "kind": "call",
+          "subject": "Booking call",
+          "auto": false
+        },
+        {
+          "day": 3,
+          "kind": "email",
+          "subject": "What's sold near you",
+          "auto": true
+        },
+        {
+          "day": 5,
+          "kind": "task",
+          "subject": "Drop a sold-nearby note through the door",
+          "auto": false
+        },
+        {
+          "day": 9,
+          "kind": "email",
+          "subject": "Shall I close this off?",
+          "auto": true
+        }
+      ]
+    },
+    {
+      "name": "After the valuation",
+      "goal": "Win the instruction",
+      "steps": [
+        {
+          "day": 0,
+          "kind": "email",
+          "subject": "Your valuation from us",
+          "auto": false
+        },
+        {
+          "day": 2,
+          "kind": "call",
+          "subject": "Follow-up call",
+          "auto": false
+        },
+        {
+          "day": 5,
+          "kind": "email",
+          "subject": "Answers to the usual questions",
+          "auto": false
+        },
+        {
+          "day": 6,
+          "kind": "task",
+          "subject": "Check ID and ownership",
+          "auto": false
+        },
+        {
+          "day": 10,
+          "kind": "email",
+          "subject": "Ready to go live?",
+          "auto": false
+        }
+      ]
+    },
+    {
+      "name": "Tenancy renewal",
+      "goal": "Renew the tenancy at the right rent",
+      "steps": [
+        {
+          "day": 0,
+          "kind": "email",
+          "subject": "Your tenancy renewal",
+          "auto": false
+        },
+        {
+          "day": 3,
+          "kind": "task",
+          "subject": "Prepare a rent review",
+          "auto": false
+        },
+        {
+          "day": 4,
+          "kind": "call",
+          "subject": "Renewal call",
+          "auto": false
+        },
+        {
+          "day": 6,
+          "kind": "email",
+          "subject": "Renewal terms",
+          "auto": false
+        }
+      ]
+    },
+    {
+      "name": "Win back lost instructions",
+      "goal": "Value it again six months on",
+      "steps": [
+        {
+          "day": 0,
+          "kind": "email",
+          "subject": "Still thinking of moving?",
+          "auto": true
+        },
+        {
+          "day": 5,
+          "kind": "task",
+          "subject": "Send a sold-nearby update",
+          "auto": false
+        },
+        {
+          "day": 12,
+          "kind": "email",
+          "subject": "One thing that might change the answer",
+          "auto": true
+        }
+      ]
+    }
+  ],
+  "workflows": [
+    {
+      "name": "Route new inbound leads",
+      "when": "When a contact is created",
+      "then": [
+        "Assign an owner, round the sales team",
+        "Set lead status to new",
+        "Create a task: \"Call {name} within the hour\", due today",
+        "Enrol in the \"New valuation enquiry\" sequence"
+      ],
+      "on": true
+    },
+    {
+      "name": "Completed: thank the developer",
+      "when": "When an instruction reaches Completed",
+      "then": [
+        "Create a task: \"Book a next phase meeting for {name}\", due in 2 days",
+        "Notify the owner: \"Completed: {name}\""
+      ],
+      "on": true
+    },
+    {
+      "name": "Chase quiet deals",
+      "when": "When an instruction has had nothing logged for 14 days",
+      "then": [
+        "Create a task: \"Re-engage {name}\", due in 1 day",
+        "Draft an email for approval: \"A new angle for {company}\""
+      ],
+      "on": true
+    },
+    {
+      "name": "Urgent tickets to the service lead",
+      "when": "When a ticket's priority is urgent",
+      "then": [
+        "Assign to the sales progressor",
+        "Notify the owner: \"Urgent ticket: {name}\""
+      ],
+      "on": true
+    },
+    {
+      "name": "Hot lead alert",
+      "when": "When a lead's score goes over 70",
+      "then": [
+        "Set lifecycle stage to Sales qualified",
+        "Notify the owner: \"Hot lead: {name}\""
+      ],
+      "on": true
+    },
+    {
+      "name": "Lost deals: try again in six months",
+      "when": "When an instruction reaches Lost",
+      "then": [
+        "Wait 180 days",
+        "Enrol in the \"Win back lost instructions\" sequence"
+      ],
+      "on": false
+    },
+    {
+      "name": "\"Register your interest\" form",
+      "when": "When someone fills in \"Register your interest\"",
+      "then": [
+        "If source is referral",
+        "Create a deal in Developments: \"{company}: new enquiry\""
+      ],
+      "on": true
+    }
+  ],
+  "forms": [
+    {
+      "name": "Contact us",
+      "creates": "a conversation in the inbox",
+      "fields": [
+        "Your name",
+        "Work email",
+        "Phone (optional)",
+        "Company (optional)",
+        "How can we help"
+      ]
+    },
+    {
+      "name": "Register your interest",
+      "creates": "a contact",
+      "fields": [
+        "Your name",
+        "Email",
+        "Phone (optional)",
+        "Bedrooms (Two, Three, Four or more)",
+        "Your position (First-time buyer, Have a home to sell, Nothing to sell, Investor)",
+        "Anything else (optional)"
+      ]
+    },
+    {
+      "name": "Newsletter sign-up",
+      "creates": "a contact",
+      "fields": [
+        "First name (optional)",
+        "Email"
+      ]
+    }
+  ],
+  "articles": [
+    {
+      "title": "How reservations work",
+      "category": "Buyers"
+    },
+    {
+      "title": "Part exchange",
+      "category": "Buyers"
+    },
+    {
+      "title": "Weekly sales reports",
+      "category": "Developers"
+    }
+  ],
+  "agents": [
+    {
+      "name": "Follow-up writer",
+      "does": "Spots deals gone quiet and drafts a follow-up with a fresh angle, never \"just checking in\".",
+      "on": true,
+      "mode": "suggests"
+    },
+    {
+      "name": "Pipeline keeper",
+      "does": "Moves close dates that have passed, flags deals stuck in a stage and sets missing next steps.",
+      "on": true,
+      "mode": "suggests"
+    },
+    {
+      "name": "Lead qualifier",
+      "does": "Scores new leads, gives each an owner, marks the hot ones sales-qualified and drafts the first reply.",
+      "on": true,
+      "mode": "suggests"
+    },
+    {
+      "name": "Service triage",
+      "does": "Sorts new tickets by category and priority, routes them and drafts replies from your help articles and policies.",
+      "on": true,
+      "mode": "suggests"
+    },
+    {
+      "name": "Renewals watcher",
+      "does": "Opens a renewal deal ahead of each renewal date and flags customers whose health is slipping.",
+      "on": true,
+      "mode": "suggests"
+    },
+    {
+      "name": "Data steward",
+      "does": "Finds duplicate contacts to merge and records with no owner.",
+      "on": true,
+      "mode": "suggests"
+    },
+    {
+      "name": "Deal coach",
+      "does": "Reads each big deal like a sales manager: one contact, a rival with no decision maker, no quote yet.",
+      "on": true,
+      "mode": "suggests"
+    },
+    {
+      "name": "Meeting logger",
+      "does": "Logs calls from the calendar and asks you to write up meetings that happened with no notes.",
+      "on": true,
+      "mode": "suggests"
+    },
+    {
+      "name": "Meeting prep",
+      "does": "Writes a one-page brief before each meeting: who is coming, where the deal stands, what to ask.",
+      "on": true,
+      "mode": "suggests"
+    },
+    {
+      "name": "Forecast analyst",
+      "does": "Reads the pipeline each week and writes what moved, what slipped and what is at risk.",
+      "on": true,
+      "mode": "suggests"
+    }
+  ],
+  "dashboards": [
+    {
+      "name": "Sales overview",
+      "reports": [
+        "Open pipeline",
+        "Won in the last 90 days",
+        "Deals won in the last 90 days",
+        "Revenue won by month",
+        "Won by owner, last 90 days",
+        "Open pipeline by stage",
+        "Activity in the last 30 days",
+        "Where won revenue comes from",
+        "Why we lose",
+        "Open deals by forecast category"
+      ]
+    },
+    {
+      "name": "Service",
+      "reports": [
+        "Open tickets",
+        "Average satisfaction (out of 5)",
+        "Tickets in the last 90 days",
+        "Tickets opened by week",
+        "Open tickets by priority",
+        "Tickets by category, last 90 days",
+        "Tickets by channel"
+      ]
+    },
+    {
+      "name": "Marketing",
+      "reports": [
+        "New contacts in the last 30 days",
+        "Contacts by lifecycle stage",
+        "New contacts by week",
+        "Contacts by source",
+        "Won revenue by campaign"
+      ]
+    }
+  ],
+  "modules": [
+    "Help desk",
+    "Marketing",
+    "Quotes",
+    "Sequences"
+  ],
+  "questions": [
+    "Which of these stages do you use, and what has to be true before a instruction moves on? We assumed: Site appraisal, Pricing report, Instructed, On the market, Plots reserved, Exchanges.",
+    "How do you price, and do you quote packages or line by line? We assumed: New homes marketing at £18,000 a project, Development appraisal at £950 one-off, Part-exchange sale at £2,400 one-off.",
+    "Where do instructions come from? We assumed: Developer referral, Repeat developer, Land enquiry, Planning watch, Portal enquiry, Networking event.",
+    "Who do you lose to, and why? We assumed a national new homes team, another local agent, the developer selling direct, an online agent, not going ahead; because of instructed another agent, fee, developer sells direct, planning refused, site sold, withdrawn.",
+    "What do clients ask you most? We assumed: Show home, Price list, Reservations, Sales progress, Snagging, Marketing, Complaint.",
+    "What happens once a instruction is won? We assumed: book a next phase meeting for the client.",
+    "What do you record about each instruction and contact today, and where: spreadsheets, a booking system, email?",
+    "What does a good month look like: how many instructions, worth how much, and how many enquiries to win them?",
+    "Which emails may the CRM send on its own, and which must always wait for a person?"
+  ],
+  "build": [
+    "Set the words: a deal is a \"Instruction\", a company a \"Client\", a contact a \"Contact\" and a deal's value its \"Fee\".",
+    "Create the \"Developments\" pipeline with its 8 stages, each stage's chance of winning and its usual meeting.",
+    "Add the 8 custom fields, with their options, and check each against what the client records today.",
+    "Load the price list: 3 products, with the client's own prices and VAT at 20%.",
+    "Import their clients and contacts, then their open instructions at the right stage.",
+    "Connect email and calendar, so emails and meetings are logged without typing.",
+    "Publish the website forms (Contact us, Register your interest, Newsletter sign-up) and test each from the client's site.",
+    "Turn on the help desk with these categories and reply times, and write the help articles from the client's own policies.",
+    "Switch on the 6 workflows and 4 sequences one at a time, after the client has read each email.",
+    "Start every agent in suggest mode. After two weeks, let the ones the team trusts make small changes on their own.",
+    "Train the team: one session for selling, one for service, and a weekly look at the forecast for the first month."
+  ]
+}

@@ -1,0 +1,722 @@
+{
+  "v": 1,
+  "title": "AV, staging and production: CRM blueprint",
+  "kind": {
+    "id": "events",
+    "label": "Events and weddings"
+  },
+  "niche": {
+    "id": "production",
+    "label": "AV, staging and production",
+    "blurb": "Supply sound, lighting, screens, staging and crew for conferences and live events.",
+    "words": [
+      "audio visual",
+      "audio-visual",
+      "av hire",
+      "av production",
+      "event production",
+      "technical production",
+      "staging",
+      "stage hire",
+      "lighting hire",
+      "sound hire",
+      "pa hire",
+      "led screen",
+      "led wall",
+      "projection",
+      "live streaming",
+      "livestream",
+      "rigging",
+      "show caller",
+      "technicians",
+      "hybrid events"
+    ]
+  },
+  "business": null,
+  "made": "2027-01-04",
+  "terms": {
+    "deal": "Job",
+    "deals": "Jobs",
+    "company": "Client",
+    "companies": "Clients",
+    "contact": "Contact",
+    "contacts": "Contacts",
+    "value": "Job value",
+    "sector": "Client type",
+    "annual": "Spend a year",
+    "renewal": "Repeat job"
+  },
+  "pipelines": [
+    {
+      "name": "Jobs",
+      "purpose": "Winning new business",
+      "stages": [
+        {
+          "label": "Brief received",
+          "probability": 10,
+          "kind": "open",
+          "meeting": "Brief call"
+        },
+        {
+          "label": "Tech recce",
+          "probability": 25,
+          "kind": "open",
+          "meeting": "Tech recce"
+        },
+        {
+          "label": "Quote sent",
+          "probability": 45,
+          "kind": "open",
+          "meeting": "Quote walk-through"
+        },
+        {
+          "label": "Quote revised",
+          "probability": 60,
+          "kind": "open",
+          "meeting": "Quote revision call"
+        },
+        {
+          "label": "Pencilled in",
+          "probability": 75,
+          "kind": "open",
+          "meeting": "Production meeting"
+        },
+        {
+          "label": "Confirmed",
+          "probability": 100,
+          "kind": "won",
+          "meeting": null
+        },
+        {
+          "label": "Lost",
+          "probability": 0,
+          "kind": "lost",
+          "meeting": null
+        }
+      ]
+    },
+    {
+      "name": "Repeat jobs",
+      "purpose": "Keeping and growing clients",
+      "stages": [
+        {
+          "label": "Renewal due",
+          "probability": 40,
+          "kind": "open",
+          "meeting": null
+        },
+        {
+          "label": "In conversation",
+          "probability": 60,
+          "kind": "open",
+          "meeting": null
+        },
+        {
+          "label": "Terms sent",
+          "probability": 80,
+          "kind": "open",
+          "meeting": null
+        },
+        {
+          "label": "Renewed",
+          "probability": 100,
+          "kind": "won",
+          "meeting": null
+        },
+        {
+          "label": "Not renewing",
+          "probability": 0,
+          "kind": "lost",
+          "meeting": null
+        }
+      ]
+    }
+  ],
+  "fields": [
+    {
+      "record": "Contact",
+      "label": "Role",
+      "type": "select",
+      "options": [
+        "Producer",
+        "Event manager",
+        "Venue technical manager",
+        "Decision maker",
+        "Accounts"
+      ]
+    },
+    {
+      "record": "Job",
+      "label": "Event type",
+      "type": "select",
+      "options": [
+        "Conference",
+        "Awards dinner",
+        "Product launch",
+        "Christmas party",
+        "Summer party",
+        "Festival",
+        "Charity gala",
+        "Exhibition",
+        "Live stream"
+      ]
+    },
+    {
+      "record": "Job",
+      "label": "Event date",
+      "type": "date",
+      "options": null
+    },
+    {
+      "record": "Job",
+      "label": "Audience",
+      "type": "number",
+      "options": null
+    },
+    {
+      "record": "Job",
+      "label": "Venue",
+      "type": "text",
+      "options": null
+    },
+    {
+      "record": "Job",
+      "label": "Show days",
+      "type": "number",
+      "options": null
+    }
+  ],
+  "products": [
+    {
+      "name": "Conference AV package",
+      "category": "Packages",
+      "price": 1950,
+      "unit": "a day",
+      "description": "Sound, lighting, two screens, a lectern and a technician",
+      "typical": "1 to 3 days"
+    },
+    {
+      "name": "Sound system",
+      "category": "Sound",
+      "price": 650,
+      "unit": "a day",
+      "description": "PA, mixing desk and four radio microphones",
+      "typical": "1 to 2 days"
+    },
+    {
+      "name": "Lighting rig",
+      "category": "Lighting",
+      "price": 850,
+      "unit": "a day",
+      "description": "Stage wash, uplighters and a lighting operator",
+      "typical": "1 to 2 days"
+    },
+    {
+      "name": "LED screen wall",
+      "category": "Video",
+      "price": 2400,
+      "unit": "a day",
+      "description": "A 5m by 3m LED wall with playback",
+      "typical": "1 to 2 days"
+    },
+    {
+      "name": "Stage and set",
+      "category": "Staging",
+      "price": 3800,
+      "unit": "a project",
+      "description": "Staging, set and branding, designed and built",
+      "typical": "one"
+    },
+    {
+      "name": "Live streaming",
+      "category": "Video",
+      "price": 1450,
+      "unit": "a day",
+      "description": "Two cameras, vision mixing and a private stream",
+      "typical": "1 to 2 days"
+    },
+    {
+      "name": "Technician",
+      "category": "Crew",
+      "price": 350,
+      "unit": "a day",
+      "description": "Sound, lighting or video technician for a ten-hour day",
+      "typical": "2 to 8 days"
+    }
+  ],
+  "sources": [
+    "Agency referral",
+    "Website enquiry",
+    "Repeat client",
+    "Venue recommendation",
+    "Tender",
+    "LinkedIn"
+  ],
+  "lost_reasons": [
+    "Venue's in-house AV",
+    "Over budget",
+    "Kit not free on the date",
+    "Agency lost the pitch",
+    "Event cancelled",
+    "Went quiet"
+  ],
+  "competitors": [
+    "The venue's in-house AV",
+    "Another production company",
+    "A larger rental house",
+    "The agency's usual supplier",
+    "Not going ahead"
+  ],
+  "service": {
+    "categories": [
+      "Kit list changes",
+      "Show files and content",
+      "Venue access and power",
+      "Crew and timings",
+      "Payments and invoices",
+      "Fault on the day",
+      "Complaint"
+    ],
+    "hours": "Monday to Friday 8am to 6pm; crew on site as booked",
+    "sla": [
+      {
+        "priority": "urgent",
+        "first_hours": 1,
+        "resolve_hours": 8
+      },
+      {
+        "priority": "high",
+        "first_hours": 4,
+        "resolve_hours": 24
+      },
+      {
+        "priority": "medium",
+        "first_hours": 8,
+        "resolve_hours": 48
+      },
+      {
+        "priority": "low",
+        "first_hours": 24,
+        "resolve_hours": 120
+      }
+    ],
+    "examples": [
+      "Overtime on the invoice",
+      "Logo files for the stage",
+      "What time is the get-in?",
+      "Screen went blank in the keynote",
+      "Two more radio microphones",
+      "Power in the ballroom",
+      "Invoice needs our PO number",
+      "Final slides are late"
+    ]
+  },
+  "quotes": {
+    "terms": "50% on confirmation, the balance within 30 days of the event. Overtime after a ten-hour day is £45 an hour for each technician. Prices exclude VAT.",
+    "valid_days": 30,
+    "max_discount": 15
+  },
+  "scoring": {
+    "fit": [
+      {
+        "label": "In a target sector",
+        "points": 30
+      },
+      {
+        "label": "Company size in range",
+        "points": 20
+      },
+      {
+        "label": "Senior job title",
+        "points": 10
+      },
+      {
+        "label": "Came from a referral or partner",
+        "points": 10
+      }
+    ],
+    "engagement": [
+      {
+        "label": "Each logged touch, up to 20",
+        "points": 3
+      },
+      {
+        "label": "Active in the last 7 days",
+        "points": 20
+      },
+      {
+        "label": "Active in the last 21 days",
+        "points": 12
+      },
+      {
+        "label": "Has replied to us",
+        "points": 6
+      },
+      {
+        "label": "Filled in a form",
+        "points": 8
+      },
+      {
+        "label": "Has a meeting booked",
+        "points": 10
+      }
+    ],
+    "mql": 50,
+    "sql": 70
+  },
+  "sequences": [
+    {
+      "name": "New brief",
+      "goal": "A recce or a quote within a week",
+      "steps": [
+        {
+          "day": 0,
+          "kind": "email",
+          "subject": "Your production brief",
+          "auto": true
+        },
+        {
+          "day": 1,
+          "kind": "call",
+          "subject": "Brief call",
+          "auto": false
+        },
+        {
+          "day": 4,
+          "kind": "email",
+          "subject": "Shows like yours",
+          "auto": true
+        }
+      ]
+    },
+    {
+      "name": "After the quote",
+      "goal": "A pencil within ten days",
+      "steps": [
+        {
+          "day": 0,
+          "kind": "email",
+          "subject": "Your kit list and quote",
+          "auto": true
+        },
+        {
+          "day": 3,
+          "kind": "call",
+          "subject": "Quote follow-up call",
+          "auto": false
+        },
+        {
+          "day": 7,
+          "kind": "email",
+          "subject": "Pencil for your date",
+          "auto": true
+        }
+      ]
+    },
+    {
+      "name": "Next year's show",
+      "goal": "Rebook repeat jobs early",
+      "steps": [
+        {
+          "day": 0,
+          "kind": "email",
+          "subject": "Planning next year",
+          "auto": false
+        },
+        {
+          "day": 2,
+          "kind": "task",
+          "subject": "Pull the show report",
+          "auto": false
+        },
+        {
+          "day": 5,
+          "kind": "call",
+          "subject": "Rebooking call",
+          "auto": false
+        }
+      ]
+    },
+    {
+      "name": "Kept on file",
+      "goal": "Be asked to quote next time",
+      "steps": [
+        {
+          "day": 0,
+          "kind": "email",
+          "subject": "Thanks for considering us",
+          "auto": true
+        },
+        {
+          "day": 45,
+          "kind": "task",
+          "subject": "Send the showreel",
+          "auto": false
+        }
+      ]
+    }
+  ],
+  "workflows": [
+    {
+      "name": "Route new inbound leads",
+      "when": "When a contact is created",
+      "then": [
+        "Assign an owner, round the sales team",
+        "Set lead status to new",
+        "Create a task: \"Call {name} within the hour\", due today",
+        "Enrol in the \"New brief\" sequence"
+      ],
+      "on": true
+    },
+    {
+      "name": "Confirmed: production meeting",
+      "when": "When a job reaches Confirmed",
+      "then": [
+        "Create a task: \"Book the production meeting for {name}\", due in 2 days",
+        "Open a ticket: \"Crew and kit: {name}\"",
+        "Notify the owner: \"Confirmed: {name}\""
+      ],
+      "on": true
+    },
+    {
+      "name": "Chase quiet deals",
+      "when": "When a job has had nothing logged for 14 days",
+      "then": [
+        "Create a task: \"Re-engage {name}\", due in 1 day",
+        "Draft an email for approval: \"A new angle for {company}\""
+      ],
+      "on": true
+    },
+    {
+      "name": "Urgent tickets to the service lead",
+      "when": "When a ticket's priority is urgent",
+      "then": [
+        "Assign to the head of production",
+        "Notify the owner: \"Urgent ticket: {name}\""
+      ],
+      "on": true
+    },
+    {
+      "name": "Renewal coming up",
+      "when": "When a customer's renewal is 90 days away",
+      "then": [
+        "Create a deal in Repeat jobs: \"{name}: renewal\"",
+        "Create a task: \"Send last year's event report to {name}\", due in 3 days",
+        "Enrol in the \"Next year's show\" sequence"
+      ],
+      "on": true
+    },
+    {
+      "name": "Hot lead alert",
+      "when": "When a lead's score goes over 70",
+      "then": [
+        "Set lifecycle stage to Sales qualified",
+        "Notify the owner: \"Hot lead: {name}\""
+      ],
+      "on": true
+    },
+    {
+      "name": "Lost deals: try again in six months",
+      "when": "When a job reaches Lost",
+      "then": [
+        "Wait 180 days",
+        "Enrol in the \"Kept on file\" sequence"
+      ],
+      "on": false
+    },
+    {
+      "name": "\"Send us your brief\" form",
+      "when": "When someone fills in \"Send us your brief\"",
+      "then": [
+        "If source is referral",
+        "Create a deal in Jobs: \"{company}: new enquiry\""
+      ],
+      "on": true
+    }
+  ],
+  "forms": [
+    {
+      "name": "Contact us",
+      "creates": "a conversation in the inbox",
+      "fields": [
+        "Your name",
+        "Work email",
+        "Phone (optional)",
+        "Company (optional)",
+        "How can we help"
+      ]
+    },
+    {
+      "name": "Send us your brief",
+      "creates": "a contact",
+      "fields": [
+        "Your name",
+        "Work email",
+        "Company",
+        "What is the event (Conference, Awards dinner, Launch, Festival or outdoor event, Something else)",
+        "Audience (Up to 100, 101 to 300, 301 to 800, More than 800)",
+        "Venue (optional)",
+        "Dates, room and what you need (optional)"
+      ]
+    },
+    {
+      "name": "Newsletter sign-up",
+      "creates": "a contact",
+      "fields": [
+        "First name (optional)",
+        "Email"
+      ]
+    }
+  ],
+  "articles": [
+    {
+      "title": "Sending your show files",
+      "category": "Content"
+    },
+    {
+      "title": "Get-in, get-out and overtime",
+      "category": "Crew"
+    },
+    {
+      "title": "Power and rigging at your venue",
+      "category": "Venues"
+    },
+    {
+      "title": "Live streaming",
+      "category": "Video"
+    }
+  ],
+  "agents": [
+    {
+      "name": "Follow-up writer",
+      "does": "Spots deals gone quiet and drafts a follow-up with a fresh angle, never \"just checking in\".",
+      "on": true,
+      "mode": "suggests"
+    },
+    {
+      "name": "Pipeline keeper",
+      "does": "Moves close dates that have passed, flags deals stuck in a stage and sets missing next steps.",
+      "on": true,
+      "mode": "suggests"
+    },
+    {
+      "name": "Lead qualifier",
+      "does": "Scores new leads, gives each an owner, marks the hot ones sales-qualified and drafts the first reply.",
+      "on": true,
+      "mode": "suggests"
+    },
+    {
+      "name": "Service triage",
+      "does": "Sorts new tickets by category and priority, routes them and drafts replies from your help articles and policies.",
+      "on": true,
+      "mode": "suggests"
+    },
+    {
+      "name": "Renewals watcher",
+      "does": "Opens a renewal deal ahead of each renewal date and flags customers whose health is slipping.",
+      "on": true,
+      "mode": "suggests"
+    },
+    {
+      "name": "Data steward",
+      "does": "Finds duplicate contacts to merge and records with no owner.",
+      "on": true,
+      "mode": "suggests"
+    },
+    {
+      "name": "Deal coach",
+      "does": "Reads each big deal like a sales manager: one contact, a rival with no decision maker, no quote yet.",
+      "on": true,
+      "mode": "suggests"
+    },
+    {
+      "name": "Meeting logger",
+      "does": "Logs calls from the calendar and asks you to write up meetings that happened with no notes.",
+      "on": true,
+      "mode": "suggests"
+    },
+    {
+      "name": "Meeting prep",
+      "does": "Writes a one-page brief before each meeting: who is coming, where the deal stands, what to ask.",
+      "on": true,
+      "mode": "suggests"
+    },
+    {
+      "name": "Forecast analyst",
+      "does": "Reads the pipeline each week and writes what moved, what slipped and what is at risk.",
+      "on": true,
+      "mode": "suggests"
+    }
+  ],
+  "dashboards": [
+    {
+      "name": "Sales overview",
+      "reports": [
+        "Open pipeline",
+        "Won in the last 90 days",
+        "Deals won in the last 90 days",
+        "Revenue won by month",
+        "Won by owner, last 90 days",
+        "Open pipeline by stage",
+        "Activity in the last 30 days",
+        "Where won revenue comes from",
+        "Why we lose",
+        "Open deals by forecast category"
+      ]
+    },
+    {
+      "name": "Service",
+      "reports": [
+        "Open tickets",
+        "Average satisfaction (out of 5)",
+        "Tickets in the last 90 days",
+        "Tickets opened by week",
+        "Open tickets by priority",
+        "Tickets by category, last 90 days",
+        "Tickets by channel"
+      ]
+    },
+    {
+      "name": "Marketing",
+      "reports": [
+        "New contacts in the last 30 days",
+        "Contacts by lifecycle stage",
+        "New contacts by week",
+        "Contacts by source",
+        "Won revenue by campaign"
+      ]
+    }
+  ],
+  "modules": [
+    "Help desk",
+    "Marketing",
+    "Quotes",
+    "Sequences",
+    "Renewals"
+  ],
+  "questions": [
+    "Which of these stages do you use, and what has to be true before a job moves on? We assumed: Brief received, Tech recce, Quote sent, Quote revised, Pencilled in.",
+    "How do you price, and do you quote packages or line by line? We assumed: Conference AV package at £1,950 a day, Sound system at £650 a day, Lighting rig at £850 a day, LED screen wall at £2,400 a day.",
+    "Where do jobs come from? We assumed: Agency referral, Website enquiry, Repeat client, Venue recommendation, Tender, LinkedIn.",
+    "Who do you lose to, and why? We assumed the venue's in-house AV, another production company, a larger rental house, the agency's usual supplier, not going ahead; because of venue's in-house AV, over budget, kit not free on the date, agency lost the pitch, event cancelled, went quiet.",
+    "What do clients ask you most? We assumed: Kit list changes, Show files and content, Venue access and power, Crew and timings, Payments and invoices, Fault on the day, Complaint.",
+    "What happens once a job is won? We assumed: book the production meeting for the client.",
+    "What do you record about each job and contact today, and where: spreadsheets, a booking system, email?",
+    "What does a good month look like: how many jobs, worth how much, and how many enquiries to win them?",
+    "Which emails may the CRM send on its own, and which must always wait for a person?"
+  ],
+  "build": [
+    "Set the words: a deal is a \"Job\", a company a \"Client\", a contact a \"Contact\" and a deal's value its \"Job value\".",
+    "Create the \"Jobs\" pipeline with its 7 stages, each stage's chance of winning and its usual meeting.",
+    "Create the \"Repeat jobs\" pipeline with its 5 stages, each stage's chance of winning and its usual meeting.",
+    "Add the 6 custom fields, with their options, and check each against what the client records today.",
+    "Load the price list: 7 products, with the client's own prices and VAT at 20%.",
+    "Import their clients and contacts, then their open jobs at the right stage.",
+    "Connect email and calendar, so emails and meetings are logged without typing.",
+    "Publish the website forms (Contact us, Send us your brief, Newsletter sign-up) and test each from the client's site.",
+    "Turn on the help desk with these categories and reply times, and write the help articles from the client's own policies.",
+    "Switch on the 7 workflows and 4 sequences one at a time, after the client has read each email.",
+    "Start every agent in suggest mode. After two weeks, let the ones the team trusts make small changes on their own.",
+    "Train the team: one session for selling, one for service, and a weekly look at the forecast for the first month."
+  ]
+}

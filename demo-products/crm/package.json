@@ -18,7 +18,8 @@
     "demo:sample": "node src/build/cli.ts sample",
     "demo:list": "node src/build/cli.ts list",
     "artifact": "npm run build && node src/build/cli.ts artifact",
-    "e2e": "node test-e2e/walkthrough.ts"
+    "e2e": "node test-e2e/walkthrough.ts",
+    "templates": "node src/build/cli.ts templates"
   },
   "dependencies": {
     "playwright-core": "1.56",

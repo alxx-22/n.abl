@@ -1,0 +1,781 @@
+{
+  "v": 1,
+  "title": "Sales and lettings agents: CRM blueprint",
+  "kind": {
+    "id": "realestate",
+    "label": "Real estate and lettings"
+  },
+  "niche": {
+    "id": "sales-lettings",
+    "label": "Sales and lettings agents",
+    "blurb": "A high-street agent that sells homes and lets them for landlords.",
+    "words": [
+      "estate agent",
+      "estate agents",
+      "estate and letting agents",
+      "estate and lettings agents",
+      "property for sale",
+      "homes for sale",
+      "sales and lettings",
+      "sell and let",
+      "selling and letting",
+      "selling your home",
+      "sell your home",
+      "selling your property",
+      "sell your property",
+      "thinking of selling",
+      "vendors",
+      "sales progression",
+      "market appraisal",
+      "asking price",
+      "sale agreed",
+      "under offer",
+      "sold stc",
+      "sold prices",
+      "free valuation",
+      "instant valuation",
+      "sold subject to contract",
+      "conveyancing",
+      "mortgage advice",
+      "stamp duty"
+    ]
+  },
+  "business": null,
+  "made": "2027-01-04",
+  "terms": {
+    "deal": "Instruction",
+    "deals": "Instructions",
+    "company": "Client",
+    "companies": "Clients",
+    "contact": "Contact",
+    "contacts": "Contacts",
+    "value": "Fee",
+    "sector": "Client type",
+    "annual": "Fees a year",
+    "renewal": "Tenancy renewal"
+  },
+  "pipelines": [
+    {
+      "name": "Instructions",
+      "purpose": "Winning new business",
+      "stages": [
+        {
+          "label": "Valuation booked",
+          "probability": 10,
+          "kind": "open",
+          "meeting": "Valuation"
+        },
+        {
+          "label": "Valuation done",
+          "probability": 20,
+          "kind": "open",
+          "meeting": "Valuation follow-up"
+        },
+        {
+          "label": "Instructed",
+          "probability": 35,
+          "kind": "open",
+          "meeting": "Photos and floor plan"
+        },
+        {
+          "label": "On the market",
+          "probability": 50,
+          "kind": "open",
+          "meeting": "Viewing feedback"
+        },
+        {
+          "label": "Offer accepted",
+          "probability": 70,
+          "kind": "open",
+          "meeting": "Sales progression call"
+        },
+        {
+          "label": "Progressing",
+          "probability": 85,
+          "kind": "open",
+          "meeting": "Completion planning"
+        },
+        {
+          "label": "Completed",
+          "probability": 100,
+          "kind": "won",
+          "meeting": null
+        },
+        {
+          "label": "Lost",
+          "probability": 0,
+          "kind": "lost",
+          "meeting": null
+        }
+      ]
+    },
+    {
+      "name": "Tenancy renewals",
+      "purpose": "Keeping and growing clients",
+      "stages": [
+        {
+          "label": "Renewal due",
+          "probability": 40,
+          "kind": "open",
+          "meeting": null
+        },
+        {
+          "label": "In conversation",
+          "probability": 60,
+          "kind": "open",
+          "meeting": null
+        },
+        {
+          "label": "Terms sent",
+          "probability": 80,
+          "kind": "open",
+          "meeting": null
+        },
+        {
+          "label": "Renewed",
+          "probability": 100,
+          "kind": "won",
+          "meeting": null
+        },
+        {
+          "label": "Not renewing",
+          "probability": 0,
+          "kind": "lost",
+          "meeting": null
+        }
+      ]
+    }
+  ],
+  "fields": [
+    {
+      "record": "Contact",
+      "label": "Client role",
+      "type": "select",
+      "options": [
+        "Vendor",
+        "Landlord",
+        "Buyer",
+        "Tenant",
+        "Developer",
+        "Agent"
+      ]
+    },
+    {
+      "record": "Contact",
+      "label": "Budget (£)",
+      "type": "number",
+      "options": null
+    },
+    {
+      "record": "Contact",
+      "label": "Buying position",
+      "type": "select",
+      "options": [
+        "First-time buyer",
+        "Nothing to sell",
+        "Sold, subject to contract",
+        "On the market",
+        "Not yet on the market",
+        "Investor"
+      ]
+    },
+    {
+      "record": "Instruction",
+      "label": "Instruction",
+      "type": "select",
+      "options": [
+        "Sale",
+        "Let only",
+        "Fully managed",
+        "New homes"
+      ]
+    },
+    {
+      "record": "Instruction",
+      "label": "Property type",
+      "type": "select",
+      "options": [
+        "Detached",
+        "Semi-detached",
+        "Terraced",
+        "Flat",
+        "Bungalow",
+        "Commercial"
+      ]
+    },
+    {
+      "record": "Instruction",
+      "label": "Bedrooms",
+      "type": "number",
+      "options": null
+    },
+    {
+      "record": "Instruction",
+      "label": "Asking price (£)",
+      "type": "number",
+      "options": null
+    },
+    {
+      "record": "Instruction",
+      "label": "Rent a month (£)",
+      "type": "number",
+      "options": null
+    },
+    {
+      "record": "Instruction",
+      "label": "Fee (%)",
+      "type": "number",
+      "options": null
+    }
+  ],
+  "products": [
+    {
+      "name": "Sole agency sale",
+      "category": "Sales",
+      "price": 3600,
+      "unit": "one-off",
+      "description": "No sale, no fee: 1.2% of the sale price",
+      "typical": "one"
+    },
+    {
+      "name": "Let only",
+      "category": "Lettings",
+      "price": 1100,
+      "unit": "one-off",
+      "description": "Marketing, viewings and referencing, for one month's rent",
+      "typical": "one"
+    },
+    {
+      "name": "Fully managed lettings",
+      "category": "Lettings",
+      "price": 150,
+      "unit": "a month",
+      "description": "Rent collection, repairs and inspections: 12% of the rent",
+      "typical": "12 months"
+    },
+    {
+      "name": "Tenancy renewal",
+      "category": "Lettings",
+      "price": 180,
+      "unit": "one-off",
+      "description": "New agreement, rent review and updated certificates",
+      "typical": "one"
+    },
+    {
+      "name": "New homes marketing",
+      "category": "New homes",
+      "price": 18000,
+      "unit": "a project",
+      "description": "Launch, show home and plot sales for a development",
+      "typical": "one"
+    }
+  ],
+  "sources": [
+    "Valuation request",
+    "Portal enquiry",
+    "Board in the street",
+    "Referral",
+    "Past client",
+    "Leaflet drop"
+  ],
+  "lost_reasons": [
+    "Instructed another agent",
+    "Fee",
+    "Valuation too low",
+    "Decided not to move",
+    "Sale fell through",
+    "Withdrawn"
+  ],
+  "competitors": [
+    "Another local agent",
+    "An online agent",
+    "A national chain",
+    "Selling privately",
+    "Not moving"
+  ],
+  "service": {
+    "categories": [
+      "Repair request",
+      "Rent and payments",
+      "Deposit",
+      "Safety certificates",
+      "Viewing request",
+      "Complaint",
+      "Moving out"
+    ],
+    "hours": "Monday to Friday 9am to 6pm, Saturday 9am to 4pm",
+    "sla": [
+      {
+        "priority": "urgent",
+        "first_hours": 1,
+        "resolve_hours": 8
+      },
+      {
+        "priority": "high",
+        "first_hours": 4,
+        "resolve_hours": 24
+      },
+      {
+        "priority": "medium",
+        "first_hours": 8,
+        "resolve_hours": 48
+      },
+      {
+        "priority": "low",
+        "first_hours": 24,
+        "resolve_hours": 120
+      }
+    ],
+    "examples": [
+      "Leak under the kitchen sink",
+      "Deposit deductions at check-out",
+      "No heating or hot water",
+      "Tenant has given notice",
+      "Statement for my accountant",
+      "Colleague moving out in April",
+      "Boiler keeps cutting out",
+      "Viewings for a relocating family"
+    ]
+  },
+  "quotes": {
+    "terms": "Our fee is due on completion: no sale, no fee. Fees exclude VAT.",
+    "valid_days": 30,
+    "max_discount": 15
+  },
+  "scoring": {
+    "fit": [
+      {
+        "label": "In a target sector",
+        "points": 30
+      },
+      {
+        "label": "Company size in range",
+        "points": 20
+      },
+      {
+        "label": "Senior job title",
+        "points": 10
+      },
+      {
+        "label": "Came from a referral or partner",
+        "points": 10
+      }
+    ],
+    "engagement": [
+      {
+        "label": "Each logged touch, up to 20",
+        "points": 3
+      },
+      {
+        "label": "Active in the last 7 days",
+        "points": 20
+      },
+      {
+        "label": "Active in the last 21 days",
+        "points": 12
+      },
+      {
+        "label": "Has replied to us",
+        "points": 6
+      },
+      {
+        "label": "Filled in a form",
+        "points": 8
+      },
+      {
+        "label": "Has a meeting booked",
+        "points": 10
+      }
+    ],
+    "mql": 50,
+    "sql": 70
+  },
+  "sequences": [
+    {
+      "name": "New valuation enquiry",
+      "goal": "Book the valuation within a week of the enquiry",
+      "steps": [
+        {
+          "day": 0,
+          "kind": "email",
+          "subject": "Your valuation with us",
+          "auto": true
+        },
+        {
+          "day": 1,
+          "kind": "call",
+          "subject": "Booking call",
+          "auto": false
+        },
+        {
+          "day": 3,
+          "kind": "email",
+          "subject": "What's sold near you",
+          "auto": true
+        },
+        {
+          "day": 5,
+          "kind": "task",
+          "subject": "Drop a sold-nearby note through the door",
+          "auto": false
+        },
+        {
+          "day": 9,
+          "kind": "email",
+          "subject": "Shall I close this off?",
+          "auto": true
+        }
+      ]
+    },
+    {
+      "name": "After the valuation",
+      "goal": "Win the instruction",
+      "steps": [
+        {
+          "day": 0,
+          "kind": "email",
+          "subject": "Your valuation from us",
+          "auto": false
+        },
+        {
+          "day": 2,
+          "kind": "call",
+          "subject": "Follow-up call",
+          "auto": false
+        },
+        {
+          "day": 5,
+          "kind": "email",
+          "subject": "Answers to the usual questions",
+          "auto": false
+        },
+        {
+          "day": 6,
+          "kind": "task",
+          "subject": "Check ID and ownership",
+          "auto": false
+        },
+        {
+          "day": 10,
+          "kind": "email",
+          "subject": "Ready to go live?",
+          "auto": false
+        }
+      ]
+    },
+    {
+      "name": "Tenancy renewal",
+      "goal": "Renew the tenancy at the right rent",
+      "steps": [
+        {
+          "day": 0,
+          "kind": "email",
+          "subject": "Your tenancy renewal",
+          "auto": false
+        },
+        {
+          "day": 3,
+          "kind": "task",
+          "subject": "Prepare a rent review",
+          "auto": false
+        },
+        {
+          "day": 4,
+          "kind": "call",
+          "subject": "Renewal call",
+          "auto": false
+        },
+        {
+          "day": 6,
+          "kind": "email",
+          "subject": "Renewal terms",
+          "auto": false
+        }
+      ]
+    },
+    {
+      "name": "Win back lost instructions",
+      "goal": "Value it again six months on",
+      "steps": [
+        {
+          "day": 0,
+          "kind": "email",
+          "subject": "Still thinking of moving?",
+          "auto": true
+        },
+        {
+          "day": 5,
+          "kind": "task",
+          "subject": "Send a sold-nearby update",
+          "auto": false
+        },
+        {
+          "day": 12,
+          "kind": "email",
+          "subject": "One thing that might change the answer",
+          "auto": true
+        }
+      ]
+    }
+  ],
+  "workflows": [
+    {
+      "name": "Route new inbound leads",
+      "when": "When a contact is created",
+      "then": [
+        "Assign an owner, round the sales team",
+        "Set lead status to new",
+        "Create a task: \"Call {name} within the hour\", due today",
+        "Enrol in the \"New valuation enquiry\" sequence"
+      ],
+      "on": true
+    },
+    {
+      "name": "Completed: thank them and ask for a review",
+      "when": "When an instruction reaches Completed",
+      "then": [
+        "Create a task: \"Thank-you call and review request: {name}\", due in 2 days",
+        "Notify the owner: \"Completed: {name}\""
+      ],
+      "on": true
+    },
+    {
+      "name": "Chase quiet deals",
+      "when": "When an instruction has had nothing logged for 14 days",
+      "then": [
+        "Create a task: \"Re-engage {name}\", due in 1 day",
+        "Draft an email for approval: \"A new angle for {company}\""
+      ],
+      "on": true
+    },
+    {
+      "name": "Urgent tickets to the service lead",
+      "when": "When a ticket's priority is urgent",
+      "then": [
+        "Assign to the property manager",
+        "Notify the owner: \"Urgent ticket: {name}\""
+      ],
+      "on": true
+    },
+    {
+      "name": "Renewal coming up",
+      "when": "When a customer's renewal is 90 days away",
+      "then": [
+        "Create a deal in Tenancy renewals: \"{name}: renewal\"",
+        "Create a task: \"Prepare a rent review for {name}\", due in 3 days",
+        "Enrol in the \"Tenancy renewal\" sequence"
+      ],
+      "on": true
+    },
+    {
+      "name": "Hot lead alert",
+      "when": "When a lead's score goes over 70",
+      "then": [
+        "Set lifecycle stage to Sales qualified",
+        "Notify the owner: \"Hot lead: {name}\""
+      ],
+      "on": true
+    },
+    {
+      "name": "Lost deals: try again in six months",
+      "when": "When an instruction reaches Lost",
+      "then": [
+        "Wait 180 days",
+        "Enrol in the \"Win back lost instructions\" sequence"
+      ],
+      "on": false
+    },
+    {
+      "name": "\"Book a valuation\" form",
+      "when": "When someone fills in \"Book a valuation\"",
+      "then": [
+        "If source is referral",
+        "Create a deal in Instructions: \"{name}: valuation\""
+      ],
+      "on": true
+    }
+  ],
+  "forms": [
+    {
+      "name": "Contact us",
+      "creates": "a conversation in the inbox",
+      "fields": [
+        "Your name",
+        "Email",
+        "Phone (optional)",
+        "How can we help"
+      ]
+    },
+    {
+      "name": "Book a valuation",
+      "creates": "a contact",
+      "fields": [
+        "Your name",
+        "Email",
+        "Phone",
+        "Are you selling or letting (Selling, Letting, Not sure yet)",
+        "When are you hoping to move (optional) (As soon as possible, In the next three months, In three to six months, Just curious)",
+        "Tell us about the property (optional)"
+      ]
+    },
+    {
+      "name": "Newsletter sign-up",
+      "creates": "a contact",
+      "fields": [
+        "First name (optional)",
+        "Email"
+      ]
+    }
+  ],
+  "articles": [
+    {
+      "title": "What happens at a valuation",
+      "category": "Selling"
+    },
+    {
+      "title": "Reporting a repair",
+      "category": "Tenants"
+    },
+    {
+      "title": "How your deposit is protected",
+      "category": "Tenants"
+    },
+    {
+      "title": "Safety checks for landlords",
+      "category": "Landlords"
+    }
+  ],
+  "agents": [
+    {
+      "name": "Follow-up writer",
+      "does": "Spots deals gone quiet and drafts a follow-up with a fresh angle, never \"just checking in\".",
+      "on": true,
+      "mode": "suggests"
+    },
+    {
+      "name": "Pipeline keeper",
+      "does": "Moves close dates that have passed, flags deals stuck in a stage and sets missing next steps.",
+      "on": true,
+      "mode": "suggests"
+    },
+    {
+      "name": "Lead qualifier",
+      "does": "Scores new leads, gives each an owner, marks the hot ones sales-qualified and drafts the first reply.",
+      "on": true,
+      "mode": "suggests"
+    },
+    {
+      "name": "Service triage",
+      "does": "Sorts new tickets by category and priority, routes them and drafts replies from your help articles and policies.",
+      "on": true,
+      "mode": "suggests"
+    },
+    {
+      "name": "Renewals watcher",
+      "does": "Opens a renewal deal ahead of each renewal date and flags customers whose health is slipping.",
+      "on": true,
+      "mode": "suggests"
+    },
+    {
+      "name": "Data steward",
+      "does": "Finds duplicate contacts to merge and records with no owner.",
+      "on": true,
+      "mode": "suggests"
+    },
+    {
+      "name": "Deal coach",
+      "does": "Reads each big deal like a sales manager: one contact, a rival with no decision maker, no quote yet.",
+      "on": true,
+      "mode": "suggests"
+    },
+    {
+      "name": "Meeting logger",
+      "does": "Logs calls from the calendar and asks you to write up meetings that happened with no notes.",
+      "on": true,
+      "mode": "suggests"
+    },
+    {
+      "name": "Meeting prep",
+      "does": "Writes a one-page brief before each meeting: who is coming, where the deal stands, what to ask.",
+      "on": true,
+      "mode": "suggests"
+    },
+    {
+      "name": "Forecast analyst",
+      "does": "Reads the pipeline each week and writes what moved, what slipped and what is at risk.",
+      "on": true,
+      "mode": "suggests"
+    }
+  ],
+  "dashboards": [
+    {
+      "name": "Sales overview",
+      "reports": [
+        "Open pipeline",
+        "Won in the last 90 days",
+        "Deals won in the last 90 days",
+        "Revenue won by month",
+        "Won by owner, last 90 days",
+        "Open pipeline by stage",
+        "Activity in the last 30 days",
+        "Where won revenue comes from",
+        "Why we lose",
+        "Open deals by forecast category"
+      ]
+    },
+    {
+      "name": "Service",
+      "reports": [
+        "Open tickets",
+        "Average satisfaction (out of 5)",
+        "Tickets in the last 90 days",
+        "Tickets opened by week",
+        "Open tickets by priority",
+        "Tickets by category, last 90 days",
+        "Tickets by channel"
+      ]
+    },
+    {
+      "name": "Marketing",
+      "reports": [
+        "New contacts in the last 30 days",
+        "Contacts by lifecycle stage",
+        "New contacts by week",
+        "Contacts by source",
+        "Won revenue by campaign"
+      ]
+    }
+  ],
+  "modules": [
+    "Help desk",
+    "Marketing",
+    "Quotes",
+    "Sequences",
+    "Renewals"
+  ],
+  "questions": [
+    "Which of these stages do you use, and what has to be true before a instruction moves on? We assumed: Valuation booked, Valuation done, Instructed, On the market, Offer accepted, Progressing.",
+    "How do you price, and do you quote packages or line by line? We assumed: Sole agency sale at £3,600 one-off, Let only at £1,100 one-off, Fully managed lettings at £150 a month, Tenancy renewal at £180 one-off.",
+    "Where do instructions come from? We assumed: Valuation request, Portal enquiry, Board in the street, Referral, Past client, Leaflet drop.",
+    "Who do you lose to, and why? We assumed another local agent, an online agent, a national chain, selling privately, not moving; because of instructed another agent, fee, valuation too low, decided not to move, sale fell through, withdrawn.",
+    "What do clients ask you most? We assumed: Repair request, Rent and payments, Deposit, Safety certificates, Viewing request, Complaint, Moving out.",
+    "What happens once a instruction is won? We assumed: thank-you call and review request: the client.",
+    "What do you record about each instruction and contact today, and where: spreadsheets, a booking system, email?",
+    "What does a good month look like: how many instructions, worth how much, and how many enquiries to win them?",
+    "Which emails may the CRM send on its own, and which must always wait for a person?"
+  ],
+  "build": [
+    "Set the words: a deal is a \"Instruction\", a company a \"Client\", a contact a \"Contact\" and a deal's value its \"Fee\".",
+    "Create the \"Instructions\" pipeline with its 8 stages, each stage's chance of winning and its usual meeting.",
+    "Create the \"Tenancy renewals\" pipeline with its 5 stages, each stage's chance of winning and its usual meeting.",
+    "Add the 9 custom fields, with their options, and check each against what the client records today.",
+    "Load the price list: 5 products, with the client's own prices and VAT at 20%.",
+    "Import their clients and contacts, then their open instructions at the right stage.",
+    "Connect email and calendar, so emails and meetings are logged without typing.",
+    "Publish the website forms (Contact us, Book a valuation, Newsletter sign-up) and test each from the client's site.",
+    "Turn on the help desk with these categories and reply times, and write the help articles from the client's own policies.",
+    "Switch on the 7 workflows and 4 sequences one at a time, after the client has read each email.",
+    "Start every agent in suggest mode. After two weeks, let the ones the team trusts make small changes on their own.",
+    "Train the team: one session for selling, one for service, and a weekly look at the forecast for the first month."
+  ]
+}
