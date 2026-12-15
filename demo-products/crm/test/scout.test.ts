@@ -52,6 +52,7 @@ test('the fictional site is read for its brand, offer, prices and policies', asy
     assert.equal(p.name, 'Quillfield IT');
     assert.equal(p.industry, 'msp');
     assert.ok(p.industry_signals.includes('managed it'));
+    assert.equal(p.niche, 'managed-it', 'an all-round support firm, though it also sells security and cloud');
     assert.equal(p.phone, '0115 496 0123');
     assert.ok(p.theme?.accent, 'colours from the stylesheet when there is no render');
     assert.ok(Array.isArray(p.theme?.palette) && !p.theme!.palette!.includes(p.theme!.accent!), 'other brand colours, the accent not repeated');
@@ -87,6 +88,7 @@ test('the fictional hotel is read as a hotel: rooms by the night, dining by the 
   const p = await readSample('hotel');
   assert.equal(p.name, 'Wrenmoor Hall');
   assert.equal(p.industry, 'hospitality');
+  assert.equal(p.niche, 'hotel', 'a hotel that also hosts weddings is still a hotel first');
   // Each word that gave it away is shown once: "weddings", not "weddings", "wedding".
   assert.equal(new Set(p.industry_signals.map((w) => w.replace(/s$/, ''))).size, p.industry_signals.length, p.industry_signals.join(', '));
   // From its Hotel markup: a hotel is not marked up as an Organization.
@@ -109,6 +111,9 @@ test('the fictional estate agent is read as one: fees per sale and per calendar 
   const p = await readSample('estate');
   assert.equal(p.name, 'Halverly Estates');
   assert.equal(p.industry, 'realestate');
+  // It sells and lets. It says more about lettings, which a lettings-only agent would too, so its sales words decide it.
+  assert.equal(p.niche, 'sales-lettings');
+  assert.ok(p.niche_signals?.includes('selling your home'), (p.niche_signals ?? []).join(', '));
   assert.equal(p.phone, '0117 496 0731');
   assert.equal(p.town, 'Bristol');
   const offer = (name: string) => p.offering.find((o) => o.name === name);
@@ -118,4 +123,5 @@ test('the fictional estate agent is read as one: fees per sale and per calendar 
   assert.ok(p.pages_read.some((u) => /\/lettings\/?$/.test(u)));
   assert.ok(p.policies.some((x) => x.kind === 'complaints' && /15 working days/.test(x.summary ?? '')));
   assert.equal(compileConfig(p, 'Alex Morgan').preset, 'realestate');
+  assert.equal(compileConfig(p, 'Alex Morgan').niche, 'sales-lettings');
 });

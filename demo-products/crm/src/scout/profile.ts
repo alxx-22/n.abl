@@ -56,8 +56,13 @@ export function nicheFrom(pages: Page[], industry: PresetId, model: ScanResult['
   const scores = nicheScores(text, industry);
   const picked = model?.niche && own.some((n) => n.id === model.niche) ? model.niche : null;
   if (picked) return { niche: picked, signals: signalWords(scores.find((s) => s.niche.id === picked)?.words ?? []).slice(0, 5) };
+  const pick = (s: (typeof scores)[number]) => ({ niche: s.niche.id, signals: signalWords(s.words).slice(0, 5) });
   const [top, second] = scores;
-  if (top && top.score >= 3 && top.score >= (second?.score ?? 0) * 1.4) return { niche: top.niche.id, signals: signalWords(top.words).slice(0, 5) };
+  if (top && top.score >= 3 && top.score >= (second?.score ?? 0) * 1.4) return pick(top);
+  // No clear winner. The first niche is the kind's all-round form (an agent who sells and lets), which does a bit of
+  // everything the others do, so a site that shows it plainly is that, even when one side of it is talked about more.
+  const general = scores.find((s) => s.niche.id === own[0]!.id);
+  if (general && general.score >= 3) return pick(general);
   return { niche: null, signals: [] };
 }
 

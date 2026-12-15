@@ -4,8 +4,10 @@
 // team and volume chosen here are what the demo is full of.
 
 import { useEffect, useMemo, useState } from 'react';
+import { lowerFirst } from '../../../src/shared/agents.ts';
 import { signalWords } from '../../../src/shared/compile.ts';
-import { defaultConfig, PRESET_IDS, PRESETS } from '../../../src/shared/presets.ts';
+import { nicheOf, nichesOf } from '../../../src/shared/niches/index.ts';
+import { defaultConfig, PRESET_IDS, PRESETS, presetLabel } from '../../../src/shared/presets.ts';
 import type { CrmConfig, PresetId } from '../../../src/shared/types.ts';
 import { applyBrand, logoPlate, useViewerMode } from '../brand.ts';
 import { plural } from '../format.ts';
@@ -51,11 +53,12 @@ export function Setup() {
   const next = () => goTo(STEPS[Math.min(STEPS.length - 1, at + 1)].id);
   const back = () => goTo(STEPS[Math.max(0, at - 1)].id);
 
-  // Another kind of business: that preset's process and words, keeping the look, products from the site and the AI's voice.
-  const choosePreset = (preset: PresetId) => {
-    if (preset === draft.preset) return;
+  // Another kind of business, or another niche of this one: its process, words and examples, keeping the look, the
+  // products from the site and the AI's voice. A new kind starts on the niche the website showed, if it is one of its.
+  const choose = (preset: PresetId, niche: string | null = null) => {
+    if (preset === draft.preset && (niche === null || niche === draft.niche)) return;
     const fromSite = draft.products.filter((p) => p.source === 'website');
-    const base = defaultConfig(preset, fromSite.length ? fromSite : null, { name: myName }, profile);
+    const base = defaultConfig(preset, fromSite.length ? fromSite : null, { name: myName }, profile, niche);
     setDraft({ ...base, brand: draft.brand, ai: { ...base.ai, voice: draft.ai.voice } });
   };
   const rename = (name: string) => {
@@ -94,7 +97,7 @@ export function Setup() {
 
         <main className="wiz-main glass card">
           <div className="wiz-body" key={step}>
-          {step === 'found' && <Found draft={draft} choosePreset={choosePreset} myName={myName} rename={rename} />}
+          {step === 'found' && <Found draft={draft} choose={choose} myName={myName} rename={rename} />}
           {step === 'look' && <>
             <Head title="Your look" text="Taken from your website. Click through the options: the whole page changes as you do." />
             <BrandEditor c={draft} put={setDraft} profile={profile} />
@@ -137,11 +140,20 @@ export function Setup() {
   );
 }
 
+/** What the scout guessed, in a sentence: "We guessed events and weddings, and venue styling and decor in particular, from words like …". */
+function guessed(preset: PresetId, niche: string | null | undefined, kindWords: string[], nicheWords: string[]): string {
+  const n = nicheOf(preset, niche);
+  const special = n && n.id !== nichesOf(preset)[0]?.id ? n : null;
+  const words = [...(special ? nicheWords : []), ...signalWords(kindWords)].filter((w, i, all) => all.indexOf(w) === i).slice(0, 3);
+  // Only the first letter is lowered, so "Microsoft" and "MSP" keep theirs.
+  return `We guessed ${lowerFirst(PRESETS[preset].label)}${special ? `, and ${lowerFirst(special.label)} in particular` : ''}${words.length ? `, from words like “${words.join('”, “')}”` : ''}.`;
+}
+
 function Head({ title, text }: { title: string; text: string }) {
   return <div><h1>{title}</h1><p className="muted mt-8" style={{ maxWidth: '64ch' }}>{text}</p></div>;
 }
 
-function Found({ draft, choosePreset, myName, rename }: { draft: CrmConfig; choosePreset: (p: PresetId) => void; myName: string; rename: (n: string) => void }) {
+function Found({ draft, choose, myName, rename }: { draft: CrmConfig; choose: (p: PresetId, niche?: string | null) => void; myName: string; rename: (n: string) => void }) {
   const snap = useSnap();
   const p = snap.ws.profile;
   const fromWeb = draft.products.filter((x) => x.source === 'website').length;
@@ -171,14 +183,30 @@ function Found({ draft, choosePreset, myName, rename }: { draft: CrmConfig; choo
       </div>
       <div>
         <h3 style={{ fontSize: 16 }}>What kind of business are you?</h3>
-        <p className="small muted mt-4">We guessed {PRESETS[snap.config.preset].label.toLowerCase()}{p.industry_signals.length ? ` from words like “${signalWords(p.industry_signals).slice(0, 3).join('”, “')}”` : ''}. It sets your stages, words and examples.</p>
+        <p className="small muted mt-4">{guessed(snap.config.preset, snap.config.niche, p.industry_signals, p.niche_signals ?? [])} It sets your stages, words and examples.</p>
         <div className="pick mt-12">
           {PRESET_IDS.map((id) => (
-            <button key={id} type="button" className={`pick-item${draft.preset === id ? ' on' : ''}`} aria-pressed={draft.preset === id} onClick={() => choosePreset(id)}>
+            <button key={id} type="button" className={`pick-item${draft.preset === id ? ' on' : ''}`} aria-pressed={draft.preset === id} onClick={() => choose(id)}>
               <b>{PRESETS[id].label}</b>
-              <span>{PRESETS[id].stages.filter((s) => s.kind === 'open').map((s) => s.label).slice(0, 4).join(' → ')}</span>
+              <span>{nichesOf(id).map((n) => n.label).slice(0, 3).join(', ')}{nichesOf(id).length > 3 ? '…' : ''}</span>
             </button>
           ))}
+        </div>
+      </div>
+      <div>
+        <h3 style={{ fontSize: 16 }}>Which is closest to what you do?</h3>
+        <p className="small muted mt-4">Each has its own stages, products, tickets and help articles, so the demo looks like your day.</p>
+        <div className="pick mt-12" role="group" aria-label="Your niche">
+          {nichesOf(draft.preset).map((n) => {
+            const open = (n.shape?.stages ?? PRESETS[draft.preset].stages).filter((s) => s.kind === 'open').map((s) => s.label);
+            return (
+              <button key={n.id} type="button" className={`pick-item${(draft.niche ?? nichesOf(draft.preset)[0]?.id) === n.id ? ' on' : ''}`} aria-pressed={(draft.niche ?? nichesOf(draft.preset)[0]?.id) === n.id} onClick={() => choose(draft.preset, n.id)}>
+                <b>{n.label}</b>
+                <span>{n.blurb}</span>
+                <span className="xsmall faint">{open.slice(0, 4).join(' → ')}</span>
+              </button>
+            );
+          })}
         </div>
       </div>
       <label className="col" style={{ gap: 6, maxWidth: 360 }}>
@@ -222,7 +250,7 @@ function Build({ draft, setDraft }: { draft: CrmConfig; setDraft: (c: CrmConfig)
   const agents = Object.values(draft.agents).filter((a) => a.on).length;
   const acting = Object.values(draft.agents).filter((a) => a.on && a.mode === 'auto').length;
   const summary = useMemo(() => [
-    `${PRESETS[draft.preset].label}, ${draft.brand.theme === 'site' ? 'light or dark as your site is' : draft.brand.theme}`,
+    `${presetLabel(draft.preset, draft.niche)}, ${draft.brand.theme === 'site' ? 'light or dark as your site is' : draft.brand.theme}`,
     `${plural(draft.products.filter((x) => x.active !== false).length, 'product')} on sale`,
     `${draft.pipelines.length > 1 ? `${draft.pipelines.length} pipelines` : 'One pipeline'}, ${plural(draft.pipelines[0].stages.filter((s) => s.kind === 'open').length, 'open stage')}`,
     `${plural(draft.team.length, 'person', 'people')} in the team`,

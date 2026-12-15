@@ -11,7 +11,9 @@ export const REALESTATE_NICHES: Niche[] = [
   {
     id: 'sales-lettings', preset: 'realestate', label: 'Sales and lettings agents',
     blurb: 'A high-street agent that sells homes and lets them for landlords.',
-    words: ['estate agent', 'estate agents', 'property for sale', 'homes for sale', 'sales and lettings', 'free valuation', 'instant valuation', 'sold subject to contract', 'conveyancing', 'mortgage advice', 'stamp duty'],
+    // Sales words a lettings-only agent would not use: a combined agent talks about lettings as much as a lettings agent does,
+    // so without these its lettings words would outvote its sales side.
+    words: ['estate agent', 'estate agents', 'estate and letting agents', 'estate and lettings agents', 'property for sale', 'homes for sale', 'sales and lettings', 'sell and let', 'selling and letting', 'selling your home', 'sell your home', 'selling your property', 'sell your property', 'thinking of selling', 'vendors', 'sales progression', 'market appraisal', 'asking price', 'sale agreed', 'under offer', 'sold stc', 'sold prices', 'free valuation', 'instant valuation', 'sold subject to contract', 'conveyancing', 'mortgage advice', 'stamp duty'],
   },
   {
     id: 'lettings', preset: 'realestate', label: 'Lettings and property management',

@@ -71,6 +71,17 @@ export const SERVICES_NICHES: Niche[] = [
         { title: 'Sending us your records', category: 'Bookkeeping', body: 'Snap receipts in the app and connect your bank feed. Anything we cannot match goes on a list we send you each month.' },
       ],
       enquiry: 'Hello, we are a small company looking to change accountant. Could you send your fees for monthly bookkeeping, payroll for eight staff and our year-end accounts?',
+      form: {
+        name: 'Get a fixed-fee quote', thank_you: 'Thank you. We will send your fixed fee within one working day.', deal: '{name}: new client',
+        fields: [
+          { id: 'name', label: 'Your name', type: 'text', required: true },
+          { id: 'email', label: 'Email', type: 'email', required: true },
+          { id: 'phone', label: 'Phone', type: 'phone', required: false },
+          { id: 'business', label: 'You are', type: 'select', required: true, options: ['A sole trader', 'A partnership', 'A limited company', 'A landlord', 'An individual'] },
+          { id: 'needs', label: 'What do you need?', type: 'select', required: true, options: ['Year-end accounts', 'Tax return', 'Bookkeeping', 'VAT returns', 'Payroll', 'All of it'] },
+          { id: 'message', label: 'Anything else we should know?', type: 'textarea', required: false },
+        ],
+      },
     },
   },
   {
@@ -128,6 +139,17 @@ export const SERVICES_NICHES: Niche[] = [
         { title: 'ID checks', category: 'Getting started', body: 'The law requires us to check who you are. Upload a passport or driving licence and a recent bank statement to our secure portal.' },
       ],
       enquiry: 'Hello, one of our employees has raised a grievance that may become a claim. Could we speak to someone about employment advice this week?',
+      form: {
+        name: 'Book a consultation', thank_you: 'Thank you. We will run a conflict check and call you within one working day.', deal: '{name}: new matter',
+        fields: [
+          { id: 'name', label: 'Your name', type: 'text', required: true },
+          { id: 'email', label: 'Email', type: 'email', required: true },
+          { id: 'phone', label: 'Phone', type: 'phone', required: false },
+          { id: 'company', label: 'Business, if any', type: 'text', required: false },
+          { id: 'area', label: 'What is it about?', type: 'select', required: true, options: ['Employment', 'Contracts and commercial', 'A dispute', 'Property', 'Wills and probate', 'Something else'] },
+          { id: 'message', label: 'A few lines about it', type: 'textarea', required: false },
+        ],
+      },
     },
   },
   {
@@ -251,6 +273,17 @@ export const SERVICES_NICHES: Niche[] = [
         { title: 'Landlord certificates', category: 'Landlords', body: 'Gas safety certificates are due every year. We remind you a month before and email the certificate on the day.' },
       ],
       enquiry: 'Hello, our boiler is fifteen years old and keeps losing pressure. Could you come and quote for a new one?',
+      form: {
+        name: 'Get a free quote', thank_you: 'Thank you. We will call you within one working day to book a visit.', deal: '{name}: quote',
+        fields: [
+          { id: 'name', label: 'Your name', type: 'text', required: true },
+          { id: 'email', label: 'Email', type: 'email', required: true },
+          { id: 'phone', label: 'Phone', type: 'phone', required: true },
+          { id: 'job', label: 'What do you need?', type: 'select', required: true, options: ['New boiler or heating', 'Repair or breakdown', 'Annual service', 'Bathroom or kitchen', 'Electrical work', 'Something else'] },
+          { id: 'when', label: 'When would you like it done?', type: 'select', required: true, options: ['As soon as possible', 'In the next month', 'Just getting prices'] },
+          { id: 'message', label: 'Tell us about the job', type: 'textarea', required: false },
+        ],
+      },
     },
   },
 ];
