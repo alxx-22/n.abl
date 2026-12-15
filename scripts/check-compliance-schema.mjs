@@ -177,7 +177,8 @@ create table if not exists public.documents (
                       '202608210003_postal_channel.sql',
                       '202608230001_research_endpoints.sql',
                       '202608230002_portal_assistant.sql',
-                      '202609292100_calls_only_after_tps_and_ctps_screening.sql']
+                      '202609292100_calls_only_after_tps_and_ctps_screening.sql',
+                      '202612151930_demo_sent_from_the_crm.sql']
   for (const f of MIGRATIONS) {
     const p = join(DIR, f)
     writeFileSync(p, sh('cat', [join(ROOT, 'supabase/migrations', f)]))
@@ -1063,6 +1064,31 @@ from public.sales_leads where company like 'Bulk %';
 
   const authOk = val(`select has_function_privilege('authenticated','public.apply_opt_out(uuid, text, text, text, text)','execute')::text;`)
   authOk === 'true' ? ok('authenticated can execute apply_opt_out') : bad('authenticated can execute apply_opt_out')
+
+  /* The stage list lives in two places that must agree character for
+     character (business/07-crm/pipeline-stages.md §2): the CHECK and STAGES
+     in Crm.jsx. A stage the CRM offers and the CHECK refuses makes every save
+     of that lead fail, so the two are compared here rather than by eye. */
+  line('\nDEMO SENT — the stage the Demo tab moves a lead to')
+  const L_DEMO = lead('Demo Ltd')
+  allows('a lead can be moved to Demo Sent',
+    `update public.sales_leads set status='Demo Sent' where id='${L_DEMO}';`)
+  refuses('a stage spelt any other way is still refused',
+    `update public.sales_leads set status='Demo sent' where id='${L_DEMO}';`,
+    /sales_leads_status_check/)
+  const checkDef = val(`select pg_get_constraintdef(oid) from pg_constraint
+                        where conrelid='public.sales_leads'::regclass and conname='sales_leads_status_check';`)
+  const inCheck = [...checkDef.matchAll(/'([^']+)'::text/g)].map((m) => m[1])
+  const crmSource = sh('cat', [join(ROOT, 'src/pages/Crm.jsx')])
+  const inCrm = [...(crmSource.match(/const STAGES = \[([\s\S]*?)\]/)?.[1] ?? '').matchAll(/'([^']+)'/g)].map((m) => m[1])
+  inCheck.length > 0 && inCheck.join('|') === inCrm.join('|')
+    ? ok('the CHECK and the CRM\'s STAGES list the same stages, in the same order')
+    : bad('the CHECK and the CRM\'s STAGES list the same stages, in the same order', `check: ${inCheck.join(', ')} · crm: ${inCrm.join(', ')}`)
+  const demoCols = val(`select string_agg(column_name || ':' || data_type, ',' order by column_name) from information_schema.columns
+                        where table_schema='public' and table_name='sales_leads' and column_name like 'demo\\_%';`)
+  demoCols === 'demo_expires_at:timestamp with time zone,demo_first_opened_at:timestamp with time zone,demo_key_id:uuid,demo_key_prefix:text,demo_last_used_at:timestamp with time zone,demo_product:text,demo_sent_at:timestamp with time zone,demo_summary:jsonb'
+    ? ok('the lead has the demo columns the demo-keys function writes')
+    : bad('the lead has the demo columns the demo-keys function writes', demoCols)
 
 } catch (e) {
   bad('harness', String(e.stderr || e.message).replace(/\s+/g, ' ').trim().slice(0, 200))

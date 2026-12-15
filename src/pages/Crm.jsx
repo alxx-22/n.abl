@@ -6,6 +6,7 @@ import OutreachLog, { ArgumentLog, ServiceFit, useOutreachLead } from '../compon
 import { SplitView, RecordBar, SectionTabs, SectionPanel, usePickScroll, useRibbonHeight } from '../components/ui/Workspace.jsx'
 import LeadGen from '../components/LeadGen.jsx'
 import PhoneLine from '../components/PhoneLine.jsx'
+import SendDemo from '../components/SendDemo.jsx'
 import {
   Logo, Field, Badge, EdgeCard, Reveal, ConfirmModal, useToast, Loading, Empty,
 } from '../components/ui/index.jsx'
@@ -21,8 +22,9 @@ import '../styles/crm.css'
 
    Two rules this file exists to protect:
    1. STAGES below must stay byte-identical to the CHECK
-      constraint on sales_leads.status (202606010001). A single
-      changed character makes every write on that lead fail.
+      constraint on sales_leads.status (last replaced by
+      202612151930_demo_sent_from_the_crm). A single changed
+      character makes every write on that lead fail.
    2. Outreach never sends. A draft is composed, a human approves
       it, and approval unlocks a mail-client handoff — nothing more.
    ============================================================ */
@@ -34,7 +36,7 @@ const STORAGE_KEY = 'nabl.sales-intelligence.v3'
 const RESEARCH_URL = import.meta.env.VITE_RESEARCH_URL || ''
 
 /* sales_leads.status CHECK constraint — verified against
-   supabase/migrations/202606010001_sales_intelligence.sql. */
+   supabase/migrations/202612151930_demo_sent_from_the_crm.sql. */
 const STAGES = [
   'New Lead',
   'Researching',
@@ -42,6 +44,7 @@ const STAGES = [
   'Contacted',
   'Follow Up Required',
   'Replied',
+  'Demo Sent',
   'Meeting Scheduled',
   'Proposal Sent',
   'Won',
@@ -79,6 +82,7 @@ const TABS = [
   { id: 'overview', label: 'Overview' },
   { id: 'fit', label: 'Service fit' },
   { id: 'outreach', label: 'Outreach' },
+  { id: 'demo', label: 'Demo' },
   { id: 'argument', label: 'Argument log' },
   { id: 'contacts', label: 'Contacts' },
   { id: 'notes', label: 'Notes' },
@@ -126,9 +130,10 @@ const MARKETING_STATUSES = [
   ['opted_out', 'Opted out — set by the opt-out path, not by hand'],
 ]
 
-/* Stages that mean "this lead has been approached at least once". */
+/* Stages that mean "this lead has been approached at least once". Demo
+   Sent is here but not in REPLIED_ON: a demo can be the first approach. */
 const AFTER_CONTACT = [
-  'Contacted', 'Follow Up Required', 'Replied',
+  'Contacted', 'Follow Up Required', 'Replied', 'Demo Sent',
   'Meeting Scheduled', 'Proposal Sent', 'Won', 'Lost',
 ]
 const REPLIED_ON = ['Replied', 'Meeting Scheduled', 'Proposal Sent', 'Won']
@@ -1035,6 +1040,9 @@ function LeadDetail({ lead, tab, onTab, onBack, onSave, onMove, onDelete, onReco
         {tab === 'contacts' && <ContactsPanel lead={lead} onSave={onSave} onRecordSend={onRecordSend} />}
         {tab === 'outreach' && (
           <OutreachPanel lead={lead} onSave={onSave} onRecordSend={onRecordSend} onResearch={onResearch} />
+        )}
+        {tab === 'demo' && (
+          <SendDemo key={lead.id} lead={lead} stages={STAGES} withActivity={withActivity} onSave={onSave} onRecordSend={onRecordSend} />
         )}
         {tab === 'argument' && <ArgumentLog key={lead.id} leadId={lead.id} />}
         {tab === 'notes' && <NotesPanel lead={lead} onSave={onSave} />}

@@ -307,9 +307,9 @@ async function run() {
     const boardStages = await page.evaluate(() =>
       [...document.querySelectorAll('.crm-board .crm-stage__name')].map((n) => n.textContent.trim()))
     const STAGES = ['New Lead', 'Researching', 'Ready To Contact', 'Contacted',
-      'Follow Up Required', 'Replied', 'Meeting Scheduled', 'Proposal Sent', 'Won', 'Lost']
+      'Follow Up Required', 'Replied', 'Demo Sent', 'Meeting Scheduled', 'Proposal Sent', 'Won', 'Lost']
     const missing = STAGES.filter((s) => !boardStages.includes(s))
-    check('all ten pipeline stages render on the board', missing.length === 0, missing.join(','))
+    check('all eleven pipeline stages render on the board', missing.length === 0, missing.join(','))
     await page.evaluate(() => {
       const b = [...document.querySelectorAll('.crm-view')].find((x) => /Leads/i.test(x.textContent))
       if (b) b.click()
@@ -453,6 +453,84 @@ async function run() {
         })
         check('and the save button becomes usable', nowEnabled === true)
 
+        await page.click('#crm-tab-overview').catch(() => {})
+        await page.waitForTimeout(300)
+      }
+    }
+
+    /* Sending a demo asks the same gate as an email, before a code exists.
+       The fixture lead is do_not_contact, so the first try must be refused
+       with no code issued and nothing recorded. Once its compliance record is
+       saved as permitted, the code is issued, the email is recorded, and a
+       lead at Replied moves on to Demo Sent. */
+    {
+      const panelText = () => page.evaluate(() => document.querySelector('#crm-panel-demo')?.innerText || '')
+      const card = await page.$('.lead-row, .board__card, [class*="lead"]')
+      if (card) await card.click().catch(() => {})
+      await page.waitForTimeout(600)
+      const demoTab = await page.$('#crm-tab-demo')
+      check('a Demo tab exists on a lead', Boolean(demoTab))
+      if (demoTab) {
+        await page.click('#crm-tab-overview').catch(() => {})
+        await page.waitForTimeout(300)
+        await page.selectOption('select[id^="stage-"]', 'Replied').catch(() => {})
+        await page.waitForTimeout(600)
+
+        await page.click('#crm-tab-demo')
+        await page.waitForSelector('[id^="demo-email-"]', { timeout: 5000 }).catch(() => {})
+        const form = await page.evaluate(() => ({
+          name: document.querySelector('[id^="demo-name-"]')?.value,
+          email: document.querySelector('[id^="demo-email-"]')?.value,
+          site: document.querySelector('[id^="demo-site-"]')?.value,
+        }))
+        check('the demo form starts from the lead\'s contact and website',
+          form.name === 'Lucius Fox' && form.email === 'lucius@waynelogistics.example' && form.site === 'waynelogistics.example',
+          JSON.stringify(form))
+
+        const sendsBefore = db.marketing_sends.length
+        await page.click('#crm-panel-demo button.btn--accent')
+        await page.waitForTimeout(900)
+        const refused = await page.evaluate(() =>
+          [...document.querySelectorAll('#crm-panel-demo .crm-warn')].map((n) => n.innerText).join(' | '))
+        check('a demo for a lead the gate refuses is refused', /send gate refuses/i.test(refused), refused)
+        check('and no code is issued or email recorded',
+          !/DEMO-7KQM/.test(await panelText()) && db.marketing_sends.length === sendsBefore && !db.sales_leads[0].demo_key_id)
+
+        // Permit the lead the way a person would, on its Compliance tab.
+        await page.click('#crm-tab-compliance')
+        await page.waitForTimeout(400)
+        await page.selectOption('select[id^="lb-"]', 'not_personal_data').catch(() => {})
+        await page.selectOption('select[id^="pn-"]', 'not_required').catch(() => {})
+        await page.selectOption('select[id^="ms-"]', 'permitted').catch(() => {})
+        await page.waitForTimeout(300)
+        await page.evaluate(() => {
+          const b = [...document.querySelectorAll('button')].find((x) => /Save compliance record/i.test(x.textContent))
+          if (b) b.click()
+        })
+        await page.waitForTimeout(900)
+
+        await page.click('#crm-tab-demo')
+        await page.waitForSelector('#crm-panel-demo button.btn--accent', { timeout: 5000 }).catch(() => {})
+        await page.click('#crm-panel-demo button.btn--accent')
+        await page.waitForTimeout(1200)
+        const after = await panelText()
+        check('once permitted, the code is shown once', /DEMO-7KQM-4XRT-9WHN/.test(after) && /shown once/i.test(after), after.slice(0, 200))
+        const sent = db.marketing_sends.filter((r) => r.channel === 'email' && r.recipient === 'lucius@waynelogistics.example')
+        check('and the email is recorded before the draft opens', sent.length === 1 && db.marketing_sends.length === sendsBefore + 1)
+        check('the lead keeps the code\'s prefix, not the code',
+          db.sales_leads[0].demo_key_prefix === 'DEMO' && !JSON.stringify(db.sales_leads[0]).includes('7KQM'))
+        check('the Demo tab shows the code is live', /Works until/.test(after))
+
+        await page.click('#crm-tab-overview').catch(() => {})
+        await page.waitForTimeout(400)
+        const stage = await page.evaluate(() => document.querySelector('select[id^="stage-"]')?.value || 'SELECT NOT FOUND')
+        check('and the lead moves from Replied to Demo Sent', stage === 'Demo Sent', stage)
+        const logged = await page.evaluate(() => document.body.innerText)
+        await page.click('#crm-tab-activity').catch(() => {})
+        await page.waitForTimeout(400)
+        const activity = await page.evaluate(() => document.querySelector('#crm-panel-activity')?.innerText || '')
+        check('the activity log says what was sent, to whom and until when',
+          /Demo sent/i.test(activity) && /lucius@waynelogistics\.example/.test(activity) && /DEMO…/.test(activity), activity.slice(0, 200) || logged.slice(0, 80))
         await page.click('#crm-tab-overview').catch(() => {})
         await page.waitForTimeout(300)
       }

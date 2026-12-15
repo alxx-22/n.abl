@@ -157,6 +157,24 @@ function applyFilters(rows, url) {
  *   password      - password the team auth accepts
  *   log           - array to push a request trace into
  */
+/* The conditions a UI can get wrong, as the real gate words them. Shared by
+   the marketing_sends insert and the demo-keys stand-in, which asks the gate
+   before it issues a code. */
+function gateRefusal(db, row) {
+  const lead = db.sales_leads.find((l) => l.id === row.lead_id)
+  return !lead ? `no such lead: ${row.lead_id}`
+    : lead.opt_out ? 'the lead has objected'
+    : lead.marketing_status !== 'permitted' ? `marketing_status is ${lead.marketing_status}`
+    : lead.lawful_basis === 'unassessed' ? 'no lawful basis is recorded'
+    : lead.privacy_notice_status === 'not_given' ? 'no privacy notice has been given'
+    : row.channel === 'email' && lead.subscriber_type !== 'corporate'
+      && lead.lawful_basis !== 'consent'
+      ? 'this is an individual subscriber and there is no consent'
+    : row.channel === 'phone' ? 'phone needs TPS and CTPS screening'
+    : !row.opt_out_included ? 'the message carries no opt-out route'
+    : null
+}
+
 export async function installMock(page, opts = {}) {
   const db = opts.db || makeDb()
   const validKey = opts.validKey ?? 'ACME-DEMO-2026'
@@ -270,18 +288,7 @@ export async function installMock(page, opts = {}) {
          check-compliance-schema.mjs is what proves the real gate. */
       if (table === 'marketing_sends') {
         for (const row of list) {
-          const lead = db.sales_leads.find((l) => l.id === row.lead_id)
-          const why = !lead ? `no such lead: ${row.lead_id}`
-            : lead.opt_out ? 'the lead has objected'
-            : lead.marketing_status !== 'permitted' ? `marketing_status is ${lead.marketing_status}`
-            : lead.lawful_basis === 'unassessed' ? 'no lawful basis is recorded'
-            : lead.privacy_notice_status === 'not_given' ? 'no privacy notice has been given'
-            : row.channel === 'email' && lead.subscriber_type !== 'corporate'
-              && lead.lawful_basis !== 'consent'
-              ? 'this is an individual subscriber and there is no consent'
-            : row.channel === 'phone' ? 'phone needs TPS and CTPS screening'
-            : !row.opt_out_included ? 'the message carries no opt-out route'
-            : null
+          const why = gateRefusal(db, row)
           if (why) {
             log.push(`GATE refused ${row.channel} -> ${row.recipient}: ${why}`)
             return route.fulfill({ status: 400, headers: CORS, contentType: 'application/json',
@@ -317,6 +324,53 @@ export async function installMock(page, opts = {}) {
     }
 
     return route.fulfill({ status: 200, headers: CORS, contentType: 'application/json', body: '[]' })
+  })
+
+  // ---------- Edge function: demo-keys ----------
+  /* A stand-in for supabase/functions/demo-keys (its logic is tested on its
+     own by check-demo-keys.mjs). It asks the same gate before it issues a
+     code and keeps the demo on the lead row, so the Demo tab is exercised
+     against the same refusals as the Outreach tab. */
+  await page.route('**/functions/v1/demo-keys', async (route) => {
+    const req = route.request()
+    if (req.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: CORS, body: '' })
+    let body = {}
+    try { body = JSON.parse(req.postData() || '{}') } catch {}
+    const lead = db.sales_leads.find((l) => l.id === body.lead_id)
+    const reply = (status, data) => route.fulfill({ status, headers: CORS, contentType: 'application/json', body: JSON.stringify(data) })
+    log.push(`FN demo-keys ${body.action}`)
+    if (!lead) return reply(404, { error: 'No such lead.' })
+    const view = () => (lead.demo_key_id ? {
+      products: String(lead.demo_product || '').split(',').filter(Boolean), prefix: lead.demo_key_prefix,
+      sent_at: lead.demo_sent_at, expires_at: lead.demo_expires_at, first_opened_at: lead.demo_first_opened_at || null,
+      last_used_at: lead.demo_last_used_at || null, summary: lead.demo_summary || null,
+      revoked: Boolean(lead.demo_summary?.revoked_at), live: !lead.demo_summary?.revoked_at && Date.parse(lead.demo_expires_at) > Date.now(),
+    } : null)
+    if (body.action === 'status') return reply(200, { demo: view() })
+    if (body.action === 'issue') {
+      const why = gateRefusal(db, { lead_id: lead.id, channel: 'email', recipient: body.email, opt_out_included: true })
+      if (why) return reply(403, { error: `The send gate refuses email to ${body.email} for this lead. Its Compliance tab shows what is missing.` })
+      const key = 'DEMO-7KQM-4XRT-9WHN'
+      Object.assign(lead, {
+        demo_key_id: `key-${idSeq++}`, demo_product: body.products.join(','), demo_key_prefix: 'DEMO',
+        demo_sent_at: new Date().toISOString(), demo_expires_at: new Date(Date.now() + Number(body.days || 14) * 86400000).toISOString(),
+        demo_first_opened_at: null, demo_last_used_at: null, demo_summary: null,
+      })
+      const links = Object.fromEntries(body.products.map((p) => [p, `https://nabl.agency/demo/${p === 'crm' ? 'crm/' : 'reception'}#key=${key}`]))
+      return reply(200, {
+        demo: view(), key, links, magic_link: links[body.products[0]], building: body.products.includes('crm'),
+        email: { subject: `Your demo for ${lead.company}`, body: `Hi ${String(body.person_name).split(' ')[0]},\n\nYour code: ${key}` },
+      })
+    }
+    if (body.action === 'revoke') {
+      lead.demo_summary = { ...(lead.demo_summary || {}), revoked_at: new Date().toISOString() }
+      return reply(200, { demo: view() })
+    }
+    if (body.action === 'extend') {
+      lead.demo_expires_at = new Date(Date.parse(lead.demo_expires_at) + 7 * 86400000).toISOString()
+      return reply(200, { demo: view() })
+    }
+    return reply(400, { error: 'Unknown action.' })
   })
 
   // ---------- Storage ----------

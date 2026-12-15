@@ -189,6 +189,16 @@
 /* ---------- Outreach ---------- */
 .crm-outreach { display: grid; gap: var(--s-4); grid-template-columns: 1fr; align-items: start; }
 @media (min-width: 940px) { .crm-outreach { grid-template-columns: minmax(0, 1fr) 17rem; } }
+/* The Demo tab (components/SendDemo.jsx) */
+.crm-demo__state { font-size: var(--t-lg); margin: 0 0 var(--s-4); }
+.crm-demo__form { display: grid; gap: var(--s-1); max-width: 34rem; margin-top: var(--s-5); }
+.crm-demo__issued { margin: 0 0 var(--s-5); }
+.crm-demo__issued p { margin: 0 0 var(--s-3); }
+.crm-demo__rows { display: grid; gap: var(--s-2); }
+.crm-demo__rows > div { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-3); }
+.crm-demo__issued code { font-size: var(--t-lg); color: var(--cream-100); }
+.crm-demo__link { overflow-wrap: anywhere; color: var(--cream-200); font-size: var(--t-sm); }
+
 /* Double class: beats `textarea.input`, which also sets min-height. */
 .input.crm-draft { min-height: 17rem; font-family: var(--font-mono); font-size: var(--t-sm); line-height: 1.55; }
 
@@ -307,6 +317,7 @@
 .badge.badge--researching { background: rgba(var(--cream-rgb), 0.06); color: var(--cream-400); }
 .badge.badge--readytocontact,
 .badge.badge--replied,
+.badge.badge--demosent,
 .badge.badge--meetingscheduled,
 .badge.badge--proposalsent {
   background: rgba(var(--accent-rgb), 0.14);
