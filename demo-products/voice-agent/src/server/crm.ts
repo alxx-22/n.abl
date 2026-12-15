@@ -176,7 +176,7 @@ function startCrmScan(ctx: Ctx, wsId: string, url: string, then?: (profile: Bran
           stageAt = Date.now();
           set({ url, status: 'running', stage, at });
         },
-        ...(ctx.scoutTest ? { allowPrivate: ctx.scoutTest.allowPrivate, paceMs: 0, noRender: true, noModel: true } : {}),
+        ...(ctx.scoutTest ? { allowPrivate: ctx.scoutTest.allowPrivate, paceMs: 0, noRender: !ctx.scoutTest.render, noModel: true } : {}),
       });
       const profile = toProfile(result);
       await set({ url, status: 'done', at, profile });
@@ -194,8 +194,18 @@ function startCrmScan(ctx: Ctx, wsId: string, url: string, then?: (profile: Bran
 
 /** The CRM rebuilt around what the website read found: its look, products and words, the set-up wizard to run again. */
 async function useProfile(ctx: Ctx, ws: CrmWorkspace, profile: BrandProfile, forName: string | null, by: string | null) {
+  const crm = crmOf(ctx);
   const config = compileConfig(profile, forName, profile.niche ?? null);
-  return crmOf(ctx).replaceData(ws.id, {
+  // The settings come from the website; the people stay. Anyone renamed, or
+  // who joined when they opened the demo, is still there to pick themselves.
+  const saved = (await crm.change(ws.id, 'config'))?.v as CrmConfig | null | undefined;
+  const before = saved?.team?.length ? saved.team : ws.config.team;
+  const named = new Map(before.map((m) => [m.id, m]));
+  config.team = [
+    ...config.team.map((m) => (named.has(m.id) ? { ...m, name: named.get(m.id)!.name } : m)),
+    ...before.filter((m) => !config.team.some((x) => x.id === m.id)).map((m) => ({ ...m, team: config.teams.includes(m.team) ? m.team : config.teams[0] ?? m.team })),
+  ];
+  return crm.replaceData(ws.id, {
     seed: ws.seed, anchor: day(new Date()), seedConfig: null, keepConfig: null, by, setup: 'todo', profile, config, scan: null,
   });
 }
@@ -362,20 +372,29 @@ export async function handleCrm(ctx: Ctx, req: IncomingMessage, res: ServerRespo
   const usage = (kind: Parameters<typeof ctx.demo.recordUsage>[2], data: Record<string, unknown> = {}) =>
     ctx.demo.recordUsage(who.key.id, null, kind, { crm: ws.id, ...data }, who.visitor).catch(() => {});
 
+  // An open counts once per browser and person each half hour. A page opened
+  // before its person said who they are counts again when they do, so the
+  // team's list of who has looked has their name.
+  const opened = (again: boolean) => {
+    const tag = `${ws.id}:${browser ?? 'none'}:${member ?? ''}`;
+    const last = lastOpened.get(tag);
+    if (last !== undefined && (!again || Date.now() - last <= 30 * 60_000)) return;
+    if (lastOpened.size > 5000) lastOpened.clear();
+    lastOpened.set(tag, Date.now());
+    void usage('crm_opened', { member, browser });
+  };
+
   // ── Opening it ────────────────────────────────────────────────────────
   if (p === '/workspace' && req.method === 'GET') {
     seen(ws.id, browser, member);
-    const tag = `${ws.id}:${browser ?? 'none'}`;
-    if (Date.now() - (lastOpened.get(tag) ?? 0) > 30 * 60_000) {
-      lastOpened.set(tag, Date.now());
-      void usage('crm_opened', { member, browser });
-    }
+    opened(true);
     return json(res, 200, { ...(await state(ctx, who, ws)), here: hereNow(ws.id, browser) }), true;
   }
 
   // ── Keeping a team's pages in step ────────────────────────────────────
   if (p === '/changes' && req.method === 'GET') {
     seen(ws.id, browser, member);
+    if (member) opened(false);
     if (gen !== ws.generation) return json(res, 200, { reload: true, generation: ws.generation }), true;
     const since = Math.max(0, Number(url.searchParams.get('since')) || 0);
     const { changes, seq } = await crm.changesSince(ws.id, since, 5000);

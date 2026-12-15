@@ -11,7 +11,7 @@ import { lineValue, presetFor, QTY_LABEL } from '../../../src/shared/presets.ts'
 import { daysBetween } from '../../../src/shared/random.ts';
 import type { Company, Contact, Deal, LineItem, ObjectType, Ticket } from '../../../src/shared/types.ts';
 import { create, enrol, mergeContacts, moveDeal, removeRecords, setEnrollment, update } from '../actions.ts';
-import { aiOn, summarise, summariseByRule, useAi } from '../ai.ts';
+import { aiInstead, aiOn, summarise, summariseByRule, useAi } from '../ai.ts';
 import { useUi } from '../context.ts';
 import { HEALTH_LABEL, HEALTH_TONE, LIFECYCLE_TONE, PRIORITY_TONE, StageBadge } from '../fields.tsx';
 import { count, dayLabel, money, relDay, when } from '../format.ts';
@@ -226,7 +226,7 @@ function AiRead({ object, id }: { object: ObjectType; id: string }) {
       </div>
       <div className={`ai-text${streaming ? ' streaming' : ''}`}>{text ?? rules}</div>
       {err && <p className="small faint mt-8">{err}</p>}
-      {!aiOn() && !text && <p className="xsmall faint mt-8">From the CRM’s scores and their reasons. Inside claude.ai the AI writes this up.</p>}
+      {!aiOn() && !text && <p className="xsmall faint mt-8">From the CRM’s scores and their reasons. {aiInstead('writes this up')}</p>}
     </section>
   );
 }

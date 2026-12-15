@@ -7,7 +7,7 @@ import { currentQuarter, dealHealth, forecast } from '../../../src/shared/agents
 import { dealStage, FORECAST_LABELS, forecastOf, isOpen, isWon } from '../../../src/shared/objects.ts';
 import type { Forecast as Category, Goal } from '../../../src/shared/types.ts';
 import { update } from '../actions.ts';
-import { forecastCommentary, useAi } from '../ai.ts';
+import { aiInstead, forecastCommentary, useAi } from '../ai.ts';
 import { HEALTH_LABEL, HEALTH_TONE } from '../fields.tsx';
 import { dayLabel, money, pct } from '../format.ts';
 import { aiErrorText } from '../platform.ts';
@@ -80,7 +80,7 @@ export function Forecast() {
           <div className="row" style={{ marginBottom: 8 }}><span className="ai-mark"><Icon name="spark" size={13} />Forecast analyst</span><span className="spacer" /><Button small kind="ghost" icon="refresh" busy={streaming} onClick={write}>Again</Button></div>
           <div className={`ai-text small${streaming ? ' streaming' : ''}`}>{story}</div>
           {err && <p className="xsmall faint mt-8">{err}</p>}
-          <p className="xsmall faint mt-8">{ai === 'on' ? 'Written by the AI from the numbers on this page.' : 'From the forecast rules. Inside claude.ai the AI writes it up.'}</p>
+          <p className="xsmall faint mt-8">{ai === 'on' ? 'Written by the AI from the numbers on this page.' : `From the forecast rules. ${aiInstead('writes it up')}`}</p>
         </section>
       </div>
       {!owner && reps.length > 0 && (

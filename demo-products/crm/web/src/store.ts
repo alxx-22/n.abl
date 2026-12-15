@@ -52,6 +52,8 @@ export type Setup = 'todo' | 'done' | 'skipped';
 
 export interface TeamState {
   setup: Setup;
+  /** Goes up each time the team's data is made again (set-up, reset, a website read). */
+  generation: number;
   status: 'saved' | 'saving' | 'offline';
   /** Who else has it open now, by the names they picked. */
   here: string[];
@@ -61,10 +63,17 @@ export interface TeamState {
 const AS_MADE = { __as_made: 1 } as const;
 const asMade = (v: unknown) => Boolean(v && typeof v === 'object' && (v as Record<string, unknown>).__as_made === 1);
 
-/** Which team member this browser is, by id and name, for the CRM's "you" and for who made each change. */
-export interface Member {
+/** Which team member this browser is, by id and name: the CRM's "you", and who made each change. */
+export interface Who {
   id: string | null;
   name: string | null;
+}
+
+/** On the demo service: the team's state as the server has it, who this page is, and how to change that. */
+export interface Hosted {
+  state: ServerState;
+  who: () => Who;
+  pick: (m: { id: string; name: string }) => void;
 }
 
 interface Remote {
@@ -73,7 +82,8 @@ interface Remote {
   setup: Setup;
   status: TeamState['status'];
   here: string[];
-  member: () => Member;
+  member: () => Who;
+  pick: Hosted['pick'];
 }
 
 export interface Toast {
@@ -117,11 +127,11 @@ export class Store {
   private queue = new Map<string, Override | undefined>();
   private sending = new Map<string, Override | undefined>();
 
-  constructor(ws: WorkspaceFile, server?: { state: ServerState; member: () => Member }) {
+  constructor(ws: WorkspaceFile, server?: Hosted) {
     this.ws = ws;
     this.fallback = fallbackOf(ws);
     if (server) {
-      this.remote = { generation: 0, seq: 0, setup: 'todo', status: 'saved', here: [], member: server.member };
+      this.remote = { generation: 0, seq: 0, setup: 'todo', status: 'saved', here: [], member: server.who, pick: server.pick };
       this.synced = 'team';
       this.saved = { v: 2, anchor: day(new Date()), seed: ws.seed, overrides: {} };
       this.base = [] as unknown as Data;
@@ -215,7 +225,7 @@ export class Store {
 
   private teamState(): TeamState | null {
     const r = this.remote;
-    return r ? { setup: r.setup, status: r.status, here: r.here } : null;
+    return r ? { setup: r.setup, generation: r.generation, status: r.status, here: r.here } : null;
   }
 
   /** Only the team line changed (saving, who is here): a new snapshot without making the data again. */
@@ -284,8 +294,23 @@ export class Store {
   }
 
   setConfig(config: CrmConfig, toast?: string) {
+    if (this.remote && config.me !== this.snap.config.me) {
+      // On the demo service "you" belongs to the page, not to the team's settings.
+      const m = config.team.find((x) => x.id === config.me);
+      if (m) this.remote.pick({ id: m.id, name: m.name });
+      if (same({ ...config, me: '' }, { ...this.snap.config, me: '' })) {
+        this.emit(false);
+        if (toast) this.toast(toast, false);
+        return;
+      }
+    }
     this.write('config', config);
     this.done(toast);
+  }
+
+  /** Who this page is changed (hosted.ts): the CRM's "you" follows. */
+  refresh() {
+    this.emit(false);
   }
 
   undo() {
@@ -522,7 +547,10 @@ export class Store {
       return;
     }
     await this.flush();
-    this.applyState(await api<ServerState>('/crm/setup', { method: 'POST', body: { config, by: this.remote.member().name } }), true);
+    // Whoever set it up is the person they were in the wizard, whose name they may just have typed.
+    const m = config.team.find((x) => x.id === config.me);
+    if (m) this.remote.pick({ id: m.id, name: m.name });
+    this.applyState(await api<ServerState>('/crm/setup', { method: 'POST', body: { config, by: m?.name ?? this.remote.member().name } }), true);
   }
 
   async skipSetup() {
@@ -574,8 +602,12 @@ export class Store {
     try {
       const res = await api<ChangesReply>(`/crm/changes?since=${r.seq}&gen=${r.generation}&${this.who()}`);
       if (res.reload) {
+        const site = this.ws.profile.site;
         await this.reload();
-        this.toast('Someone on your team replaced the demo data, so this page has the new data now.', false);
+        // A website read that finished after the page opened (one started when the code was issued) rebuilds it too.
+        this.toast(this.ws.profile.site && this.ws.profile.site !== site
+          ? `We have read ${this.ws.profile.site}, so the CRM is built around it now.`
+          : 'Someone on your team replaced the demo data, so this page has the new data now.', false);
         return;
       }
       let changed = false;

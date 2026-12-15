@@ -163,6 +163,12 @@ export class CrmRepo {
     return { changes, seq: changes.length ? changes[changes.length - 1].seq : since };
   }
 
+  /** One record's change, if anyone has changed it. */
+  async change(id: string, k: string): Promise<CrmChange | null> {
+    const rows = await this.db.query('select k, v, t, by_name, seq from public.voice_crm_changes where workspace_id = $1 and k = $2', [id, k]);
+    return rows[0] ? mapChange(rows[0]) : null;
+  }
+
   async countChanges(id: string): Promise<number> {
     const rows = await this.db.query<{ n: number }>('select count(*)::int as n from public.voice_crm_changes where workspace_id = $1', [id]);
     return Number(rows[0]?.n ?? 0);

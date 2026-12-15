@@ -17,5 +17,6 @@ export interface Ctx {
   maxCalls: number;
   keyStatus: () => KeyStatus;
   /** Tests only (never from config): let the scout read a local site, with a stand-in model. */
-  scoutTest?: Pick<ScanDeps, 'allowPrivate' | 'model' | 'paceMs'>;
+  /** Tests: sites on this machine, no pauses, a stand-in model; `render` also draws the CRM's site in Chromium for its colours and logo. */
+  scoutTest?: Pick<ScanDeps, 'allowPrivate' | 'model' | 'paceMs'> & { render?: boolean };
 }

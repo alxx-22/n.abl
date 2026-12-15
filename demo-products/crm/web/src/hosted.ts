@@ -80,9 +80,25 @@ export function browserId(): string {
   return browser;
 }
 
-/** The team member this browser is, by their id in the CRM's team. */
-export const pickedMember = (workspace: string) => stored(`nabl-crm2-me:${workspace}`);
-export const pickMember = (workspace: string, id: string | null) => store(`nabl-crm2-me:${workspace}`, id);
+export interface Picked {
+  id: string;
+  name: string;
+}
+
+/** The team member this browser is, in one CRM: their id in its team, and their name for the rest of the team to see. */
+export function pickedMember(workspace: string): Picked | null {
+  try {
+    const v = JSON.parse(stored(`nabl-crm2-me:${workspace}`) ?? 'null') as Partial<Picked> | null;
+    return v && typeof v.id === 'string' && typeof v.name === 'string' ? { id: v.id, name: v.name } : null;
+  } catch {
+    return null;
+  }
+}
+export const pickMember = (workspace: string, m: Picked | null) => store(`nabl-crm2-me:${workspace}`, m ? JSON.stringify(m) : null);
+
+/** The CRM this browser last opened, so the first request can already say who is asking. Its id, never the code. */
+export const lastWorkspace = () => stored('nabl-crm2-last');
+export const rememberWorkspace = (id: string | null) => store('nabl-crm2-last', id);
 
 // ── What the server sends ─────────────────────────────────────────────────
 

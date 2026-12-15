@@ -1,0 +1,15 @@
+# The demo service's image is built from this folder (voice-agent/Dockerfile).
+# Nothing below is needed to build it, and some must never leave the machine:
+# crm/.data holds the ledger of issued demo codes.
+**/node_modules
+**/.data
+**/eval-results
+**/spike-output
+**/dist
+**/*.wav
+**/*.log
+**/.env.local
+crm/web/public/w
+voice-agent/deploy
+presets
+*.md

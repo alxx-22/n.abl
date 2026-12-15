@@ -162,13 +162,14 @@ fetch_code() {
   branch=$(setting DEPLOY_BRANCH voice-agent-DEV)
   if [ ! -d "$SRC/.git" ]; then
     log "Fetching the code ($branch)"
-    # Only the demo's folder: the whole repository is large.
+    # Only the demo service's folders: the whole repository is large.
     git clone --quiet --depth 1 --filter=blob:none --sparse --branch "$branch" "$REPO" "$SRC"
-    git -C "$SRC" sparse-checkout set demo-products/voice-agent
   else
     git -C "$SRC" fetch --quiet --depth 1 origin "$branch"
     git -C "$SRC" reset --quiet --hard FETCH_HEAD
   fi
+  # The CRM demo is served from the same image; a checkout from before it gains its folder here.
+  git -C "$SRC" sparse-checkout set demo-products/voice-agent demo-products/crm
 }
 
 # This script, from the code just fetched, so fixes to it arrive the same way.
@@ -224,7 +225,8 @@ cmd_deploy() {
   local rev previous i n
   rev=$(git -C "$SRC" rev-parse --short HEAD)
   log "Building $rev"
-  if ! docker build --quiet -t "$NAME:$rev" "$APP" >/dev/null; then
+  # From demo-products/: the image holds the receptionist and the CRM demo.
+  if ! docker build --quiet -t "$NAME:$rev" -f "$APP/Dockerfile" "$APP/.." >/dev/null; then
     echo "$rev" > "$DIR/failed"
     die "The build of $rev failed; the running version is unchanged."
   fi

@@ -7,7 +7,7 @@ import { AGENT_NAMES, contactName } from '../../../src/shared/agents.ts';
 import { getValue, propDef, stageOf } from '../../../src/shared/objects.ts';
 import type { AgentName, Approval, ApprovalKind, Deal, ObjectType } from '../../../src/shared/types.ts';
 import { approve, dismiss } from '../actions.ts';
-import { aiRewrite, templateFollowUp, useAi } from '../ai.ts';
+import { aiInstead, aiRewrite, templateFollowUp, useAi } from '../ai.ts';
 import { dayLabel, money, plural, when } from '../format.ts';
 import { aiErrorText } from '../platform.ts';
 import { tick } from '../prefs.ts';
@@ -139,7 +139,7 @@ export function ApprovalCard({ a, compact }: { a: Approval; compact?: boolean })
           setAngle(angle + 1);
           setSubject(t.subject);
           setBody(t.body);
-          setNote('A different angle from the templates. Inside claude.ai the AI writes it in your voice.');
+          setNote(`A different angle from the templates. ${aiInstead('writes it in your voice')}`);
         }
       }
       setEdit(true);

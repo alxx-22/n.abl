@@ -11,10 +11,11 @@ import { useAi } from './ai.ts';
 import { applyBrand, logoPlate, monogram, useViewerMode } from './brand.ts';
 import { UiContext, type Ui } from './context.ts';
 import { ago, firstName } from './format.ts';
+import { HOSTED } from './hosted.ts';
 import { getPrefs, setPrefs, usePrefs } from './prefs.ts';
 import { hrefOf, OBJECT_ICON, recordIn, searchRecords, titleOf } from './records.ts';
 import { go, useRoute } from './router.ts';
-import { member, personName, store, useSnap, useToasts } from './store.ts';
+import { member, personName, store, useSnap, useToasts, type TeamState } from './store.ts';
 import { Avatar, Badge, Button, Drawer, Icon, Menu, Modal, Popover, useHotkey } from './ui/kit.tsx';
 import { Agents } from './views/Agents.tsx';
 import { Approvals } from './views/Approvals.tsx';
@@ -33,6 +34,7 @@ import { Meetings } from './views/Meetings.tsx';
 import { Products } from './views/Products.tsx';
 import { Quotes } from './views/Quotes.tsx';
 import { RecordPage } from './views/Record.tsx';
+import { openSetup } from './views/Setup.tsx';
 import { Reports } from './views/Reports.tsx';
 import { Sequences } from './views/Sequences.tsx';
 import { Settings } from './views/Settings.tsx';
@@ -174,6 +176,7 @@ export function Shell({ onLock }: { onLock: () => void }) {
               <Icon name="search" size={15} /><span className="ellipsis">Search or jump to…</span><kbd>⌘K</kbd>
             </button>
             <div className="spacer" />
+            {snap.team && <TeamLine team={snap.team} />}
             <CreateMenu onCreate={(o) => setCreate({ object: o })} />
             <AiButton onClick={() => setCopilot((c) => ({ open: !c.open, n: c.n }))} />
             <Notifications />
@@ -183,11 +186,12 @@ export function Shell({ onLock }: { onLock: () => void }) {
               </button>
             )} items={() => [
               { kind: 'label', label: `Signed in as ${me?.name ?? ''}` },
-              ...snap.config.team.filter((m) => m.id !== snap.config.me).slice(0, 6).map((m) => ({ label: `View as ${m.name}`, icon: 'users', hint: m.role, onClick: () => setConfig((c) => ({ ...c, me: m.id }), `Now viewing as ${m.name}`) })),
+              // On the demo service each browser is one person on the team, so this switches who you are, not just the view.
+              ...snap.config.team.filter((m) => m.id !== snap.config.me).slice(0, 6).map((m) => ({ label: HOSTED ? `Switch to ${m.name}` : `View as ${m.name}`, icon: 'users', hint: m.role, onClick: () => setConfig((c) => ({ ...c, me: m.id }), HOSTED ? `You are ${m.name} now` : `Now viewing as ${m.name}`) })),
               { kind: 'sep', label: '' },
-              { label: 'Re-run the setup wizard', icon: 'wand', onClick: () => setPrefs({ setup: 'todo' }) },
+              { label: 'Re-run the setup wizard', icon: 'wand', onClick: openSetup },
               { label: 'Settings', icon: 'settings', onClick: () => go('settings') },
-              { label: 'Close this demo', icon: 'logout', onClick: onLock, hint: 'Key needed again' },
+              { label: 'Close this demo', icon: 'logout', onClick: onLock, hint: 'Code needed again' },
             ]} />
           </header>
           <main className="page" id="page">
@@ -235,6 +239,25 @@ function Page() {
     default: el = <Home />;
   }
   return <>{el}</>;
+}
+
+/** On the demo service: whether this page's changes have reached the team, and who else has it open. */
+function TeamLine({ team }: { team: TeamState }) {
+  const snap = useSnap();
+  const faces = team.here.slice(0, 3).map((n) => snap.config.team.find((m) => m.name === n) ?? { name: n, colour: undefined });
+  const text = team.status === 'offline' ? 'Offline' : team.status === 'saving' ? 'Saving' : 'Saved';
+  const title = [
+    team.status === 'offline' ? 'Not connected: your changes are kept on this page and saved when you are back.' : team.status === 'saving' ? 'Saving your changes for your team.' : 'Your changes are saved, and your team sees them within a few seconds.',
+    team.here.length ? `Here now: ${team.here.join(', ')}.` : 'Nobody else has it open just now.',
+  ].join(' ');
+  return (
+    <span className="team-line hide-sm" title={title} aria-label={title} role="status">
+      <i className={`dot ${team.status}`} />
+      {text}
+      {faces.length > 0 && <span className="avatars">{faces.map((m) => <Avatar key={m.name} name={m.name} colour={m.colour} size={22} />)}</span>}
+      {team.here.length > 3 && <span>+{team.here.length - 3}</span>}
+    </span>
+  );
 }
 
 function CreateMenu({ onCreate }: { onCreate: (o: ObjectType) => void }) {

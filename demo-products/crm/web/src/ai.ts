@@ -19,6 +19,7 @@ import { STEP_LABELS, TRIGGER_LABELS } from '../../src/shared/workflows.ts';
 import type { Approval, BrandProfile, Company, Contact, Deal, Filter, ObjectType, Quote, ReportSpec, SeqStep, Ticket, Trigger, WfStep, Workflow } from '../../src/shared/types.ts';
 import { create, createTask, logActivity, moveDeal, propose, update } from './actions.ts';
 import { dayLabel, inUnit, money } from './format.ts';
+import { HOSTED } from './hosted.ts';
 import { getSample, isAiError } from './platform.ts';
 import { byId, newId, store, type Snapshot } from './store.ts';
 
@@ -55,6 +56,9 @@ export function useAi(): AiState {
 }
 
 export const aiOn = () => state === 'on';
+
+/** The line under something the rules made: what the AI would do instead, and where. */
+export const aiInstead = (does: string) => (HOSTED ? `When the AI is on, it ${does}.` : `Inside claude.ai the AI ${does}.`);
 
 async function sampler() {
   const sample = await getSample();

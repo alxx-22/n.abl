@@ -25,13 +25,15 @@ export interface Prefs {
   recent: { object: string; id: string }[];
   checklist: Record<string, boolean>;
   setup: 'todo' | 'done' | 'skipped';
+  /** On the demo service the set-up belongs to the team; this browser asked to go through it again. */
+  rerun: boolean;
   dismissed: Record<string, boolean>;
   dashboard: string | null;
   /** When the activity bell was last opened. */
   seen: number;
 }
 
-const blank = (): Prefs => ({ collapsed: false, views: {}, active: {}, recent: [], checklist: {}, setup: 'todo', dismissed: {}, dashboard: null, seen: 0 });
+const blank = (): Prefs => ({ collapsed: false, views: {}, active: {}, recent: [], checklist: {}, setup: 'todo', rerun: false, dismissed: {}, dashboard: null, seen: 0 });
 
 let key = '';
 let prefs: Prefs = blank();

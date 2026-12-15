@@ -143,7 +143,7 @@ export function BrandEditor({ c, put, profile }: { c: CrmConfig; put: Put; profi
 
 // ── Team ──────────────────────────────────────────────────────────────────
 
-const COLOURS = ['#2563eb', '#7c3aed', '#db2777', '#ea580c', '#16a34a', '#0891b2', '#ca8a04', '#4f46e5'];
+export const COLOURS = ['#2563eb', '#7c3aed', '#db2777', '#ea580c', '#16a34a', '#0891b2', '#ca8a04', '#4f46e5'];
 const PERMISSIONS: { id: Member['permission']; label: string }[] = [
   { id: 'admin', label: 'Admin' }, { id: 'sales', label: 'Sales' }, { id: 'service', label: 'Service' }, { id: 'marketing', label: 'Marketing' }, { id: 'viewer', label: 'View only' },
 ];

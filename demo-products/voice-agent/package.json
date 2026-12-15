@@ -28,6 +28,7 @@
     "spike:turns": "node --env-file-if-exists=.env.local src/spike/turns.ts",
     "demo:key": "node --env-file-if-exists=.env.local src/demo/cli.ts",
     "e2e:demo": "npm run build && node --env-file-if-exists=.env.local test-e2e/demo-ui.ts",
+    "e2e:crm": "npm run build && npm --prefix ../crm run build && node test-e2e/crm-ui.ts",
     "e2e:scout": "node --env-file-if-exists=.env.local test-e2e/scout.ts",
     "screens": "npm run build && node --env-file-if-exists=.env.local test-e2e/screens.ts"
   },

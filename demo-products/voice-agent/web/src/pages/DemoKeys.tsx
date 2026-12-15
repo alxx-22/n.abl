@@ -139,7 +139,7 @@ export function DemoKeys() {
         {form.products.includes('crm') ? (
           <>
             <label className="visually-hidden" htmlFor="k-site">Website</label>
-            <input id="k-site" type="url" placeholder="Their website, to build the CRM from (optional)" value={form.website} onChange={(e) => setForm({ ...form, website: e.target.value })} />
+            <input id="k-site" type="text" inputMode="url" spellCheck={false} placeholder="Their website, to build the CRM from (optional)" value={form.website} onChange={(e) => setForm({ ...form, website: e.target.value })} />
           </>
         ) : null}
         <label className="visually-hidden" htmlFor="k-days">Days</label>
@@ -158,7 +158,7 @@ export function DemoKeys() {
             <code className="mono">{issued.key}</code>
             <button type="button" className="small" onClick={() => copy(issued.key, 'Key')}>Copy key</button>
             {(issued.record.products ?? ['reception']).map((p) => (
-              <button key={p} type="button" className="small" onClick={() => copy(full(issued.links?.[p] ?? issued.magic_link), `${PRODUCT_NAMES[p]} link`)}>Copy {PRODUCT_NAMES[p].toLowerCase()} link</button>
+              <button key={p} type="button" className="small" onClick={() => copy(full(issued.links?.[p] ?? issued.magic_link), `${PRODUCT_NAMES[p]} link`)}>Copy {p === 'crm' ? 'CRM' : 'receptionist'} link</button>
             ))}
           </div>
           {mail ? (

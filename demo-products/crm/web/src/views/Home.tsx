@@ -8,6 +8,7 @@ import { dealHealth } from '../../../src/shared/insights.ts';
 import { run } from '../../../src/shared/reports.ts';
 import { toggleTask } from '../actions.ts';
 import { aiOn, useAi } from '../ai.ts';
+import { HOSTED } from '../hosted.ts';
 import { useUi } from '../context.ts';
 import { ago, count, firstName, greeting, money, pct, relDay, timeLabel } from '../format.ts';
 import { setPrefs, usePrefs } from '../prefs.ts';
@@ -184,7 +185,7 @@ export function Home() {
               ))}
             </div>
           </Card>
-          {!aiOn() && <p className="faint xsmall" style={{ padding: '0 6px' }}>The AI writes inside claude.ai. Here, every agent works from its rules and templates, and says so.</p>}
+          {!aiOn() && <p className="faint xsmall" style={{ padding: '0 6px' }}>{HOSTED ? 'The AI is off just now, so every agent works from its rules and templates, and says so.' : 'The AI writes inside claude.ai. Here, every agent works from its rules and templates, and says so.'}</p>}
         </div>
       </div>
       {prep && <PrepModal meetingId={prep} onClose={() => setPrep(null)} />}

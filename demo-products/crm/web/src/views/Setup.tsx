@@ -1,23 +1,27 @@
 // The first visit: a guided setup over what the scout found. Each step edits
 // a draft; the look changes live as you click. "Build my CRM" saves the
 // settings and makes the practice data from them, so the products, stages,
-// team and volume chosen here are what the demo is full of.
+// team and volume chosen here are what the demo is full of. On n.abl's demo
+// service it starts by reading the prospect's website, and what it builds is
+// the whole team's.
 
 import { useEffect, useMemo, useState } from 'react';
 import { lowerFirst } from '../../../src/shared/agents.ts';
 import { signalWords } from '../../../src/shared/compile.ts';
 import { nicheOf, nichesOf } from '../../../src/shared/niches/index.ts';
 import { defaultConfig, PRESET_IDS, PRESETS, presetLabel } from '../../../src/shared/presets.ts';
-import type { CrmConfig, PresetId } from '../../../src/shared/types.ts';
+import type { CrmConfig, PresetId, Theme } from '../../../src/shared/types.ts';
 import { applyBrand, logoPlate, useViewerMode } from '../brand.ts';
 import { plural } from '../format.ts';
+import { ApiError, HOSTED, api, pickedMember, type ScanView, type ServerState } from '../hosted.ts';
 import { setPrefs } from '../prefs.ts';
 import { go } from '../router.ts';
 import { store, useSnap } from '../store.ts';
 import { Badge, Button, Icon, Segmented, SourceChip } from '../ui/kit.tsx';
 import { AgentsEditor, AiEditor, BrandEditor, ModulesEditor, PipelineEditor, ProductsEditor, TeamEditor, TermsEditor } from './ConfigParts.tsx';
 
-const STEPS = [
+const ALL_STEPS = [
+  { id: 'site', label: 'Your website' },
   { id: 'found', label: 'What we found' },
   { id: 'look', label: 'Your look' },
   { id: 'sell', label: 'What you sell' },
@@ -26,23 +30,30 @@ const STEPS = [
   { id: 'ai', label: 'AI and features' },
   { id: 'build', label: 'Build it' },
 ] as const;
-type StepId = (typeof STEPS)[number]['id'];
+type StepId = (typeof ALL_STEPS)[number]['id'];
+// Inside claude.ai the website was read before the code was issued; on the demo service the prospect can read it here.
+const STEPS = HOSTED ? ALL_STEPS : ALL_STEPS.filter((s) => s.id !== 'site');
+
+/** Settings' "Open setup" and the account menu's: on the demo service the set-up is the team's, so this browser asks to see it again. */
+export const openSetup = () => setPrefs(HOSTED ? { rerun: true } : { setup: 'todo' });
 
 export function Setup() {
   const snap = useSnap();
   const viewer = useViewerMode();
   const profile = snap.ws.profile;
   const [draft, setDraft] = useState<CrmConfig>(() => structuredClone(snap.config));
-  const [step, setStep] = useState<StepId>('found');
-  const [seen, setSeen] = useState<Set<StepId>>(new Set(['found']));
+  const first: StepId = HOSTED && !profile.site ? 'site' : 'found';
+  const [step, setStep] = useState<StepId>(first);
+  const [seen, setSeen] = useState<Set<StepId>>(new Set([first]));
   const [building, setBuilding] = useState(false);
   const [myName, setMyName] = useState(() => draft.team.find((m) => m.id === draft.me)?.name ?? '');
   const at = STEPS.findIndex((s) => s.id === step);
 
   // The wizard has no shell around it, so it puts the brand on the page itself, live.
   const [plate, setPlate] = useState<string | null>(null);
+  const [mode, setMode] = useState<'light' | 'dark'>('light');
   // The step list is a pale panel, never the sidebar, so the plate is worked out against that.
-  useEffect(() => { const { mode } = applyBrand(profile.theme, draft.brand, viewer); setPlate(logoPlate(profile.theme, '', mode)); }, [draft.brand, viewer]);
+  useEffect(() => { const { mode } = applyBrand(profile.theme, draft.brand, viewer); setMode(mode); setPlate(logoPlate(profile.theme, '', mode)); }, [draft.brand, viewer]);
   useEffect(() => { document.title = `Set up ${profile.name} CRM · a demo by n.abl`; }, [profile.name]);
 
   const goTo = (id: StepId) => {
@@ -69,13 +80,21 @@ export function Setup() {
 
   const build = async () => {
     setBuilding(true);
-    const s = store();
-    s.setConfig(draft);
-    await s.reset(false);
-    setPrefs({ setup: 'done' });
-    go('home');
+    try {
+      await store().finishSetup(draft);
+      setPrefs(HOSTED ? { rerun: false } : { setup: 'done' });
+      go('home');
+    } catch (e) {
+      store().toast((e as Error).message || 'The CRM could not be built just now. Try again in a moment.', false);
+      setBuilding(false);
+    }
   };
-  const skip = () => setPrefs({ setup: 'skipped' });
+  const skip = async () => {
+    if (!HOSTED) return setPrefs({ setup: 'skipped' });
+    // The team's set-up is skipped only if nobody has done it; a second look just closes.
+    if (snap.team?.setup === 'todo') await store().skipSetup().catch((e: Error) => store().toast(e.message, false));
+    setPrefs({ rerun: false });
+  };
 
   return (
     <>
@@ -92,11 +111,12 @@ export function Setup() {
             </button>
           ))}
           <span className="spacer" />
-          <button type="button" className="btn btn-ghost btn-sm mt-24" onClick={skip}>Skip setup and look around</button>
+          <button type="button" className="btn btn-ghost btn-sm mt-24" onClick={() => void skip()}>Skip setup and look around</button>
         </aside>
 
         <main className="wiz-main glass card">
           <div className="wiz-body" key={step}>
+          {step === 'site' && <Website onNext={next} mode={mode} />}
           {step === 'found' && <Found draft={draft} choose={choose} myName={myName} rename={rename} />}
           {step === 'look' && <>
             <Head title="Your look" text="Taken from your website. Click through the options: the whole page changes as you do." />
@@ -113,7 +133,7 @@ export function Setup() {
             <div><h3 style={{ fontSize: 16, marginBottom: 10 }}>Your words</h3><TermsEditor c={draft} put={setDraft} /></div>
           </>}
           {step === 'team' && <>
-            <Head title="Your team" text="A made-up team to share the work and the targets. Rename them to people you know to make it feel real." />
+            <Head title="Your team" text={HOSTED ? 'Who shares the work and the targets. Put in your colleagues\u2019 names: when they open the demo with your code, they pick themselves from this list.' : 'A made-up team to share the work and the targets. Rename them to people you know to make it feel real.'} />
             <TeamEditor c={draft} put={setDraft} />
           </>}
           {step === 'ai' && <>
@@ -128,7 +148,7 @@ export function Setup() {
           <div className="wiz-foot">
             {at > 0 && <Button icon="left" onClick={back}>Back</Button>}
             {/* On a phone the step list, and the skip link in it, is hidden. */}
-            <Button kind="ghost" className="show-sm" onClick={skip}>Skip</Button>
+            <Button kind="ghost" className="show-sm" onClick={() => void skip()}>Skip</Button>
             <span className="spacer" />
             {step === 'build'
               ? <Button kind="primary" icon="rocket" busy={building} onClick={() => void build()}>Build my CRM</Button>
@@ -218,6 +238,121 @@ function Found({ draft, choose, myName, rename }: { draft: CrmConfig; choose: (p
   );
 }
 
+/**
+ * The demo service's first step: read the prospect's website, show what was
+ * found, and rebuild the CRM around it if it is them. A read already running
+ * (started here, by a teammate, or when the code was issued) shows as it goes.
+ */
+function Website({ onNext, mode }: { onNext: () => void; mode: 'light' | 'dark' }) {
+  const snap = useSnap();
+  const p = snap.ws.profile;
+  const [url, setUrl] = useState(p.site ?? '');
+  const [scan, setScan] = useState<ScanView | null>(null);
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [round, setRound] = useState(0);
+
+  useEffect(() => {
+    let stop = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const tick = async () => {
+      try {
+        const r = await api<{ scan: ScanView | null }>('/crm/scout');
+        if (stop) return;
+        setScan(r.scan);
+        if (r.scan?.status === 'running') timer = setTimeout(() => void tick(), 1500);
+      } catch {
+        if (!stop) timer = setTimeout(() => void tick(), 4000);
+      }
+    };
+    void tick();
+    return () => {
+      stop = true;
+      clearTimeout(timer);
+    };
+  }, [round]);
+
+  const read = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError('');
+    setBusy(true);
+    try {
+      const r = await api<{ scan: ScanView | null }>('/crm/scout', { method: 'POST', body: { url: url.trim() } });
+      setScan(r.scan);
+      setRound((n) => n + 1);
+    } catch (err) {
+      setError((err as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  // Rebuilds the team's CRM from what was read; the wizard then starts again on it.
+  const use = async () => {
+    setError('');
+    setBusy(true);
+    const s = store();
+    try {
+      const state = await api<ServerState>('/crm/scout/apply', { method: 'POST', body: { gen: s.get().team?.generation ?? 0, by: pickedMember(snap.ws.id)?.name ?? null } });
+      s.applyState(state, false);
+    } catch (err) {
+      if ((err as ApiError).code === 'reload') await s.reload().catch(() => {});
+      setError((err as Error).message);
+      setBusy(false);
+    }
+  };
+
+  const again = async () => {
+    await api('/crm/scout', { method: 'DELETE' }).catch(() => {});
+    setScan(null);
+  };
+
+  const f = scan?.status === 'done' ? scan.found : null;
+  // The logo on the ground it was drawn for, as on the site, when the page here is too different for it.
+  const ground = f?.primary ? logoPlate({ primary: f.primary } as Theme, '', mode) : null;
+  return (
+    <>
+      <Head title="Your website" text="We read it for your brand, what you sell, your prices and your policies, then set the CRM up around them. It takes about a minute." />
+      {p.site && <p className="small inset row" style={{ gap: 8 }}><Icon name="check" size={14} />This CRM was built from {p.site}. Read it again, or read another site, and it is rebuilt.</p>}
+      {scan?.status === 'running' ? (
+        <div className="inset row" role="status" style={{ gap: 12 }}>
+          <span className="spinner" />
+          <span className="col" style={{ gap: 2 }}><b className="small">Reading {scan.url}</b><span className="xsmall faint">{scan.stage ?? 'Starting'}…</span></span>
+        </div>
+      ) : f ? (
+        <div className="glass card col" style={{ gap: 12, padding: 18 }}>
+          <div className="row" style={{ gap: 12 }}>
+            {f.logo ? <img src={f.logo} alt="" style={{ maxHeight: 40, maxWidth: 160, objectFit: 'contain', ...(ground ? { background: ground, padding: '6px 10px', borderRadius: 10 } : {}) }} /> : <span className="icon-tile"><Icon name="globe" size={18} /></span>}
+            <span className="col grow" style={{ gap: 2 }}><b>{f.name}</b><span className="xsmall faint">{f.tagline ?? f.site ?? scan?.url}</span></span>
+            {f.accent && <span title="Your main colour" style={{ width: 22, height: 22, borderRadius: 7, background: f.accent, boxShadow: '0 0 0 2px var(--glass-edge)' }} />}
+          </div>
+          <ul className="why">
+            <li><Icon name="check" size={13} />{f.kind}</li>
+            <li><Icon name="check" size={13} />{f.products ? `${plural(f.products, 'product')}${f.priced ? `, ${f.priced} with prices` : ', no prices we could read'}` : 'No products we could read: examples for your kind of business instead'}</li>
+            <li><Icon name="check" size={13} />{f.policies ? plural(f.policies, 'policy', 'policies') : 'No policy pages'}{f.faqs ? `, ${plural(f.faqs, 'question')} answered` : ''}</li>
+            {f.notes.slice(0, 2).map((n) => <li key={n}><Icon name="info" size={13} />{n}</li>)}
+          </ul>
+          <div className="row wrap" style={{ gap: 8 }}>
+            <Button kind="primary" icon="check" busy={busy} onClick={() => void use()}>That is us: build from it</Button>
+            <Button kind="ghost" onClick={() => void again()}>Read a different site</Button>
+          </div>
+        </div>
+      ) : (
+        <form className="col" style={{ gap: 10, maxWidth: 520 }} onSubmit={read}>
+          <label htmlFor="site-url" className="small" style={{ fontWeight: 600 }}>Your website</label>
+          <div className="row" style={{ gap: 8 }}>
+            <input id="site-url" className="input grow" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="yourcompany.co.uk" inputMode="url" autoComplete="url" spellCheck={false} />
+            <Button type="submit" kind="primary" icon="search" busy={busy} disabled={!url.trim()}>Read it</Button>
+          </div>
+          {scan?.status === 'failed' && <span className="small" role="alert" style={{ color: 'var(--danger)' }}>{scan.error ?? 'That website could not be read.'} Try another address, or set the CRM up by hand.</span>}
+        </form>
+      )}
+      {error && <p className="small" role="alert" style={{ color: 'var(--danger)' }}>{error}</p>}
+      <p className="xsmall faint">We read public pages only, the way a visitor would, and keep what we found in this demo. {p.site ? '' : 'No website, or rather not? '}<button type="button" className="link" onClick={onNext}>Set it up by hand instead</button>.</p>
+    </>
+  );
+}
+
 /** A slice of the CRM in the chosen look: the real components on the real glass. */
 function Preview() {
   return (
@@ -268,7 +403,8 @@ function Build({ draft, setDraft }: { draft: CrmConfig; setDraft: (c: CrmConfig)
         <b className="small">You chose</b>
         <ul className="why mt-8">{summary.map((s) => <li key={s}><Icon name="check" size={13} />{s}</li>)}</ul>
       </div>
-      <p className="small muted"><Icon name="lock" size={13} /> Nothing in the demo is ever sent to anyone. Every email the AI writes waits for you, and you can reset the data whenever you like.</p>
+      {HOSTED && snap.team?.setup !== 'todo' && <p className="small inset" role="note"><Icon name="alert" size={13} /> Building again replaces the practice data for everyone using your code, and what they changed in it goes. Settings, products and the team are what you set here.</p>}
+      <p className="small muted"><Icon name="lock" size={13} /> Nothing in the demo is ever sent to anyone. Every email the AI writes waits for you, and you can reset the data whenever you like.{HOSTED ? ' Everyone with your code sees what you build here.' : ''}</p>
     </>
   );
 }

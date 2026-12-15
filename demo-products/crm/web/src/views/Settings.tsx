@@ -8,11 +8,13 @@ import { presetLabel } from '../../../src/shared/presets.ts';
 import type { CrmConfig, ObjectType } from '../../../src/shared/types.ts';
 import { setConfig } from '../actions.ts';
 import { dayLabel } from '../format.ts';
-import { setPrefs, tick } from '../prefs.ts';
+import { HOSTED } from '../hosted.ts';
+import { tick } from '../prefs.ts';
 import { go, setQuery, useRoute } from '../router.ts';
 import { store, useSnap } from '../store.ts';
 import { Badge, Button, Card, Confirm, Icon, PageHead, Segmented } from '../ui/kit.tsx';
 import { download } from '../ui/table.tsx';
+import { openSetup } from './Setup.tsx';
 import { AgentsEditor, AiEditor, BrandEditor, ChipList, IntegrationsEditor, ModulesEditor, NotificationsEditor, PipelineEditor, ProductsEditor, PropertiesEditor, QuoteSettings, Row, ScoringEditor, ServiceEditor, TeamEditor, TermsEditor } from './ConfigParts.tsx';
 
 const SECTIONS: { group: string; items: { id: string; label: string; icon: string }[] }[] = [
@@ -33,7 +35,7 @@ const SECTIONS: { group: string; items: { id: string; label: string; icon: strin
     { id: 'modules', label: 'Features', icon: 'grid' },
     { id: 'integrations', label: 'Integrations', icon: 'plug' },
   ] },
-  { group: 'Demo', items: [{ id: 'data', label: 'Demo data and key', icon: 'database' }] },
+  { group: 'Demo', items: [{ id: 'data', label: 'Demo data and code', icon: 'database' }] },
 ];
 
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
@@ -135,7 +137,9 @@ function DataSection() {
   const slug = ws.profile.name.replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '').toLowerCase() || 'crm';
   // Made when asked for, from the CRM as it is now, changes included.
   const plan = () => blueprint({ data: snap.data, config: snap.config, today: snap.today, profile: ws.profile }, { business: ws.profile.name });
-  const saved = snap.synced === 'account' ? 'Saved to your Claude account, so it is the same on any device.' : snap.synced === 'local' ? 'Saved in this browser.' : 'Not saved: this browser blocks storage, so changes last until you close it.';
+  const saved = snap.synced === 'team' ? 'Saved on n.abl\u2019s demo service. Everyone with your code sees the same CRM, on any device.'
+    : snap.synced === 'account' ? 'Saved to your Claude account, so it is the same on any device.' : snap.synced === 'local' ? 'Saved in this browser.' : 'Not saved: this browser blocks storage, so changes last until you close it.';
+  const everyone = snap.synced === 'team' ? ' for everyone using your code' : '';
   return (
     <>
       <Card title="Practice data" icon="database" sub="Made-up companies and people, built around your products and process.">
@@ -143,17 +147,17 @@ function DataSection() {
         <Row title="How busy" desc="How much history and pipeline there is. Takes effect when you rebuild.">
           <Segmented label="How busy" value={c.volume} onChange={(v) => setConfig((x) => ({ ...x, volume: v }), 'Saved: rebuild to see it')} options={[{ id: 'light', label: 'Quiet' }, { id: 'standard', label: 'Normal' }, { id: 'busy', label: 'Busy' }]} />
         </Row>
-        <Row title="Start again" desc="The same companies, as they were on day one, built from your current settings. Your settings stay.">
+        <Row title="Start again" desc={`The same companies, as they were on day one, built from your current settings${everyone}. Your settings stay.`}>
           <Button icon="refresh" onClick={() => setAsk('reset')}>Reset the data</Button>
         </Row>
-        <Row title="Different companies" desc="A new set of practice companies, people and deals.">
+        <Row title="Different companies" desc={`A new set of practice companies, people and deals${everyone}.`}>
           <Button icon="wand" onClick={() => setAsk('fresh')}>Load new data</Button>
         </Row>
         <Row title="Take a copy" desc="Everything in the demo as a JSON file.">
           <Button icon="download" onClick={() => download(`${ws.profile.name.replace(/[^A-Za-z0-9]+/g, '-').toLowerCase()}-crm-demo.json`, JSON.stringify({ config: snap.config, data: snap.data }, null, 2), 'application/json')}>Download</Button>
         </Row>
         <Row title="Run the setup again" desc="Walk through the setup steps from the start.">
-          <Button icon="rocket" onClick={() => setPrefs({ setup: 'todo' })}>Open setup</Button>
+          <Button icon="rocket" onClick={openSetup}>Open setup</Button>
         </Row>
       </Card>
       <Card title="Your build plan" icon="layers" sub="This set-up written down as the plan for a real CRM.">
@@ -166,15 +170,16 @@ function DataSection() {
       </Card>
       <Card title="This demo" icon="key">
         <Row title="Made for">{ws.for.name || ws.for.company ? <span className="small">{[ws.for.name, ws.for.company].filter(Boolean).join(', ')}</span> : <span className="small faint">A sample</span>}</Row>
-        <Row title="Key">{<span className="small num">{ws.key_prefix}-…</span>}</Row>
+        <Row title="Code">{<span className="small num">{ws.key_prefix}-…</span>}</Row>
         <Row title="Set up as"><span className="small">{presetLabel(c.preset, c.niche)}</span></Row>
         <Row title="Opens until">{ws.kind === 'sample' ? <Badge tone="line">No end date</Badge> : <span className="small">{dayLabel(ws.expires.slice(0, 10))}</span>}</Row>
-        <Row title="Your changes" desc={saved}><Badge tone={snap.synced === 'memory' ? 'warn' : 'ok'}>{snap.synced === 'account' ? 'Synced' : snap.synced === 'local' ? 'This browser' : 'Not saved'}</Badge></Row>
+        <Row title="Your changes" desc={saved}><Badge tone={snap.synced === 'memory' ? 'warn' : 'ok'}>{snap.synced === 'team' ? 'Shared with your team' : snap.synced === 'account' ? 'Synced' : snap.synced === 'local' ? 'This browser' : 'Not saved'}</Badge></Row>
+        {snap.team && <Row title="Here now" desc="Who else on your team has the CRM open.">{snap.team.here.length ? <span className="small">{snap.team.here.join(', ')}</span> : <span className="small faint">Just you</span>}</Row>}
       </Card>
       {ask && (
         <Confirm title={ask === 'reset' ? 'Reset the practice data?' : 'Load new practice data?'} confirm={ask === 'reset' ? 'Reset' : 'Load new data'} danger onClose={() => setAsk(null)}
           onConfirm={() => { void store().reset(ask === 'fresh'); setAsk(null); go('home'); }}>
-          Everything you added or changed in the data goes. Your settings stay. This cannot be undone.
+          {HOSTED ? 'Everything your team added or changed in the data goes, for everyone using your code. Your settings stay. This cannot be undone.' : 'Everything you added or changed in the data goes. Your settings stay. This cannot be undone.'}
         </Confirm>
       )}
     </>

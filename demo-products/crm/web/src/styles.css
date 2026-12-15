@@ -50,6 +50,10 @@ h3 { font-size: var(--fs-md); font-weight: 600; }
 h4 { font-size: var(--fs); font-weight: 600; }
 p { margin: 0; }
 a { color: var(--accent-ink); text-decoration: none; }
+/* Shown until the app starts. A class, not a style attribute: the demo service's CSP allows no inline styles. */
+.boot { font: 15px system-ui, sans-serif; padding: 40px; color: #888; }
+/* A button that reads as a link, inside a sentence. */
+.link { background: none; border: 0; padding: 0; font: inherit; color: var(--accent-ink); cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
 a:hover { text-decoration: underline; }
 button { font: inherit; color: inherit; }
 input, select, textarea { font: inherit; color: inherit; }
@@ -593,6 +597,21 @@ kbd { font: 600 10.5px/1 var(--font-ui); padding: 4px 6px; border-radius: 6px; b
 .door-form .key-input { height: 50px; font: 600 18px/1 ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .12em; text-transform: uppercase; text-align: center; border-radius: var(--r-md); }
 .door-error { color: var(--danger); font-size: var(--fs-sm); background: var(--danger-soft); padding: 10px 12px; border-radius: var(--r-md); }
 .door-small { font-size: var(--fs-sm); color: var(--ink-3); }
+
+/* ── On the demo service: waiting, notices, who is using it, the team line ── */
+.hosted-wait { position: relative; z-index: 1; min-height: 100vh; display: flex; align-items: center; justify-content: center; gap: 10px; color: var(--ink-2); }
+.hosted-notice { position: relative; z-index: 1; min-height: 100vh; display: grid; place-items: center; padding: 16px; }
+.hosted-notice > .card { width: min(520px, 100%); border-radius: var(--r-xl); }
+.hosted-notice h1 { font-size: var(--fs-xl); letter-spacing: -.02em; }
+.icon-tile { width: 44px; height: 44px; border-radius: 14px; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent-ink); }
+.who [role=list] { max-height: 44vh; overflow: auto; margin: -2px; padding: 2px; }
+.who-item { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: var(--r-lg); border: 1px solid var(--line); background: var(--glass-soft); color: inherit; font: inherit; cursor: pointer; transition: border-color .15s, background .15s; }
+.who-item:hover, .who-item:focus-visible { border-color: rgba(var(--accent-rgb), .5); background: var(--glass-strong); }
+.team-line { display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 10px; border-radius: 999px; border: 1px solid var(--line); background: var(--glass-soft); font-size: var(--fs-xs); color: var(--ink-2); white-space: nowrap; cursor: default; }
+.team-line .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--ok); flex: none; }
+.team-line .dot.saving { background: var(--warn); animation: pulse 1s ease-in-out infinite; }
+.team-line .dot.offline { background: var(--danger); }
+@keyframes pulse { 50% { opacity: .35; } }
 
 /* ── Motion and small screens ─────────────────────────────────────── */
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }

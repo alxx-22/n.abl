@@ -7,7 +7,7 @@ import { useState } from 'react';
 import { contactName } from '../../../src/shared/agents.ts';
 import type { Enrollment, SeqStep, Sequence } from '../../../src/shared/types.ts';
 import { enrol, setEnrollment } from '../actions.ts';
-import { sequenceSteps, useAi } from '../ai.ts';
+import { aiInstead, sequenceSteps, useAi } from '../ai.ts';
 import { dayLabel, pct, plural, when } from '../format.ts';
 import { hrefOf } from '../records.ts';
 import { go, useRoute } from '../router.ts';
@@ -95,7 +95,7 @@ function NewSequence({ onClose }: { onClose: () => void }) {
         <Field label="Name"><input className="input" autoFocus value={name} onChange={(e) => setName(e.target.value)} placeholder="Webinar follow-up" /></Field>
         <Field label="Goal"><input className="input" value={goal} onChange={(e) => setGoal(e.target.value)} /></Field>
         <Field label="Who it is for" hint="From your website, where it said."><input className="input" value={audience} onChange={(e) => setAudience(e.target.value)} placeholder="Operations leads at UK firms of 20 to 200 people" /></Field>
-        <p className="small muted">{ai === 'on' ? 'The AI writes four or five steps in your voice, from what your website says you sell.' : 'A five-step template to edit. Inside claude.ai the AI writes it in your voice.'}</p>
+        <p className="small muted">{ai === 'on' ? 'The AI writes four or five steps in your voice, from what your website says you sell.' : `A five-step template to edit. ${aiInstead('writes it in your voice')}`}</p>
       </div>
     </Modal>
   );
