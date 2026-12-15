@@ -107,6 +107,29 @@ test('the fictional hotel is read as a hotel: rooms by the night, dining by the 
   assert.equal(compileConfig(p, 'Alex Morgan').preset, 'hospitality');
 });
 
+test('the fictional venue stylist is read as one: priced by the piece, grouped as its price list groups them', async () => {
+  const p = await readSample('events');
+  assert.equal(p.name, 'Merrowby Event Styling');
+  // It talks about weddings as much as a hotel does, but chair covers and flower walls are a stylist's words.
+  assert.equal(p.industry, 'events');
+  assert.equal(p.niche, 'styling');
+  assert.equal(p.phone, '0161 496 0582');
+  assert.equal(p.town, 'Manchester');
+  const offer = (name: string) => p.offering.find((o) => o.name === name);
+  assert.deepEqual([offer('Chair covers and sashes')?.price, offer('Chair covers and sashes')?.unit, offer('Chair covers and sashes')?.category], [3.5, 'item', 'Tables and chairs']);
+  assert.deepEqual([offer('Flower wall')?.unit, offer('Flower wall')?.category], ['item', 'Backdrops']);
+  // A card that is one sentence with its price in it still says what the thing is.
+  assert.equal(offer('Flower wall')?.description, 'In white, blush or mixed silk flowers.');
+  // The last card on a page stops where the page does, before the footer.
+  assert.ok(!/fictional|0161/.test(offer('Set-up and breakdown')?.description ?? ''), offer('Set-up and breakdown')?.description ?? '');
+  // Periods written in words: "six months", "four weeks".
+  assert.ok(p.policies.some((x) => x.kind === 'cancellation' && /six months/.test(x.summary ?? '')));
+  assert.ok(p.faqs.some((f) => /damage deposit/i.test(f.q)));
+  const config = compileConfig(p, 'Alex Morgan');
+  assert.deepEqual([config.preset, config.niche], ['events', 'styling']);
+  assert.equal(config.products.find((x) => x.name === 'Full venue styling')?.from, true, '"From £2,400" is the least it costs');
+});
+
 test('the fictional estate agent is read as one: fees per sale and per calendar month', async () => {
   const p = await readSample('estate');
   assert.equal(p.name, 'Halverly Estates');

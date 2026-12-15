@@ -66,6 +66,20 @@ export function nicheFrom(pages: Page[], industry: PresetId, model: ScanResult['
   return { niche: null, signals: [] };
 }
 
+/**
+ * What a price card says besides its price. Its sentences without a price, else the rest of the one with it:
+ * "£395 each, in white, blush or mixed silk flowers." says "In white, blush or mixed silk flowers."
+ */
+export function blurbOf(after: string): string | null {
+  const sentences = after.split(/(?<=[.!?])\s+/);
+  const plain = sentences.filter((x) => !x.includes('£')).join(' ');
+  if (plain) return clean(plain, 110);
+  const rest = (sentences[0] ?? '')
+    .replace(/^(from|only|just|starting at)?\s*£[\d,]+(\.\d+)?k?(\s*\+\s*vat)?(\s*(?:(?:per|an?|each)\s+|\/\s*)(?:calendar\s+)?[a-z]+)*(\s+each)?/i, '')
+    .replace(/^[\s,:;–—-]+/, '');
+  return rest ? clean(rest.charAt(0).toUpperCase() + rest.slice(1), 110) : null;
+}
+
 function offeringsFrom(pages: Page[], model: ScanResult['model']): Offering[] {
   const out: Offering[] = [];
   const seen = new Set<string>();
@@ -83,12 +97,18 @@ function offeringsFrom(pages: Page[], model: ScanResult['model']): Offering[] {
   for (const p of pages.filter((x) => /pric|plans|packages|fees|rates/i.test(new URL(x.url).pathname))) {
     // Named as the site names the page: a hotel's rates, an agent's fees, a software firm's plans.
     const path = new URL(p.url).pathname;
-    const category = /fees/i.test(path) ? 'Fees' : /rates/i.test(path) ? 'Rates' : /packages/i.test(path) ? 'Packages' : 'Plans';
+    const category = /fees/i.test(path) ? 'Fees' : /rates/i.test(path) ? 'Rates' : /packages/i.test(path) ? 'Packages' : /prices|price-list/i.test(path) ? 'Prices' : 'Plans';
+    // A heading with no price over a group of priced ones names that group, as a price list does: "Backdrops", "Tables and chairs".
+    let section: { text: string; level: number } | null = null;
     for (const h of p.signals.headings) {
       if (h.level < 2 || h.text.length > 40 || /pric|plan|faq|question|compare|feature/i.test(h.text)) continue;
       const price = pricesIn(h.after)[0];
-      if (!price) continue;
-      push({ name: h.text, description: clean(h.after.split(/(?<=[.!?])\s+/).filter((x) => !x.includes('£')).join(' '), 110), price_text: price.text, price: price.amount, unit: price.unit, category, source: 'website', url: p.url });
+      if (!price) {
+        if (h.text.length <= 30 && !/[?!]/.test(h.text)) section = { text: h.text, level: h.level };
+        continue;
+      }
+      const group = section && section.level < h.level ? section.text : category;
+      push({ name: h.text, description: blurbOf(h.after), price_text: price.text, price: price.amount, unit: price.unit, category: group, source: 'website', url: p.url });
     }
   }
   // 3. The model's list, its prices checked against what the pages wrote.
@@ -126,7 +146,8 @@ function policiesFrom(pages: Page[], model: ScanResult['model']): Policy[] {
   for (const p of pages) {
     const pol = [...byKind.values()].find((x) => x.url && x.url.replace(/\/$/, '') === p.url.replace(/\/$/, ''));
     if (!pol || pol.summary) continue;
-    const line = p.text.split(/(?<=[.!?])\s+|\n+/).find((s) => /\b\d+\s*(days?|months?|hours?|working days)\b/i.test(s) && /notice|cancel|refund|terminat|response|pay|invoice|renew/i.test(s) && s.length < 260);
+    // Periods written in words count too: British terms often say "six months" or "four weeks".
+    const line = p.text.split(/(?<=[.!?])\s+|\n+/).find((s) => /\b(\d+|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fourteen|fifteen|twenty|thirty|sixty|ninety)\s*(days?|weeks?|months?|hours?|working days)\b/i.test(s) && /notice|cancel|refund|terminat|response|pay|invoice|renew|deposit|balance|due/i.test(s) && s.length < 260);
     if (line) pol.summary = clean(line, 240);
   }
   for (const m of model?.policies ?? []) {

@@ -35,6 +35,7 @@ const SAMPLES: { preset: PresetId; dir: string; host: string; name: string }[] =
   { preset: 'msp', dir: 'fixtures/site', host: 'quillfield-it.example', name: 'Quillfield IT' },
   { preset: 'hospitality', dir: 'fixtures/hotel', host: 'wrenmoorhall.example', name: 'Wrenmoor Hall' },
   { preset: 'realestate', dir: 'fixtures/estate', host: 'halverly-estates.example', name: 'Halverly Estates' },
+  { preset: 'events', dir: 'fixtures/events', host: 'merrowby.example', name: 'Merrowby Event Styling' },
 ];
 
 interface LedgerEntry {

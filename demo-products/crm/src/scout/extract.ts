@@ -343,7 +343,8 @@ export function readPage(html: string, url: string): PageSignals {
   for (const m of html.matchAll(/<h([1-4])[^>]*>([\s\S]*?)<\/h\1>(?=([\s\S]{0,1600}))/gi)) {
     const t = htmlToText(m[2]).replace(/\s+/g, ' ').trim();
     if (!t || t.length > 90) continue;
-    const after = htmlToText(m[3].split(/<h[1-4][^>]*>/i)[0]).replace(/\s+/g, ' ').trim().slice(0, 300);
+    // Up to the next heading, or the end of the page's content: the last card on a page is not followed by the footer's words.
+    const after = htmlToText(m[3].split(/<h[1-4][^>]*>|<\/main>|<footer\b|<\/article>|<\/section>|<\/body>/i)[0]).replace(/\s+/g, ' ').trim().slice(0, 300);
     headings.push({ level: Number(m[1]), text: t, after });
     if (/\?$/.test(t) && after.length > 20 && !faqs.some((f) => f.q === t)) faqs.push({ q: t, a: after });
   }
