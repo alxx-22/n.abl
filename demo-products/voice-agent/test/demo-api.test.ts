@@ -672,15 +672,18 @@ test('demo: an estate agency\'s sales: milestones, dates, updates, keys on compl
   const listing = async (k: string) => (await app.repo.listingState(made.data.id, k))!;
 
   // A milestone ticked, dates set, an update logged; completion only through the keys.
+  // Dates from today: fixed ones pass into the past, and then the keys are no longer early.
+  const ahead = (days: number) => new Date(Date.now() + days * 86400000).toISOString().slice(0, 10);
+  const [exchangeOn, completeOn, tooEarly] = [ahead(20), ahead(30), ahead(15)];
   const ben = (await sales()).find((x) => x.listing_key === 'kingfisher_3')!;
   assert.equal((await act(ben.id!, { action: 'milestone', key: 'searches' })).status, 200);
   assert.equal((await act(ben.id!, { action: 'milestone', key: 'completion' })).status, 400);
-  assert.equal((await act(ben.id!, { action: 'dates', exchange_target: '2026-10-20', completion_date: '2026-10-15' })).status, 400, 'completion before exchange');
-  assert.equal((await act(ben.id!, { action: 'dates', exchange_target: '2026-10-20', completion_date: '2026-10-30' })).status, 200);
+  assert.equal((await act(ben.id!, { action: 'dates', exchange_target: exchangeOn, completion_date: tooEarly })).status, 400, 'completion before exchange');
+  assert.equal((await act(ben.id!, { action: 'dates', exchange_target: exchangeOn, completion_date: completeOn })).status, 200);
   assert.equal((await act(ben.id!, { action: 'update', from: 'seller_solicitor', what: 'Replies to enquiries sent today.' })).status, 200);
   let now = (await sales()).find((x) => x.id === ben.id)!;
   assert.ok(now.milestones.find((m) => m.key === 'searches')!.done_at);
-  assert.deepEqual([now.exchange_target, now.completion_date], ['2026-10-20', '2026-10-30']);
+  assert.deepEqual([now.exchange_target, now.completion_date], [exchangeOn, completeOn]);
   assert.deepEqual(now.updates.at(-1), { ...now.updates.at(-1), by: 'seller_solicitor', what: 'Replies to enquiries sent today.' });
   // Keys: refused before completion day.
   assert.equal((await act(ben.id!, { action: 'release_keys' })).status, 409);
