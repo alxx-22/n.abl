@@ -213,7 +213,7 @@ Help desk, Marketing, Quotes, Sequences.
 1. Which of these stages do you use, and what has to be true before a deal moves on? We assumed: New lead, Qualified, Meeting, Proposal, Negotiation.
 2. How do you price, and do you quote packages or line by line? We assumed: Standard service at £1,500 a project, Monthly support plan at £350 a month, Consultation at £750 a day.
 3. Where do deals come from? We assumed: Website enquiry, Referral, Outbound, Repeat customer, Event, Phone.
-4. Who do you lose to, and why? We assumed incumbent provider, a cheaper rival, a larger rival, in-house team, doing nothing; because of price, chose a competitor, no decision, timing, not a fit.
+4. Who do you lose to, and why? We assumed these rivals: incumbent provider, a cheaper rival, a larger rival, in-house team, doing nothing; and these reasons: price, chose a competitor, no decision, timing, not a fit.
 5. What do companies ask you most? We assumed: Booking change, Quote question, Billing, Complaint, Aftercare, General enquiry.
 6. What happens once a deal is won?
 7. What do you record about each deal and contact today, and where: spreadsheets, a booking system, email?

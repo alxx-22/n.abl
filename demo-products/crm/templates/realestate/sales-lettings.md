@@ -116,14 +116,14 @@ Marketing qualified at 50 points, sales qualified at 70.
 
 **What clients write in about:**
 
-- Leak under the kitchen sink
-- Deposit deductions at check-out
 - No heating or hot water
-- Tenant has given notice
+- Leak under the kitchen sink
+- Rent missing from my statement
 - Statement for my accountant
-- Colleague moving out in April
-- Boiler keeps cutting out
-- Viewings for a relocating family
+- Deposit deductions at check-out
+- Gas safety certificate due
+- Tenant has given notice
+- Unhappy with a contractor
 
 ## Website forms
 
@@ -247,12 +247,12 @@ Help desk, Marketing, Quotes, Sequences, Renewals.
 
 ## Questions for the client
 
-1. Which of these stages do you use, and what has to be true before a instruction moves on? We assumed: Valuation booked, Valuation done, Instructed, On the market, Offer accepted, Progressing.
+1. Which of these stages do you use, and what has to be true before an instruction moves on? We assumed: Valuation booked, Valuation done, Instructed, On the market, Offer accepted, Progressing.
 2. How do you price, and do you quote packages or line by line? We assumed: Sole agency sale at £3,600 one-off, Let only at £1,100 one-off, Fully managed lettings at £150 a month, Tenancy renewal at £180 one-off.
 3. Where do instructions come from? We assumed: Valuation request, Portal enquiry, Board in the street, Referral, Past client, Leaflet drop.
-4. Who do you lose to, and why? We assumed another local agent, an online agent, a national chain, selling privately, not moving; because of instructed another agent, fee, valuation too low, decided not to move, sale fell through, withdrawn.
+4. Who do you lose to, and why? We assumed these rivals: another local agent, an online agent, a national chain, selling privately, not moving; and these reasons: instructed another agent, fee, valuation too low, decided not to move, sale fell through, withdrawn.
 5. What do clients ask you most? We assumed: Repair request, Rent and payments, Deposit, Safety certificates, Viewing request, Complaint, Moving out.
-6. What happens once a instruction is won? We assumed: thank-you call and review request: the client.
+6. What happens once an instruction is won? We assumed: thank-you call and review request: the client.
 7. What do you record about each instruction and contact today, and where: spreadsheets, a booking system, email?
 8. What does a good month look like: how many instructions, worth how much, and how many enquiries to win them?
 9. Which emails may the CRM send on its own, and which must always wait for a person?

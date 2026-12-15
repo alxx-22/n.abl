@@ -258,12 +258,12 @@
       }
     ],
     "examples": [
-      "Laptop stolen from a car",
       "Alert: sign-in from abroad",
-      "Certificate expires next month",
       "Suspicious invoice email",
       "Fixing the pen test findings",
-      "Access for a new auditor"
+      "Access for a new auditor",
+      "Certificate expires next month",
+      "Laptop stolen from a car"
     ]
   },
   "quotes": {
@@ -680,12 +680,12 @@
     "Renewals"
   ],
   "questions": [
-    "Which of these stages do you use, and what has to be true before a opportunity moves on? We assumed: Enquiry, Scoping call, Proposal, Security review, Contract sent.",
+    "Which of these stages do you use, and what has to be true before an opportunity moves on? We assumed: Enquiry, Scoping call, Proposal, Security review, Contract sent.",
     "How do you price, and do you quote packages or line by line? We assumed: Managed detection and response at £9 per user a month, Penetration test at £4,800 a project, Cyber Essentials Plus at £2,400 one-off, Phishing training at £3 per user a month.",
     "Where do opportunities come from? We assumed: Website enquiry, Insurance renewal, Vendor partner, Referral, Outbound, Event.",
-    "Who do you lose to, and why? We assumed their current MSP, a large security firm, an insurer-backed scheme, in-house IT, doing nothing; because of stayed with current provider, price, did it in-house, no decision, insurer did not ask for it.",
+    "Who do you lose to, and why? We assumed these rivals: their current MSP, a large security firm, an insurer-backed scheme, in-house IT, doing nothing; and these reasons: stayed with current provider, price, did it in-house, no decision, insurer did not ask for it.",
     "What do clients ask you most? We assumed: Security alert, Phishing report, Vulnerability finding, Access request, Certification, Incident, Billing.",
-    "What happens once a opportunity is won?",
+    "What happens once an opportunity is won?",
     "What do you record about each opportunity and contact today, and where: spreadsheets, a booking system, email?",
     "What does a good month look like: how many opportunities, worth how much, and how many enquiries to win them?",
     "Which emails may the CRM send on its own, and which must always wait for a person?"

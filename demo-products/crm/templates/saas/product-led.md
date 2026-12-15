@@ -106,14 +106,14 @@ Marketing qualified at 50 points, sales qualified at 70.
 
 **What clients write in about:**
 
-- Help importing last year's data
-- Remove a leaver's access today
-- Calendar sync has stopped
-- Invoice shows the wrong number of seats
-- Dashboards very slow this morning
 - Can't log in after a password reset
 - Report export stops at 1,000 rows
+- Invoice shows the wrong number of seats
+- Calendar sync has stopped
+- Help importing last year's data
 - Is single sign-on available?
+- Remove a leaver's access today
+- Dashboards very slow this morning
 
 ## Website forms
 
@@ -241,7 +241,7 @@ Help desk, Marketing, Quotes, Sequences, Renewals.
 1. Which of these stages do you use, and what has to be true before a deal moves on? We assumed: Product qualified, Discovery call, Team trial, Proposal, Negotiation.
 2. How do you price, and do you quote packages or line by line? We assumed: Pro at £12 per user a month, Team at £24 per user a month, Business at £39 per user a month, Onboarding workshop at £1,200 one-off.
 3. Where do deals come from? We assumed: Free sign-up, Product usage, Upgrade request, Content download, Partner referral, Community.
-4. Who do you lose to, and why? We assumed a free tool, spreadsheets, a bigger platform, build in-house, doing nothing; because of stayed on the free plan, went with a competitor, no budget this year, missing a feature, too few active users.
+4. Who do you lose to, and why? We assumed these rivals: a free tool, spreadsheets, a bigger platform, build in-house, doing nothing; and these reasons: stayed on the free plan, went with a competitor, no budget this year, missing a feature, too few active users.
 5. What do accounts ask you most? We assumed: Login and access, Bug report, Billing, Integrations, Data import, Feature request, Account changes.
 6. What happens once a deal is won?
 7. What do you record about each deal and contact today, and where: spreadsheets, a booking system, email?

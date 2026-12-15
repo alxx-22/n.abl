@@ -230,14 +230,14 @@
       }
     ],
     "examples": [
-      "Pre-orders for our party",
-      "Scarf left in the private room",
-      "Invoice to our office",
-      "When is the deposit due?",
-      "A birthday cake at the end",
       "Two more for Friday",
+      "Allergen sheet for the menu",
+      "Pre-orders for our party",
+      "When is the deposit due?",
       "Service was slow on Saturday",
-      "Allergen sheet for the menu"
+      "Scarf left in the private room",
+      "A birthday cake at the end",
+      "Invoice to our office"
     ]
   },
   "quotes": {
@@ -647,7 +647,7 @@
     "Which of these stages do you use, and what has to be true before a booking moves on? We assumed: Enquiry, Menu sent, Provisional hold, Deposit requested.",
     "How do you price, and do you quote packages or line by line? We assumed: Private dining room at £55 per person, Exclusive hire at £4,500 one-off, Set lunch for groups at £28 per person, Christmas party menu at £42 per person.",
     "Where do bookings come from? We assumed: Website enquiry, Phone, Walk-in, Repeat booker, Booking platform, Instagram.",
-    "Who do you lose to, and why? We assumed another restaurant nearby, a hotel restaurant, a private members club, a cheaper chain, not going ahead; because of date not available, price per head, chose another restaurant, group too big, event cancelled, went quiet.",
+    "Who do you lose to, and why? We assumed these rivals: another restaurant nearby, a hotel restaurant, a private members club, a cheaper chain, not going ahead; and these reasons: date not available, price per head, chose another restaurant, group too big, event cancelled, went quiet.",
     "What do accounts ask you most? We assumed: Booking change, Dietary requirements, Pre-order, Payments and deposits, Complaint, Lost property, Special request.",
     "What happens once a booking is won? We assumed: send the pre-order form for the account.",
     "What do you record about each booking and contact today, and where: spreadsheets, a booking system, email?",

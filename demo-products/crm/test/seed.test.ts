@@ -319,3 +319,48 @@ test('a website’s own prices shape the deals: minimum fees, fees per plot, one
     if (d.items.some((i) => i.product === 'p3')) assert.match(d.name, /afternoon tea/, 'an afternoon tea is named as one');
   }
 });
+
+test('a product is counted by what it is, whatever group the website files it under', () => {
+  // As Merrowby's price list groups them: centrepieces under "Tables and chairs" are one a table, not one a guest.
+  const product = (id: string, name: string, price: number, unit: Product['unit'], category: string): Product => ({ id, name, description: null, price, unit, category, source: 'website' });
+  const stylist = defaultConfig('events', [
+    product('p1', 'Full venue styling', 2400, 'one_off', 'Packages'), product('p2', 'Centrepieces', 38, 'item', 'Tables and chairs'),
+    product('p3', 'Chair covers and sashes', 3.5, 'item', 'Tables and chairs'), product('p4', 'Table styling', 45, 'item', 'Tables and chairs'),
+  ], {}, null, 'styling');
+  const data = seedData(stylist, { seed: 9, today });
+  let checked = 0;
+  for (const d of data.deals.filter((x) => typeof x.custom.tables === 'number')) {
+    for (const i of d.items) {
+      if (i.product === 'p2' || i.product === 'p4') assert.equal(i.qty, d.custom.tables, `${d.name}: one a table`);
+      if (i.product === 'p3') assert.equal(i.qty, d.custom.guests, `${d.name}: one a guest`);
+      checked++;
+    }
+  }
+  assert.ok(checked > 50, `${checked} lines checked`);
+  const values = data.deals.filter((d) => d.pipeline === stylist.pipelines[0].id).map((d) => d.value);
+  assert.ok(Math.max(...values) < 12000, `a stylist's biggest booking is thousands, not tens of thousands (${Math.max(...values)})`);
+});
+
+test('every open stage of the main pipeline has deals, more early than late, whatever the seed', () => {
+  for (const preset of PRESET_IDS) {
+    for (const niche of nichesOf(preset)) {
+      const config = defaultConfig(preset, null, { name: 'Alex Morgan' }, null, niche.id);
+      const main = config.pipelines[0];
+      const open = main.stages.filter((s) => s.kind === 'open');
+      const totals = open.map(() => 0);
+      for (const seed of [1, 2, 3, 1904210188]) {
+        const data = seedData(config, { seed, today });
+        const counts = open.map((s) => data.deals.filter((d) => d.pipeline === main.id && d.stage === s.id && d.type === 'new').length);
+        assert.ok(counts.every((n) => n > 0), `${preset}/${niche.id} seed ${seed}: ${open.map((s, i) => `${s.label} ${counts[i]}`).join(', ')}`);
+        counts.forEach((n, i) => (totals[i] += n));
+      }
+      assert.ok(totals[0] > totals[totals.length - 1], `${preset}/${niche.id}: the first stage is fuller than the last (${totals.join(', ')})`);
+    }
+  }
+});
+
+test('"a" or "an" goes by the word a business renamed', async () => {
+  const { aOrAn } = await import('../src/shared/objects.ts');
+  assert.deepEqual(['Opportunity', 'Enquiry', 'Instruction', 'Event', 'Booking', 'Deal', 'Unit', 'Hour', 'User'].map((w) => `${aOrAn(w)} ${w.toLowerCase()}`),
+    ['an opportunity', 'an enquiry', 'an instruction', 'an event', 'a booking', 'a deal', 'a unit', 'an hour', 'a user']);
+});

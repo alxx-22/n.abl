@@ -260,12 +260,12 @@
       }
     ],
     "examples": [
-      "Fault under warranty",
+      "Can we move the install?",
       "Boiler losing pressure again",
+      "Fault under warranty",
       "Copy of the invoice",
-      "Gas certificates for our flats",
       "Mess left after the job",
-      "Can we move the install?"
+      "Gas certificates for our flats"
     ]
   },
   "quotes": {
@@ -685,7 +685,7 @@
     "Which of these stages do you use, and what has to be true before a job moves on? We assumed: Enquiry, Site survey, Quote sent, Booked in.",
     "How do you price, and do you quote packages or line by line? We assumed: Boiler installation at £2,850 one-off, Boiler service at £95 one-off, Bathroom refit at £7,500 a project, Labour at £55 an hour.",
     "Where do jobs come from? We assumed: Website enquiry, Phone, Trades directory listing, Repeat customer, Referral, Van signage.",
-    "Who do you lose to, and why? We assumed another local firm, a national installer, a cheaper one-man band, doing it themselves, not going ahead; because of price, went with someone cheaper, too long to wait, decided not to go ahead, no response.",
+    "Who do you lose to, and why? We assumed these rivals: another local firm, a national installer, a cheaper one-man band, doing it themselves, not going ahead; and these reasons: price, went with someone cheaper, too long to wait, decided not to go ahead, no response.",
     "What do customers ask you most? We assumed: Booking change, Callback, Warranty, Billing, Complaint, Certificate request.",
     "What happens once a job is won?",
     "What do you record about each job and contact today, and where: spreadsheets, a booking system, email?",

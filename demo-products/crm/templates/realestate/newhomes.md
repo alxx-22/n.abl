@@ -218,12 +218,12 @@ Help desk, Marketing, Quotes, Sequences.
 
 ## Questions for the client
 
-1. Which of these stages do you use, and what has to be true before a instruction moves on? We assumed: Site appraisal, Pricing report, Instructed, On the market, Plots reserved, Exchanges.
+1. Which of these stages do you use, and what has to be true before an instruction moves on? We assumed: Site appraisal, Pricing report, Instructed, On the market, Plots reserved, Exchanges.
 2. How do you price, and do you quote packages or line by line? We assumed: New homes marketing at £18,000 a project, Development appraisal at £950 one-off, Part-exchange sale at £2,400 one-off.
 3. Where do instructions come from? We assumed: Developer referral, Repeat developer, Land enquiry, Planning watch, Portal enquiry, Networking event.
-4. Who do you lose to, and why? We assumed a national new homes team, another local agent, the developer selling direct, an online agent, not going ahead; because of instructed another agent, fee, developer sells direct, planning refused, site sold, withdrawn.
+4. Who do you lose to, and why? We assumed these rivals: a national new homes team, another local agent, the developer selling direct, an online agent, not going ahead; and these reasons: instructed another agent, fee, developer sells direct, planning refused, site sold, withdrawn.
 5. What do clients ask you most? We assumed: Show home, Price list, Reservations, Sales progress, Snagging, Marketing, Complaint.
-6. What happens once a instruction is won? We assumed: book a next phase meeting for the client.
+6. What happens once an instruction is won? We assumed: book a next phase meeting for the client.
 7. What do you record about each instruction and contact today, and where: spreadsheets, a booking system, email?
 8. What does a good month look like: how many instructions, worth how much, and how many enquiries to win them?
 9. Which emails may the CRM send on its own, and which must always wait for a person?

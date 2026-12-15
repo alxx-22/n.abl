@@ -101,14 +101,14 @@ Marketing qualified at 50 points, sales qualified at 70.
 
 **What clients write in about:**
 
-- Dietary list for the caterer
-- Adding a brunch the next morning
 - Can we move the date?
+- Guest numbers have gone up
+- Adding a brunch the next morning
 - When is the next payment?
+- Photographer has gone quiet
 - Final run sheet for the awards night
 - Unhappy with the table plan on the day
 - Invoice needs our PO number
-- Guest numbers have gone up
 
 ## Website forms
 
@@ -223,12 +223,12 @@ Help desk, Marketing, Quotes, Sequences.
 
 ## Questions for the client
 
-1. Which of these stages do you use, and what has to be true before a event moves on? We assumed: Enquiry, Consultation, Proposal sent, Date held, Contract and retainer.
+1. Which of these stages do you use, and what has to be true before an event moves on? We assumed: Enquiry, Consultation, Proposal sent, Date held, Contract and retainer.
 2. How do you price, and do you quote packages or line by line? We assumed: Full wedding planning at £4,800 one-off, Partial planning at £2,600 one-off, On-the-day coordination at £950 one-off, Private party planning at £1,800 one-off.
 3. Where do events come from? We assumed: Website enquiry, Instagram, Wedding fair, Venue recommendation, Referral, Past client, Wedding directory.
-4. Who do you lose to, and why? We assumed another planner, the venue coordinator, planning it themselves, a larger agency, not going ahead; because of date not available, over budget, chose another planner, event cancelled, planning it themselves, went quiet.
+4. Who do you lose to, and why? We assumed these rivals: another planner, the venue coordinator, planning it themselves, a larger agency, not going ahead; and these reasons: date not available, over budget, chose another planner, event cancelled, planning it themselves, went quiet.
 5. What do clients ask you most? We assumed: Change of date, Guest numbers, Add-on request, Payments and invoices, Supplier question, On the day, Complaint.
-6. What happens once a event is won? We assumed: book the first planning meeting for the client.
+6. What happens once an event is won? We assumed: book the first planning meeting for the client.
 7. What do you record about each event and contact today, and where: spreadsheets, a booking system, email?
 8. What does a good month look like: how many events, worth how much, and how many enquiries to win them?
 9. Which emails may the CRM send on its own, and which must always wait for a person?

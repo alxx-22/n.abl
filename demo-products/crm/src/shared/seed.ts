@@ -8,10 +8,10 @@
 
 import { MEETING_TITLES } from './content.ts';
 import { lostStage, wonStage } from './objects.ts';
-import { lineValue, quantityRange, typicalDeal } from './presets.ts';
+import { lineValue, QTY_LABEL, quantityRange, typicalDeal } from './presets.ts';
 import { addDays, currentQuarter, day, daysBetween, parseDay, pastWeekday, rng, stamp } from './random.ts';
 import {
-  BUYER_ROLES, NOTES, PREFIX, REPLIES, ROLES_HIRED, SUFFIX, TOWNS, ago, ahead, dayAgo, dayAhead, firstName, formTwoName, makeBuild, newPerson, newPhone, slug, weighted,
+  BUYER_ROLES, NOTES, PREFIX, REPLIES, ROLES_HIRED, SUFFIX, TOWNS, ago, ahead, dayAgo, dayAhead, firstName, formTwoName, makeBuild, newPerson, newPhone, slug, spread, weighted,
   type Build,
 } from './seed-kit.ts';
 import { seedAutomation, seedGrowth, seedService } from './seed-more.ts';
@@ -277,7 +277,12 @@ function seedDeals(b: Build) {
       }
     }
     for (const f of config.properties.deals.filter((x) => custom[x.id] === undefined)) {
-      if (f.type === 'number') custom[f.id] = items[0]?.qty ?? r.int(5, 50);
+      if (f.type === 'number') {
+        // A count a line is sold by (users on a per-user plan), else one that fits the client: a firm of 40 has more than one user.
+        const line = items.find((i) => QTY_LABEL[config.products.find((p) => p.id === i.product)?.unit ?? 'one_off'] === f.label.toLowerCase());
+        const people = /\b(users|handsets|seats|staff|employees|devices)\b/i.test(f.label) && company.staff > 1 ? Math.max(2, Math.round(company.staff * 0.8)) : null;
+        custom[f.id] = line?.qty ?? people ?? items[0]?.qty ?? r.int(5, 50);
+      }
       else if (f.type === 'select' && f.options?.length) custom[f.id] = r.pick(f.options);
       else if (f.type === 'date') custom[f.id] = dayAhead(b, r.int(30, 240));
     }
@@ -288,9 +293,11 @@ function seedDeals(b: Build) {
     if (!value) value = r.int(4, 60) * 500;
     const product = config.products.find((x) => x.id === items[0]?.product);
     const short = company.name.replace(/ (Ltd|LLP|Group)$/, '');
+    // "{product} project" suits a one-off job, not a monthly service or something already called work: no "Project work project".
+    const projectOf = (t: string) => (/\{product\} project/.test(t) && (RECURRING.has(product?.unit ?? '') || /\b(project|work)$/i.test(product?.name ?? '')) ? t.replace('{product} project', '{product}') : t);
     const name = shape ? shape.name : type === 'renewal' ? `${short}: renewal`
       : type === 'expansion' ? `${short}: ${product?.name ?? 'expansion'} (more ${product?.unit === 'user_month' ? 'users' : 'scope'})`
-      : r.pick(preset.deal_names).replace('{company}', short).replace('{product}', product?.name ?? 'new contract').replace('{role}', roleName || 'new role').replace('{n}', String(r.int(2, 3)));
+      : projectOf(r.pick(preset.deal_names)).replace('{company}', short).replace('{product}', product?.name ?? 'new contract').replace('{role}', roleName || 'new role').replace('{n}', String(r.int(2, 3)));
     const isOpenStage = stage.kind === 'open';
     return {
       id: b.next('d'),
@@ -319,11 +326,12 @@ function seedDeals(b: Build) {
     };
   };
 
-  // New business, open: more early in the funnel than late.
+  // New business, open: more early in the funnel than late, and some at every stage.
   const openCount = b.n(24 * (pace > 1 ? 1.25 : 1));
   const prospects = r.shuffle(established);
+  const stages = spread(r, open, openCount, open.map((_, j) => open.length - j * 0.6));
   for (let i = 0; i < openCount && prospects.length; i++) {
-    const stage = weighted(r, open, open.map((_, j) => open.length - j * 0.6));
+    const stage = stages[i];
     const created = dayAgo(b, r.int(8, 110));
     // Late stages close sooner: a contract out for signature is weeks away, an enquiry months.
     const late = open.indexOf(stage) / Math.max(1, open.length - 1);

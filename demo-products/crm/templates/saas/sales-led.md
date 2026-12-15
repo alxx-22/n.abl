@@ -107,14 +107,14 @@ Marketing qualified at 50 points, sales qualified at 70.
 
 **What clients write in about:**
 
-- Invoice shows the wrong number of seats
 - Can't log in after a password reset
-- Help importing last year's data
-- Dashboards very slow this morning
-- Is single sign-on available?
 - Report export stops at 1,000 rows
+- Invoice shows the wrong number of seats
 - Calendar sync has stopped
+- Help importing last year's data
+- Is single sign-on available?
 - Remove a leaver's access today
+- Dashboards very slow this morning
 
 ## Website forms
 
@@ -242,7 +242,7 @@ Help desk, Marketing, Quotes, Sequences, Renewals.
 1. Which of these stages do you use, and what has to be true before a deal moves on? We assumed: New lead, Discovery, Demo, Trial, Proposal, Negotiation.
 2. How do you price, and do you quote packages or line by line? We assumed: Starter at £29 per user a month, Growth at £59 per user a month, Enterprise at £95 per user a month, Onboarding package at £2,500 one-off.
 3. Where do deals come from? We assumed: Inbound demo request, Free trial sign-up, Outbound, Partner referral, Event, Content download.
-4. Who do you lose to, and why? We assumed incumbent provider, a cheaper rival, a larger rival, in-house team, doing nothing; because of went with a competitor, no budget this year, no decision, missing a feature, timing.
+4. Who do you lose to, and why? We assumed these rivals: incumbent provider, a cheaper rival, a larger rival, in-house team, doing nothing; and these reasons: went with a competitor, no budget this year, no decision, missing a feature, timing.
 5. What do accounts ask you most? We assumed: Login and access, Bug report, Billing, Integrations, Data import, Feature request, Account changes.
 6. What happens once a deal is won?
 7. What do you record about each deal and contact today, and where: spreadsheets, a booking system, email?

@@ -108,12 +108,12 @@ Marketing qualified at 50 points, sales qualified at 70.
 
 **What clients write in about:**
 
-- Fault under warranty
-- Boiler losing pressure again
-- Copy of the invoice
-- Gas certificates for our flats
-- Mess left after the job
 - Can we move the install?
+- Boiler losing pressure again
+- Fault under warranty
+- Copy of the invoice
+- Mess left after the job
+- Gas certificates for our flats
 
 ## Website forms
 
@@ -240,7 +240,7 @@ Help desk, Marketing, Quotes, Sequences, Renewals.
 1. Which of these stages do you use, and what has to be true before a job moves on? We assumed: Enquiry, Site survey, Quote sent, Booked in.
 2. How do you price, and do you quote packages or line by line? We assumed: Boiler installation at £2,850 one-off, Boiler service at £95 one-off, Bathroom refit at £7,500 a project, Labour at £55 an hour.
 3. Where do jobs come from? We assumed: Website enquiry, Phone, Trades directory listing, Repeat customer, Referral, Van signage.
-4. Who do you lose to, and why? We assumed another local firm, a national installer, a cheaper one-man band, doing it themselves, not going ahead; because of price, went with someone cheaper, too long to wait, decided not to go ahead, no response.
+4. Who do you lose to, and why? We assumed these rivals: another local firm, a national installer, a cheaper one-man band, doing it themselves, not going ahead; and these reasons: price, went with someone cheaper, too long to wait, decided not to go ahead, no response.
 5. What do customers ask you most? We assumed: Booking change, Callback, Warranty, Billing, Complaint, Certificate request.
 6. What happens once a job is won?
 7. What do you record about each job and contact today, and where: spreadsheets, a booking system, email?

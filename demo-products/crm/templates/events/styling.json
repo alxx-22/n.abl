@@ -278,14 +278,14 @@
       }
     ],
     "examples": [
-      "What time will you arrive?",
-      "Centrepieces not as agreed",
-      "Adding a flower wall",
       "Can we change the colours?",
-      "A broken charger plate",
-      "Damage deposit not back yet",
+      "Two more tables",
+      "Adding a flower wall",
       "When is the balance due?",
-      "Two more tables"
+      "What time will you arrive?",
+      "Damage deposit not back yet",
+      "A broken charger plate",
+      "Centrepieces not as agreed"
     ]
   },
   "quotes": {
@@ -667,7 +667,7 @@
     "Which of these stages do you use, and what has to be true before a booking moves on? We assumed: Enquiry, Design consultation, Quote sent, Date held.",
     "How do you price, and do you quote packages or line by line? We assumed: Full venue styling at £2,400 one-off, Flower wall at £395 each, Starlight backdrop at £450 one-off, Centrepieces at £38 each.",
     "Where do bookings come from? We assumed: Instagram, Website enquiry, Wedding fair, Venue recommendation, Planner referral, Past client, TikTok.",
-    "Who do you lose to, and why? We assumed the venue's own package, another stylist, doing it themselves, the florist, not going ahead; because of date not available, over budget, venue supplies its own, chose another stylist, doing it themselves, went quiet.",
+    "Who do you lose to, and why? We assumed these rivals: the venue's own package, another stylist, doing it themselves, the florist, not going ahead; and these reasons: date not available, over budget, venue supplies its own, chose another stylist, doing it themselves, went quiet.",
     "What do clients ask you most? We assumed: Design changes, Guest numbers, Add-on request, Payments and deposits, Set-up and collection, Damage or breakage, Complaint.",
     "What happens once a booking is won? We assumed: book the design meeting for the client.",
     "What do you record about each booking and contact today, and where: spreadsheets, a booking system, email?",

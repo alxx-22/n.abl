@@ -114,14 +114,14 @@ Marketing qualified at 50 points, sales qualified at 70.
 
 **What clients write in about:**
 
+- Two more radio microphones
+- Final slides are late
+- Power in the ballroom
+- What time is the get-in?
+- Invoice needs our PO number
+- Screen went blank in the keynote
 - Overtime on the invoice
 - Logo files for the stage
-- What time is the get-in?
-- Screen went blank in the keynote
-- Two more radio microphones
-- Power in the ballroom
-- Invoice needs our PO number
-- Final slides are late
 
 ## Website forms
 
@@ -243,7 +243,7 @@ Help desk, Marketing, Quotes, Sequences, Renewals.
 1. Which of these stages do you use, and what has to be true before a job moves on? We assumed: Brief received, Tech recce, Quote sent, Quote revised, Pencilled in.
 2. How do you price, and do you quote packages or line by line? We assumed: Conference AV package at £1,950 a day, Sound system at £650 a day, Lighting rig at £850 a day, LED screen wall at £2,400 a day.
 3. Where do jobs come from? We assumed: Agency referral, Website enquiry, Repeat client, Venue recommendation, Tender, LinkedIn.
-4. Who do you lose to, and why? We assumed the venue's in-house AV, another production company, a larger rental house, the agency's usual supplier, not going ahead; because of venue's in-house AV, over budget, kit not free on the date, agency lost the pitch, event cancelled, went quiet.
+4. Who do you lose to, and why? We assumed these rivals: the venue's in-house AV, another production company, a larger rental house, the agency's usual supplier, not going ahead; and these reasons: venue's in-house AV, over budget, kit not free on the date, agency lost the pitch, event cancelled, went quiet.
 5. What do clients ask you most? We assumed: Kit list changes, Show files and content, Venue access and power, Crew and timings, Payments and invoices, Fault on the day, Complaint.
 6. What happens once a job is won? We assumed: book the production meeting for the client.
 7. What do you record about each job and contact today, and where: spreadsheets, a booking system, email?

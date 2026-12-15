@@ -309,13 +309,13 @@
       }
     ],
     "examples": [
-      "Lunch order for Thursday",
-      "Can we bring our own wine?",
-      "Numbers have dropped to 96",
-      "Food came out late",
-      "Allergy list for Saturday",
       "Swapping the main course",
+      "Allergy list for Saturday",
+      "Numbers have dropped to 96",
       "When is the balance due?",
+      "Can we bring our own wine?",
+      "Food came out late",
+      "Lunch order for Thursday",
       "Timings on the day"
     ]
   },
@@ -707,12 +707,12 @@
     "Renewals"
   ],
   "questions": [
-    "Which of these stages do you use, and what has to be true before a event moves on? We assumed: Enquiry, Menu proposal, Tasting, Date held.",
+    "Which of these stages do you use, and what has to be true before an event moves on? We assumed: Enquiry, Menu proposal, Tasting, Date held.",
     "How do you price, and do you quote packages or line by line? We assumed: Wedding breakfast at £58 per person, Canapés at £12 per person, Evening food at £14 per person, Three-course dinner at £52 per person.",
     "Where do events come from? We assumed: Website enquiry, Venue recommendation, Wedding fair, Instagram, Past client, Planner referral.",
-    "Who do you lose to, and why? We assumed the venue's own caterer, another caterer, a street food van, doing it themselves, not going ahead; because of date not available, over budget per head, venue's own caterer, chose another caterer, event cancelled, went quiet.",
+    "Who do you lose to, and why? We assumed these rivals: the venue's own caterer, another caterer, a street food van, doing it themselves, not going ahead; and these reasons: date not available, over budget per head, venue's own caterer, chose another caterer, event cancelled, went quiet.",
     "What do clients ask you most? We assumed: Menu changes, Dietary needs, Guest numbers, Payments and deposits, Bar and drinks, On the day, Complaint.",
-    "What happens once a event is won? We assumed: book the menu planning meeting for the client.",
+    "What happens once an event is won? We assumed: book the menu planning meeting for the client.",
     "What do you record about each event and contact today, and where: spreadsheets, a booking system, email?",
     "What does a good month look like: how many events, worth how much, and how many enquiries to win them?",
     "Which emails may the CRM send on its own, and which must always wait for a person?"

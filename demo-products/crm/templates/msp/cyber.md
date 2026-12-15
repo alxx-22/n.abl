@@ -108,12 +108,12 @@ Marketing qualified at 50 points, sales qualified at 70.
 
 **What clients write in about:**
 
-- Laptop stolen from a car
 - Alert: sign-in from abroad
-- Certificate expires next month
 - Suspicious invoice email
 - Fixing the pen test findings
 - Access for a new auditor
+- Certificate expires next month
+- Laptop stolen from a car
 
 ## Website forms
 
@@ -237,12 +237,12 @@ Help desk, Marketing, Quotes, Sequences, Renewals.
 
 ## Questions for the client
 
-1. Which of these stages do you use, and what has to be true before a opportunity moves on? We assumed: Enquiry, Scoping call, Proposal, Security review, Contract sent.
+1. Which of these stages do you use, and what has to be true before an opportunity moves on? We assumed: Enquiry, Scoping call, Proposal, Security review, Contract sent.
 2. How do you price, and do you quote packages or line by line? We assumed: Managed detection and response at £9 per user a month, Penetration test at £4,800 a project, Cyber Essentials Plus at £2,400 one-off, Phishing training at £3 per user a month.
 3. Where do opportunities come from? We assumed: Website enquiry, Insurance renewal, Vendor partner, Referral, Outbound, Event.
-4. Who do you lose to, and why? We assumed their current MSP, a large security firm, an insurer-backed scheme, in-house IT, doing nothing; because of stayed with current provider, price, did it in-house, no decision, insurer did not ask for it.
+4. Who do you lose to, and why? We assumed these rivals: their current MSP, a large security firm, an insurer-backed scheme, in-house IT, doing nothing; and these reasons: stayed with current provider, price, did it in-house, no decision, insurer did not ask for it.
 5. What do clients ask you most? We assumed: Security alert, Phishing report, Vulnerability finding, Access request, Certification, Incident, Billing.
-6. What happens once a opportunity is won?
+6. What happens once an opportunity is won?
 7. What do you record about each opportunity and contact today, and where: spreadsheets, a booking system, email?
 8. What does a good month look like: how many opportunities, worth how much, and how many enquiries to win them?
 9. Which emails may the CRM send on its own, and which must always wait for a person?

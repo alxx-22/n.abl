@@ -268,11 +268,11 @@
     ],
     "examples": [
       "Tax return deadline",
-      "Invoice question",
+      "VAT return looks high",
       "New starter on payroll",
-      "Letter from HMRC",
       "Which account for a new van?",
-      "VAT return looks high"
+      "Letter from HMRC",
+      "Invoice question"
     ]
   },
   "quotes": {
@@ -690,12 +690,12 @@
     "Renewals"
   ],
   "questions": [
-    "Which of these stages do you use, and what has to be true before a engagement moves on? We assumed: Enquiry, Discovery call, Fee proposal, Engagement letter sent.",
+    "Which of these stages do you use, and what has to be true before an engagement moves on? We assumed: Enquiry, Discovery call, Fee proposal, Engagement letter sent.",
     "How do you price, and do you quote packages or line by line? We assumed: Monthly accounting package at £295 a month, Bookkeeping at £180 a month, Payroll at £6 per user a month, Self assessment tax return at £350 one-off.",
     "Where do engagements come from? We assumed: Website enquiry, Bank referral, Client referral, Software partner, Networking event, Outbound.",
-    "Who do you lose to, and why? We assumed their current accountant, an online accountant, a larger firm, doing it themselves, no change; because of stayed with their accountant, fee, chose an online accountant, doing it themselves, no decision.",
+    "Who do you lose to, and why? We assumed these rivals: their current accountant, an online accountant, a larger firm, doing it themselves, no change; and these reasons: stayed with their accountant, fee, chose an online accountant, doing it themselves, no decision.",
     "What do clients ask you most? We assumed: Tax return, VAT return, Payroll, Bookkeeping question, HMRC letter, Billing, Deadline.",
-    "What happens once a engagement is won?",
+    "What happens once an engagement is won?",
     "What do you record about each engagement and contact today, and where: spreadsheets, a booking system, email?",
     "What does a good month look like: how many engagements, worth how much, and how many enquiries to win them?",
     "Which emails may the CRM send on its own, and which must always wait for a person?"

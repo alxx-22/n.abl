@@ -96,10 +96,10 @@ Marketing qualified at 50 points, sales qualified at 70.
 
 **What clients write in about:**
 
-- Invoice higher than the estimate
 - Where are we on the lease?
-- Tribunal deadline
 - Signed documents attached
+- Invoice higher than the estimate
+- Tribunal deadline
 - Which ID do you need?
 
 ## Website forms
@@ -221,7 +221,7 @@ Help desk, Marketing, Quotes, Sequences.
 1. Which of these stages do you use, and what has to be true before a matter moves on? We assumed: Enquiry, Conflict check, First consultation, Fee estimate sent, Client care letter.
 2. How do you price, and do you quote packages or line by line? We assumed: Employment advice at £250 an hour, Commercial contract review at £1,500 one-off, Commercial lease at £2,800 a project, Dispute resolution at £295 an hour.
 3. Where do matters come from? We assumed: Website enquiry, Referral, Existing client, Accountant referral, Directory listing, Phone.
-4. Who do you lose to, and why? We assumed another local firm, a national firm, an online legal service, their HR consultant, not going ahead; because of chose another firm, fee, resolved without us, conflict of interest, no decision.
+4. Who do you lose to, and why? We assumed these rivals: another local firm, a national firm, an online legal service, their HR consultant, not going ahead; and these reasons: chose another firm, fee, resolved without us, conflict of interest, no decision.
 5. What do clients ask you most? We assumed: Matter update, Documents, Billing, Complaint, Deadline, ID checks.
 6. What happens once a matter is won?
 7. What do you record about each matter and contact today, and where: spreadsheets, a booking system, email?

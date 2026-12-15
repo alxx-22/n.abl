@@ -253,10 +253,10 @@
     ],
     "examples": [
       "Timesheet not approved",
+      "Contractor asking about holiday",
+      "Invoice shows the wrong rate",
       "Status determination for the new role",
       "Extend for three months",
-      "Invoice shows the wrong rate",
-      "Contractor asking about holiday",
       "Right to work check"
     ]
   },
@@ -677,7 +677,7 @@
     "Which of these stages do you use, and what has to be true before a requirement moves on? We assumed: Lead, Requirement taken, Terms agreed, CVs sent, Interviews, Offer and checks.",
     "How do you price, and do you quote packages or line by line? We assumed: Contractor placement at £95 a day, Interim manager at £140 a day, Temporary staff at £4 an hour, Temp to perm conversion at £3,500 one-off.",
     "Where do requirements come from? We assumed: Job board signal, Existing client, Referral, Outbound, LinkedIn, Inbound.",
-    "Who do you lose to, and why? We assumed another agency, a preferred supplier list, a managed service provider, hiring permanent instead, doing without; because of filled by another agency, filled internally, role withdrawn, fee, no response.",
+    "Who do you lose to, and why? We assumed these rivals: another agency, a preferred supplier list, a managed service provider, hiring permanent instead, doing without; and these reasons: filled by another agency, filled internally, role withdrawn, fee, no response.",
     "What do clients ask you most? We assumed: Timesheets, Contractor query, Invoice query, IR35, Extension, Compliance.",
     "What happens once a requirement is won?",
     "What do you record about each requirement and hiring manager today, and where: spreadsheets, a booking system, email?",

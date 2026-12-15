@@ -107,11 +107,11 @@ Marketing qualified at 50 points, sales qualified at 70.
 
 **What clients write in about:**
 
+- Can't open files in SharePoint
 - Stuck in an MFA loop
-- New laptop not enrolled
 - Restore a deleted folder
 - Three more licences
-- Can't open files in SharePoint
+- New laptop not enrolled
 
 ## Website forms
 
@@ -235,12 +235,12 @@ Help desk, Marketing, Quotes, Sequences, Renewals.
 
 ## Questions for the client
 
-1. Which of these stages do you use, and what has to be true before a opportunity moves on? We assumed: Enquiry, Discovery call, Cloud readiness review, Proposal, Contract sent.
+1. Which of these stages do you use, and what has to be true before an opportunity moves on? We assumed: Enquiry, Discovery call, Cloud readiness review, Proposal, Contract sent.
 2. How do you price, and do you quote packages or line by line? We assumed: Microsoft 365 Business Premium at £18 per user a month, Cloud migration at £6,500 a project, Azure hosting at £850 a month, Backup and recovery at £4 per user a month.
 3. Where do opportunities come from? We assumed: Website enquiry, Referral, Vendor partner, Outbound, Renewal, Networking event.
-4. Who do you lose to, and why? We assumed their current IT provider, a Microsoft reseller, a larger cloud partner, in-house IT, staying on the server; because of stayed with current provider, price, went in-house, no decision, timing.
+4. Who do you lose to, and why? We assumed these rivals: their current IT provider, a Microsoft reseller, a larger cloud partner, in-house IT, staying on the server; and these reasons: stayed with current provider, price, went in-house, no decision, timing.
 5. What do clients ask you most? We assumed: Microsoft 365, Sign-in and MFA, SharePoint and Teams, Backups, Devices, Licences, Billing.
-6. What happens once a opportunity is won?
+6. What happens once an opportunity is won?
 7. What do you record about each opportunity and contact today, and where: spreadsheets, a booking system, email?
 8. What does a good month look like: how many opportunities, worth how much, and how many enquiries to win them?
 9. Which emails may the CRM send on its own, and which must always wait for a person?

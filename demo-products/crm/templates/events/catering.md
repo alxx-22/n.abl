@@ -114,13 +114,13 @@ Marketing qualified at 50 points, sales qualified at 70.
 
 **What clients write in about:**
 
-- Lunch order for Thursday
-- Can we bring our own wine?
-- Numbers have dropped to 96
-- Food came out late
-- Allergy list for Saturday
 - Swapping the main course
+- Allergy list for Saturday
+- Numbers have dropped to 96
 - When is the balance due?
+- Can we bring our own wine?
+- Food came out late
+- Lunch order for Thursday
 - Timings on the day
 
 ## Website forms
@@ -241,12 +241,12 @@ Help desk, Marketing, Quotes, Sequences, Renewals.
 
 ## Questions for the client
 
-1. Which of these stages do you use, and what has to be true before a event moves on? We assumed: Enquiry, Menu proposal, Tasting, Date held.
+1. Which of these stages do you use, and what has to be true before an event moves on? We assumed: Enquiry, Menu proposal, Tasting, Date held.
 2. How do you price, and do you quote packages or line by line? We assumed: Wedding breakfast at £58 per person, Canapés at £12 per person, Evening food at £14 per person, Three-course dinner at £52 per person.
 3. Where do events come from? We assumed: Website enquiry, Venue recommendation, Wedding fair, Instagram, Past client, Planner referral.
-4. Who do you lose to, and why? We assumed the venue's own caterer, another caterer, a street food van, doing it themselves, not going ahead; because of date not available, over budget per head, venue's own caterer, chose another caterer, event cancelled, went quiet.
+4. Who do you lose to, and why? We assumed these rivals: the venue's own caterer, another caterer, a street food van, doing it themselves, not going ahead; and these reasons: date not available, over budget per head, venue's own caterer, chose another caterer, event cancelled, went quiet.
 5. What do clients ask you most? We assumed: Menu changes, Dietary needs, Guest numbers, Payments and deposits, Bar and drinks, On the day, Complaint.
-6. What happens once a event is won? We assumed: book the menu planning meeting for the client.
+6. What happens once an event is won? We assumed: book the menu planning meeting for the client.
 7. What do you record about each event and contact today, and where: spreadsheets, a booking system, email?
 8. What does a good month look like: how many events, worth how much, and how many enquiries to win them?
 9. Which emails may the CRM send on its own, and which must always wait for a person?

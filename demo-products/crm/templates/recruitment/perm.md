@@ -216,7 +216,7 @@ Help desk, Marketing, Quotes, Sequences.
 1. Which of these stages do you use, and what has to be true before a role moves on? We assumed: Lead, Spec call, Terms agreed, Role live, Interviews, Offer out.
 2. How do you price, and do you quote packages or line by line? We assumed: Permanent placement at £14,000 one-off, Retained search at £24,000 one-off, Contractor at £85 a day.
 3. Where do roles come from? We assumed: Job board signal, Existing client, Referral, Outbound, LinkedIn, Inbound.
-4. Who do you lose to, and why? We assumed incumbent provider, a cheaper rival, a larger rival, in-house team, doing nothing; because of filled by another agency, filled internally, role withdrawn, fee, no response.
+4. Who do you lose to, and why? We assumed these rivals: incumbent provider, a cheaper rival, a larger rival, in-house team, doing nothing; and these reasons: filled by another agency, filled internally, role withdrawn, fee, no response.
 5. What do clients ask you most? We assumed: Candidate query, Invoice query, Timesheets, Interview scheduling, Contract change, Compliance.
 6. What happens once a role is won?
 7. What do you record about each role and hiring manager today, and where: spreadsheets, a booking system, email?

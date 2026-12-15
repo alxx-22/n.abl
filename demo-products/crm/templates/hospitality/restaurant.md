@@ -97,14 +97,14 @@ Marketing qualified at 50 points, sales qualified at 70.
 
 **What clients write in about:**
 
-- Pre-orders for our party
-- Scarf left in the private room
-- Invoice to our office
-- When is the deposit due?
-- A birthday cake at the end
 - Two more for Friday
-- Service was slow on Saturday
 - Allergen sheet for the menu
+- Pre-orders for our party
+- When is the deposit due?
+- Service was slow on Saturday
+- Scarf left in the private room
+- A birthday cake at the end
+- Invoice to our office
 
 ## Website forms
 
@@ -225,7 +225,7 @@ Help desk, Marketing, Quotes, Sequences.
 1. Which of these stages do you use, and what has to be true before a booking moves on? We assumed: Enquiry, Menu sent, Provisional hold, Deposit requested.
 2. How do you price, and do you quote packages or line by line? We assumed: Private dining room at £55 per person, Exclusive hire at £4,500 one-off, Set lunch for groups at £28 per person, Christmas party menu at £42 per person.
 3. Where do bookings come from? We assumed: Website enquiry, Phone, Walk-in, Repeat booker, Booking platform, Instagram.
-4. Who do you lose to, and why? We assumed another restaurant nearby, a hotel restaurant, a private members club, a cheaper chain, not going ahead; because of date not available, price per head, chose another restaurant, group too big, event cancelled, went quiet.
+4. Who do you lose to, and why? We assumed these rivals: another restaurant nearby, a hotel restaurant, a private members club, a cheaper chain, not going ahead; and these reasons: date not available, price per head, chose another restaurant, group too big, event cancelled, went quiet.
 5. What do accounts ask you most? We assumed: Booking change, Dietary requirements, Pre-order, Payments and deposits, Complaint, Lost property, Special request.
 6. What happens once a booking is won? We assumed: send the pre-order form for the account.
 7. What do you record about each booking and contact today, and where: spreadsheets, a booking system, email?

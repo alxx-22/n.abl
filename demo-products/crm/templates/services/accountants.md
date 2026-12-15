@@ -110,11 +110,11 @@ Marketing qualified at 50 points, sales qualified at 70.
 **What clients write in about:**
 
 - Tax return deadline
-- Invoice question
-- New starter on payroll
-- Letter from HMRC
-- Which account for a new van?
 - VAT return looks high
+- New starter on payroll
+- Which account for a new van?
+- Letter from HMRC
+- Invoice question
 
 ## Website forms
 
@@ -238,12 +238,12 @@ Help desk, Marketing, Quotes, Sequences, Renewals.
 
 ## Questions for the client
 
-1. Which of these stages do you use, and what has to be true before a engagement moves on? We assumed: Enquiry, Discovery call, Fee proposal, Engagement letter sent.
+1. Which of these stages do you use, and what has to be true before an engagement moves on? We assumed: Enquiry, Discovery call, Fee proposal, Engagement letter sent.
 2. How do you price, and do you quote packages or line by line? We assumed: Monthly accounting package at £295 a month, Bookkeeping at £180 a month, Payroll at £6 per user a month, Self assessment tax return at £350 one-off.
 3. Where do engagements come from? We assumed: Website enquiry, Bank referral, Client referral, Software partner, Networking event, Outbound.
-4. Who do you lose to, and why? We assumed their current accountant, an online accountant, a larger firm, doing it themselves, no change; because of stayed with their accountant, fee, chose an online accountant, doing it themselves, no decision.
+4. Who do you lose to, and why? We assumed these rivals: their current accountant, an online accountant, a larger firm, doing it themselves, no change; and these reasons: stayed with their accountant, fee, chose an online accountant, doing it themselves, no decision.
 5. What do clients ask you most? We assumed: Tax return, VAT return, Payroll, Bookkeeping question, HMRC letter, Billing, Deadline.
-6. What happens once a engagement is won?
+6. What happens once an engagement is won?
 7. What do you record about each engagement and contact today, and where: spreadsheets, a booking system, email?
 8. What does a good month look like: how many engagements, worth how much, and how many enquiries to win them?
 9. Which emails may the CRM send on its own, and which must always wait for a person?

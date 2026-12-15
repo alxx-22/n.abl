@@ -185,6 +185,29 @@ export function weighted<T>(r: Rng, items: T[], weights: number[]): T {
   return items[items.length - 1];
 }
 
+/**
+ * n picks shared over the items in proportion to their weights, shuffled. Unlike n weighted picks, no item
+ * with weight is left out by chance while n allows one each: a pipeline board never opens on an empty stage.
+ * The weights are nudged a little, so two demos do not have the same counts.
+ */
+export function spread<T>(r: Rng, items: T[], n: number, weights: number[]): T[] {
+  const nudged = weights.map((w) => w * (0.8 + r.next() * 0.4));
+  const total = nudged.reduce((a, c) => a + c, 0) || 1;
+  const exact = nudged.map((w) => (n * w) / total);
+  const counts = exact.map(Math.floor);
+  // What rounding down left over goes to the largest remainders.
+  const byRemainder = exact.map((x, i) => [x - Math.floor(x), i] as const).sort((x, y) => y[0] - x[0]);
+  for (let left = n - counts.reduce((a, c) => a + c, 0), k = 0; left > 0; left--, k++) counts[byRemainder[k % byRemainder.length][1]]++;
+  if (n >= items.length) {
+    for (let i = 0; i < counts.length; i++) {
+      if (counts[i] > 0 || !(weights[i] > 0)) continue;
+      counts[counts.indexOf(Math.max(...counts))]--;
+      counts[i]++;
+    }
+  }
+  return r.shuffle(items.flatMap((x, i) => Array.from({ length: counts[i] }, () => x)));
+}
+
 export const firstName = (b: Build, member: string) => (b.config.team.find((m) => m.id === member)?.name ?? 'Sam').split(' ')[0];
 
 /** The second website form, named for the kind of business and its niche. */

@@ -106,10 +106,10 @@ Marketing qualified at 50 points, sales qualified at 70.
 
 **What clients write in about:**
 
-- Journalist wants a comment today
 - Coverage report for the board
-- Negative review going viral
 - Approve the funding announcement
+- Journalist wants a comment today
+- Negative review going viral
 
 ## Website forms
 
@@ -233,12 +233,12 @@ Help desk, Marketing, Quotes, Sequences, Renewals.
 
 ## Questions for the client
 
-1. Which of these stages do you use, and what has to be true before a opportunity moves on? We assumed: Enquiry, Chemistry meeting, Proposal, Pitch, Negotiation.
+1. Which of these stages do you use, and what has to be true before an opportunity moves on? We assumed: Enquiry, Chemistry meeting, Proposal, Pitch, Negotiation.
 2. How do you price, and do you quote packages or line by line? We assumed: PR retainer at £3,500 a month, Product launch campaign at £9,000 a project, Crisis communications support at £1,200 a day, Media training at £1,800 one-off.
 3. Where do opportunities come from? We assumed: Website enquiry, Referral, Outbound, Award entry, LinkedIn, Existing client.
-4. Who do you lose to, and why? We assumed another PR agency, a freelancer, a large network agency, their in-house comms team, not going ahead; because of chose another agency, budget cut, went in-house, no decision, timing.
+4. Who do you lose to, and why? We assumed these rivals: another PR agency, a freelancer, a large network agency, their in-house comms team, not going ahead; and these reasons: chose another agency, budget cut, went in-house, no decision, timing.
 5. What do clients ask you most? We assumed: Coverage report, Press release approval, Media request, Crisis, Billing, Urgent fix.
-6. What happens once a opportunity is won?
+6. What happens once an opportunity is won?
 7. What do you record about each opportunity and contact today, and where: spreadsheets, a booking system, email?
 8. What does a good month look like: how many opportunities, worth how much, and how many enquiries to win them?
 9. Which emails may the CRM send on its own, and which must always wait for a person?

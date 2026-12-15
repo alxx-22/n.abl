@@ -110,10 +110,10 @@ Marketing qualified at 50 points, sales qualified at 70.
 **What clients write in about:**
 
 - Timesheet not approved
+- Contractor asking about holiday
+- Invoice shows the wrong rate
 - Status determination for the new role
 - Extend for three months
-- Invoice shows the wrong rate
-- Contractor asking about holiday
 - Right to work check
 
 ## Website forms
@@ -241,7 +241,7 @@ Help desk, Marketing, Quotes, Sequences, Renewals.
 1. Which of these stages do you use, and what has to be true before a requirement moves on? We assumed: Lead, Requirement taken, Terms agreed, CVs sent, Interviews, Offer and checks.
 2. How do you price, and do you quote packages or line by line? We assumed: Contractor placement at £95 a day, Interim manager at £140 a day, Temporary staff at £4 an hour, Temp to perm conversion at £3,500 one-off.
 3. Where do requirements come from? We assumed: Job board signal, Existing client, Referral, Outbound, LinkedIn, Inbound.
-4. Who do you lose to, and why? We assumed another agency, a preferred supplier list, a managed service provider, hiring permanent instead, doing without; because of filled by another agency, filled internally, role withdrawn, fee, no response.
+4. Who do you lose to, and why? We assumed these rivals: another agency, a preferred supplier list, a managed service provider, hiring permanent instead, doing without; and these reasons: filled by another agency, filled internally, role withdrawn, fee, no response.
 5. What do clients ask you most? We assumed: Timesheets, Contractor query, Invoice query, IR35, Extension, Compliance.
 6. What happens once a requirement is won?
 7. What do you record about each requirement and hiring manager today, and where: spreadsheets, a booking system, email?

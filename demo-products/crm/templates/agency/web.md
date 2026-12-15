@@ -108,11 +108,11 @@ Marketing qualified at 50 points, sales qualified at 70.
 
 **What clients write in about:**
 
-- Site is down
-- Login for our new marketer
 - Homepage banner change
 - Contact form not sending
 - Emails going to spam
+- Login for our new marketer
+- Site is down
 - Adding gift cards to the shop
 
 ## Website forms
@@ -237,12 +237,12 @@ Help desk, Marketing, Quotes, Sequences, Renewals.
 
 ## Questions for the client
 
-1. Which of these stages do you use, and what has to be true before a opportunity moves on? We assumed: Enquiry, Discovery call, Proposal, Scoping workshop, Contract sent.
+1. Which of these stages do you use, and what has to be true before an opportunity moves on? We assumed: Enquiry, Discovery call, Proposal, Scoping workshop, Contract sent.
 2. How do you price, and do you quote packages or line by line? We assumed: Website design and build at £12,000 a project, Online shop at £18,500 a project, Website care plan at £150 a month, Development retainer at £1,800 a month.
 3. Where do opportunities come from? We assumed: Website enquiry, Referral, Outbound, Award entry, LinkedIn, Existing client.
-4. Who do you lose to, and why? We assumed a freelancer, a bigger agency, a website builder, their in-house developer, not going ahead; because of chose another agency, budget cut, went in-house, no decision, timing.
+4. Who do you lose to, and why? We assumed these rivals: a freelancer, a bigger agency, a website builder, their in-house developer, not going ahead; and these reasons: chose another agency, budget cut, went in-house, no decision, timing.
 5. What do clients ask you most? We assumed: Website edit, Bug report, Hosting and email, Access request, Billing, Urgent fix, New feature.
-6. What happens once a opportunity is won?
+6. What happens once an opportunity is won?
 7. What do you record about each opportunity and contact today, and where: spreadsheets, a booking system, email?
 8. What does a good month look like: how many opportunities, worth how much, and how many enquiries to win them?
 9. Which emails may the CRM send on its own, and which must always wait for a person?

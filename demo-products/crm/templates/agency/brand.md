@@ -107,10 +107,10 @@ Marketing qualified at 50 points, sales qualified at 70.
 
 **What clients write in about:**
 
-- Feedback on the concepts
 - Change to the price on the label
 - Logo files for a sponsor
 - Colour looks different in print
+- Feedback on the concepts
 
 ## Website forms
 
@@ -234,12 +234,12 @@ Help desk, Marketing, Quotes, Sequences, Renewals.
 
 ## Questions for the client
 
-1. Which of these stages do you use, and what has to be true before a opportunity moves on? We assumed: Enquiry, Chemistry meeting, Proposal, Pitch, Contract sent.
+1. Which of these stages do you use, and what has to be true before an opportunity moves on? We assumed: Enquiry, Chemistry meeting, Proposal, Pitch, Contract sent.
 2. How do you price, and do you quote packages or line by line? We assumed: Brand strategy at £8,500 a project, Visual identity at £12,000 a project, Brand guidelines at £3,500 one-off, Packaging design at £6,500 a project.
 3. Where do opportunities come from? We assumed: Website enquiry, Referral, Outbound, Award entry, LinkedIn, Existing client.
-4. Who do you lose to, and why? We assumed another studio, a freelancer, a large brand agency, their in-house designer, not going ahead; because of chose another agency, budget cut, went in-house, no decision, timing.
+4. Who do you lose to, and why? We assumed these rivals: another studio, a freelancer, a large brand agency, their in-house designer, not going ahead; and these reasons: chose another agency, budget cut, went in-house, no decision, timing.
 5. What do clients ask you most? We assumed: Artwork change, File request, Print question, Feedback round, Billing, Urgent fix.
-6. What happens once a opportunity is won?
+6. What happens once an opportunity is won?
 7. What do you record about each opportunity and contact today, and where: spreadsheets, a booking system, email?
 8. What does a good month look like: how many opportunities, worth how much, and how many enquiries to win them?
 9. Which emails may the CRM send on its own, and which must always wait for a person?

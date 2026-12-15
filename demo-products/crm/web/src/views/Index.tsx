@@ -4,7 +4,7 @@
 import { useEffect, useMemo, useRef, useState, type DragEvent } from 'react';
 import { contactName } from '../../../src/shared/agents.ts';
 import { dealHealth, leadScore, scoreBand, slaState, winScore } from '../../../src/shared/insights.ts';
-import { allProps, OBJECT_LABELS, pipelineOf, PRIORITY_LABELS, stagesOf, ticketStage } from '../../../src/shared/objects.ts';
+import { allProps, aOrAn, OBJECT_LABELS, pipelineOf, PRIORITY_LABELS, stagesOf, ticketStage } from '../../../src/shared/objects.ts';
 import { daysBetween } from '../../../src/shared/random.ts';
 import type { Company, Contact, Deal, Filter, ObjectType, PropDef, Ticket, Value } from '../../../src/shared/types.ts';
 import { create, enrol, moveDeal, removeRecords, update, updateMany } from '../actions.ts';
@@ -276,7 +276,7 @@ function DealBoard({ rows, pipeline }: { rows: Deal[]; pipeline: string }) {
                   </a>
                 );
               })}
-              {!list.length && <div className="faint small" style={{ textAlign: 'center', padding: '18px 0' }}>Drop a {snap.config.terms.deal.toLowerCase()} here</div>}
+              {!list.length && <div className="faint small" style={{ textAlign: 'center', padding: '18px 0' }}>Drop {aOrAn(snap.config.terms.deal)} {snap.config.terms.deal.toLowerCase()} here</div>}
             </div>
           </div>
         );

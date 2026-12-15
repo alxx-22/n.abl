@@ -110,13 +110,13 @@ Marketing qualified at 50 points, sales qualified at 70.
 
 **What clients write in about:**
 
-- Cancelling our March board meeting
-- Two vegans and one coeliac guest
-- Can we bring our own cake?
-- Can we move our date?
-- Rooms not ready at check-in
 - Change of numbers for Thursday
-- Flowers for the tables
+- Two vegans and one coeliac guest
+- Invoice needs our PO number
+- Cancelling our March board meeting
+- Rooms not ready at check-in
+- Laptop left in the meeting room
+- Can we bring our own cake?
 - Early check-in for our speakers
 
 ## Website forms
@@ -245,7 +245,7 @@ Help desk, Marketing, Quotes, Sequences, Renewals.
 1. Which of these stages do you use, and what has to be true before a booking moves on? We assumed: Enquiry, Show-round, Proposal sent, Provisional hold, Contract sent.
 2. How do you price, and do you quote packages or line by line? We assumed: Day delegate rate at £55 per person, 24-hour delegate rate at £189 per person, Corporate room rate at £129 a night, Wedding package at £95 per person.
 3. Where do bookings come from? We assumed: Website enquiry, Phone, Venue-finding agency, Repeat booker, Wedding fair, Social media.
-4. Who do you lose to, and why? We assumed another hotel nearby, a city-centre venue, a country house venue, a cheaper venue, not going ahead; because of dates not available, price, chose another venue, event cancelled, numbers too small, no response.
+4. Who do you lose to, and why? We assumed these rivals: another hotel nearby, a city-centre venue, a country house venue, a cheaper venue, not going ahead; and these reasons: dates not available, price, chose another venue, event cancelled, numbers too small, no response.
 5. What do accounts ask you most? We assumed: Booking change, Cancellation, Dietary requirements, Invoice request, Complaint, Lost property, Special request.
 6. What happens once a booking is won? We assumed: book the planning meeting for the account.
 7. What do you record about each booking and contact today, and where: spreadsheets, a booking system, email?

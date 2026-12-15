@@ -610,13 +610,15 @@ export function quantityRange(preset: PresetId, product: Product): [number, numb
   switch (product.unit) {
     case 'user_month': return [5, 80];
     case 'month': return [6, 12];
-    case 'day': return [3, 40];
+    // Days of work on one job (a migration, an office move), not a year of them.
+    case 'day': return [2, 15];
     case 'hour': return [10, 120];
     case 'year': return [1, 3];
     case 'night': return [10, 60];
     case 'person': return [12, 120];
     case 'item': return [10, 120];
-    default: return [1, 2];
+    // A fixed-fee project or a one-off is bought once in a deal: one migration, not two.
+    default: return [1, 1];
   }
 }
 

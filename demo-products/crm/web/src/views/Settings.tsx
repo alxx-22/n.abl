@@ -156,8 +156,8 @@ function DataSection() {
           <Button icon="rocket" onClick={() => setPrefs({ setup: 'todo' })}>Open setup</Button>
         </Row>
       </Card>
-      <Card title="Your set-up as a build plan" icon="layers" sub="Everything you have shaped here, written down as the plan for a real CRM: the words, stages, fields, price list, forms, automation and agents, then the questions we would ask you first.">
-        <Row title="Build plan" desc="A document to read, print or share with your team.">
+      <Card title="Your build plan" icon="layers" sub="This set-up written down as the plan for a real CRM.">
+        <Row title="Document" desc="The words, stages, fields, price list, forms, automation and agents, then the questions we would ask you first. To read or share with your team.">
           <Button icon="download" onClick={() => download(`${slug}-crm-blueprint.md`, blueprintMarkdown(plan()), 'text/markdown')}>Download</Button>
         </Row>
         <Row title="For other tools" desc="The same plan as JSON.">

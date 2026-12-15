@@ -115,14 +115,14 @@ Marketing qualified at 50 points, sales qualified at 70.
 
 **What clients write in about:**
 
-- Wind forecast for Saturday
-- Two chairs arrived broken
-- Missing table linen
 - Delivery time on Friday
-- The gate is narrower than we said
-- Collection was late
-- Balance invoice
 - Twenty more chairs
+- Two chairs arrived broken
+- The gate is narrower than we said
+- Balance invoice
+- Wind forecast for Saturday
+- Collection was late
+- Missing table linen
 
 ## Website forms
 
@@ -245,7 +245,7 @@ Help desk, Marketing, Quotes, Sequences, Renewals.
 1. Which of these stages do you use, and what has to be true before a hire moves on? We assumed: Enquiry, Site visit, Quote sent, Provisional booking.
 2. How do you price, and do you quote packages or line by line? We assumed: Marquee, 9m x 18m at £2,950 one-off, Stretch tent at £1,650 one-off, Chiavari chairs at £4.20 each, Round tables at £9 each.
 3. Where do hires come from? We assumed: Website enquiry, Phone call, Repeat customer, Planner referral, Venue recommendation, Wedding fair, Google ads.
-4. Who do you lose to, and why? We assumed another hire firm, the venue's own furniture, a cheaper marquee firm, buying their own, not going ahead; because of kit not free on the date, over budget, site not suitable, chose another hire firm, event cancelled, went quiet.
+4. Who do you lose to, and why? We assumed these rivals: another hire firm, the venue's own furniture, a cheaper marquee firm, buying their own, not going ahead; and these reasons: kit not free on the date, over budget, site not suitable, chose another hire firm, event cancelled, went quiet.
 5. What do customers ask you most? We assumed: Delivery and collection, Change to order, Damaged or missing items, Site and access, Payments and deposits, Weather, Complaint.
 6. What happens once a hire is won? We assumed: book delivery and the crew for the customer.
 7. What do you record about each hire and contact today, and where: spreadsheets, a booking system, email?

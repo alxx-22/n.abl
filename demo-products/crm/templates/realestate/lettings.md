@@ -113,13 +113,13 @@ Marketing qualified at 50 points, sales qualified at 70.
 
 **What clients write in about:**
 
-- Gas safety certificate due
 - No heating or hot water
-- Tenant has given notice
 - Leak under the kitchen sink
-- Colleague moving out in April
+- Rent missing from my statement
 - Statement for my accountant
-- Boiler keeps cutting out
+- Deposit deductions at check-out
+- Gas safety certificate due
+- Tenant has given notice
 - Unhappy with a contractor
 
 ## Website forms
@@ -240,12 +240,12 @@ Help desk, Marketing, Quotes, Sequences, Renewals.
 
 ## Questions for the client
 
-1. Which of these stages do you use, and what has to be true before a instruction moves on? We assumed: Rental valuation booked, Valuation done, Instructed, On the market, Let agreed, Referencing.
+1. Which of these stages do you use, and what has to be true before an instruction moves on? We assumed: Rental valuation booked, Valuation done, Instructed, On the market, Let agreed, Referencing.
 2. How do you price, and do you quote packages or line by line? We assumed: Tenant find at £1,100 one-off, Fully managed lettings at £150 a month, Rent collection at £95 a month, Tenancy renewal at £180 one-off.
 3. Where do instructions come from? We assumed: Rental valuation request, Portal enquiry, Landlord referral, Board in the street, Past client, Leaflet drop.
-4. Who do you lose to, and why? We assumed another letting agent, an online letting agent, a national chain, managing it themselves, selling instead; because of instructed another agent, fee, rental valuation too low, decided to sell, managing it themselves, withdrawn.
+4. Who do you lose to, and why? We assumed these rivals: another letting agent, an online letting agent, a national chain, managing it themselves, selling instead; and these reasons: instructed another agent, fee, rental valuation too low, decided to sell, managing it themselves, withdrawn.
 5. What do landlords ask you most? We assumed: Repair request, Rent and payments, Deposit, Safety certificates, Viewing request, Complaint, Moving out.
-6. What happens once a instruction is won? We assumed: book the first inspection for the landlord.
+6. What happens once an instruction is won? We assumed: book the first inspection for the landlord.
 7. What do you record about each instruction and contact today, and where: spreadsheets, a booking system, email?
 8. What does a good month look like: how many instructions, worth how much, and how many enquiries to win them?
 9. Which emails may the CRM send on its own, and which must always wait for a person?

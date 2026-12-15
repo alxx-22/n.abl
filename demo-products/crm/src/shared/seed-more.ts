@@ -4,7 +4,7 @@
 // quotes, workflows, saved lists, dashboards, goals and the agents' log.
 
 import { CAMPAIGNS, INBOX, SEQUENCES, fill, type SequenceIdea, type TicketIdea } from './content.ts';
-import { lostStage, wonStage } from './objects.ts';
+import { aOrAn, lostStage, wonStage } from './objects.ts';
 import { typicalDeal } from './presets.ts';
 import { addDays, day, daysBetween, parseDay, stamp } from './random.ts';
 import { ago, dayAgo, dayAhead, firstName, formTwoName, newPerson, slug, weighted, type Build } from './seed-kit.ts';
@@ -379,6 +379,6 @@ export function seedAutomation(b: Build) {
   logs.push({ at: ago(b, 2), actor: 'agent:steward', action: 'Tidied records', object: 'contacts', record: null, detail: `Put ${r.int(8, 19)} phone numbers into one format and filled in ${r.int(3, 9)} missing towns from web addresses.` });
   logs.push({ at: ago(b, r.int(1, 3)), actor: 'agent:forecaster', action: 'Wrote the weekly forecast', object: null, record: null, detail: 'Summarised what moved, what slipped and what is at risk for the Monday pipeline meeting.' });
   for (const d of data.deals.filter((x) => x.stage === won?.id).slice(-3)) logs.push({ at: stamp(parseDay(d.close), 16, 35), actor: 'workflow:w2', action: 'Ran', object: 'deals', record: d.id, detail: `${hand?.log ?? 'Booked the kick-off task and opened an onboarding ticket for'} ${d.name}.` });
-  for (const p of data.contacts.filter((x) => x.form === 'f2').slice(-3)) logs.push({ at: stamp(parseDay(p.created), 12, 5), actor: 'workflow:w8', action: 'Ran', object: 'contacts', record: p.id, detail: `Assigned ${p.first} ${p.last} and opened a ${config.terms.deal.toLowerCase()} from the form.` });
+  for (const p of data.contacts.filter((x) => x.form === 'f2').slice(-3)) logs.push({ at: stamp(parseDay(p.created), 12, 5), actor: 'workflow:w8', action: 'Ran', object: 'contacts', record: p.id, detail: `Assigned ${p.first} ${p.last} and opened ${aOrAn(config.terms.deal)} ${config.terms.deal.toLowerCase()} from the form.` });
   logs.sort((x, y) => x.at.localeCompare(y.at)).forEach((l) => data.logs.push({ ...l, id: b.next('x') }));
 }

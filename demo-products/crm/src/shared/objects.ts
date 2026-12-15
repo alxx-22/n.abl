@@ -7,6 +7,9 @@ import { LIFECYCLE, presetFor } from './presets.ts';
 import { daysBetween } from './random.ts';
 import type { CrmConfig, Deal, Filter, Forecast, ObjectType, Pipeline, PropDef, Stage, TicketStage, Value } from './types.ts';
 
+/** "a" or "an" before a word, by its sound: an enquiry, an event, a booking, a unit. Every word a business can rename needs it. */
+export const aOrAn = (word: string) => (/^(?:[aio]|e(?!u)|u(?!ni|s[aeiu]|r[aeiou]|ti)|hour|hon|heir)/i.test(word.trim()) ? 'an' : 'a');
+
 export const COMPANY_TYPES: Record<string, string> = { prospect: 'Prospect', customer: 'Customer', partner: 'Partner', churned: 'Former customer' };
 export const FORECAST_LABELS: Record<Forecast | 'closed', string> = { pipeline: 'Pipeline', best_case: 'Best case', commit: 'Commit', omitted: 'Omitted', closed: 'Closed won' };
 export const PRIORITY_LABELS: Record<string, string> = { low: 'Low', medium: 'Medium', high: 'High', urgent: 'Urgent' };

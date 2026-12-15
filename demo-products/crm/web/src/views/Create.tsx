@@ -5,7 +5,7 @@
 import { useMemo, useState, type FormEvent } from 'react';
 import { contactName } from '../../../src/shared/agents.ts';
 import { triageText } from '../../../src/shared/insights.ts';
-import { allProps, firstOpen, OBJECT_LABELS, PRIORITY_LABELS } from '../../../src/shared/objects.ts';
+import { allProps, aOrAn, firstOpen, OBJECT_LABELS, PRIORITY_LABELS } from '../../../src/shared/objects.ts';
 import { lineValue } from '../../../src/shared/presets.ts';
 import type { Company, Contact, ObjectType, PropDef, Value } from '../../../src/shared/types.ts';
 import { create, nowStamp } from '../actions.ts';
@@ -153,7 +153,7 @@ export function CreateRecord({ object, fields, onClose }: { object: ObjectType; 
               <textarea className="textarea grow" rows={2} value={paste} onChange={(e) => setPaste(e.target.value)} placeholder={'Paste an email signature or a few lines about them\nPriya Raman · Operations Director · Harbour Lane Ltd · 0115 496 0123'} aria-label="Signature" />
               <Button kind="ai" icon="spark" busy={reading} disabled={paste.trim().length < 6} onClick={read}>{ai === 'on' ? 'Read it' : 'Fill'}</Button>
             </div>
-            {v.__new_company && !v.company && <p className="xsmall muted mt-8">{String(v.__new_company)} is not in the CRM yet; it will be added as a {snap.config.terms.company.toLowerCase()}.</p>}
+            {v.__new_company && !v.company && <p className="xsmall muted mt-8">{String(v.__new_company)} is not in the CRM yet; it will be added as {aOrAn(snap.config.terms.company)} {snap.config.terms.company.toLowerCase()}.</p>}
           </div>
         )}
         <div className="grid g-2" style={{ gap: 12 }}>

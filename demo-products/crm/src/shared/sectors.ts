@@ -59,10 +59,12 @@ export const buysOnce = (b: Build, c: Pick<Company, 'sector' | 'private'>) => Bo
 
 type Kinds = [string, RegExp][];
 
-/** What sort of thing a product is, from its name and category: "wedding", "rooms", "sale". */
+/**
+ * What sort of thing a product is: "wedding", "rooms", "sale". Its name decides, and its category only when the name
+ * says nothing: centrepieces filed under a website's "Tables and chairs" are for tables, not chairs.
+ */
 function kindOf(p: Product, kinds: Kinds, fallback: (p: Product) => string): string {
-  const text = `${p.name} ${p.category ?? ''}`;
-  return kinds.find(([, re]) => re.test(text))?.[0] ?? fallback(p);
+  return kinds.find(([, re]) => re.test(p.name))?.[0] ?? kinds.find(([, re]) => re.test(p.category ?? ''))?.[0] ?? fallback(p);
 }
 
 function catalogue(b: Build, kinds: Kinds, fallback: (p: Product) => string): Map<string, Product[]> {

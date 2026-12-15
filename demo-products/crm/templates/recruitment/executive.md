@@ -96,10 +96,10 @@ Marketing qualified at 50 points, sales qualified at 70.
 
 **What clients write in about:**
 
-- References for the finalist
-- Keeping the search confidential
 - Interview with the chair
 - Second stage invoice
+- References for the finalist
+- Keeping the search confidential
 
 ## Website forms
 
@@ -220,7 +220,7 @@ Help desk, Marketing, Quotes, Sequences.
 1. Which of these stages do you use, and what has to be true before a search moves on? We assumed: Lead, Briefing meeting, Proposal, Retained, Shortlist, Final interviews.
 2. How do you price, and do you quote packages or line by line? We assumed: Retained search at £36,000 one-off, Board appointment at £28,000 one-off, Non-executive search at £15,000 one-off, Leadership assessment at £4,500 one-off.
 3. Where do searches come from? We assumed: Existing client, Board referral, Private equity partner, Outbound, Event, Inbound.
-4. Who do you lose to, and why? We assumed a global search firm, a boutique firm, their own network, a contingent agency, not hiring after all; because of chose another search firm, appointed internally, search paused, fee, no response.
+4. Who do you lose to, and why? We assumed these rivals: a global search firm, a boutique firm, their own network, a contingent agency, not hiring after all; and these reasons: chose another search firm, appointed internally, search paused, fee, no response.
 5. What do clients ask you most? We assumed: Candidate query, Invoice query, Interview scheduling, Referencing, Confidentiality, Contract change.
 6. What happens once a search is won?
 7. What do you record about each search and contact today, and where: spreadsheets, a booking system, email?

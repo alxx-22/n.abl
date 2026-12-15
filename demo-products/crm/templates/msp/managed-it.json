@@ -234,14 +234,14 @@
       }
     ],
     "examples": [
-      "Printer showing offline",
-      "Suspicious email asking for bank details",
-      "Wi-Fi dropping in the meeting room",
-      "New starter on Monday",
-      "Laptop won't charge",
-      "Question about this month's invoice",
       "Locked out of my account",
-      "Emails to one client bouncing"
+      "Emails to one client bouncing",
+      "Laptop won't charge",
+      "Wi-Fi dropping in the meeting room",
+      "Suspicious email asking for bank details",
+      "New starter on Monday",
+      "Question about this month's invoice",
+      "Printer showing offline"
     ]
   },
   "quotes": {
@@ -662,12 +662,12 @@
     "Renewals"
   ],
   "questions": [
-    "Which of these stages do you use, and what has to be true before a opportunity moves on? We assumed: Enquiry, IT audit, Proposal, Decision, Contract sent.",
+    "Which of these stages do you use, and what has to be true before an opportunity moves on? We assumed: Enquiry, IT audit, Proposal, Decision, Contract sent.",
     "How do you price, and do you quote packages or line by line? We assumed: Managed IT support at £45 per user a month, Cyber security bundle at £12 per user a month, Microsoft 365 migration at £4,500 a project, Cyber Essentials certification at £1,800 one-off.",
     "Where do opportunities come from? We assumed: Website enquiry, Referral, Vendor partner, Outbound, Renewal, Networking event.",
-    "Who do you lose to, and why? We assumed incumbent provider, a cheaper rival, a larger rival, in-house team, doing nothing; because of stayed with current provider, price, went in-house, no decision, timing.",
+    "Who do you lose to, and why? We assumed these rivals: incumbent provider, a cheaper rival, a larger rival, in-house team, doing nothing; and these reasons: stayed with current provider, price, went in-house, no decision, timing.",
     "What do clients ask you most? We assumed: Password reset, Email and Microsoft 365, Hardware, Network and Wi-Fi, Security alert, New starter, Billing.",
-    "What happens once a opportunity is won?",
+    "What happens once an opportunity is won?",
     "What do you record about each opportunity and contact today, and where: spreadsheets, a booking system, email?",
     "What does a good month look like: how many opportunities, worth how much, and how many enquiries to win them?",
     "Which emails may the CRM send on its own, and which must always wait for a person?"

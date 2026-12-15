@@ -109,10 +109,10 @@ Marketing qualified at 50 points, sales qualified at 70.
 
 - No dial tone on reception
 - Broadband down since 9am
-- Calls charged twice
-- Moving a handset upstairs
 - When will our number move?
 - New starter needs a mobile
+- Moving a handset upstairs
+- Calls charged twice
 
 ## Website forms
 
@@ -236,12 +236,12 @@ Help desk, Marketing, Quotes, Sequences, Renewals.
 
 ## Questions for the client
 
-1. Which of these stages do you use, and what has to be true before a order moves on? We assumed: Enquiry, Bill review, Proposal, Contract sent, Installation booked.
+1. Which of these stages do you use, and what has to be true before an order moves on? We assumed: Enquiry, Bill review, Proposal, Contract sent, Installation booked.
 2. How do you price, and do you quote packages or line by line? We assumed: Hosted phone system at £14 per user a month, Leased line at £295 a month, Business broadband at £45 a month, Business mobiles at £18 per user a month.
 3. Where do orders come from? We assumed: Website enquiry, Bill review offer, Referral, Outbound, Line switch-off mailer, Vendor partner.
-4. Who do you lose to, and why? We assumed their current provider, a national telecoms company, a cheaper online provider, their IT support firm, doing nothing; because of stayed with their provider, price, locked into a contract, no decision, install date too late.
+4. Who do you lose to, and why? We assumed these rivals: their current provider, a national telecoms company, a cheaper online provider, their IT support firm, doing nothing; and these reasons: stayed with their provider, price, locked into a contract, no decision, install date too late.
 5. What do clients ask you most? We assumed: No dial tone, Broadband down, Number porting, Mobile issue, Moves and changes, Billing, Contract query.
-6. What happens once a order is won?
+6. What happens once an order is won?
 7. What do you record about each order and contact today, and where: spreadsheets, a booking system, email?
 8. What does a good month look like: how many orders, worth how much, and how many enquiries to win them?
 9. Which emails may the CRM send on its own, and which must always wait for a person?

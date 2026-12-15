@@ -8,7 +8,7 @@ import { AGENTS } from './agents.ts';
 import { MEETING_TITLES, packFor } from './content.ts';
 import type { Ctx } from './insights.ts';
 import { nicheOf } from './niches/index.ts';
-import { OBJECT_LABELS } from './objects.ts';
+import { aOrAn, OBJECT_LABELS } from './objects.ts';
 import { PRESETS, presetFor, quantityRange, QTY_LABEL, UNIT_LABEL } from './presets.ts';
 import type { ObjectType, PresetId, Stage, Terms } from './types.ts';
 import { describeStep, describeTrigger } from './workflows.ts';
@@ -94,16 +94,18 @@ export function blueprint(ctx: Ctx, opts: { business?: string | null; made?: str
 
   const workflows = data.workflows.map((w) => ({ name: w.name, when: describeTrigger(w, ctx), then: w.steps.map((s) => describeStep(s, w.object, ctx)), on: w.on }));
 
-  const examples = [...new Set(data.tickets.map((x) => x.subject))].slice(0, 8);
+  // In the niche's own order, so the plan does not reshuffle when the demo data is seeded afresh; any others after.
+  const order = new Map(pack.tickets.map((x, i) => [x.subject, i]));
+  const examples = [...new Set(data.tickets.map((x) => x.subject))].sort((x, y) => (order.get(x) ?? 1e3) - (order.get(y) ?? 1e3)).slice(0, 8);
   const handover = pack.handover?.task?.replace(/\{name\}/g, `the ${lower(t.company)}`) ?? null;
 
   const questions = [
-    `Which of these stages do you use, and what has to be true before a ${lower(t.deal)} moves on? We assumed: ${pipelines[0]?.stages.filter((s) => s.kind === 'open').map((s) => s.label).join(', ')}.`,
+    `Which of these stages do you use, and what has to be true before ${aOrAn(t.deal)} ${lower(t.deal)} moves on? We assumed: ${pipelines[0]?.stages.filter((s) => s.kind === 'open').map((s) => s.label).join(', ')}.`,
     `How do you price, and do you quote packages or line by line? We assumed: ${list(products.slice(0, 4).map((p) => `${p.name} at ${money(p.price)} ${p.unit}`))}.`,
     `Where do ${lower(t.deals)} come from? We assumed: ${list(config.sources)}.`,
-    `Who do you lose to, and why? We assumed ${list(config.competitors.map(lower))}; because of ${list(config.lost_reasons.map(lower))}.`,
+    `Who do you lose to, and why? We assumed these rivals: ${list(config.competitors.map(lower))}; and these reasons: ${list(config.lost_reasons.map(lower))}.`,
     `What do ${lower(t.companies)} ask you most? We assumed: ${list(config.service.categories)}.`,
-    `What happens once a ${lower(t.deal)} is won?${handover ? ` We assumed: ${lower(handover)}.` : ''}`,
+    `What happens once ${aOrAn(t.deal)} ${lower(t.deal)} is won?${handover ? ` We assumed: ${lower(handover)}.` : ''}`,
     `What do you record about each ${lower(t.deal)} and ${lower(t.contact)} today, and where: spreadsheets, a booking system, email?`,
     `What does a good month look like: how many ${lower(t.deals)}, worth how much, and how many enquiries to win them?`,
     'Which emails may the CRM send on its own, and which must always wait for a person?',

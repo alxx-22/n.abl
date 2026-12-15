@@ -263,11 +263,26 @@ groups, a one-sentence price card keeps what it says about the product, the
 last card on a page no longer takes in the footer, and policy periods written
 in words ("six months") are found.
 
-Checks: 66 unit tests, including a niche test (each niche is a working CRM,
+Checking Merrowby's numbers found products counted the wrong way. Its
+centrepieces sit under the site's "Tables and chairs" heading, and that group
+name made them count one a guest, so bookings came out at £12k to £34k. A
+product is now counted by its own name first and its group second, which
+puts Merrowby's bookings at about £300 to £6,700. The same check fixed three
+smaller things: one project to a deal, 2 to 15 days of day-rate work, and
+user counts that fit the size of the client.
+
+A walkthrough run then opened on a board with nothing in its first stage. One
+seed in a few hundred put no open deals there, because each deal's stage was
+drawn on its own. Open deals are now shared over the stages in proportion,
+more early than late, with some in every stage. Words a business renames now
+take "a" or "an" to suit ("an enquiry", "an opportunity").
+
+Checks: 69 unit tests, including a niche test (each niche is a working CRM,
 recognised from its own words), the ticket sorter against every niche's
 tickets (all filed correctly), every niche seeded at three sizes and eight
 seeds with no gaps, a scout test for each sample site's kind and niche, every
-niche's blueprint, and the niche report.
+niche's blueprint, the niche report, and every niche's board with deals in
+each open stage.
 
 ## 8. Next
 

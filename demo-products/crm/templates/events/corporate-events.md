@@ -116,14 +116,14 @@ Marketing qualified at 50 points, sales qualified at 70.
 
 **What clients write in about:**
 
-- Rooming list for the speakers
-- Lost sound during the panel
-- Keynote moved to the afternoon
-- Long queues at registration
-- Invoice needs our PO number
 - Twenty more delegates
-- Dietary needs for the awards dinner
 - Badges show old job titles
+- Rooming list for the speakers
+- Keynote moved to the afternoon
+- Invoice needs our PO number
+- Lost sound during the panel
+- Long queues at registration
+- Dietary needs for the awards dinner
 
 ## Website forms
 
@@ -242,12 +242,12 @@ Help desk, Marketing, Quotes, Sequences, Renewals.
 
 ## Questions for the client
 
-1. Which of these stages do you use, and what has to be true before a event moves on? We assumed: Brief received, Discovery call, Proposal and costs, Pitch, Contract.
+1. Which of these stages do you use, and what has to be true before an event moves on? We assumed: Brief received, Discovery call, Proposal and costs, Pitch, Contract.
 2. How do you price, and do you quote packages or line by line? We assumed: Conference management at £14,500 a project, Awards dinner production at £12,000 a project, Staff party management at £6,500 a project, Team away day at £4,200 a project.
 3. Where do events come from? We assumed: Website enquiry, Repeat client, Referral, LinkedIn, Tender, Venue partner.
-4. Who do you lose to, and why? We assumed another agency, the venue's own events team, an in-house events team, a larger agency, not going ahead; because of lost the pitch, budget cut, event cancelled, went with the venue's own team, kept it in-house, went quiet.
+4. Who do you lose to, and why? We assumed these rivals: another agency, the venue's own events team, an in-house events team, a larger agency, not going ahead; and these reasons: lost the pitch, budget cut, event cancelled, went with the venue's own team, kept it in-house, went quiet.
 5. What do clients ask you most? We assumed: Delegate numbers, Registration and badges, Venue, rooms and catering, Agenda changes, Payments and invoices, On the day, Complaint.
-6. What happens once a event is won? We assumed: book the kick-off meeting for the client.
+6. What happens once an event is won? We assumed: book the kick-off meeting for the client.
 7. What do you record about each event and contact today, and where: spreadsheets, a booking system, email?
 8. What does a good month look like: how many events, worth how much, and how many enquiries to win them?
 9. Which emails may the CRM send on its own, and which must always wait for a person?

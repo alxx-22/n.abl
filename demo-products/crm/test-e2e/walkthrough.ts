@@ -7,7 +7,7 @@
 //
 //   npm run build && npm run e2e
 
-import { cp, mkdir, rm, writeFile } from 'node:fs/promises';
+import { cp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium, type Browser, type Page } from 'playwright-core';
@@ -116,6 +116,16 @@ async function main() {
       check(await page.locator('.wizard').count() === 1, 'the right key opens the demo, typed loosely, at the setup wizard');
       await shot(page, 'setup-found');
       check(/We read \d+ pages? of/.test(await page.textContent('.wiz-main') ?? ''), 'it says what was read on the website');
+      // The niche: the scout's guess is picked, and picking another rebuilds the draft for it.
+      const niches = page.locator('.wiz-main [aria-label="Your niche"] button');
+      const picked = async () => (await page.locator('.wiz-main [aria-label="Your niche"] button[aria-pressed="true"]').textContent()) ?? '';
+      check(await niches.count() >= 3 && /Managed IT support/.test(await picked()), 'the wizard offers the niches of its kind, with the one the scout found picked');
+      await niches.filter({ hasText: 'Cyber security' }).click();
+      await page.waitForTimeout(150);
+      check(/Cyber security/.test(await picked()), 'picking another niche switches to it');
+      await shot(page, 'setup-niche');
+      await niches.filter({ hasText: 'Managed IT support' }).click();
+      await page.waitForTimeout(150);
       await page.click('.wiz-foot button:has-text("Next")');
       const before = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--accent').trim());
       const swatches = page.locator('.wiz-main button.swatch');
@@ -266,6 +276,10 @@ async function main() {
         await page.click(`.settings-nav a[href="#/settings/${s}"]`);
         await shot(page, `settings-${s}`);
       }
+      // The demo's own build plan: their name, and the stage renamed in the wizard.
+      const [file] = await Promise.all([page.waitForEvent('download'), page.locator('.card', { hasText: 'Your build plan' }).locator('button:has-text("Download")').first().click()]);
+      const plan = await readFile((await file.path())!, 'utf8');
+      check(plan.startsWith('# Quillfield IT: CRM blueprint') && plan.includes('| First chat |') && plan.includes('## Questions for the client'), 'Settings downloads the demo as a build plan, with its changes');
     });
 
     await part('The Copilot, without AI', async () => {

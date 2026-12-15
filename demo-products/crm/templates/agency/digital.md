@@ -230,12 +230,12 @@ Help desk, Marketing, Quotes, Sequences, Renewals.
 
 ## Questions for the client
 
-1. Which of these stages do you use, and what has to be true before a opportunity moves on? We assumed: Enquiry, Discovery call, Proposal, Pitch, Negotiation.
+1. Which of these stages do you use, and what has to be true before an opportunity moves on? We assumed: Enquiry, Discovery call, Proposal, Pitch, Negotiation.
 2. How do you price, and do you quote packages or line by line? We assumed: Paid search retainer at £2,200 a month, SEO retainer at £1,800 a month, Brand and website project at £18,000 a project, Growth audit at £3,500 one-off.
 3. Where do opportunities come from? We assumed: Website enquiry, Referral, Outbound, Award entry, LinkedIn, Existing client.
-4. Who do you lose to, and why? We assumed incumbent provider, a cheaper rival, a larger rival, in-house team, doing nothing; because of chose another agency, budget cut, went in-house, no decision, timing.
+4. Who do you lose to, and why? We assumed these rivals: incumbent provider, a cheaper rival, a larger rival, in-house team, doing nothing; and these reasons: chose another agency, budget cut, went in-house, no decision, timing.
 5. What do clients ask you most? We assumed: Campaign change, Reporting question, Website edit, Billing, Access request, Urgent fix.
-6. What happens once a opportunity is won?
+6. What happens once an opportunity is won?
 7. What do you record about each opportunity and contact today, and where: spreadsheets, a booking system, email?
 8. What does a good month look like: how many opportunities, worth how much, and how many enquiries to win them?
 9. Which emails may the CRM send on its own, and which must always wait for a person?

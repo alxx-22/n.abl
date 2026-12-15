@@ -6,7 +6,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { contactName } from '../../../src/shared/agents.ts';
 import { classify, leadScore, policyFor, scoreBand } from '../../../src/shared/insights.ts';
-import { dealStage, isOpen } from '../../../src/shared/objects.ts';
+import { aOrAn, dealStage, isOpen } from '../../../src/shared/objects.ts';
 import type { Conversation } from '../../../src/shared/types.ts';
 import { conversationToContact, conversationToTicket, setConversation } from '../actions.ts';
 import { useUi } from '../context.ts';
@@ -127,8 +127,8 @@ function Side({ conv }: { conv: Conversation }) {
         <div className="row wrap" style={{ gap: 6 }}><Badge tone={INTENT_TONE[it.intent]}>{it.intent}</Badge><span className="small faint">sounds {it.sentiment}</span></div>
         {it.reasons.length > 0 && <ul className="small muted mt-8" style={{ margin: '8px 0 0', paddingLeft: 18 }}>{it.reasons.map((r) => <li key={r}>{r}</li>)}</ul>}
         <div className="col mt-12" style={{ gap: 6 }}>
-          {!contact && it.intent !== 'Spam' && <Button small kind="primary" icon="contacts" onClick={() => conversationToContact(conv.id)}>Add {conv.name.split(' ')[0]} as a {snap.config.terms.contact.toLowerCase()}</Button>}
-          {it.intent === 'Sales enquiry' && contact && <Button small kind="primary" icon="deals" onClick={() => ui.create('deals', { contact: contact.id, company: contact.company ?? undefined, source: 'Inbound' })}>Open a {snap.config.terms.deal.toLowerCase()}</Button>}
+          {!contact && it.intent !== 'Spam' && <Button small kind="primary" icon="contacts" onClick={() => conversationToContact(conv.id)}>Add {conv.name.split(' ')[0]} as {aOrAn(snap.config.terms.contact)} {snap.config.terms.contact.toLowerCase()}</Button>}
+          {it.intent === 'Sales enquiry' && contact && <Button small kind="primary" icon="deals" onClick={() => ui.create('deals', { contact: contact.id, company: contact.company ?? undefined, source: 'Inbound' })}>Open {aOrAn(snap.config.terms.deal)} {snap.config.terms.deal.toLowerCase()}</Button>}
           {(it.intent === 'Support' || it.intent === 'Billing') && !conv.ticket && <Button small kind={contact ? 'primary' : 'plain'} icon="tickets" onClick={() => { const t = conversationToTicket(conv.id); if (t) go(`tickets/${t.id}`); }}>Turn into a ticket</Button>}
           {it.intent === 'Spam' && conv.status !== 'closed' && <Button small icon="close" onClick={() => setConversation(conv.id, { status: 'closed' }, 'Closed as spam')}>Close as spam</Button>}
         </div>

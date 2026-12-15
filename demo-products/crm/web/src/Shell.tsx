@@ -4,6 +4,7 @@
 
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { AGENT_NAMES } from '../../src/shared/agents.ts';
+import { aOrAn } from '../../src/shared/objects.ts';
 import type { ObjectType } from '../../src/shared/types.ts';
 import { setConfig } from './actions.ts';
 import { useAi } from './ai.ts';
@@ -327,9 +328,9 @@ function CommandPalette({ onClose, onCopilot, onCreate }: { onClose: () => void;
     const pages: Cmd[] = [...nav.flatMap((g) => g.items), { page: 'business', label: 'Your business', icon: 'business' }, { page: 'settings', label: 'Settings', icon: 'settings' }]
       .map((it) => ({ id: `p:${it.page}`, label: it.label, icon: it.icon, group: 'Go to', run: () => go(it.page) }));
     const actions: Cmd[] = [
-      { id: 'c:deal', label: `Create a ${t.deal.toLowerCase()}`, icon: 'plus', group: 'Actions', run: () => onCreate('deals') },
-      { id: 'c:contact', label: `Create a ${t.contact.toLowerCase()}`, icon: 'plus', group: 'Actions', run: () => onCreate('contacts') },
-      { id: 'c:company', label: `Create a ${t.company.toLowerCase()}`, icon: 'plus', group: 'Actions', run: () => onCreate('companies') },
+      { id: 'c:deal', label: `Create ${aOrAn(t.deal)} ${t.deal.toLowerCase()}`, icon: 'plus', group: 'Actions', run: () => onCreate('deals') },
+      { id: 'c:contact', label: `Create ${aOrAn(t.contact)} ${t.contact.toLowerCase()}`, icon: 'plus', group: 'Actions', run: () => onCreate('contacts') },
+      { id: 'c:company', label: `Create ${aOrAn(t.company)} ${t.company.toLowerCase()}`, icon: 'plus', group: 'Actions', run: () => onCreate('companies') },
       ...(snap.config.modules.service ? [{ id: 'c:ticket', label: 'Create a ticket', icon: 'plus', group: 'Actions', run: () => onCreate('tickets') }] : []),
       { id: 'a:report', label: 'Ask a question of your data', icon: 'reports', group: 'Actions', run: () => go('reports?ask=1') },
       { id: 'a:workflow', label: 'Describe a workflow for the AI to build', icon: 'wand', group: 'Actions', run: () => go('workflows?new=1') },

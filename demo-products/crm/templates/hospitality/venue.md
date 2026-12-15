@@ -100,13 +100,13 @@ Marketing qualified at 50 points, sales qualified at 70.
 
 **What clients write in about:**
 
-- Invoice needs our PO number
-- When is the next payment?
-- Music stopped at 11pm
 - Can we move to a Friday?
-- Two vegans and a coeliac guest
 - Twelve more evening guests
 - What time can the florist arrive?
+- When is the next payment?
+- Two vegans and a coeliac guest
+- Music stopped at 11pm
+- Invoice needs our PO number
 - Can we bring our own cake?
 
 ## Website forms
@@ -229,7 +229,7 @@ Help desk, Marketing, Quotes, Sequences.
 1. Which of these stages do you use, and what has to be true before a booking moves on? We assumed: Enquiry, Show-round, Proposal sent, Date held, Contract and deposit.
 2. How do you price, and do you quote packages or line by line? We assumed: Exclusive-use wedding at £8,500 one-off, Midweek wedding at £5,200 one-off, Wedding food and drink at £85 per person, Private party hire at £2,200 one-off.
 3. Where do bookings come from? We assumed: Website enquiry, Wedding fair, Instagram, Wedding directory, Planner recommendation, Open day, Past guest.
-4. Who do you lose to, and why? We assumed another barn venue, a hotel with bedrooms, a marquee at home, a cheaper venue, not going ahead; because of date not available, over budget, chose another venue, wanted rooms on site, event cancelled, went quiet.
+4. Who do you lose to, and why? We assumed these rivals: another barn venue, a hotel with bedrooms, a marquee at home, a cheaper venue, not going ahead; and these reasons: date not available, over budget, chose another venue, wanted rooms on site, event cancelled, went quiet.
 5. What do clients ask you most? We assumed: Booking change, Guest numbers, Suppliers on the day, Payments and deposits, Dietary requirements, Complaint, Special request.
 6. What happens once a booking is won? We assumed: book the first planning meeting for the client.
 7. What do you record about each booking and contact today, and where: spreadsheets, a booking system, email?

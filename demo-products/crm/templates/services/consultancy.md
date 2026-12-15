@@ -235,7 +235,7 @@ Help desk, Marketing, Quotes, Sequences, Renewals.
 1. Which of these stages do you use, and what has to be true before a deal moves on? We assumed: Lead, Discovery, Proposal, Scoping workshop, Statement of work.
 2. How do you price, and do you quote packages or line by line? We assumed: Diagnostic review at £6,500 a project, Transformation programme at £45,000 a project, Consultant day at £1,100 a day, Leadership workshop at £3,200 one-off.
 3. Where do deals come from? We assumed: Referral, Existing client, Thought leadership, Partner referral, Event, Outbound.
-4. Who do you lose to, and why? We assumed a big four firm, a boutique consultancy, an interim manager, their own team, doing nothing; because of chose a larger firm, budget cut, did it in-house, no decision, timing.
+4. Who do you lose to, and why? We assumed these rivals: a big four firm, a boutique consultancy, an interim manager, their own team, doing nothing; and these reasons: chose a larger firm, budget cut, did it in-house, no decision, timing.
 5. What do companies ask you most? We assumed: Programme update, Workshop logistics, Report question, Billing, Change request, Access request.
 6. What happens once a deal is won?
 7. What do you record about each deal and contact today, and where: spreadsheets, a booking system, email?
