@@ -1,0 +1,248 @@
+/* ============================================================
+   Content — the content engine's desk in the CRM.
+
+   Built on the outreach log's and lead gen's pieces (.ol, .ol-counts,
+   .ol-filters, .ol-list, .ol-panel, .lg-form, .lg-note) and the workspace
+   layout (.ws); only what those do not cover is here, under .ct-.
+
+   Colour carries the same meaning as everywhere else in the brand: ice is
+   the AI at work, amber is waiting for a person, ember-red is a problem.
+   ============================================================ */
+
+.ct .ct-pages { border-bottom: 1px solid var(--line-faint); padding-bottom: var(--s-3); flex: none; }
+.ct > .ol-counts { flex: none; }
+
+/* Only the pipeline is a split that fills the window and scrolls inside
+   itself. The other pages are long (a form, four weeks, the brand memory)
+   and scroll with the window: squeezed into the split's fixed height, the
+   rows above them were crushed to nothing. */
+@media (min-width: 900px) {
+  .ws-page.ct-long { display: grid; height: auto; min-height: 0; }
+}
+.ct-said {
+  margin: 0;
+  font-size: var(--t-sm);
+  color: var(--cream-300);
+  border-left: 2px solid var(--accent-400);
+  padding: var(--s-1) 0 var(--s-1) var(--s-3);
+}
+
+/* ---------- states, on tags and the calendar ----------
+   Under .ct so they outrank .ol-tag's own grey, whichever sheet loads last. */
+.ct .ct-tag--idea { color: var(--cream-400); }
+.ct .ct-tag--research, .ct .ct-tag--brief, .ct .ct-tag--draft, .ct .ct-tag--generation, .ct .ct-tag--quality_check { color: var(--ice-300); }
+.ct .ct-tag--awaiting_approval { color: var(--accent-400); }
+.ct .ct-tag--approved, .ct .ct-tag--scheduled, .ct .ct-tag--published, .ct .ct-tag--analytics { color: var(--success); }
+.ct .ct-tag--failed { color: var(--danger); }
+.ct .ct-tag--rejected, .ct .ct-tag--archived { color: var(--cream-600); }
+.ct-working { color: var(--ice-300); font-size: var(--t-xs); }
+.ct-working::before {
+  content: '';
+  display: inline-block;
+  width: 6px; height: 6px;
+  margin: 0 4px 1px 6px;
+  border-radius: var(--r-full);
+  background: var(--ice-400);
+  animation: ct-pulse 1.6s var(--ease) infinite;
+}
+@keyframes ct-pulse { 50% { opacity: 0.25; } }
+@media (prefers-reduced-motion: reduce) { .ct-working::before { animation: none; } }
+
+/* ---------- shared bits ---------- */
+.ct-dim { color: var(--cream-600); font-size: var(--t-xs); line-height: 1.6; margin: 0; }
+.ct-lede { margin: 0; color: var(--cream-200); font-size: var(--t-base); line-height: 1.6; }
+.ct-stack { display: grid; gap: var(--s-4); align-content: start; min-width: 0; }
+.ct-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2) var(--s-3); }
+.ct-grow { flex: 1 1 14rem; min-width: 0; }
+.ct-list { margin: var(--s-1) 0 0; padding-left: 1.2em; display: grid; gap: var(--s-1); color: var(--cream-300); font-size: var(--t-sm); line-height: 1.55; }
+.ct-tags { margin: 0; font-size: var(--t-xs); color: var(--ice-300); overflow-wrap: anywhere; }
+.ct-field { display: grid; gap: var(--s-1); min-width: 0; }
+.ct-field > span { font-size: var(--t-xs); color: var(--cream-600); }
+.ct-field--inline { display: flex; align-items: center; gap: var(--s-2); }
+.ct-field--inline > span { white-space: nowrap; }
+.ct-check { display: flex !important; align-items: center; gap: var(--s-2); cursor: pointer; }
+.ct-check input { accent-color: var(--accent-400); margin: 0; }
+.ct-check span { font-size: var(--t-sm) !important; color: var(--cream-300) !important; }
+/* One column: .lg-form's two would put a long textarea beside a one-line field. */
+.lg-form.ct-form { gap: var(--s-4); grid-template-columns: minmax(0, 1fr); }
+.ct-grid3 { display: grid; gap: var(--s-3); grid-template-columns: 1fr; }
+@media (min-width: 720px) { .ct-grid3 { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.ct-picks { display: flex; flex-wrap: wrap; gap: 0 var(--s-4); border: 0; padding: 0; margin: 0; }
+.ct-urls { display: grid; gap: var(--s-2); border: 0; padding: 0; margin: 0; }
+.ct-urls legend { padding: 0; margin-bottom: var(--s-1); font-size: var(--t-xs); color: var(--cream-600); }
+.ct-textarea { font-family: var(--font-sans); line-height: 1.6; resize: vertical; }
+.ct-ask {
+  display: grid; gap: var(--s-3);
+  background: var(--surface-1);
+  border: 1px solid var(--line);
+  border-left: 2px solid var(--accent-400);
+  border-radius: var(--r-sm);
+  padding: var(--s-4);
+  margin-top: var(--s-3);
+}
+.ct-ready { display: grid; gap: var(--s-3); }
+
+/* ---------- a version ---------- */
+.ct-version {
+  display: grid; gap: var(--s-3);
+  background: var(--surface-1);
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  padding: var(--s-4);
+  min-width: 0;
+}
+.ct-version--blocked { border-left: 2px solid var(--danger); }
+.ct-version__head { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--s-1) var(--s-3); }
+.ct-version__head b { color: var(--cream-100); font-weight: 500; font-size: var(--t-sm); }
+.ct-version__head span { color: var(--cream-600); font-size: var(--t-xs); flex: 1 1 12rem; }
+.ct-version__tools { display: flex; gap: var(--s-2); margin-left: auto; }
+.ct-version__title { margin: 0; color: var(--cream-100); font-weight: 500; }
+.ct-text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color: var(--cream-200);
+  font-size: var(--t-sm);
+  line-height: 1.7;
+}
+.ct-edit { display: grid; gap: var(--s-3); }
+
+.ct-issues { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-1); }
+.ct-issue { font-size: var(--t-xs); line-height: 1.55; color: var(--cream-300); padding-left: var(--s-3); border-left: 2px solid var(--line-strong); }
+.ct-issue span { font-weight: 600; margin-right: var(--s-1); }
+.ct-issue--block { border-left-color: var(--danger); }
+.ct-issue--block span { color: var(--danger); }
+.ct-issue--warn { border-left-color: var(--accent-400); }
+.ct-issue--warn span { color: var(--accent-400); }
+.ct-issue--note span { color: var(--cream-600); }
+
+.ct-sections, .ct-slides { margin: 0; padding: 0; list-style: none; display: grid; gap: var(--s-3); }
+.ct-sections li { border-left: 2px solid var(--line-strong); padding-left: var(--s-3); display: grid; gap: var(--s-1); }
+.ct-sections b { font-size: var(--t-xs); text-transform: uppercase; letter-spacing: var(--track-wide); color: var(--ice-300); font-weight: 500; }
+.ct-sections p { margin: 0; font-size: var(--t-sm); color: var(--cream-200); line-height: 1.6; }
+.ct-slides { grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); }
+.ct-slides li {
+  position: relative;
+  aspect-ratio: 4 / 5;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  padding: var(--s-4) var(--s-3) var(--s-3);
+  display: flex; flex-direction: column; gap: var(--s-2);
+  overflow: hidden;
+}
+.ct-slides li span { font-family: var(--font-mono); font-size: var(--t-xs); color: var(--accent-400); }
+/* On a phone one 4:5 slide at full width is more than a screen, mostly
+   empty: the slides become a strip that swipes, as the carousel will. */
+@media (max-width: 719px) {
+  .ct-slides { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 72%; overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: var(--s-2); }
+  .ct-slides li { scroll-snap-align: start; }
+}
+.ct-slides li b { color: var(--cream-100); font-weight: 500; font-size: var(--t-base); line-height: 1.3; }
+.ct-slides li p { margin: 0; color: var(--cream-300); font-size: var(--t-xs); line-height: 1.55; }
+
+.ct-review { display: grid; gap: var(--s-2); border-top: 1px solid var(--line-faint); padding-top: var(--s-3); }
+.ct-scores { display: flex; flex-wrap: wrap; gap: var(--s-2) var(--s-4); font-size: var(--t-xs); color: var(--cream-400); }
+.ct-scores b { color: var(--cream-100); font-weight: 600; }
+
+/* ---------- research ---------- */
+.ct-facts { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-3); }
+.ct-fact { border-left: 2px solid var(--line-strong); padding-left: var(--s-3); display: grid; gap: var(--s-1); }
+.ct-fact--fact { border-left-color: var(--ice-400); }
+.ct-fact p { margin: 0; font-size: var(--t-sm); color: var(--cream-200); line-height: 1.55; }
+.ct-fact blockquote, .ct-source blockquote {
+  margin: 0; font-size: var(--t-xs); color: var(--cream-400); font-style: italic; line-height: 1.6;
+  white-space: pre-wrap;
+}
+.ct-sources { display: grid; gap: var(--s-3); border-top: 1px solid var(--line-faint); padding-top: var(--s-4); }
+.ct-source { display: grid; gap: var(--s-1); }
+.ct-kv dd { white-space: pre-wrap; }
+
+.ct-log { list-style: none; margin: var(--s-1) 0 0; padding: 0; display: grid; gap: var(--s-1); font-size: var(--t-xs); color: var(--cream-300); line-height: 1.55; }
+.ct-log b { color: var(--cream-100); font-weight: 500; text-transform: capitalize; }
+
+/* ---------- new ideas ---------- */
+.ct-ideas, .ct-usage, .ct-brand { display: grid; gap: var(--s-5); }
+.ct-balance { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-2); }
+.ct-balance__row {
+  display: grid; gap: var(--s-1) var(--s-3); align-items: center;
+  grid-template-columns: minmax(8rem, 12rem) minmax(6rem, 1fr);
+  font-size: var(--t-sm); color: var(--cream-300);
+}
+.ct-balance__row > .ct-dim { grid-column: 2; }
+@media (min-width: 720px) {
+  .ct-balance__row { grid-template-columns: 12rem minmax(8rem, 1fr) 11rem; }
+  .ct-balance__row > .ct-dim { grid-column: auto; }
+}
+.ct-bar { position: relative; height: 8px; background: var(--surface-3); border-radius: var(--r-full); overflow: visible; }
+.ct-bar i { position: absolute; inset: 0 auto 0 0; background: var(--accent-400); border-radius: var(--r-full); }
+.ct-bar em { position: absolute; top: -3px; bottom: -3px; width: 2px; background: var(--cream-200); margin-left: -1px; }
+
+/* ---------- the calendar ---------- */
+.ct-cal { display: grid; gap: var(--s-4); }
+.ct-cal__grid { display: grid; gap: var(--s-2); grid-template-columns: 1fr; }
+.ct-cal__dow { display: none; }
+.ct-cal__day {
+  display: grid; gap: var(--s-2); align-content: start;
+  min-height: 3rem;
+  background: var(--surface-1);
+  border: 1px solid var(--line-faint);
+  border-radius: var(--r-sm);
+  padding: var(--s-2);
+  min-width: 0;
+}
+.ct-cal__day.is-cadence { border-color: var(--line-strong); }
+.ct-cal__day.is-today { border-color: var(--accent-400); }
+.ct-cal__day.is-past { opacity: 0.6; }
+.ct-cal__date { font-size: var(--t-xs); color: var(--cream-600); }
+.ct-cal__day.is-today .ct-cal__date { color: var(--accent-400); }
+.ct-cal__item {
+  display: grid; gap: 2px; text-align: left;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  border-left: 2px solid currentColor;
+  border-radius: var(--r-sm);
+  padding: var(--s-1) var(--s-2);
+  font: inherit; cursor: pointer;
+  min-width: 0;
+}
+.ct-cal__item b { color: var(--cream-100); font-weight: 500; font-size: var(--t-xs); line-height: 1.35; overflow-wrap: anywhere; }
+.ct-cal__item span { font-size: var(--t-xs); }
+.ct-cal__item:hover { border-color: var(--line-strong); }
+@media (min-width: 900px) {
+  .ct-cal__grid { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+  .ct-cal__dow { display: block; font-size: var(--t-xs); color: var(--cream-600); text-transform: uppercase; letter-spacing: var(--track-wide); padding: 0 var(--s-2); }
+  .ct-cal__day { min-height: 7rem; }
+  .ct-cal__date { font-size: var(--t-xs); }
+}
+
+/* ---------- brand memory ---------- */
+.ct-pillars { display: grid; gap: var(--s-3); grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); }
+.ct-pillar { display: grid; gap: var(--s-2); align-content: start; border-left: 2px solid var(--accent-400); padding-left: var(--s-3); }
+.ct-pillar b { color: var(--cream-100); font-weight: 500; font-size: var(--t-sm); }
+.ct-share { width: 5rem; }
+.ct-brand__tools { position: sticky; top: var(--crm-ribbon-h, 0px); z-index: var(--z-raise); background: var(--bg); padding: var(--s-2) 0; }
+.ct-brand__tools .input { width: auto; }
+.ct-brand__tools select.input { flex: 0 1 14rem; }
+.ct-kind { display: grid; gap: var(--s-2); }
+.ct-kind h4 {
+  margin: var(--s-3) 0 0;
+  font-size: var(--t-xs); text-transform: uppercase; letter-spacing: var(--track-wide);
+  color: var(--cream-400); font-weight: 500;
+}
+.ct-factcard {
+  display: grid; gap: var(--s-1);
+  background: var(--surface-1);
+  border: 1px solid var(--line-faint);
+  border-radius: var(--r-sm);
+  padding: var(--s-3);
+}
+.ct-factcard.is-off { opacity: 0.55; }
+.ct-factcard__head { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--s-1) var(--s-3); }
+.ct-factcard__head b { color: var(--cream-100); font-weight: 500; font-size: var(--t-sm); }
+.ct-factcard__head .ct-dim { flex: 1 1 10rem; font-family: var(--font-mono); }
+.ct-factcard__body { margin: 0; font-size: var(--t-sm); color: var(--cream-300); line-height: 1.6; white-space: pre-wrap; }
+
+/* ---------- models and cost ---------- */
+.ct-usage table { margin-top: var(--s-2); }
+.ct-usage tr.is-off td { color: var(--cream-600); }
+.ct-usage .ol-models { overflow-x: auto; }

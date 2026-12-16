@@ -8,8 +8,11 @@
    which silently breaks whenever the client's storage format moves.
    ============================================================ */
 
+import { contentFixtures, contentInsertDefaults, contentRpc, contentEngine } from './mock-content.mjs'
+
 export function makeDb() {
   return {
+    ...contentFixtures(),
     clients: [
       { id: 'c1', business_name: 'Acme Corp', contact_name: 'Wile E. Coyote',
         contact_email: 'wile@acme.example', access_key: 'ACME-DEMO-2026',
@@ -116,6 +119,19 @@ function applyFilters(rows, url) {
     const raw = String(v)
     const eq = raw.match(/^eq\.(.*)$/)
     if (eq) { out = out.filter((r) => String(r[k]) === eq[1]); continue }
+
+    /* in.(a,b) and the comparisons, which the content tab uses. Values here
+       never hold a comma or a quote, so no unquoting is attempted. */
+    const inf = raw.match(/^in\.\((.*)\)$/)
+    if (inf) { const set = inf[1].split(',').map((x) => x.replace(/^"|"$/g, '')); out = out.filter((r) => set.includes(String(r[k]))); continue }
+    const neq = raw.match(/^neq\.(.*)$/)
+    if (neq) { out = out.filter((r) => String(r[k]) !== neq[1]); continue }
+    const cmp = raw.match(/^(gte|lte|gt|lt)\.(.*)$/)
+    if (cmp) {
+      const [, op, v] = cmp
+      out = out.filter((r) => { const x = r[k]; return x != null && (op === 'gte' ? x >= v : op === 'lte' ? x <= v : op === 'gt' ? x > v : x < v) })
+      continue
+    }
 
     // ilike/like were previously ignored, which made them silent no-ops:
     // a filtered query returned every row and any code relying on the
@@ -238,6 +254,17 @@ export async function installMock(page, opts = {}) {
         }))) })
     }
 
+    /* The content_ functions refuse as the database does (mock-content.mjs). */
+    const crpc = url.match(/\/rest\/v1\/rpc\/(content_[a-z_]+)/)
+    if (crpc) {
+      let body = {}
+      try { body = JSON.parse(req.postData() || '{}') } catch {}
+      const signedIn = (req.headers()['authorization'] || '').includes('mock-access-token')
+      log.push(`RPC ${crpc[1]}`)
+      const r = contentRpc(db, crpc[1], body, { signedIn, log })
+      return route.fulfill({ status: r.status, headers: CORS, contentType: 'application/json', body: JSON.stringify(r.body) })
+    }
+
     const table = tableOf(url)
     const headers = req.headers()
     const accessKey = headers['x-access-key']
@@ -301,7 +328,7 @@ export async function installMock(page, opts = {}) {
         }
       }
 
-      const created = list.map((r) => ({ id: `gen${idSeq++}`, created_at: new Date().toISOString(), ...r }))
+      const created = list.map((r) => ({ id: `gen${idSeq++}`, created_at: new Date().toISOString(), ...contentInsertDefaults(table, r) }))
       db[table].push(...created)
       return route.fulfill({ status: 201, headers: CORS, contentType: 'application/json',
         body: JSON.stringify(shape(created)) })
@@ -371,6 +398,16 @@ export async function installMock(page, opts = {}) {
       return reply(200, { demo: view() })
     }
     return reply(400, { error: 'Unknown action.' })
+  })
+
+  // ---------- Edge function: content-engine ----------
+  await page.route('**/functions/v1/content-engine', async (route) => {
+    const req = route.request()
+    if (req.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: CORS, body: '' })
+    let body = {}
+    try { body = JSON.parse(req.postData() || '{}') } catch {}
+    const r = contentEngine(db, body, log)
+    return route.fulfill({ status: r.status, headers: CORS, contentType: 'application/json', body: JSON.stringify(r.body) })
   })
 
   // ---------- Storage ----------

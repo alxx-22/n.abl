@@ -7,6 +7,7 @@ import { SplitView, RecordBar, SectionTabs, SectionPanel, usePickScroll, useRibb
 import LeadGen from '../components/LeadGen.jsx'
 import PhoneLine from '../components/PhoneLine.jsx'
 import SendDemo from '../components/SendDemo.jsx'
+import ContentView from '../components/ContentView.jsx'
 import {
   Logo, Field, Badge, EdgeCard, Reveal, ConfirmModal, useToast, Loading, Empty,
 } from '../components/ui/index.jsx'
@@ -73,6 +74,8 @@ const VIEWS = [
   /* New businesses, argued for by the lead-gen agents before anybody
      sees them. Nothing in it sends; a promoted lead is do_not_contact. */
   { id: 'leadgen', label: 'Lead gen' },
+  /* The content engine's desk: nothing in it posts; approving is a person's. */
+  { id: 'content', label: 'Content' },
 ]
 
 /* A lead's sections, in the order they are reached for: what it is,
@@ -776,7 +779,7 @@ function Workspace({ sb, user, onSignedOut }) {
   const picked = Boolean(selectedId && selected && selected.id === selectedId)
   const nav = usePickScroll(selectLead)
   const ribbonRef = useRibbonHeight()
-  const fits = view === 'leads' || view === 'argument' || view === 'leadgen'
+  const fits = view === 'leads' || view === 'argument' || view === 'leadgen' || view === 'content'
 
   if (expired) {
     return (
@@ -860,6 +863,8 @@ function Workspace({ sb, user, onSignedOut }) {
         {view === 'argument' && <OutreachLog />}
 
         {view === 'leadgen' && <LeadGen />}
+
+        {view === 'content' && <ContentView />}
 
         {view === 'board' && (
           <section aria-label="Pipeline board">

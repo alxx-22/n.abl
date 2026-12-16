@@ -588,6 +588,204 @@ async function run() {
     await page.close()
   }
 
+  /* ---------------- CONTENT ----------------
+     The content engine's desk (src/components/ContentView.jsx) against the
+     stand-in in scripts/mock-content.mjs, whose functions refuse on the
+     same conditions as the database. What matters most: approval is a
+     person's decision, the gate holds, a person's words are checked and
+     come back as written, and nothing here publishes. */
+  {
+    const db = makeDb()
+    const log = []
+    const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } })
+    const errors = []
+    page.on('pageerror', (e) => errors.push(e.message))
+    await installMock(page, { db, password: PASSWORD, log })
+    results.push('\nCONTENT')
+
+    await page.goto(`${BASE}/team`, { waitUntil: 'networkidle' })
+    await page.fill('input[type=email]', 'alex@nabl.agency')
+    await page.fill('input[type=password]', PASSWORD)
+    await page.click('button.btn--accent')
+    await page.waitForTimeout(1800)
+    await page.goto(`${BASE}/crm`, { waitUntil: 'networkidle' })
+    await page.waitForTimeout(1200)
+
+    const text = () => page.evaluate(() => document.body.innerText)
+    const said = () => page.evaluate(() => document.querySelector('.ct-said')?.textContent?.trim() || '')
+    const item = (code) => db.content_item.find((i) => i.code === code)
+    const clickText = async (sel, label) => {
+      const hit = await page.evaluate(([q, l]) => {
+        const b = [...document.querySelectorAll(q)].find((x) => x.textContent.trim().startsWith(l))
+        if (b) b.click()
+        return Boolean(b)
+      }, [sel, label])
+      await page.waitForTimeout(700)
+      return hit
+    }
+    const openPiece = async (title) => {
+      await clickText('.ws .ol-list .crm-leadbtn', title)
+      await page.waitForTimeout(500)
+    }
+    const button = (name) => page.locator('.ws-bar__actions button', { hasText: name }).first()
+
+    check('the CRM has a Content tab', await clickText('.crm-ribbon .crm-view', 'Content'))
+    const first = await text()
+    const waiting = db.content_item.filter((i) => ['awaiting_approval', 'failed'].includes(i.state)).length
+    check('it opens on what is waiting for you', new RegExp(`${waiting}\\s*waiting for you`, 'i').test(first) && /Why follow-ups slip on a Friday/.test(first), first.slice(0, 160))
+    check('a stopped piece waits for you too', /What the CRM vendors will not tell you/.test(first))
+
+    // ---- the gate: a blocking finding disables Approve, and says why ----
+    await openPiece('What an agentic CRM does on a Monday morning')
+    check('a piece with a blocking finding cannot be approved', await button('Approve').isDisabled().catch(() => false))
+    const gateNote = await page.evaluate(() => document.querySelector('.ws__detail .lg-note--caution')?.textContent || '')
+    check('and the record says what must be fixed', /Script must be fixed first/.test(gateNote), gateNote)
+    check('the finding is shown on the version', /"30%" is not in an approved claim/.test(await text()))
+
+    // ---- a person's edit is checked again and comes back as written ----
+    await page.locator('.ct-version', { hasText: 'Script' }).first().locator('button', { hasText: 'Edit' }).click()
+    const fixed = 'This is what my CRM did before I opened it.\n\nIt read last week\'s calls and drafted a follow-up for each deal that went quiet.\n\nI check them, change a word, and send.'
+    await page.fill('.ct-textarea', fixed)
+    await page.locator('button', { hasText: 'Save and check' }).click()
+    await page.waitForTimeout(1500)
+    const mine = db.content_version.find((v) => v.item_id === 'ci-6' && v.is_current && v.platform === 'master')
+    check('an edit is saved as a person\'s version', mine?.author === 'person' && mine?.text === fixed, mine?.author)
+    check('the old version is kept, not overwritten', db.content_version.some((v) => v.id === 'cv-6m' && !v.is_current && /30%/.test(v.text)))
+    check('the edit goes back through the checks', item('c0006').state === 'quality_check' && db.content_task.some((t) => t.item_id === 'ci-6' && t.kind === 'check' && t.status === 'queued'), item('c0006').state)
+    check('and the engine is asked to run now', log.some((l) => l === 'FN content-engine run'))
+    check('the person is told it comes back as they wrote it', /comes back to you as you wrote it/i.test(await said()), await said())
+
+    // ---- the database's own refusal is shown as it is written ----
+    await clickText('.ol-filters[aria-label="Filter by stage"] .crm-view', 'Waiting for you')
+    await openPiece('Why follow-ups slip on a Friday')
+    const li = db.content_version.find((v) => v.id === 'cv-7a')
+    li.issues = [{ code: 'name', severity: 'block', at: 'Nabl', message: 'the name is always "n.abl"' }]
+    await button('Approve').click()
+    await page.waitForTimeout(900)
+    check('a refusal from the database is shown in its own words', /cannot be approved while a version is unchecked or has a blocking finding/i.test(await said()), await said())
+    check('and the piece is not approved', item('c0007').state === 'awaiting_approval', item('c0007').state)
+    li.issues = []
+
+    // ---- approving and scheduling are a person's ----
+    await button('Approve').click()
+    await page.waitForTimeout(1200)
+    check('a clean piece can be approved', item('c0007').state === 'approved', item('c0007').state)
+    check('the approval is recorded with the versions it covered',
+      db.content_approval.some((a) => a.item_id === 'ci-7' && a.decision === 'approved' && a.version_ids.includes('cv-7a')))
+    check('approving says nothing posts automatically', /Post it yourself and record the link, or schedule it/i.test(await said()), await said())
+    await clickText('.ol-filters[aria-label="Filter by stage"] .crm-view', 'Approved')
+    await openPiece('Why follow-ups slip on a Friday')
+    const soon = new Date(Date.now() + 3 * 86_400_000)
+    const local = `${soon.getFullYear()}-${String(soon.getMonth() + 1).padStart(2, '0')}-${String(soon.getDate()).padStart(2, '0')}T08:30`
+    await page.fill('.ct-ready input[type=datetime-local]', local)
+    await page.locator('.ct-ready button', { hasText: 'Schedule' }).click()
+    await page.waitForTimeout(1200)
+    check('an approved piece can be scheduled', item('c0007').state === 'scheduled' && Boolean(item('c0007').scheduled_for), item('c0007').state)
+    check('scheduling says it is a reminder, not a post', /Nothing posts automatically yet/i.test(await said()), await said())
+    const bad = await page.locator('.ws__detail input[type=url]').first()
+    await bad.fill('linkedin.com/post')
+    check('recording a post needs a full https link', await page.locator('.ws__detail button', { hasText: 'Record as published' }).isDisabled())
+    await bad.fill('')
+
+    // ---- asking for changes sends the note to the writer ----
+    await clickText('.ol-filters[aria-label="Filter by stage"] .crm-view', 'Waiting for you')
+    await openPiece('Five questions to ask before you buy a CRM')
+    check('a carousel shows its slides', (await page.locator('.ct-slides li').count()) === 5)
+    await button('Ask for changes').click()
+    await page.fill('.ct-ask textarea', 'Open on the contract, not the demo.')
+    await page.locator('.ct-ask button', { hasText: 'Send to the writer' }).click()
+    await page.waitForTimeout(1200)
+    check('asking for changes sends it back to the writer with the note',
+      item('c0008').state === 'draft' && db.content_task.some((t) => t.item_id === 'ci-8' && t.kind === 'revise' && t.note === 'Open on the contract, not the demo.'), item('c0008').state)
+
+    // ---- a stopped piece starts again at the step that stopped ----
+    await openPiece('What the CRM vendors will not tell you')
+    check('a stopped piece says why it stopped', /it is not a web page/.test(await text()))
+    await button('Try again').click()
+    await page.waitForTimeout(1200)
+    check('trying again starts the step that stopped', item('c0001').state === 'research' && db.content_task.some((t) => t.item_id === 'ci-1' && t.kind === 'research'), item('c0001').state)
+
+    // ---- an idea is made only when a person says so ----
+    await clickText('.ol-filters[aria-label="Filter by stage"] .crm-view', 'Ideas')
+    await openPiece('Ask the comments: where does your week go?')
+    check('a suggested idea says why it was suggested', /furthest behind its share/.test(await text()))
+    check('an idea is not developed until a person presses Develop', item('c0004').state === 'idea' && !db.content_task.some((t) => t.item_id === 'ci-4'))
+    await button('Develop').click()
+    await page.waitForTimeout(1200)
+    check('Develop starts the researcher', item('c0004').state === 'research' && db.content_task.some((t) => t.item_id === 'ci-4' && t.kind === 'research'), item('c0004').state)
+
+    // ---- with the engine not deployed, the page says so ----
+    {
+      const notDeployed = (route) => route.fulfill({ status: 404, headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' }, contentType: 'text/plain', body: 'Function not found' })
+      await page.route('**/functions/v1/content-engine', notDeployed)
+      await clickText('.ol-filters[aria-label="Filter by stage"] .crm-view', 'Being made')
+      await openPiece('Ask the comments: where does your week go?')
+      await button('Run now').click()
+      await page.waitForTimeout(1200)
+      check('with the engine not deployed, Run now says so', /not deployed yet/i.test(await said()), await said())
+      await page.unroute('**/functions/v1/content-engine', notDeployed)
+    }
+
+    // ---- new ideas: the strategist, and a person's own ----
+    await clickText('.ct-pages .crm-view', 'New ideas')
+    check('the pillar balance is shown against its targets', /of a 25% target/.test(await text()))
+    const before = db.content_item.length
+    await page.locator('button', { hasText: 'Suggest ideas' }).click()
+    await page.waitForTimeout(1500)
+    check('the strategist\'s ideas arrive as ideas, not as drafts',
+      db.content_item.length === before + 3 && db.content_item.slice(0, 3).every((i) => i.state === 'idea' && i.origin === 'agent'), String(db.content_item.length - before))
+    check('it says how many arrived, and how many were too close to recent pieces', /3 new ideas.*1 too close/i.test(await said()), await said())
+
+    await clickText('.ct-pages .crm-view', 'New ideas')
+    await page.fill('input[placeholder="Why follow-ups slip on a Friday"]', 'The CRM nobody updates')
+    await page.fill('input[aria-label="Source 1"]', 'not a link')
+    check('a source that is not a web address is refused before sending', /is not a web address/.test(await text()) && await page.locator('button', { hasText: 'Add the idea' }).isDisabled())
+    await page.fill('input[aria-label="Source 1"]', 'https://example.com/crm-adoption')
+    await page.locator('button', { hasText: 'Add the idea' }).click()
+    await page.waitForTimeout(1500)
+    const added = db.content_item.find((i) => i.title === 'The CRM nobody updates')
+    check('a person\'s idea is saved with its sources', added?.origin === 'person' && added?.source_urls?.[0] === 'https://example.com/crm-adoption', JSON.stringify(added?.source_urls))
+    check('and, as asked, developed straight away', added?.state === 'research', added?.state)
+
+    // ---- the calendar, the brand memory and the models ----
+    await clickText('.ct-pages .crm-view', 'Calendar')
+    check('the calendar shows four weeks', (await page.locator('.ct-cal__day').count()) === 28)
+    check('a scheduled piece sits on its day', (await page.locator('.ct-cal__item', { hasText: 'Close deals, not tabs' }).count()) === 1)
+
+    await clickText('.ct-pages .crm-view', 'Brand memory')
+    check('the brand memory lists its facts by kind', /Words to avoid/i.test(await text()) && /Leverage, utilise/.test(await text()))
+    await page.fill('input[aria-label="Search the brand memory"]', 'discovery')
+    await page.waitForTimeout(300)
+    check('searching narrows the facts', (await page.locator('.ct-factcard').count()) === 1)
+    await page.fill('input[aria-label="Search the brand memory"]', '')
+    await page.locator('button', { hasText: 'Add a fact' }).click()
+    await page.waitForTimeout(400)
+    await page.selectOption('.ws-sheet select', 'claim')
+    await page.waitForTimeout(200)
+    check('a claim asks for its evidence and whose result it is', (await page.locator('.ws-sheet input[required]').count()) >= 3)
+    await page.selectOption('.ws-sheet select', 'tone')
+    await page.locator('.ws-sheet label', { hasText: 'Title' }).locator('input').fill('Say what happens next')
+    await page.locator('.ws-sheet textarea').fill('End on the next step, with a day.')
+    await page.locator('.ws-sheet button[type=submit]').click()
+    await page.waitForTimeout(1200)
+    const fact = db.content_brand_fact.find((f) => f.title === 'Say what happens next')
+    check('a new fact is saved with a key made from its title', fact?.key === 'tone.say_what_happens_next', fact?.key)
+
+    await clickText('.ct-pages .crm-view', 'Models and cost')
+    await page.waitForTimeout(600)
+    const usage = await text()
+    check('the model chains say which keys are set, by name only', /GROQ_API_KEY is not set/.test(usage) && /\bset\b/.test(usage))
+    check('paid models are shown as off', /model-paid[\s\S]{0,80}off/.test(usage))
+    await page.selectOption('.ct-usage select >> nth=0', '0.5')
+    await page.waitForTimeout(900)
+    check('the share kept for outreach can be changed', db.content_setting.find((r) => r.key === 'outreach_reserve')?.value === 0.5,
+      JSON.stringify(db.content_setting.find((r) => r.key === 'outreach_reserve')))
+
+    check('nothing on the Content tab publishes', !log.some((l) => /publish|post_to|linkedin\.com\/v2|graph\.facebook/i.test(l) && !/content_mark_published/.test(l)))
+    check('no runtime errors', errors.length === 0, errors[0])
+    await page.close()
+  }
+
   /* ---------------- MOBILE LAYOUT ----------------
      Checked at a phone viewport with enough leads to behave like the real
      thing. Two failures here were reported from a phone before they were
@@ -636,6 +834,25 @@ async function run() {
       const w = await widthOf()
       check(`${view.toLowerCase()} does not scroll the page sideways on a phone`,
         w.scroll <= w.view + 1, `${w.scroll}px in a ${w.view}px viewport`)
+    }
+
+    /* The content desk's five pages and an open piece, which has the widest
+       things on it: a version's text, its findings and the action buttons. */
+    await onView('Content')
+    for (const sub of ['Pipeline', 'New ideas', 'Calendar', 'Brand memory', 'Models and cost']) {
+      await page.evaluate((n) => [...document.querySelectorAll('.ct-pages .crm-view')].find((x) => x.textContent.trim() === n)?.click(), sub)
+      await page.waitForTimeout(700)
+      const w = await widthOf()
+      check(`content: ${sub.toLowerCase()} does not scroll the page sideways on a phone`, w.scroll <= w.view + 1, `${w.scroll}px in a ${w.view}px viewport`)
+    }
+    await page.evaluate(() => [...document.querySelectorAll('.ct-pages .crm-view')].find((x) => x.textContent.trim() === 'Pipeline')?.click())
+    await page.waitForTimeout(500)
+    await page.evaluate(() => [...document.querySelectorAll('.ws .ol-list .crm-leadbtn')].find((x) => /agentic CRM/.test(x.textContent))?.click())
+    await page.waitForTimeout(900)
+    {
+      const w = await widthOf()
+      const shown = await page.evaluate(() => Boolean(document.querySelector('.ct-version')))
+      check('content: an open piece fits a phone', shown && w.scroll <= w.view + 1, `${w.scroll}px in a ${w.view}px viewport, version shown: ${shown}`)
     }
 
     /* A stage with every lead in it must not become ten screens of one column
