@@ -53,6 +53,23 @@ earns its cost.
 | whisper.cpp / faster-whisper | Transcripts with word timings | Free (MIT), runs on the Oracle Arm server |
 | PySceneDetect | Shot boundaries | Free (BSD) |
 
+## Libraries and Claude Code skills
+
+- **Libraries already in the project that the engine reuses:** the Supabase
+  client and Edge Functions, outreach's model registry and ledger, Playwright
+  (rendering, and the browser tests), and the site's design tokens. Phase 1
+  adds no new package.
+- **Claude Code skills** help a person working in Claude Code; the engine does
+  not run them. The agents run in the `content-engine` function, so nothing in
+  the product depends on a skill. Of the skills available to this workspace,
+  the brand-voice ones (writing guidelines from documents, checking a draft
+  against them) and the design and data-visualisation ones could help when
+  editing the brand memory or building phase 2's templates and phase 5's
+  dashboards by hand.
+- **No third-party skill repository or downloaded instruction was installed or
+  run.** The brief asks for them to be treated as untrusted; any one proposed
+  later is read in full before it is used.
+
 ## Sources
 
 - Gemini API terms (effective 23 March 2026): https://ai.google.dev/gemini-api/terms
