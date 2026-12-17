@@ -1,5 +1,10 @@
 # The demo on Oracle Cloud's free server
 
+**17 December:** the server exists, but the app on it wasn't running
+(`demo-origin.nabl.agency` gave 502) and the database was hibernated. To
+bring it back, use [`CHROME-REPAIR-PROMPT.md`](CHROME-REPAIR-PROMPT.md). The
+steps below make a server from scratch.
+
 The demo server runs on Oracle Cloud's **Always Free** tier: an Arm server
 with 2 processors and 12 GB of memory that stays on, at no cost. It sits in
 Frankfurt, beside the Supabase database. Caddy gives it HTTPS at

@@ -29,10 +29,24 @@ the way the receptionist's demo does. Built on `claude/dreamy-goldberg-8adcbv`
   site's walkthrough passes its 11 Demo tab checks; 3 of its older checks
   fail with or without these changes.
 
+**The server, 17 December:** it exists (`demo-origin.nabl.agency` →
+132.145.70.89, Caddy answering with a valid certificate), but the app on
+it returns 502. The Supabase project is hibernated, and its logs showed no
+connection from the server for at least a day. Alex is bringing it back
+with `voice-agent/deploy/oracle/CHROME-REPAIR-PROMPT.md` in Claude in
+Chrome. If that needs a terminal, it puts Claude Code on the server, which
+follows `SERVER-CLAUDE-PROMPT.md`.
+
 **To go live, beyond the Oracle setup below:**
 
 1. Merge the branch into `voice-agent-DEV` (the server deploys from it) and
-   into the site's `dev`/`main`, when Alex says.
+   into the site's `dev`/`main`, when Alex says. About ten minutes after the
+   merge into `voice-agent-DEV`, run `sudo nabl deploy` on the server once:
+   - The first automatic update runs the old copy of `nabl`. That copy
+     builds from `voice-agent/` alone, so the build fails, and then it
+     installs the new copy.
+   - The new copy adds `crm/` to the checkout, but it skips that version
+     because it's marked as failed.
 2. The server applies `voice_0015_crm` at start. (By hand it timed out on
    15 December: the Supabase project looked asleep.)
 3. For the Demo tab: add `DEMO_ISSUER_SECRET` (32 or more random
