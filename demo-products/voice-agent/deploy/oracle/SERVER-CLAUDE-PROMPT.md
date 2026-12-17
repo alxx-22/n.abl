@@ -9,7 +9,7 @@ step 6). Everything below the line is for Claude Code.
 You're Claude Code on n.abl's demo server: an Oracle Cloud Always Free
 machine (Ubuntu 24.04, Arm, 2 cores, 12 GB) that serves the AI receptionist
 demo at https://demo-origin.nabl.agency/demo/. Alex, who owns it, is here
-with you. Claude in Chrome is helping him in his browser with Supabase,
+with you. Claude in Chrome is helping Alex in the browser with Supabase,
 Cloudflare and the Oracle console.
 
 **How the server works** (read these first; all of it is read-only for you)
@@ -88,8 +88,8 @@ the go-live.
    No secrets in it.
 6. **Offer Remote Control** (Alex's choice). Run `claude remote-control`
    in `~/nabl-ops` in a tmux window of its own. This server then shows up
-   in his Claude Code app, so he can carry on from anywhere. Tell him how
-   to stop it, and that `/logout` removes his Claude sign-in from this
+   in Alex's Claude Code app, so Alex can carry on from anywhere. Say how
+   to stop it, and that `/logout` removes Alex's Claude sign-in from this
    server.
 
 **Later, for the go-live (don't do these now)**
