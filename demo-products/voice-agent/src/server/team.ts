@@ -5,7 +5,7 @@
 // board, where we ring our own demo businesses, gets a cookie made from that
 // token, because a WebSocket and an EventSource cannot carry a header.
 
-import { createHmac, createPublicKey, timingSafeEqual, verify, type JsonWebKey, type KeyObject } from 'node:crypto';
+import { createHash, createHmac, createPublicKey, timingSafeEqual, verify, type JsonWebKey, type KeyObject } from 'node:crypto';
 
 export interface TeamAuth {
   /** The site's Supabase Auth address, which is also its tokens' issuer: https://<ref>.supabase.co/auth/v1. */
@@ -16,6 +16,13 @@ export interface TeamAuth {
    * an account someone signs up for themselves is never the team's.
    */
   emails: string[];
+  /**
+   * The site's public (anon) key, which Supabase's gateway wants on every
+   * Auth call. With it, a session signed with the site's older shared secret
+   * (HS256), which this server cannot check itself, is checked by asking the
+   * site's Auth whose it is.
+   */
+  apiKey?: string;
   /** Keys to trust instead of fetching the site's (tests). */
   keys?: JsonWebKey[];
 }
@@ -72,6 +79,41 @@ async function keyFor(auth: TeamAuth, kid: string, now: number): Promise<KeyObje
   return cached.keys.get(kid);
 }
 
+interface AuthUser {
+  id?: unknown;
+  email?: unknown;
+  app_metadata?: { team?: unknown };
+}
+
+// What the site's Auth said of a token, for a minute: the portal sends the
+// same token with every request. Only clear answers are kept, so a moment's
+// network trouble does not shut anyone out for a minute.
+const answers = new Map<string, { at: number; user: AuthUser | null }>();
+let asked: number[] = [];
+
+async function askAuth(auth: TeamAuth, token: string, now: number): Promise<AuthUser | null> {
+  if (!auth.apiKey) return null;
+  const id = createHash('sha256').update(token).digest('base64url');
+  const known = answers.get(id);
+  if (known && now - known.at < 60_000) return known.user;
+  // At most thirty questions a minute, so made-up tokens cannot make this
+  // server hammer the site's Auth.
+  asked = asked.filter((t) => now - t < 60_000);
+  if (asked.length >= 30) return null;
+  asked.push(now);
+  try {
+    const res = await fetch(`${auth.url}/user`, { headers: { authorization: `Bearer ${token}`, apikey: auth.apiKey }, signal: AbortSignal.timeout(5000) });
+    if (res.status >= 500) throw new Error(`status ${res.status}`);
+    const user = res.ok ? ((await res.json()) as AuthUser) : null;
+    if (answers.size > 500) answers.clear();
+    answers.set(id, { at: now, user });
+    return user;
+  } catch (err) {
+    console.warn(`The site's Auth did not answer (${(err as Error).message}).`);
+    return null;
+  }
+}
+
 /**
  * The person a site session belongs to, if it is a team account. Null for
  * anything that is not a current, genuine session from the site.
@@ -87,8 +129,22 @@ export async function memberFromToken(token: string, auth: TeamAuth, now = Date.
   } catch {
     return null;
   }
-  // The site signs with ES256. A token signed with a shared secret could not
-  // be checked here without holding that secret, so it is refused.
+  const aud = Array.isArray(claims.aud) ? claims.aud : [claims.aud];
+  if (claims.iss !== auth.url || !aud.includes('authenticated') || claims.role !== 'authenticated' || claims.is_anonymous === true) return null;
+  // Half a minute's grace for the two clocks.
+  if (typeof claims.exp !== 'number' || claims.exp * 1000 + 30_000 < now || typeof claims.sub !== 'string') return null;
+
+  // Signed with the site's shared secret, which this server does not hold:
+  // the site's Auth is asked instead, and its answer is the account's own.
+  if (header.alg === 'HS256') {
+    const user = await askAuth(auth, token, now);
+    if (!user || user.id !== claims.sub) return null;
+    const email = typeof user.email === 'string' ? user.email.trim().toLowerCase() : '';
+    const team = user.app_metadata?.team === true || (email !== '' && auth.emails.includes(email));
+    return team ? { id: claims.sub, email } : NOT_TEAM;
+  }
+
+  // The site's keys are public (ES256), so the token is checked here.
   if ((header.alg !== 'ES256' && header.alg !== 'RS256') || typeof header.kid !== 'string') return null;
   const key = await keyFor(auth, header.kid, now);
   if (!key) return null;
@@ -97,10 +153,6 @@ export async function memberFromToken(token: string, auth: TeamAuth, now = Date.
     ? verify('sha256', signed, { key, dsaEncoding: 'ieee-p1363' }, unb64(parts[2]))
     : verify('sha256', signed, key, unb64(parts[2]));
   if (!good) return null;
-  const aud = Array.isArray(claims.aud) ? claims.aud : [claims.aud];
-  if (claims.iss !== auth.url || !aud.includes('authenticated') || claims.role !== 'authenticated' || claims.is_anonymous === true) return null;
-  // Half a minute's grace for the two clocks.
-  if (typeof claims.exp !== 'number' || claims.exp * 1000 + 30_000 < now || typeof claims.sub !== 'string') return null;
   const email = typeof claims.email === 'string' ? claims.email.trim().toLowerCase() : '';
   const team = claims.app_metadata?.team === true || (email !== '' && auth.emails.includes(email));
   return team ? { id: claims.sub, email } : NOT_TEAM;

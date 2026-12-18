@@ -270,7 +270,8 @@ on every request, so the key throttle sees real addresses).
 **Who counts as the team**: there is no console password. The team uses the
 site's own login (`src/server/team.ts`): the portal at `nabl.agency/crm`
 sends the signed-in session's token, the server checks it against the site
-project's published signing keys, and lets in accounts marked
+project's published signing keys (a session signed with the site's older
+shared secret is checked by asking the site's Auth), and lets in accounts marked
 `app_metadata.team = true` or listed in `TEAM_EMAILS`. Anyone else signed in
 gets 403. The live boards use a short cookie (12 hours) that the portal gets
 for them. Run locally over http, the team's side is open without a sign-in;

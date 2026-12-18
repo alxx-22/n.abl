@@ -51,6 +51,13 @@ export interface Config {
     | undefined;
 }
 
+// n.abl's site login, which the team signs in with (server/team.ts).
+const SITE_AUTH_URL = 'https://rrkcoqopcqtowbyismcq.supabase.co/auth/v1';
+// The site's anon key. It is public (it is in the site's own pages); Supabase's
+// gateway wants one on every Auth call.
+const SITE_ANON_KEY =
+  'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJya2NvcW9wY3F0b3dieWlzbWNxIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODAxNjE1NTksImV4cCI6MjA5NTczNzU1OX0.p8Hj0sULNLos0_nZhJ_OyYyfiqfmAspwFxtLBdoK4R0';
+
 function list(v: string | undefined, fallback: string[]): string[] {
   const out = (v ?? '').split(',').map((s) => s.trim()).filter(Boolean);
   return out.length ? out : fallback;
@@ -61,6 +68,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   // Live was faster at its best but went silent once. docs/spike-results.md.
   const primary = env.LIVE_MODEL_PRIMARY?.trim() || 'gemini-3.1-flash-live-preview';
   const fallbacks = list(env.LIVE_MODEL_FALLBACKS, ['gemini-3.8-live']);
+  const teamAuthUrl = (env.TEAM_AUTH_URL?.trim() || SITE_AUTH_URL).replace(/\/$/, '');
   const sid = env.TWILIO_ACCOUNT_SID?.trim();
   const token = env.TWILIO_AUTH_TOKEN?.trim();
   return {
@@ -82,8 +90,9 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     port: Number(env.PORT ?? 8787),
     publicBaseUrl: env.PUBLIC_BASE_URL?.trim().replace(/\/$/, '') || undefined,
     teamAuth: {
-      url: (env.TEAM_AUTH_URL?.trim() || 'https://rrkcoqopcqtowbyismcq.supabase.co/auth/v1').replace(/\/$/, ''),
+      url: teamAuthUrl,
       emails: (env.TEAM_EMAILS ?? '').split(',').map((e) => e.trim().toLowerCase()).filter(Boolean),
+      apiKey: env.TEAM_AUTH_APIKEY?.trim() || (teamAuthUrl === SITE_AUTH_URL ? SITE_ANON_KEY : undefined),
     },
     // Open only off the public server: the image sets NODE_ENV=production, and
     // an https PUBLIC_BASE_URL means people can reach it whatever NODE_ENV says.

@@ -93,3 +93,46 @@ test("team login: the site's keys are fetched once, and again when the site rota
     site.close();
   }
 });
+
+test("team login: a session signed with the site's shared secret is checked by asking the site's Auth", async () => {
+  // The site's Auth, as Supabase answers GET /auth/v1/user: the account a token belongs to, or 401.
+  const accounts: Record<string, object> = {
+    'alex-token': { id: 'user-alex', email: 'Alex@Example.test', app_metadata: { provider: 'email', team: true } },
+    'sam-token': { id: 'user-sam', email: 'sam@example.test', app_metadata: { provider: 'email' } },
+  };
+  let questions = 0;
+  const site = createServer((req, res) => {
+    questions++;
+    const token = (req.headers.authorization ?? '').replace(/^Bearer /, '').split('.')[2];
+    const user = req.url === '/auth/v1/user' && req.headers.apikey === 'site-anon' ? accounts[token] : undefined;
+    res.writeHead(user ? 200 : 401, { 'content-type': 'application/json' });
+    res.end(JSON.stringify(user ?? { msg: 'invalid JWT' }));
+  });
+  await new Promise<void>((r) => site.listen(0, '127.0.0.1', r));
+  try {
+    const url = `http://127.0.0.1:${(site.address() as AddressInfo).port}/auth/v1`;
+    const auth = { url, emails: [], apiKey: 'site-anon', keys: [] };
+    const now = Math.floor(Date.now() / 1000);
+    const hs = (sub: string, signature: string, claims: Record<string, unknown> = {}) => {
+      const enc = (o: unknown) => Buffer.from(JSON.stringify(o)).toString('base64url');
+      return `${enc({ alg: 'HS256', typ: 'JWT' })}.${enc({ iss: url, aud: 'authenticated', role: 'authenticated', sub, exp: now + 3600, app_metadata: { team: true }, ...claims })}.${signature}`;
+    };
+
+    assert.deepEqual(await memberFromToken(hs('user-alex', 'alex-token'), auth), { id: 'user-alex', email: 'alex@example.test' });
+    // The site's answer counts, not the token's own claims.
+    assert.equal(await memberFromToken(hs('user-sam', 'sam-token'), auth), NOT_TEAM);
+    assert.equal(await memberFromToken(hs('user-mallory', 'made-up'), auth), null, 'a token the site refuses');
+    assert.equal(await memberFromToken(hs('user-mallory', 'alex-token'), auth), null, "someone else's session");
+    const before = questions;
+    // Remembered for a minute: the portal sends the same token with every request.
+    assert.ok(await memberFromToken(hs('user-alex', 'alex-token'), auth));
+    // Claims that are wrong on their face are refused without asking.
+    assert.equal(await memberFromToken(hs('user-alex', 'alex-token', { exp: now - 120 }), auth), null);
+    assert.equal(await memberFromToken(hs('user-alex', 'alex-token', { iss: 'https://elsewhere.test/auth/v1' }), auth), null);
+    assert.equal(questions, before);
+    // Without the site's public key there is no one to ask.
+    assert.equal(await memberFromToken(hs('user-alex', 'alex-token'), { ...auth, apiKey: undefined }), null);
+  } finally {
+    site.close();
+  }
+});
