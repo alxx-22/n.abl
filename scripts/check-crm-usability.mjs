@@ -564,11 +564,15 @@ function Ribbon() {
           <button type="button" role="tab" aria-selected="false" className="crm-view">Leads<span className="crm-view__count">24</span></button>
           <button type="button" role="tab" aria-selected="false" className="crm-view">Board</button>
 ${['Argument log', 'Lead gen'].map((t) => `          <button type="button" role="tab" aria-selected="${t === COMPONENT.tab}" className="crm-view${t === COMPONENT.tab ? ' crm-view--on' : ''}">${t}</button>`).join('\n')}
+          <span className="crm-views__rule" aria-hidden="true" />
+          <button type="button" role="tab" aria-selected="false" className="crm-view">Content</button>
+          <button type="button" role="tab" aria-selected="false" className="crm-view">Demos</button>
+          <button type="button" role="tab" aria-selected="false" className="crm-view">Clients</button>
         </nav>
         <div className="crm-ribbon__right">
           <input className="input crm-ribbon__search" type="search" aria-label="Search leads" placeholder="Search leads" />
           <button type="button" className="btn btn--accent btn--sm">+ Lead</button>
-          <a className="btn btn--ghost btn--sm crm-ribbon__team" href="/team">Team</a>
+          <button type="button" className="btn btn--ghost btn--sm crm-ribbon__out">Sign out</button>
         </div>
       </div>
   )

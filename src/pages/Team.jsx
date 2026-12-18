@@ -12,50 +12,17 @@ import {
 } from '../lib/teamConfig.js'
 
 /* ============================================================
-   TEAM SPACE — Supabase Auth + five CRUD tabs
+   TEAM SPACE — clients, quotes, projects, meetings and documents.
+
+   It lives inside the team portal at /crm?view=clients (Crm.jsx), with
+   the sales tools, content and demos: one sign-in and one session for all
+   of them. /team redirects there. The portal owns the session, so this
+   file only provides the sign-in form and the five tabs.
    ============================================================ */
 
-export default function Team() {
-  const sb = useMemo(() => teamClient(), [])
-  const [user, setUser] = useState(null)
-  const [booting, setBooting] = useState(true)
-  const [expired, setExpired] = useState(false)
-
-  useEffect(() => {
-    let alive = true
-    sb.auth.getSession()
-      .then(({ data }) => { if (alive) { setUser(data?.session?.user ?? null); setBooting(false) } })
-      .catch(() => { if (alive) setBooting(false) })
-
-    const { data: sub } = sb.auth.onAuthStateChange((event, session) => {
-      if (event === 'SIGNED_IN') { setUser(session?.user ?? null); setExpired(false) }
-      else if (event === 'SIGNED_OUT') setUser(null)
-    })
-    return () => { alive = false; sub?.subscription?.unsubscribe?.() }
-  }, [sb])
-
-  if (booting) return <div className="auth-wrap"><Loading label="Checking session" /></div>
-  if (expired) return <Expired onBack={async () => { try { await sb.auth.signOut() } catch {} ; setExpired(false); setUser(null) }} />
-  if (!user) return <SignIn sb={sb} />
-  return <Dashboard sb={sb} user={user} onExpired={() => setExpired(true)} />
-}
-
-/* ---------------- Session expired ---------------- */
-function Expired({ onBack }) {
-  return (
-    <div className="auth-wrap grain">
-      <div className="auth-card">
-        <span className="eyebrow">Session</span>
-        <h1>Session expired<span className="dot" /></h1>
-        <p className="auth-card__sub">Your session timed out. Please sign in again.</p>
-        <button className="btn btn--accent btn--block" onClick={onBack}>Back to sign in →</button>
-      </div>
-    </div>
-  )
-}
-
-/* ---------------- Sign in ---------------- */
-function SignIn({ sb }) {
+/* ---------------- Sign in ----------------
+   The portal's front door (Crm.jsx shows it to anyone signed out). */
+export function SignIn({ sb }) {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [busy, setBusy] = useState(false)
@@ -89,7 +56,7 @@ function SignIn({ sb }) {
       </div>
       <div className="auth-wrap">
         <div className="auth-card">
-          <span className="eyebrow">Team access</span>
+          <span className="eyebrow">Team portal</span>
           <h1>Internal only<span className="dot" /></h1>
           <p className="auth-card__sub">
             If you&rsquo;re seeing this and you&rsquo;re not part of the n.abl team, you&rsquo;re in the
@@ -104,7 +71,7 @@ function SignIn({ sb }) {
                    aria-label="Password" autoComplete="current-password"
                    onChange={(e) => setPassword(e.target.value)} />
             <button className="btn btn--accent btn--block" disabled={busy}>
-              {busy ? 'Authenticating…' : 'Access team space →'}
+              {busy ? 'Signing in…' : 'Sign in →'}
             </button>
             <p className="auth-error" role="alert" aria-live="assertive">{error}</p>
           </form>
@@ -115,8 +82,10 @@ function SignIn({ sb }) {
   )
 }
 
-/* ---------------- Dashboard ---------------- */
-function Dashboard({ sb, user, onExpired }) {
+/* ---------------- The five tabs ----------------
+   Shown as the portal's Clients view: the portal draws the ribbon, the
+   sign-out and the expired-session screen around it. */
+export function Dashboard({ sb, user, onExpired }) {
   const [tab, setTab] = useState('clients')
   const [clients, setClients] = useState([])
   const [rows, setRows] = useState([])
@@ -250,83 +219,63 @@ function Dashboard({ sb, user, onExpired }) {
   }
 
   return (
-    <div className="grain">
-      <div className="app-top">
-        <Link to="/" aria-label="n.abl home"><Logo size={22} /></Link>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--s-4)' }}>
-          <span className="conn"><i />Connected</span>
-          {/* The CRM had no way in. It linked out to here and nothing linked
-              back, so the only route to it was typing the URL from memory. */}
-          <Link to="/crm" className="btn btn--ghost btn--sm">Sales CRM</Link>
-          <button className="btn btn--ghost btn--sm" onClick={() => sb.auth.signOut()}>Log out</button>
-        </div>
-      </div>
-
-      <div className="shell" style={{ paddingBottom: 'var(--s-9)' }}>
-        <header style={{ paddingTop: 'var(--s-7)' }}>
-          <span className="eyebrow">n.abl team space</span>
-          <h1 style={{ fontSize: 'var(--t-3xl)', margin: 'var(--s-3) 0 var(--s-5)' }}>
-            Hey, {displayName(user)}<span className="dot" />
-          </h1>
-        </header>
-
-        <nav className="tabs" aria-label="Sections">
-          {TABS.map((t) => (
-            <button key={t} className={`tab ${t === tab ? 'tab--active' : ''}`}
-                    aria-current={t === tab ? 'page' : undefined}
-                    onClick={() => switchTab(t)}>
-              {TAB_LABEL[t]}
-            </button>
-          ))}
-        </nav>
-
-        <div className="controls">
-          <button className="btn btn--accent" onClick={() => { setEditing(null); setFormOpen(true) }}>
-            {ADD_LABEL[tab]}
+    <section className="tm" aria-label="Clients">
+      <nav className="tabs" aria-label="Sections">
+        {TABS.map((t) => (
+          <button key={t} className={`tab ${t === tab ? 'tab--active' : ''}`}
+                  aria-current={t === tab ? 'page' : undefined}
+                  onClick={() => switchTab(t)}>
+            {TAB_LABEL[t]}
           </button>
-          {tab === 'clients' ? (
-            <input className="input controls__filter" value={search} placeholder="Search business name…"
-                   aria-label="Search clients" onChange={(e) => setSearch(e.target.value)} />
-          ) : (
-            <select className="input controls__filter" value={filterClient}
-                    aria-label="Filter by client" onChange={(e) => setFilterClient(e.target.value)}>
-              <option value="all">All clients</option>
-              {clients.map((c) => <option key={c.id} value={c.id}>{c.business_name}</option>)}
-            </select>
-          )}
-        </div>
+        ))}
+      </nav>
 
-        {formOpen && (
-          <EntityForm
-            sb={sb} tab={tab} clients={clients} editing={editing}
-            onCancel={() => { setFormOpen(false); setEditing(null) }}
-            onSaved={(saved, { created } = {}) => {
-              setFormOpen(false); setEditing(null); showToast('Saved'); refresh()
-              // A client is created at the moment you have just won the work
-              // and the key is new, which is exactly when the welcome pack
-              // should go out. Opening it here is the difference between a
-              // step you do and a step you meant to do.
-              if (created && tab === 'clients' && saved?.id) setWelcomeFor(saved)
-            }}
-            onError={handle}
-          />
-        )}
-
-        {loading ? <Loading /> : visible.length === 0 ? (
-          <Empty>{EMPTY_MSG[tab]}</Empty>
+      <div className="controls">
+        <button className="btn btn--accent" onClick={() => { setEditing(null); setFormOpen(true) }}>
+          {ADD_LABEL[tab]}
+        </button>
+        {tab === 'clients' ? (
+          <input className="input controls__filter" value={search} placeholder="Search business name…"
+                 aria-label="Search clients" onChange={(e) => setSearch(e.target.value)} />
         ) : (
-          <div className={tab === 'quotes' || tab === 'projects' ? 'grid grid--2' : 'rows'}>
-            {visible.map((row) => (
-              <Row key={row.id} sb={sb} tab={tab} row={row} clientName={clientName}
-                   onEdit={() => { setEditing(row); setFormOpen(true) }}
-                   onDelete={() => onDelete(row)}
-                   onCopy={() => showToast('Copied')}
-                   onWelcome={() => setWelcomeFor(row)}
-                   hasPack={packIds.has(String(row.id))} />
-            ))}
-          </div>
+          <select className="input controls__filter" value={filterClient}
+                  aria-label="Filter by client" onChange={(e) => setFilterClient(e.target.value)}>
+            <option value="all">All clients</option>
+            {clients.map((c) => <option key={c.id} value={c.id}>{c.business_name}</option>)}
+          </select>
         )}
       </div>
+
+      {formOpen && (
+        <EntityForm
+          sb={sb} tab={tab} clients={clients} editing={editing}
+          onCancel={() => { setFormOpen(false); setEditing(null) }}
+          onSaved={(saved, { created } = {}) => {
+            setFormOpen(false); setEditing(null); showToast('Saved'); refresh()
+            // A client is created at the moment you have just won the work
+            // and the key is new, which is exactly when the welcome pack
+            // should go out. Opening it here is the difference between a
+            // step you do and a step you meant to do.
+            if (created && tab === 'clients' && saved?.id) setWelcomeFor(saved)
+          }}
+          onError={handle}
+        />
+      )}
+
+      {loading ? <Loading /> : visible.length === 0 ? (
+        <Empty>{EMPTY_MSG[tab]}</Empty>
+      ) : (
+        <div className={tab === 'quotes' || tab === 'projects' ? 'grid grid--2' : 'rows'}>
+          {visible.map((row) => (
+            <Row key={row.id} sb={sb} tab={tab} row={row} clientName={clientName}
+                 onEdit={() => { setEditing(row); setFormOpen(true) }}
+                 onDelete={() => onDelete(row)}
+                 onCopy={() => showToast('Copied')}
+                 onWelcome={() => setWelcomeFor(row)}
+                 hasPack={packIds.has(String(row.id))} />
+          ))}
+        </div>
+      )}
 
       {welcomeFor && (
         <WelcomeDocModal
@@ -345,7 +294,7 @@ function Dashboard({ sb, user, onExpired }) {
         onCancel={() => setConfirm(null)}
       />
       {toastNode}
-    </div>
+    </section>
   )
 }
 

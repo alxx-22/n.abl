@@ -2,7 +2,8 @@ import { Link } from 'react-router-dom'
 import { Logo } from '../ui/index.jsx'
 import { SectionLink } from './Nav.jsx'
 
-/* Two deliberately unlabelled routes into /team survive from the old site:
+/* Two deliberately unlabelled routes into the team portal (/crm) survive
+   from the old site, where they led to /team:
    1. the full stop inside "© 2026 n.abl." — styled to read as punctuation
    2. a 6px accent square pinned to the footer's bottom-right corner
    Both are intentional. Do not label, and keep the square out of the
@@ -48,14 +49,14 @@ export default function Footer({ home = true }) {
         <div className="footer__base">
           <span>
             © {new Date().getFullYear()} n
-            <Link to="/team" className="footer__teamdot" aria-label="Team access">.</Link>
+            <Link to="/crm" className="footer__teamdot" aria-label="Team access">.</Link>
             abl. All rights reserved.
           </span>
           <span>Nottinghamshire and Warwickshire, UK.</span>
         </div>
       </div>
 
-      <Link to="/team" className="footer__square" aria-label="Team" tabIndex={-1} />
+      <Link to="/crm" className="footer__square" aria-label="Team" tabIndex={-1} />
     </footer>
   )
 }

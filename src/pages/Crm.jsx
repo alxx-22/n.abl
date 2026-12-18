@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Link, useSearchParams } from 'react-router-dom'
 import { teamClient, friendlyError } from '../lib/supabase.js'
 import PipelineHandoff from '../components/PipelineHandoff.jsx'
 import OutreachLog, { ArgumentLog, ServiceFit, useOutreachLead } from '../components/OutreachLog.jsx'
@@ -8,6 +8,8 @@ import LeadGen from '../components/LeadGen.jsx'
 import PhoneLine from '../components/PhoneLine.jsx'
 import SendDemo from '../components/SendDemo.jsx'
 import ContentView from '../components/ContentView.jsx'
+import DemosView from '../components/DemosView.jsx'
+import { SignIn, Dashboard as TeamSpace } from './Team.jsx'
 import {
   Logo, Field, Badge, EdgeCard, Reveal, ConfirmModal, useToast, Loading, Empty,
 } from '../components/ui/index.jsx'
@@ -15,11 +17,18 @@ import { displayName, dateLong } from '../lib/teamConfig.js'
 import '../styles/crm.css'
 
 /* ============================================================
-   SALES CRM — leads, contacts, pipeline, outreach.
+   THE TEAM PORTAL — everything internal, behind one sign-in.
 
-   Everything on this page is hand-entered by the team or derived
-   from it by plain arithmetic. There is no model in the loop and
-   no outbound call beyond Supabase.
+   Sales (leads, contacts, pipeline, outreach, lead gen), content, the
+   demos for prospects and the team space (clients, quotes, projects,
+   meetings, documents) are views of this one page. The team space was
+   /team with a sign-in of its own, and the demos had a console and a
+   password of their own on the demo server; both now live here.
+
+   The sales records are hand-entered by the team or derived from
+   them by plain arithmetic. The agents' work (the argument log, lead
+   gen, content) is read through their own functions, and the demos
+   through the demo server's team API.
 
    Two rules this file exists to protect:
    1. STAGES below must stay byte-identical to the CHECK
@@ -74,9 +83,18 @@ const VIEWS = [
   /* New businesses, argued for by the lead-gen agents before anybody
      sees them. Nothing in it sends; a promoted lead is do_not_contact. */
   { id: 'leadgen', label: 'Lead gen' },
-  /* The content engine's desk: nothing in it posts; approving is a person's. */
-  { id: 'content', label: 'Content' },
+  /* Everything after this is not sales, so the lead search and "+ Lead"
+     step aside for it, and a rule in the ribbon sets it apart.
+
+     The content engine's desk: nothing in it posts; approving is a person's. */
+  { id: 'content', label: 'Content', group: 'portal' },
+  /* The demo server's team side: codes for prospects and our own demo
+     businesses (components/DemosView.jsx). */
+  { id: 'demos', label: 'Demos', group: 'portal' },
+  /* The team space: clients, quotes, projects, meetings, documents. */
+  { id: 'clients', label: 'Clients', group: 'portal' },
 ]
+const SALES_VIEWS = VIEWS.filter((v) => !v.group).map((v) => v.id)
 
 /* A lead's sections, in the order they are reached for: what it is,
    which service fits, what we would say, what the agents argued. The
@@ -406,7 +424,7 @@ export default function Crm() {
   const [user, setUser] = useState(null)
   const [booting, setBooting] = useState(true)
 
-  useEffect(() => { document.title = 'Sales CRM — n.abl' }, [])
+  useEffect(() => { document.title = 'Team portal — n.abl' }, [])
 
   useEffect(() => {
     let alive = true
@@ -422,32 +440,8 @@ export default function Crm() {
   }, [sb])
 
   if (booting) return <div className="auth-wrap"><Loading label="Checking session" /></div>
-  if (!user) return <SignInRequired />
+  if (!user) return <SignIn sb={sb} />
   return <Workspace sb={sb} user={user} onSignedOut={() => setUser(null)} />
-}
-
-/* ---------------- No session ---------------- */
-function SignInRequired() {
-  return (
-    <div className="grain">
-      <div className="app-top">
-        <Link to="/" aria-label="n.abl home"><Logo size={22} /></Link>
-        <Link to="/" className="app-back">← Back to site</Link>
-      </div>
-      <div className="auth-wrap">
-        <div className="auth-card">
-          <span className="eyebrow">Sales CRM</span>
-          <h1>Team sign-in needed<span className="dot" /></h1>
-          <p className="auth-card__sub">
-            The sales pipeline lives inside the team space. Sign in there and this page
-            will pick up your session.
-          </p>
-          <Link className="btn btn--accent btn--block" to="/team">Sign in through the team space →</Link>
-          <p className="auth-help">Already signed in on another tab? Reload this page.</p>
-        </div>
-      </div>
-    </div>
-  )
 }
 
 /* ============================================================
@@ -461,11 +455,24 @@ function Workspace({ sb, user, onSignedOut }) {
   const [loading, setLoading] = useState(true)
   const [selectedId, setSelectedId] = useState(null)
   const [tab, setTab] = useState('overview')
-  /* Which of the three workspaces is showing. Everything used to be stacked on
-     one page — metrics, filters, the lead list, the board and the insights,
-     in that order — so finding anything meant scrolling past everything else.
-     They are the same three jobs a CRM does and they are now three views. */
-  const [view, setView] = useState('insights')
+  /* Which view is showing. Everything used to be stacked on one page —
+     metrics, filters, the lead list, the board and the insights, in that
+     order — so finding anything meant scrolling past everything else.
+
+     It is kept in the address (/crm?view=demos), so a view can be linked
+     to and a reload stays put. Replaced rather than pushed: moving between
+     views is not something to undo with Back. */
+  const [params, setParams] = useSearchParams()
+  const view = VIEWS.some((v) => v.id === params.get('view')) ? params.get('view') : 'insights'
+  const setView = useCallback((id) => {
+    setParams((was) => {
+      const next = new URLSearchParams(was)
+      if (id === 'insights') next.delete('view')
+      else next.set('view', id)
+      return next
+    }, { replace: true })
+  }, [setParams])
+  const onSales = SALES_VIEWS.includes(view)
   /* A predicate handed over from Insights, so clicking "12 ready to contact"
      lands on exactly those twelve rather than on a stage filter that happens
      to be close. Carries its own label so the chip can say what it did. */
@@ -779,7 +786,14 @@ function Workspace({ sb, user, onSignedOut }) {
   const picked = Boolean(selectedId && selected && selected.id === selectedId)
   const nav = usePickScroll(selectLead)
   const ribbonRef = useRibbonHeight()
-  const fits = view === 'leads' || view === 'argument' || view === 'leadgen' || view === 'content'
+  /* On a narrow screen the views slide; the one showing is slid into
+     sight, so /crm?view=clients on a phone does not open with its own tab
+     off the edge. */
+  const viewsRef = useRef(null)
+  useEffect(() => {
+    viewsRef.current?.querySelector('[aria-selected="true"]')?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' })
+  }, [view])
+  const fits = view === 'leads' || view === 'argument' || view === 'leadgen' || view === 'content' || view === 'demos'
 
   if (expired) {
     return (
@@ -818,37 +832,50 @@ function Workspace({ sb, user, onSignedOut }) {
       <div className="crm-ribbon" ref={ribbonRef}>
         <Link to="/" className="crm-ribbon__brand" aria-label="n.abl home"><Logo size={20} /></Link>
 
-        <nav className="crm-views" role="tablist" aria-label="Workspace">
-          {VIEWS.map((v) => (
-            <button
-              key={v.id}
-              type="button"
-              role="tab"
-              aria-selected={view === v.id}
-              className={`crm-view ${view === v.id ? 'crm-view--on' : ''}`}
-              onClick={() => setView(v.id)}
-            >
-              {v.label}
-              {v.id === 'leads' && leads.length > 0 && (
-                <span className="crm-view__count">{leads.length}</span>
-              )}
-            </button>
+        <nav className="crm-views" role="tablist" aria-label="Portal" ref={viewsRef}>
+          {VIEWS.map((v, i) => (
+            <Fragment key={v.id}>
+              {v.group && !VIEWS[i - 1]?.group && <span className="crm-views__rule" aria-hidden="true" />}
+              <button
+                type="button"
+                role="tab"
+                aria-selected={view === v.id}
+                className={`crm-view ${view === v.id ? 'crm-view--on' : ''}`}
+                onClick={() => setView(v.id)}
+              >
+                {v.label}
+                {v.id === 'leads' && leads.length > 0 && (
+                  <span className="crm-view__count">{leads.length}</span>
+                )}
+              </button>
+            </Fragment>
           ))}
         </nav>
 
-        <div className="crm-ribbon__right">
-          <input
-            className="input crm-ribbon__search"
-            type="search"
-            value={search}
-            aria-label="Search leads"
-            placeholder="Search leads"
-            onChange={(e) => { setSearch(e.target.value); setSelectedId(null); if (view === 'insights') setView('leads') }}
-          />
-          <button type="button" className="btn btn--accent btn--sm" onClick={() => setAddOpen(true)}>
-            + Lead
+        <div className={`crm-ribbon__right ${onSales ? '' : 'is-slim'}`}>
+          {onSales && (
+            <>
+              <input
+                className="input crm-ribbon__search"
+                type="search"
+                value={search}
+                aria-label="Search leads"
+                placeholder="Search leads"
+                onChange={(e) => { setSearch(e.target.value); setSelectedId(null); if (view === 'insights') setView('leads') }}
+              />
+              <button type="button" className="btn btn--accent btn--sm" onClick={() => setAddOpen(true)}>
+                + Lead
+              </button>
+            </>
+          )}
+          <button
+            type="button"
+            className="btn btn--ghost btn--sm crm-ribbon__out"
+            title={user?.email ? `Signed in as ${user.email}` : undefined}
+            onClick={async () => { try { await sb.auth.signOut() } catch { /* already gone */ } onSignedOut() }}
+          >
+            Sign out
           </button>
-          <Link to="/team" className="btn btn--ghost btn--sm crm-ribbon__team">Team</Link>
         </div>
       </div>
 
@@ -865,6 +892,10 @@ function Workspace({ sb, user, onSignedOut }) {
         {view === 'leadgen' && <LeadGen />}
 
         {view === 'content' && <ContentView />}
+
+        {view === 'demos' && <DemosView />}
+
+        {view === 'clients' && <TeamSpace sb={sb} user={user} onExpired={() => setExpired(true)} />}
 
         {view === 'board' && (
           <section aria-label="Pipeline board">

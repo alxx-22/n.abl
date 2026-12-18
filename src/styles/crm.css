@@ -401,6 +401,22 @@
   border-radius: 999px;
   background: color-mix(in srgb, currentColor 16%, transparent);
 }
+/* The portal's views: the sales ones, a rule, then content, demos and the
+   team space. Eight views are wider than a tablet, so the strip shrinks and
+   slides on its own rather than pushing the page sideways, and whatever is
+   cut off at the edge says there is more. */
+.crm-views { flex: 0 1 auto; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+.crm-views::-webkit-scrollbar { display: none; }
+.crm-views > .crm-view { flex: 0 0 auto; }
+.crm-views__rule { flex: none; width: 1px; align-self: stretch; margin: var(--s-1) var(--s-2); background: var(--line); }
+.crm-ribbon__right { flex: none; }
+/* The lead search and "+ Lead" are only there on the sales views; the rest
+   keep just Sign out, which fits beside the views even on a phone. */
+@media (max-width: 1440px) {
+  .crm-ribbon { gap: var(--s-4); }
+  .crm-view { padding: var(--s-2) var(--s-3); }
+  .crm-ribbon__search { width: 12rem; }
+}
 .crm-shell { padding-top: var(--s-6); padding-bottom: var(--s-9); }
 .crm-hint { font-size: var(--t-sm); margin: 0 0 var(--s-5); }
 
@@ -430,9 +446,18 @@
    Wrapping and hiding were one rule and are now two. Wrap as soon as
    the row is full; only drop the Team link on an actual phone, where
    the whole right-hand group takes a line of its own. */
+@media (max-width: 1180px) {
+  .crm-ribbon__search { width: 9rem; }
+}
+/* Below 1000px the views keep the first row beside the logo, sliding if
+   they must, and on the sales views the search and "+ Lead" take a row
+   of their own. Measured at 768px: three rows (149px) before, when the
+   eight views were wider than the row and pushed Sign out down. */
 @media (max-width: 1000px) {
   .crm-ribbon { flex-wrap: wrap; gap: var(--s-3); }
   .crm-ribbon__right { margin-left: auto; }
+  .crm-views { flex: 1 1 0; }
+  .crm-ribbon__right:not(.is-slim) { width: 100%; margin-left: 0; justify-content: flex-end; }
 }
 
 @media (max-width: 720px) {
@@ -442,7 +467,7 @@
      characters, which in Manjari's wider letters pushed "+ Lead" 24px off a
      390px screen. */
   .crm-ribbon__search { flex: 1; width: auto; max-width: none; min-width: 0; }
-  .crm-ribbon__team { display: none; }
+  .crm-ribbon__right.is-slim { width: auto; }
   .crm-view { padding: var(--s-2) var(--s-3); flex: 0 0 auto; }
   /* Five views do not fit beside the logo on a 360px phone (31px over,
      measured, when Lead gen arrived). The strip scrolls on its own, the

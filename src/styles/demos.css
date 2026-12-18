@@ -1,0 +1,103 @@
+/* ============================================================
+   Demos — the demo server's team side, in the portal (DemosView.jsx).
+
+   Built on the outreach log's pieces (.ol, .ol-counts, .ol-filters,
+   .ol-list, .ol-tag), the workspace layout (.ws) and the Demo tab's
+   issued-code card (.crm-demo__*); only what those do not cover is
+   here, under .dm-.
+   ============================================================ */
+
+.dm .dm-pages { border-bottom: 1px solid var(--line-faint); padding-bottom: var(--s-3); flex: none; }
+.dm > .ol-counts { flex: none; }
+
+/* Only Codes is a split that fills the window. The other pages are long
+   (a form, a grid of businesses, a profile to edit) and scroll with it. */
+@media (min-width: 900px) {
+  .ws-page.dm-long { display: grid; height: auto; min-height: 0; align-content: start; }
+}
+
+.dm-said {
+  margin: 0;
+  font-size: var(--t-sm);
+  color: var(--cream-300);
+  border-left: 2px solid var(--accent-400);
+  padding: var(--s-1) 0 var(--s-1) var(--s-3);
+}
+.dm-small { font-size: var(--t-sm); line-height: 1.6; }
+.dm-lede { margin: 0; max-width: 46rem; }
+
+/* A code's state. Under .dm so it outranks .ol-tag's own grey. */
+.dm .dm-tag--live { color: var(--success); }
+.dm .dm-tag--ended { color: var(--cream-600); }
+.dm .dm-tag--off { color: var(--danger); }
+
+/* ---------- a code's record ---------- */
+.dm-did { display: grid; gap: var(--s-3); }
+.dm-did b { color: var(--cream-100); font-weight: 500; }
+.dm-events { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; }
+.dm-events li {
+  display: grid; grid-template-columns: 9.5rem minmax(0, 1fr); gap: var(--s-3);
+  padding: var(--s-2) 0;
+  border-top: 1px solid var(--line-faint);
+  font-size: var(--t-sm); color: var(--cream-200);
+}
+.dm-events time { font-family: var(--font-mono); font-size: var(--t-xs); color: var(--cream-600); padding-top: 2px; }
+
+/* ---------- a new code ---------- */
+.dm-send { display: grid; gap: var(--s-5); grid-template-columns: 1fr; align-items: start; }
+@media (min-width: 940px) { .dm-send { grid-template-columns: minmax(0, 1fr) 17rem; } }
+.dm-send__main { display: grid; gap: var(--s-4); min-width: 0; }
+.dm-aside p { margin: var(--s-3) 0 0; }
+.dm-form { display: grid; gap: var(--s-4); max-width: 46rem; }
+.dm-choices { margin: 0; padding: 0; border: 0; min-width: 0; display: grid; gap: var(--s-2); grid-template-columns: 1fr; }
+@media (min-width: 620px) { .dm-choices { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.dm-choices legend {
+  padding: 0; margin-bottom: var(--s-2);
+  font-size: var(--t-xs); text-transform: uppercase; letter-spacing: var(--track-wide); color: var(--cream-600);
+}
+.dm-choice {
+  display: flex; gap: var(--s-3); align-items: flex-start;
+  padding: var(--s-3) var(--s-4);
+  border-radius: var(--r-md);
+  background: var(--surface-1);
+  border: 1px solid var(--line);
+  font-size: var(--t-sm); line-height: 1.5; color: var(--cream-400);
+  cursor: pointer;
+  transition: border-color var(--dur) var(--ease);
+}
+.dm-choice:hover { border-color: var(--line-strong); }
+.dm-choice.is-on { border-color: rgba(var(--accent-rgb), 0.55); }
+.dm-choice b { color: var(--cream-100); font-weight: 500; }
+.dm-choice input { accent-color: var(--accent-400); margin: 3px 0 0; flex: none; }
+.dm-fields { display: grid; gap: 0 var(--s-4); grid-template-columns: repeat(auto-fill, minmax(min(16rem, 100%), 1fr)); }
+
+/* ---------- our businesses ---------- */
+.dm-ours, .dm-site { display: grid; gap: var(--s-4); min-width: 0; }
+.dm-status { display: flex; flex-wrap: wrap; gap: var(--s-2) var(--s-4); }
+.dm-status .ol-tag { margin-top: 0; }
+.dm-cards { display: grid; gap: var(--s-4); grid-template-columns: repeat(auto-fill, minmax(min(19rem, 100%), 1fr)); }
+/* A column, so every card's buttons sit on the same line whatever the
+   length of its summary. */
+.dm-card {
+  display: flex; flex-direction: column; gap: var(--s-2);
+  padding: var(--s-5);
+  border-radius: var(--r-lg);
+  background: var(--surface-1);
+  border: 1px solid var(--line);
+  /* The business's own colour, where its profile has one. */
+  border-top: 3px solid var(--dm-accent, var(--line-strong));
+  min-width: 0;
+}
+.dm-card h3 { margin: 0; font-family: var(--font-display); font-size: var(--t-lg); color: var(--cream-100); overflow-wrap: anywhere; }
+.dm-card p { margin: 0; font-size: var(--t-sm); color: var(--cream-400); line-height: 1.55; }
+.dm-card__tags { display: flex; flex-wrap: wrap; gap: var(--s-1) var(--s-3); }
+.dm-card .card-actions { margin-top: auto; padding-top: var(--s-2); }
+
+/* ---------- from a website ---------- */
+.dm-site__form { display: flex; flex-wrap: wrap; gap: var(--s-3); align-items: center; max-width: 46rem; }
+.dm-site__form .input { flex: 1 1 18rem; min-width: 0; }
+.dm-notes { margin: 0; padding-left: var(--s-5); display: grid; gap: var(--s-1); font-size: var(--t-sm); color: var(--cream-300); }
+.dm-json {
+  width: 100%; min-height: 22rem; resize: vertical;
+  font-family: var(--font-mono); font-size: var(--t-xs); line-height: 1.55;
+}

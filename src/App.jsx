@@ -7,7 +7,6 @@ import NotFound from './pages/NotFound.jsx'
 /* App surfaces are code-split — a visitor to the marketing site should
    never download the portal, team space or CRM bundles. */
 const Portal = lazy(() => import('./pages/Portal.jsx'))
-const Team = lazy(() => import('./pages/Team.jsx'))
 const Crm = lazy(() => import('./pages/Crm.jsx'))
 const Legal = lazy(() => import('./pages/Legal.jsx'))
 const Services = lazy(() => import('./pages/Services.jsx'))
@@ -50,7 +49,8 @@ export default function App() {
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/portal" element={<Portal />} />
-          <Route path="/team" element={<Team />} />
+          {/* The team space is a view of the team portal now, behind its one sign-in. */}
+          <Route path="/team" element={<Navigate to="/crm?view=clients" replace />} />
           {/* Named /crm, not /sales-intelligence. "Sales intelligence" was the
               AI product that was deliberately stripped out; keeping its name on
               the URL kept advertising a thing that no longer exists. The old

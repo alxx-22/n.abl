@@ -84,6 +84,9 @@ async function run() {
 
     await page.goto(`${BASE}/team`, { waitUntil: 'networkidle' })
     results.push('\nTEAM SPACE')
+    /* The team space is a view of the team portal now: /team lands on its
+       Clients view, behind the portal's one sign-in. */
+    check('/team lands on the portal\'s Clients view', /\/crm\?view=clients$/.test(page.url()), page.url())
 
     // wrong password
     await page.fill('input[type=email]', 'alex@nabl.agency')
@@ -97,8 +100,8 @@ async function run() {
     await page.fill('input[type=password]', PASSWORD)
     await page.click('button.btn--accent')
     await page.waitForTimeout(2200)
-    const greeting = (await page.textContent('h1').catch(() => '')) || ''
-    check('signs in with the correct password', /Hey, Alex/.test(greeting), greeting)
+    const onView = await page.evaluate(() => document.querySelector('.crm-view--on')?.textContent?.trim() || '')
+    check('signs in with the correct password, into the Clients view', onView === 'Clients' && await page.isVisible('.crm-ribbon'), onView)
 
     const tabs = await page.$$eval('.tab', (ts) => ts.map((t) => t.textContent?.trim()))
     check('renders all five tabs', tabs.length === 5, tabs.join('|'))
@@ -784,6 +787,177 @@ async function run() {
     check('nothing on the Content tab publishes', !log.some((l) => /publish|post_to|linkedin\.com\/v2|graph\.facebook/i.test(l) && !/content_mark_published/.test(l)))
     check('no runtime errors', errors.length === 0, errors[0])
     await page.close()
+  }
+
+  /* ---------------- DEMOS ----------------
+     The demo server's team side, in the portal (DemosView.jsx). The demo
+     server is stood in for at the browser: it checks the site session
+     itself, so what matters here is that every call carries it, that
+     nothing is sent, and that the code is shown once with whole links. */
+  {
+    const db = makeDb()
+    const ctx = await browser.newContext({ viewport: { width: 1440, height: 1000 } })
+    const page = await ctx.newPage()
+    const errors = []
+    page.on('pageerror', (e) => errors.push(e.message))
+    await installMock(page, { db, password: PASSWORD })
+    results.push('\nDEMOS')
+
+    const day = 86400000
+    const at = (d) => new Date(Date.now() + d * day).toISOString()
+    const keys = [
+      { id: '11111111-1111-4111-8111-111111111111', kind: 'private', products: ['crm', 'reception'], people: 2, key_prefix: 'DEMO-7KQ2', person_name: 'Sam Price', company: "Sam's Kitchen", email: 'sam@example.co.uk', expires_at: at(10), revoked_at: null, last_used_at: at(-1), created_at: at(-4), workspaces: 1, call_seconds_24h: 240, issued_by: 'alex@nabl.agency', crm_lead_id: null, notes: 'Met at the market' },
+      { id: '22222222-2222-4222-8222-222222222222', kind: 'shared', products: ['reception'], people: 14, key_prefix: 'DEMO-M3XW', person_name: 'Hospitality expo', company: null, email: null, expires_at: at(-3), revoked_at: null, last_used_at: at(-5), created_at: at(-40), workspaces: 0, call_seconds_24h: 0, issued_by: 'alex@nabl.agency', crm_lead_id: null, notes: null },
+    ]
+    const calls = []
+    let refuseKeys = false
+    const reply = (route, status, body) => route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) })
+    await ctx.route('**/demo/healthz', (route) => reply(route, 200, { ok: true, calls: 0, version: 'abc1234' }))
+    await ctx.route('**/demo/admin/board/**', (route) => route.fulfill({ status: 200, contentType: 'text/html', body: '<!doctype html><title>Board</title><p>Board</p>' }))
+    await ctx.route('**/demo/api/admin/**', async (route) => {
+      const req = route.request()
+      const path = new URL(req.url()).pathname.replace(/^\/demo\/api\/admin/, '')
+      const body = req.postData() ? JSON.parse(req.postData()) : null
+      calls.push({ method: req.method(), path, body, auth: req.headers().authorization || '' })
+      if (path === '/keys' && req.method() === 'GET') {
+        return refuseKeys ? reply(route, 403, { error: 'This account is not on the n.abl team. Ask Alex to add it.' }) : reply(route, 200, { keys })
+      }
+      if (path === '/keys' && req.method() === 'POST') {
+        const key = 'DEMO-ABCD-EFGH-JKMN'
+        const link = `/demo/crm/#k=${key}`
+        keys.unshift({ id: '33333333-3333-4333-8333-333333333333', kind: body.kind, products: body.products, people: 0, key_prefix: 'DEMO-ABCD', person_name: body.person_name, company: body.company || null, email: body.email || null, expires_at: at(body.days), revoked_at: null, last_used_at: null, created_at: at(0), workspaces: 0, call_seconds_24h: 0, issued_by: 'alex@nabl.agency', crm_lead_id: null, notes: body.notes || null })
+        return reply(route, 201, {
+          key, link, magic_link: link, links: { crm: link },
+          email: { subject: 'Your n.abl demo', body: `Hi ${body.person_name},\n\nYour demo: ${link}\n\nThe code is ${key}.` },
+          crm_building: Boolean(body.website),
+          record: { person_name: body.person_name, company: body.company || null, email: body.email || null, expires_at: at(body.days), kind: body.kind, products: body.products },
+        })
+      }
+      const act = /^\/keys\/([0-9a-f-]{36})\/(extend|revoke|usage)$/.exec(path)
+      if (act) {
+        const k = keys.find((x) => x.id === act[1])
+        if (act[2] === 'extend') { k.expires_at = new Date(new Date(k.expires_at).getTime() + 7 * day).toISOString(); return reply(route, 200, { ok: true }) }
+        if (act[2] === 'revoke') { k.revoked_at = at(0); return reply(route, 200, { ok: true }) }
+        return reply(route, 200, {
+          key: k,
+          usage: [{ at: at(-1), kind: 'crm_opened', data: {} }, { at: at(-1), kind: 'call', data: { seconds: 240 } }],
+          workspaces: [{ id: 'w1', slug: 'sams-kitchen', name: "Sam's Kitchen", preset: 'restaurant', started_at: at(-1) }],
+          crm: { workspaces: 1, name: "Sam's Kitchen", industry: 'hospitality', niche: 'restaurant', setup: 'done', changes: 12, people: ['A', 'B'], last_change_at: at(-1) },
+        })
+      }
+      if (path === '/config') return reply(route, 200, { models: ['voice'], telephony: false, sms: false, active_calls: 0, max_calls: 4, gemini_key: 'ok', numbers: [] })
+      if (path === '/tenants') return reply(route, 200, { tenants: [{ slug: 'harbour-kitchen', name: 'Harbour Kitchen' }] })
+      if (path === '/tenants/harbour-kitchen') return reply(route, 200, { profile: { slug: 'harbour-kitchen', name: 'Harbour Kitchen', summary: 'A made-up seafood restaurant.', business_type: 'restaurant', voice: 'Aoede', demo_pin: '4821', brand: { accent: '#3b7d8c' } } })
+      if (path === '/tenants/harbour-kitchen/reset') return reply(route, 200, { ok: true, bookings: 9 })
+      if (path === '/session') return reply(route, 200, { ok: true, email: 'alex@nabl.agency', expires_in: 43200 })
+      return reply(route, 404, { error: 'Not found.' })
+    })
+
+    await page.goto(`${BASE}/crm`, { waitUntil: 'networkidle' })
+    await page.fill('input[type=email]', 'alex@nabl.agency')
+    await page.fill('input[type=password]', PASSWORD)
+    await page.click('button.btn--accent')
+    await page.waitForTimeout(1800)
+
+    const text = () => page.evaluate(() => document.body.innerText)
+    const clickText = async (sel, label) => {
+      const hit = await page.evaluate(([q, l]) => {
+        const b = [...document.querySelectorAll(q)].find((x) => x.textContent.trim().startsWith(l))
+        if (b) b.click()
+        return Boolean(b)
+      }, [sel, label])
+      await page.waitForTimeout(700)
+      return hit
+    }
+
+    check('the portal has a Demos view', await clickText('.crm-ribbon .crm-view', 'Demos'))
+    check('and it is in the address, so it can be linked to', /[?&]view=demos\b/.test(page.url()), page.url())
+    check('no lead search or + Lead outside the sales views', !(await page.isVisible('.crm-ribbon__search')) && await page.isVisible('.crm-ribbon__out'))
+    const counts = await page.evaluate(() => document.querySelector('.dm .ol-counts')?.innerText || '')
+    check('it counts the codes working and says the demo server is up', /1\s*codes working/i.test(counts) && /\bUp\b/.test(counts) && /abc1234/i.test(counts), counts.replace(/\s+/g, ' '))
+    let shown = await text()
+    check('it lists the working codes, not the ended ones', /Sam Price, Sam's Kitchen/.test(shown) && !/Hospitality expo/.test(shown))
+    await clickText('.dm .ol-filters[aria-label="Filter codes"] .crm-view', 'Ended')
+    check('an ended code is under Ended', /Hospitality expo/.test(await text()))
+    await clickText('.dm .ol-filters[aria-label="Filter codes"] .crm-view', 'Working')
+
+    await clickText('.ws .ol-list .crm-leadbtn', 'Sam Price')
+    await page.waitForTimeout(500)
+    shown = await text()
+    check('a code shows who it is for and what it opens', /DEMO-7KQ2…/.test(shown) && /AI CRM and AI receptionist/.test(shown) && /Met at the market/.test(shown))
+    check('and what they did with it, in counts, not their data', /Built for Sam's Kitchen \(restaurant\)/.test(shown) && /12 changes by 2 people/.test(shown) && !/\bA, B\b/.test(shown))
+    await clickText('.ws-tabs .tab', 'Activity')
+    shown = await text()
+    check('its activity reads as sentences', /Opened the CRM/.test(shown) && /A call of 4 minutes/.test(shown))
+
+    const before = keys[0].expires_at
+    await page.locator('.ws-bar__actions button', { hasText: '+7 days' }).click()
+    await page.waitForTimeout(900)
+    check('+7 days extends the code by a week', calls.some((c) => c.method === 'POST' && c.path === `/keys/${keys[0].id}/extend` && c.body?.days === 7) && keys[0].expires_at !== before)
+    check('and says so', /works for another week/.test(await page.evaluate(() => document.querySelector('.dm-said')?.textContent || '')))
+    page.once('dialog', (d) => d.accept())
+    await page.locator('.ws-bar__actions button', { hasText: 'Switch off' }).click()
+    await page.waitForTimeout(900)
+    check('Switch off asks first, then switches the code off', calls.some((c) => c.method === 'POST' && c.path === `/keys/${keys[0].id}/revoke`) && Boolean(keys[0].revoked_at))
+
+    // ---- a new code: shown once, links made whole, an email draft ----
+    await clickText('.dm-pages .crm-view', 'Send a code')
+    await page.locator('.dm-choice', { hasText: 'Shared' }).click()
+    check('a shared code asks for no business or email', !(await page.isVisible('#dm-company')) && !(await page.isVisible('#dm-email')))
+    await page.locator('.dm-choice', { hasText: 'Private' }).click()
+    await page.click('button[type=submit]:has-text("Issue")')
+    await page.waitForTimeout(500)
+    check('a code needs a name', /Give a name/.test(await text()))
+    await page.fill('#dm-name', 'Jo Bloggs')
+    await page.fill('#dm-company', 'Bloggs Events')
+    await page.fill('#dm-email', 'jo@example.co.uk')
+    await page.fill('#dm-site', 'bloggs-events.example')
+    await page.click('button[type=submit]:has-text("Issue")')
+    await page.waitForTimeout(1000)
+    const issue = calls.find((c) => c.method === 'POST' && c.path === '/keys')
+    check('it issues a private CRM code for two weeks', issue?.body?.kind === 'private' && JSON.stringify(issue?.body?.products) === '["crm"]' && issue?.body?.days === 14 && issue?.body?.website === 'bloggs-events.example', JSON.stringify(issue?.body))
+    shown = await text()
+    check('the code is shown once, with the warning', /DEMO-ABCD-EFGH-JKMN/.test(shown) && /not shown again/.test(shown))
+    check('its link is made whole for the email', shown.includes(`${BASE}/demo/crm/#k=DEMO-ABCD-EFGH-JKMN`))
+    const href = await page.getAttribute('a:has-text("Open the email in my mail")', 'href').catch(() => '')
+    check('the email opens as a draft to them, with the whole link', href.startsWith('mailto:jo%40example.co.uk?') && decodeURIComponent(href).includes(`${BASE}/demo/crm/#k=DEMO-ABCD-EFGH-JKMN`), href.slice(0, 80))
+    check('it says it is reading their website', /Reading their website now/.test(shown))
+
+    // ---- our own businesses ----
+    await clickText('.dm-pages .crm-view', 'Our businesses')
+    await page.waitForTimeout(600)
+    shown = await text()
+    check('our demo businesses are listed, with their PIN', /Harbour Kitchen/.test(shown) && /PIN 4821/.test(shown) && /Browser calls only/.test(shown) && /Gemini key accepted/.test(shown))
+    page.once('dialog', (d) => d.accept())
+    await page.locator('.dm-card button', { hasText: 'Reset the diary' }).click()
+    await page.waitForTimeout(800)
+    check('Reset the diary asks, then refills it', calls.some((c) => c.path === '/tenants/harbour-kitchen/reset') && /9 practice bookings/.test(await text()))
+    const [board] = await Promise.all([
+      ctx.waitForEvent('page', { timeout: 5000 }).catch(() => null),
+      page.locator('.dm-card button', { hasText: 'Start a live call' }).click(),
+    ])
+    if (board) await board.waitForURL(/\/demo\/admin\/board\//, { timeout: 5000 }).catch(() => {})
+    check('Start a live call swaps the session for the board, then opens it', calls.some((c) => c.method === 'POST' && c.path === '/session') && Boolean(board) && /\/demo\/admin\/board\/harbour-kitchen$/.test(board?.url() || ''), board?.url())
+    if (board) await board.close()
+
+    check('every call to the demo server carries the site session', calls.length > 8 && calls.every((c) => c.auth === 'Bearer mock-access-token'), `${calls.filter((c) => c.auth !== 'Bearer mock-access-token').length} without`)
+
+    // ---- refused: the account is not on the team ----
+    refuseKeys = true
+    await page.goto(`${BASE}/crm?view=demos`, { waitUntil: 'networkidle' })
+    await page.waitForTimeout(1200)
+    check('a refusal from the demo server is said in its own words', /not on the n\.abl team/.test(await text()))
+    refuseKeys = false
+
+    // ---- one portal: the team space and sign-out ----
+    await clickText('.crm-ribbon .crm-view', 'Clients')
+    check('the team space is the Clients view', (await page.$$eval('.tm .tab', (ts) => ts.length)) === 5 && /[?&]view=clients\b/.test(page.url()))
+    await page.click('.crm-ribbon__out')
+    await page.waitForTimeout(1200)
+    check('Sign out returns to the sign-in', await page.isVisible('input[type=password]'))
+
+    check('no runtime errors', errors.length === 0, errors[0])
+    await ctx.close()
   }
 
   /* ---------------- MOBILE LAYOUT ----------------
