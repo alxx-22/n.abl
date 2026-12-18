@@ -16,7 +16,7 @@
      revoke  { lead_id }
 
    In order, for every action:
-     1. Who is calling   — a real Supabase session, or nothing
+     1. Who is calling   — a team account's Supabase session, or nothing
      2. Which lead       — read with the service role
      3. The action       — demo.mjs, which asks the send gate before a code
                            is issued, so a refused lead never gets one
@@ -89,13 +89,16 @@ Deno.serve(async (req) => {
   if (req.method !== 'POST') return json({ error: 'POST only' }, 405, origin)
 
   /* ---- 1. who is calling ----
-     The same rule as sales_leads itself: a signed-in session is the team. */
+     A team account: app_metadata.team, which only the service role can set.
+     Anyone can make an account on the site's login, so being signed in is
+     not enough. The demo server checks the same session again. */
   const authHeader = req.headers.get('authorization') ?? ''
   if (!authHeader.startsWith('Bearer ')) return json({ error: 'Not signed in.' }, 401, origin)
   const admin = createClient(SUPABASE_URL, SERVICE_KEY, { auth: { persistSession: false } })
   const { data: userData, error: userErr } = await admin.auth.getUser(authHeader.replace('Bearer ', ''))
   const user = userData?.user
   if (userErr || !user) return json({ error: 'Not signed in.' }, 401, origin)
+  if (user.app_metadata?.team !== true) return json({ error: 'This account is not on the n.abl team.' }, 403, origin)
 
   let body: Record<string, unknown>
   try { body = await req.json() } catch { return json({ error: 'Invalid JSON.' }, 400, origin) }
