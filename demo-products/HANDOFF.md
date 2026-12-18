@@ -9,7 +9,8 @@ is history: how each part was built, kept for its detail.
 
 Alex asked for every internal tool in one place, behind the site's login,
 and for the demo server's console and its password to go. Built on
-`claude/dreamy-goldberg-8adcbv`, not merged yet:
+`claude/dreamy-goldberg-8adcbv`; **live since 18 December, 14:40**, when
+`372c61d` went into `main`, `dev` and `voice-agent-DEV` together:
 
 - **The portal is `nabl.agency/crm`.** Its ribbon: the sales views
   (Insights, Leads, Board, Argument log, Lead gen), then Content, **Demos**
@@ -26,11 +27,16 @@ and for the demo server's console and its password to go. Built on
   `TEAM_EMAILS`. `/demo/admin` sends the team to the portal. The console
   pages, `CONSOLE_PASSWORD` and `DEMO_ISSUER_SECRET` are gone; `demo-keys`
   passes on the caller's login instead of a shared secret.
-- **Order of the go-live:** the site's `main` (portal and Worker
-  forwarding) and the push to `voice-agent-DEV` go together, so the team
-  is never without a way in. Before that, Alex's account needs
-  `app_metadata.team = true` in the site's project, or the server answers
-  403. Until then `voice-agent-DEV` keeps the console.
+- **The go-live (18 December, with Alex's OK):** both accounts on the
+  site's login (Alex's) got `app_metadata.team = true`; `main` went first,
+  so `nabl.agency/demo` forwards and the portal is live; then
+  `voice-agent-DEV`, and the server runs `372c61d`; `demo-keys` is
+  deployed (version 1, team accounts only). Sessions signed with the site's
+  older shared secret, if any, are checked by asking the site's Auth
+  (`team.ts`), so the switch cannot lock the team out.
+- **Left for Alex:** turn off sign-ups in the site project's Supabase
+  dashboard; delete the `CONSOLE_PASSWORD` line from
+  `/opt/nabl/secrets.env` (no longer read).
 - **Found while doing it:** the site's login allows new sign-ups, and many
   of its row policies let any signed-in account through. Anyone who signs
   up gets the team's data. Turning off sign-ups in the Supabase dashboard
