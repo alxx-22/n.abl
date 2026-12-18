@@ -9,7 +9,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { closingAt, fontCategory, fontsOf, hoursFromWords, linkScore, menuPdf, pageText, parseClock, pencePrice, priceCount, readPage } from '../src/scout/extract.ts';
 import { chromiumPath, contrast, hex, readableAccent, renderPage, themeFrom } from '../src/scout/render.ts';
-import { startScan, digest, type ScanResult } from '../src/scout/scan.ts';
+import { startScan, digest, scanProgress, type ScanResult } from '../src/scout/scan.ts';
 import { applyScan, scanView } from '../src/scout/map.ts';
 import { openPglite, migrate, type Db } from '../src/db/db.ts';
 import { DemoRepo } from '../src/db/demo-repo.ts';
@@ -421,4 +421,129 @@ test('scout: a place that closes at midnight closes at midnight, however the sit
   assert.deepEqual(text[6].services.map((x) => `${x.open}-${x.close}`), ['17:00-24:00']);
   const builder = sanitiseRestaurant({ hours: { days: spec } }).hours.days[5].services[0];
   assert.equal(builder.close, '24:00', 'and the builder keeps it');
+});
+
+// An agency, from Alex's test of the estate agent demo (18 December): the
+// restaurant reader took a page of student-room prices for a menu, asked the
+// model to read it as dishes, then asked about dogs and corkage. Four and a
+// half minutes at the spinner.
+const AGENCY: Record<string, { type: string; body: string }> = {
+  '/robots.txt': { type: 'text/plain', body: 'User-agent: *\nDisallow:' },
+  '/': { type: 'text/html', body: `<!doctype html><html><head><title>Harbour Lane Lettings | Student homes in Loughborough</title>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"RealEstateAgent","name":"Harbour Lane Lettings","telephone":"01509 496 0123",
+"address":{"@type":"PostalAddress","streetAddress":"4 Market Place","addressLocality":"Loughborough","postalCode":"LE11 3EB"}}</script></head>
+<body><nav>${['ashby', 'forest', 'park', 'storer', 'burton', 'paget'].map((a) => `<a href="/areas/${a}">location_on Find homes near ${a}</a>`).join(' ')}
+<a href="/student-homes">Find a student home</a> <a href="/fees">Fees for tenants</a> <a href="/contact">Contact us</a> <a href="/menu-of-services">Landlord services</a></nav>
+<h1>Harbour Lane Lettings</h1><p>Student homes close to campus.</p></body></html>` },
+  '/student-homes': { type: 'text/html', body: '<html><body><p>Ashby Road, 5 bed, £120 pw. Forest Road, 4 bed, £115 pw. Park Road, 6 bed, £118 pw. Storer Road, 3 bed, £125 pw. Burton Walks, 5 bed, £119 pw. Paget Street, 4 bed, £112 pw.</p></body></html>' },
+  ...Object.fromEntries(['ashby', 'forest', 'park', 'storer', 'burton', 'paget'].map((a) => [`/areas/${a}`, { type: 'text/html', body: `<html><body><p>Homes near ${a} road.</p></body></html>` }])),
+  '/fees': { type: 'text/html', body: '<html><body><p>Holding deposit: one week’s rent. Tenancy deposit: five weeks’ rent.</p></body></html>' },
+  '/contact': { type: 'text/html', body: '<html><body><p>4 Market Place, Loughborough LE11 3EB. Opening hours: Monday to Friday 9am to 5:30pm. Saturday 10am to 2pm.</p></body></html>' },
+  '/menu-of-services': { type: 'text/html', body: '<html><body><p>Let only, rent collection and full management.</p></body></html>' },
+};
+
+async function site(pages: Record<string, { type: string; body: string | Buffer }>) {
+  const seen: string[] = [];
+  const s = createServer((req, res) => {
+    seen.push(req.url ?? '');
+    const p = pages[(req.url ?? '/').split('?')[0]];
+    if (!p) return void res.writeHead(404, { 'content-type': 'text/html' }).end('not found');
+    res.writeHead(200, { 'content-type': p.type });
+    res.end(typeof p.body === 'string' ? p.body.replace(/HOST/g, `localhost:${(s.address() as { port: number }).port}`) : p.body);
+  });
+  await new Promise<void>((r) => s.listen(0, r));
+  return { origin: `http://localhost:${(s.address() as { port: number }).port}`, seen, close: () => s.close() };
+}
+
+async function finished(id: string, stages: string[] = []) {
+  let scan = await demo.getScan(id);
+  for (let i = 0; i < 300 && scan?.status === 'running'; i++) {
+    const p = scanProgress(id);
+    if (p && stages.at(-1) !== p.stage) stages.push(p.stage);
+    await new Promise((r) => setTimeout(r, 20));
+    scan = await demo.getScan(id);
+  }
+  return scan!;
+}
+
+const ESTATE = { label: 'Estate agent', menu: false, full: false };
+
+test('scout: icon names in a link are not its words, and a letting agent’s fees page is worth a read', () => {
+  assert.equal(linkScore('https://x.example/student-homes/leeds/', 'location_on Leeds', 'https://x.example', false), 0);
+  assert.ok(linkScore('https://x.example/fees', 'Fees for tenants', 'https://x.example', false) > 0);
+  assert.equal(linkScore('https://x.example/fees', 'Fees for tenants', 'https://x.example'), 0, 'a restaurant has no fees page worth reading');
+});
+
+test('scout: an estate agent is read without a menu, and asked only what its builder uses', async () => {
+  const agency = await site(AGENCY);
+  try {
+    const asked: { menu: string[]; facts: { want: typeof ESTATE; digest: string }[] } = { menu: [], facts: [] };
+    const deps = {
+      demo, config: loadConfig(), allowPrivate: true, paceMs: 0,
+      model: {
+        facts: async (d: string, want: typeof ESTATE): Promise<Partial<FactsOut>> => (asked.facts.push({ want, digest: d }), { name: 'Harbour Lane Lettings', town: 'Loughborough' }),
+        menu: async (s: { url: string }) => (asked.menu.push(s.url), MENU),
+      },
+    };
+    const stages: string[] = [];
+    const id = await startScan(deps, `${agency.origin}/`, null, ESTATE);
+    const scan = await finished(id, stages);
+    assert.equal(scan.status, 'done', scan.error ?? '');
+    const r = scan.result as ScanResult;
+    assert.deepEqual(asked.menu, [], 'a page of rents is not a menu');
+    assert.equal(asked.facts.length, 1);
+    assert.deepEqual(asked.facts[0].want, ESTATE);
+    assert.equal(r.menu, null);
+    assert.ok(!r.notes.some((n) => /menu/i.test(n)), r.notes.join(' '));
+    assert.ok(!stages.some((s) => /menu/i.test(s)), stages.join(', '));
+    assert.deepEqual(r.read_as, { menu: false, full: false });
+    assert.equal(r.identity.name, 'Harbour Lane Lettings');
+    assert.equal(r.identity.phone, '01509 496 0123');
+    assert.ok(agency.seen.includes('/fees') && agency.seen.includes('/contact'), agency.seen.join(', '));
+    assert.equal(agency.seen.filter((u) => u.startsWith('/areas/')).length, 3, 'at most three pages from one section');
+    assert.equal(r.hours?.[1].services[0].open, '09:00', 'Monday, from the contact page');
+    assert.equal(scanView(scan, null, false).error, null, 'not a restaurant, and not asked to be one');
+
+    // The restaurant builder needs a menu: this read is not reused for it, and its two calls go out together.
+    let menuDone = false;
+    let factsStartedFirst: boolean | null = null;
+    deps.model.menu = async (s: { url: string }) => {
+      asked.menu.push(s.url);
+      await new Promise((r) => setTimeout(r, 150));
+      menuDone = true;
+      return MENU;
+    };
+    deps.model.facts = async (d: string, want: typeof ESTATE): Promise<Partial<FactsOut>> => {
+      factsStartedFirst = !menuDone;
+      asked.facts.push({ want, digest: d });
+      return { name: 'Harbour Lane Lettings' };
+    };
+    const full = await startScan(deps, `${agency.origin}/`, null);
+    assert.notEqual(full, id);
+    assert.equal((await finished(full)).status, 'done');
+    assert.equal(asked.menu.length, 1);
+    assert.equal(factsStartedFirst, true, 'the details were asked for while the menu was still being read');
+    // A full read covers what the agency needs: reused.
+    assert.equal(await startScan(deps, `${agency.origin}/`, null, ESTATE), full);
+  } finally {
+    agency.close();
+  }
+});
+
+test('scout: a model that does not answer does not hold the prospect: the scan finishes without it', async () => {
+  const bella = await site(PAGES);
+  try {
+    const never = () => new Promise<never>(() => {});
+    const deps = { demo, config: loadConfig(), allowPrivate: true, paceMs: 0, aiBudgetMs: 300, model: { facts: never, menu: never } };
+    const t = Date.now();
+    const scan = await finished(await startScan(deps, `${bella.origin}/`, null));
+    assert.equal(scan.status, 'done', scan.error ?? '');
+    assert.ok(Date.now() - t < 5000, `${Date.now() - t}ms`);
+    const r = scan.result as ScanResult;
+    assert.equal(r.identity.name, 'Bella Vista', 'what the pages say without a model is kept');
+    assert.equal(r.menu, null);
+    assert.deepEqual(r.notes, ['The menu could not be read this time (the AI was slow to answer).', 'Some details could not be read this time (the AI was slow to answer).']);
+  } finally {
+    bella.close();
+  }
 });

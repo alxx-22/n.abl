@@ -61,6 +61,8 @@ async function renderNow(url: string, opts: { allowPrivate?: boolean; timeoutMs?
   const loopback = /^(localhost|127\.\d+\.\d+\.\d+|\[::1\])$/.test(new URL(url).hostname);
   const browser = await chromium.launch({
     executablePath: exe,
+    // Playwright waits three minutes by default; the prospect is watching.
+    timeout: 30_000,
     chromiumSandbox: sandboxed(),
     args: process.getuid?.() === 0 && !sandboxed() ? ['--no-sandbox'] : [],
     // Chromium ignores HTTPS_PROXY; where the network needs one, say so.

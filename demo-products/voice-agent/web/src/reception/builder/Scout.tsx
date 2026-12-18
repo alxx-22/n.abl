@@ -13,6 +13,8 @@ export interface ScanView {
   status: 'running' | 'done' | 'failed';
   stage: string;
   pages: number;
+  /** While it runs: seconds since it started. */
+  seconds?: number | null;
   error: string | null;
   notes: string[];
   found: {
@@ -87,7 +89,12 @@ export function ScoutCard({ id, website, onApplied }: { id: string; website: str
         <span className="spinner" aria-hidden="true" />
         <div>
           <b>Reading {host}</b>
-          <p className="muted small">{scan.stage || 'Starting…'}{scan.pages ? ` · ${scan.pages} pages so far` : ''}. Usually under a minute. You can carry on meanwhile.</p>
+          <p className="muted small">
+            {scan.stage || 'Starting…'}{scan.pages ? ` · ${scan.pages} pages so far` : ''}.{' '}
+            {(scan.seconds ?? 0) > 60
+              ? 'Taking longer than usual: the AI that reads it is busy. It stops waiting after two minutes or so, and you can carry on meanwhile.'
+              : 'Usually under a minute. You can carry on meanwhile.'}
+          </p>
         </div>
       </div>
     );

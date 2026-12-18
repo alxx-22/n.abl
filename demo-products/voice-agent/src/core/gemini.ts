@@ -50,6 +50,10 @@ export interface GenerateOptions {
   schema?: Record<string, unknown>;
   temperature?: number;
   thinkingLevel?: string;
+  /** How long one model may take before the next is tried (default two minutes). */
+  timeoutMs?: number;
+  /** A time (ms since the epoch) after which no model is tried: the website scout's prospect is waiting. */
+  deadline?: number;
 }
 
 /**
@@ -66,8 +70,14 @@ export async function generateText(
   const models = Array.isArray(model) ? model : [model];
   let last: Error | undefined;
   for (const m of models) {
+    const left = opts.deadline === undefined ? Infinity : opts.deadline - Date.now();
+    // Too little time left for another model to answer.
+    if (left < 2000) {
+      last ??= new Error('timeout: no time left for a model to answer');
+      break;
+    }
     try {
-      return await generateOnce(m, prompt, apiKey, opts);
+      return await generateOnce(m, prompt, apiKey, { ...opts, timeoutMs: Math.min(opts.timeoutMs ?? 120000, left) });
     } catch (err) {
       last = err as Error;
       const status = err instanceof GeminiHttpError ? err.status : 0;
@@ -93,7 +103,7 @@ async function generateOnce(
   if (opts.thinkingLevel) generationConfig.thinkingConfig = { thinkingLevel: opts.thinkingLevel };
   const body: Record<string, unknown> = { contents: [{ role: 'user', parts }], generationConfig };
   if (opts.system) body.systemInstruction = { parts: [{ text: opts.system }] };
-  const json = await post(model, body, apiKey, 120000);
+  const json = await post(model, body, apiKey, opts.timeoutMs ?? 120000);
   const out = (json.candidates?.[0]?.content?.parts ?? [])
     .filter((p: any) => typeof p.text === 'string' && !p.thought)
     .map((p: any) => p.text)

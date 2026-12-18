@@ -9,7 +9,10 @@
 //               logo it really shows (render.ts), when Chromium is installed.
 //   3. Extract  structured data, phones, postcodes, hours, providers and
 //               signals, with no model (extract.ts).
-//   4. Model    two small calls: the menu, and the facts still missing.
+//   4. Model    two small calls, side by side and stopped after 75 seconds: the
+//               menu (only for a builder with one: restaurant, takeaway), and
+//               the facts still missing (for anything but a restaurant, only
+//               who and where they are, and their hours).
 //   5. Keep     pages and the result cached for 14 days, so a second scan of
 //               the same site costs nothing.
 //
@@ -23,7 +26,7 @@ import { assertPublicUrl } from '../ingest/ingest.ts';
 import type { MenuCategory } from '../domain/types.ts';
 import { sanitiseRestaurant } from '../presets/restaurant/validate.ts';
 import { READER, closingAt, coloursOf, fontsOf, labelServices, linkScore, menuPdf, pageText, pencePrice, readPage, type DayHoursFound, type PageSignals } from './extract.ts';
-import { askFacts, askMenu, type FactsOut, type MenuOut } from './model.ts';
+import { RESTAURANT_WANT, askFacts, askMenu, type AskOptions, type FactsOut, type MenuOut, type ScanWant } from './model.ts';
 import { imageAsDataUrl, renderPage, themeFrom, type Rendered, type Theme } from './render.ts';
 
 export const CACHE_DAYS = 14;
@@ -32,6 +35,8 @@ const MAX_HTML = 1_500_000;
 const MAX_PDF = 5_000_000;
 const MAX_TOTAL = 5_000_000 + MAX_PDF;
 const PACE_MS = 1000;
+/** The model calls run side by side, and get this long in all before the scan carries on without them. */
+const AI_BUDGET_MS = 75_000;
 const UA = 'nabl-demo-scout/1.0 (+https://nabl.agency; reads a few public pages once, for a demo the owner asked for)';
 
 export interface ScanResult {
@@ -51,6 +56,8 @@ export interface ScanResult {
   not_hospitality: boolean;
   notes: string[];
   requests: number;
+  /** What it was read for: a scan without the menu or the policies is not reused for a restaurant. Older scans read everything. */
+  read_as?: { menu: boolean; full: boolean };
 }
 
 export class ScoutError extends Error {}
@@ -65,7 +72,12 @@ export interface ScanDeps {
   /** Tests read a local site. */
   allowPrivate?: boolean;
   /** Tests replace the model. */
-  model?: { facts: (digest: string) => Promise<FactsOut>; menu: (src: { text?: string; pdf?: Buffer; url: string }) => Promise<MenuOut> };
+  model?: {
+    facts: (digest: string, want: ScanWant, opts: AskOptions) => Promise<Partial<FactsOut>>;
+    menu: (src: { text?: string; pdf?: Buffer; url: string }, opts: AskOptions) => Promise<MenuOut>;
+  };
+  /** Tests shorten the time the model calls get. */
+  aiBudgetMs?: number;
   /** Tests skip the one-a-second pacing. */
   paceMs?: number;
 }
@@ -73,7 +85,7 @@ export interface ScanDeps {
 export const siteOf = (u: URL) => u.host.replace(/^www\./, '').toLowerCase();
 
 /** Starts a scan (or reuses a recent one) and returns its id at once. */
-export async function startScan(deps: ScanDeps, raw: string, keyId: string | null): Promise<string> {
+export async function startScan(deps: ScanDeps, raw: string, keyId: string | null, want: ScanWant = RESTAURANT_WANT): Promise<string> {
   let start: URL;
   const input = raw.trim();
   if (/^[a-z][a-z0-9+.-]*:/i.test(input) && !/^https?:\/\//i.test(input)) throw new ScoutError('Only ordinary http(s) websites.');
@@ -85,11 +97,12 @@ export async function startScan(deps: ScanDeps, raw: string, keyId: string | nul
   }
   const site = siteOf(start);
   const reuse = await deps.demo.recentScan(site, CACHE_DAYS);
-  if (reuse && ((await deps.demo.getScan(reuse))?.result as ScanResult | null)?.reader === READER) return reuse;
+  const was = reuse ? ((await deps.demo.getScan(reuse))?.result as ScanResult | null) : null;
+  if (reuse && was?.reader === READER && (!want.menu || was.read_as?.menu !== false) && (!want.full || was.read_as?.full !== false)) return reuse;
   const id = await deps.demo.createScan(site, keyId);
   progress.set(id, { stage: 'Reading your home page', pages: 0 });
   const counter = { requests: 0 };
-  void runScan(deps, id, start, counter)
+  void runScan(deps, id, start, counter, want)
     .then((result) => deps.demo.finishScan(id, { status: 'done', result, requests: result.requests, tokens: 0 }))
     .catch((err) => deps.demo.finishScan(id, { status: 'failed', requests: counter.requests, tokens: 0, error: friendly(err) }))
     .catch(() => {})
@@ -164,7 +177,7 @@ const BLOCKED = /just a moment|checking your browser|verify you are human|captch
 
 // ── The scan ─────────────────────────────────────────────────────────────
 
-async function runScan(deps: ScanDeps, id: string, start: URL, counter: { requests: number }): Promise<ScanResult> {
+async function runScan(deps: ScanDeps, id: string, start: URL, counter: { requests: number }, want: ScanWant): Promise<ScanResult> {
   const { demo, allowPrivate } = deps;
   const pace = deps.paceMs ?? PACE_MS;
   const stage = (s: string) => progress.set(id, { stage: s, pages: pages.length });
@@ -214,10 +227,10 @@ async function runScan(deps: ScanDeps, id: string, start: URL, counter: { reques
   const origin = new URL(home.url).origin;
 
   // 2. The pages worth reading: from the home page's links and the sitemap.
-  stage('Finding your menu and opening hours');
+  stage(want.menu ? 'Finding your menu and opening hours' : 'Finding your opening hours and details');
   const candidates = new Map<string, number>();
   for (const l of home.signals.links) {
-    const s = linkScore(l.url, l.label, origin);
+    const s = linkScore(l.url, l.label, origin, want.menu);
     if (s > 0) candidates.set(l.url.replace(/#.*$/, '').replace(/\/$/, ''), Math.max(s, candidates.get(l.url) ?? 0));
   }
   for (const sm of (rules.sitemaps.length ? rules.sitemaps.slice(0, 2) : ['/sitemap.xml']).map((x) => new URL(x, origin).href)) {
@@ -227,13 +240,22 @@ async function runScan(deps: ScanDeps, id: string, start: URL, counter: { reques
     if (!r || r.status >= 400) continue;
     for (const m of r.body.toString('utf8').matchAll(/<loc>\s*([^<\s]+)\s*<\/loc>/g)) {
       const u = m[1].replace(/&amp;/g, '&');
-      const s = linkScore(u, '', origin) - 1; // a link someone chose to show beats a sitemap entry
+      const s = linkScore(u, '', origin, want.menu) - 1; // a link someone chose to show beats a sitemap entry
       if (s > 0 && !candidates.has(u.replace(/\/$/, ''))) candidates.set(u.replace(/\/$/, ''), s);
       if (candidates.size > 300) break;
     }
   }
-  const picks = [...candidates.entries()].filter(([u]) => u !== home.url.replace(/\/$/, '') && !/\.pdf(\?|$)/i.test(u) && allowed(u))
-    .sort((a, b) => b[1] - a[1]).slice(0, MAX_PAGES).map(([u]) => u);
+  // At most three pages from one section: a page per city or per property crowded out the contact and FAQ pages
+  // of a student letting agent (18 December).
+  const perSection = new Map<string, number>();
+  const picks: string[] = [];
+  for (const [u] of [...candidates.entries()].filter(([u]) => u !== home.url.replace(/\/$/, '') && !/\.pdf(\?|$)/i.test(u) && allowed(u)).sort((a, b) => b[1] - a[1])) {
+    const section = new URL(u).pathname.split('/').filter(Boolean)[0] ?? '';
+    if ((perSection.get(section) ?? 0) >= 3) continue;
+    perSection.set(section, (perSection.get(section) ?? 0) + 1);
+    picks.push(u);
+    if (picks.length >= MAX_PAGES) break;
+  }
   for (const u of picks) {
     if (total > MAX_TOTAL) break;
     const p = await getHtml(u);
@@ -266,74 +288,95 @@ async function runScan(deps: ScanDeps, id: string, start: URL, counter: { reques
     }
   }
 
-  // 4a. The menu: the page with the most prices, else a PDF, else the most menu-like page.
-  stage('Reading your menu');
-  // A page called menu with prices beats a page with more prices that is something else (a shop, a gift list).
-  const menuScore = (p: (typeof pages)[number]) => {
-    const path = new URL(p.url).pathname;
-    return p.signals.prices + (/menu/i.test(path) ? 25 : /food|eat|dish/i.test(path) ? 10 : 0) - (/deliver|collection|takeaway|christmas|party|group|event/i.test(path) ? 8 : 0);
-  };
-  const byPrices = pages.filter((p) => p.signals.prices >= 5).sort((a, b) => menuScore(b) - menuScore(a));
-  const menuish = pages.filter((p) => /menu|food|eat|dish/i.test(new URL(p.url).pathname)).sort((a, b) => menuScore(b) - menuScore(a));
+  // 4a. The menu, for a business that has one: the page with the most prices, else a PDF, else the most
+  // menu-like page. An estate agent's listings are full of prices too, and are not a menu.
   let menuSource: { text?: string; pdf?: Buffer; url: string } | null = null;
-  // An everyday menu's PDF from any page read, never a seasonal or set one (a festive menu was taken for Pici's).
-  const pdfMenu = menuPdf([...new Set(pages.flatMap((p) => p.signals.pdfs))].filter(allowed));
-  if (byPrices[0] && byPrices[0].signals.prices >= 5) menuSource = { text: byPrices[0].text, url: byPrices[0].url };
-  else if (pdfMenu) {
-    await politely();
-    const r = await fetchChecked(pdfMenu, 'application/pdf', MAX_PDF, allowPrivate);
-    counter.requests++;
-    if (r && r.status < 400 && /pdf/i.test(r.type) && r.body.length < MAX_PDF) menuSource = { pdf: r.body, url: r.url };
-  }
-  if (!menuSource && menuish[0]) {
-    let text = menuish[0].text;
-    if (text.length < 400) {
-      const r = await renderPage(menuish[0].url, { allowPrivate }).catch(() => null);
-      if (r && r.text.length > text.length) text = r.text;
+  if (want.menu) {
+    stage('Reading your menu');
+    // A page called menu with prices beats a page with more prices that is something else (a shop, a gift list).
+    const menuScore = (p: (typeof pages)[number]) => {
+      const path = new URL(p.url).pathname;
+      return p.signals.prices + (/menu/i.test(path) ? 25 : /food|eat|dish/i.test(path) ? 10 : 0) - (/deliver|collection|takeaway|christmas|party|group|event/i.test(path) ? 8 : 0);
+    };
+    const byPrices = pages.filter((p) => p.signals.prices >= 5).sort((a, b) => menuScore(b) - menuScore(a));
+    const menuish = pages.filter((p) => /menu|food|eat|dish/i.test(new URL(p.url).pathname)).sort((a, b) => menuScore(b) - menuScore(a));
+    // An everyday menu's PDF from any page read, never a seasonal or set one (a festive menu was taken for Pici's).
+    const pdfMenu = menuPdf([...new Set(pages.flatMap((p) => p.signals.pdfs))].filter(allowed));
+    if (byPrices[0] && byPrices[0].signals.prices >= 5) menuSource = { text: byPrices[0].text, url: byPrices[0].url };
+    else if (pdfMenu) {
+      await politely();
+      const r = await fetchChecked(pdfMenu, 'application/pdf', MAX_PDF, allowPrivate);
+      counter.requests++;
+      if (r && r.status < 400 && /pdf/i.test(r.type) && r.body.length < MAX_PDF) menuSource = { pdf: r.body, url: r.url };
     }
-    if (text.length > 200) menuSource = { text, url: menuish[0].url };
+    if (!menuSource && menuish[0]) {
+      let text = menuish[0].text;
+      if (text.length < 400) {
+        const r = await renderPage(menuish[0].url, { allowPrivate }).catch(() => null);
+        if (r && r.text.length > text.length) text = r.text;
+      }
+      if (text.length > 200) menuSource = { text, url: menuish[0].url };
+    }
   }
-  const model = deps.model ?? { facts: (d: string) => askFacts(d, deps.config), menu: (s: { text?: string; pdf?: Buffer; url: string }) => askMenu(s, deps.config) };
+
+  const model = deps.model ?? {
+    facts: (d: string, w: ScanWant, o: AskOptions) => askFacts(d, deps.config, w, o),
+    menu: (s: { text?: string; pdf?: Buffer; url: string }, o: AskOptions) => askMenu(s, deps.config, o),
+  };
+  // 4b. The menu and the facts (from a digest of every page), side by side, with a time limit: a slow free
+  // model should not keep the prospect at the spinner. Whatever is not back in time is left for them to fill in.
+  const deadline = Date.now() + (deps.aiBudgetMs ?? AI_BUDGET_MS);
+  const late = (what: string) => new Error(`timeout: ${what} took longer than ${Math.round((deps.aiBudgetMs ?? AI_BUDGET_MS) / 1000)}s`);
+  const why = (err: unknown) => {
+    const m = (err as Error)?.message ?? '';
+    return /429|quota/i.test(m) ? 'the free model limit was reached' : /timeout|abort/i.test(m) ? 'the AI was slow to answer' : '';
+  };
+  stage(menuSource ? 'Reading your menu' : 'Putting it together');
+  const [menuRead, factsRead] = await Promise.allSettled([
+    menuSource ? inTime(model.menu(menuSource, { deadline }).finally(() => stage('Putting it together')), deadline, () => late('the menu')) : Promise.resolve(null),
+    inTime(model.facts(digest(pages), want, { deadline }), deadline, () => late('the details')),
+  ]);
   let menu: ScanResult['menu'] = null;
   if (menuSource) {
-    try {
-      const out = await model.menu(menuSource);
-      counter.requests++;
-      const clean = sanitiseRestaurant({
-        menu: {
-          categories: out.categories.map((c) => ({
-            label: c.label,
-            items: c.items.map((i) => ({
-              name: i.name, description: i.description || undefined, price_pence: i.price ? pencePrice(i.price) : Math.max(0, i.price_pence || 0),
-              allergens: i.allergens_stated ? i.allergens : [], allergens_unknown: !i.allergens_stated, dietary: i.dietary,
+    counter.requests++;
+    if (menuRead.status === 'fulfilled' && menuRead.value) {
+      const out = menuRead.value;
+      try {
+        const clean = sanitiseRestaurant({
+          menu: {
+            categories: out.categories.map((c) => ({
+              label: c.label,
+              items: c.items.map((i) => ({
+                name: i.name, description: i.description || undefined, price_pence: i.price ? pencePrice(i.price) : Math.max(0, i.price_pence || 0),
+                allergens: i.allergens_stated ? i.allergens : [], allergens_unknown: !i.allergens_stated, dietary: i.dietary,
+              })),
             })),
-          })),
-          modifier_groups: {},
-          allergen_statement: out.allergen_statement || undefined,
-          source: 'website',
-          allergens_are_examples: false,
-        },
-      }).menu;
-      const items = clean.categories.flatMap((c) => c.items);
-      if (items.length) menu = { categories: clean.categories, allergen_statement: out.allergen_statement || null, source_url: menuSource.url, dishes: items.length, priced: items.filter((i) => i.price_pence > 0).length };
-    } catch (err) {
-      counter.requests++;
+            modifier_groups: {},
+            allergen_statement: out.allergen_statement || undefined,
+            source: 'website',
+            allergens_are_examples: false,
+          },
+        }).menu;
+        const items = clean.categories.flatMap((c) => c.items);
+        if (items.length) menu = { categories: clean.categories, allergen_statement: out.allergen_statement || null, source_url: menuSource.url, dishes: items.length, priced: items.filter((i) => i.price_pence > 0).length };
+      } catch (err) {
+        console.warn(`scout ${menuSource.url}: menu: ${(err as Error).message.slice(0, 300)}`);
+        notes.push('The menu could not be read.');
+      }
+    } else if (menuRead.status === 'rejected') {
       // The prospect sees only the note; the reason goes to the server log.
-      console.warn(`scout ${menuSource.url}: menu: ${(err as Error).message.slice(0, 300)}`);
-      notes.push(/429|quota/i.test((err as Error).message) ? 'The menu could not be read this time (the free model limit was reached).' : 'The menu could not be read.');
+      console.warn(`scout ${menuSource.url}: menu: ${(menuRead.reason as Error)?.message?.slice(0, 300)}`);
+      const reason = why(menuRead.reason);
+      notes.push(reason ? `The menu could not be read this time (${reason}).` : 'The menu could not be read.');
     }
-  } else notes.push('No menu found on the site.');
-
-  // 4b. The facts, from a digest of every page.
-  stage('Putting it together');
-  let facts: FactsOut | null = null;
-  try {
-    facts = await model.facts(digest(pages));
-    counter.requests++;
-  } catch (err) {
-    counter.requests++;
-    console.warn(`scout ${home.url}: details: ${(err as Error).message.slice(0, 300)}`);
-    notes.push(/429|quota/i.test((err as Error).message) ? 'Some details could not be read this time (the free model limit was reached).' : 'Some details could not be read.');
+  } else if (want.menu) notes.push('No menu found on the site.');
+  counter.requests++;
+  let facts: Partial<FactsOut> | null = null;
+  if (factsRead.status === 'fulfilled') facts = factsRead.value;
+  else {
+    console.warn(`scout ${home.url}: details: ${(factsRead.reason as Error)?.message?.slice(0, 300)}`);
+    const reason = why(factsRead.reason);
+    notes.push(reason ? `Some details could not be read this time (${reason}).` : 'Some details could not be read.');
   }
 
   // 5. Put it together: structured data first, then patterns, then the model.
@@ -401,7 +444,16 @@ async function runScan(deps: ScanDeps, id: string, start: URL, counter: { reques
     not_hospitality: facts?.is_hospitality === false,
     notes,
     requests: counter.requests,
+    read_as: { menu: want.menu, full: want.full },
   };
+}
+
+/** The promise, or the error `late` makes if it is not settled by the deadline. */
+function inTime<T>(p: Promise<T>, deadline: number, late: () => Error): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const timer = setTimeout(() => reject(late()), Math.max(0, deadline - Date.now()));
+    p.then((v) => (clearTimeout(timer), resolve(v)), (e) => (clearTimeout(timer), reject(e)));
+  });
 }
 
 /** What the facts model sees: never the whole site, at most about 4,000 tokens. */
@@ -436,7 +488,7 @@ function hoursRank(url: string): number {
   return 1;
 }
 
-function hoursFromFacts(f: FactsOut | null): DayHoursFound[] | null {
+function hoursFromFacts(f: Partial<FactsOut> | null): DayHoursFound[] | null {
   if (!f?.hours?.length) return null;
   const days: DayHoursFound[] = Array.from({ length: 7 }, () => ({ open: false, services: [] }));
   const names = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];

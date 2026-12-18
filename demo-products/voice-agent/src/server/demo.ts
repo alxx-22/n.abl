@@ -400,7 +400,9 @@ export async function handleDemo(ctx: Ctx, req: IncomingMessage, res: ServerResp
     }
     let id: string;
     try {
-      id = await startScan({ demo, config, ...ctx.scoutTest }, site, ownerId);
+      // An agency's listings or a barber's price list are not a menu: read only what this builder uses.
+      const want = { label: preset.info.label, menu: preset.scan.parts.includes('menu'), full: preset.scan.parts.includes('policies') || preset.scan.parts.includes('services') };
+      id = await startScan({ demo, config, ...ctx.scoutTest }, site, ownerId, want);
     } catch (err) {
       if (err instanceof ScoutError) throw new HttpError(400, err.message);
       throw err;

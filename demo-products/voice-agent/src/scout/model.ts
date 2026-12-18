@@ -94,11 +94,48 @@ const MENU_SCHEMA = {
 
 const RULES = 'Use ONLY what these pages state. Never invent prices, dishes, hours, allergens or policies. Leave a field empty (or null) when the pages do not say.';
 
-export async function askFacts(digest: string, config: Config): Promise<FactsOut> {
-  return generateJson<FactsOut>(config.textModel, `A UK hospitality business's website, read for a demo of an AI phone receptionist. ${RULES}\nFAQs: the questions a caller might ask that these pages answer (parking, dogs, children, access, dietary, groups, deposits), in their words, at most ten.\n\n${digest}`, config.keys.scout, FACTS_SCHEMA, { temperature: 0.1 });
+/** What a scan is for: the builder's preset decides (presets/index.ts, scan.parts). */
+export interface ScanWant {
+  /** The kind of business, as the preset's card names it ("Estate agent"). */
+  label: string;
+  /** A menu to read: restaurants and takeaways. */
+  menu: boolean;
+  /** Services, policies and FAQs as well: the restaurant builder uses them. */
+  full: boolean;
+}
+export const RESTAURANT_WANT: ScanWant = { label: 'Restaurant', menu: true, full: true };
+
+/** How long one model may take before the next is tried. A prospect is watching the spinner. */
+export const SCOUT_CALL_MS = 45_000;
+
+export interface AskOptions {
+  /** No model is tried after this (ms since the epoch). */
+  deadline?: number;
 }
 
-export async function askMenu(source: { text?: string; pdf?: Buffer; url: string }, config: Config): Promise<MenuOut> {
+/**
+ * Everything but a restaurant needs only who and where they are, and their
+ * hours: a smaller answer, so a quicker one. The menu-and-policies questions
+ * made an estate agent's read take four minutes (18 December).
+ */
+function slimSchema(food: boolean) {
+  const p = FACTS_SCHEMA.properties;
+  return {
+    type: 'OBJECT',
+    properties: { ...(food ? { is_hospitality: p.is_hospitality } : {}), name: p.name, summary: p.summary, town: p.town, address: p.address, phone: p.phone, hours: p.hours },
+    required: food ? ['is_hospitality', 'name', 'hours'] : ['name', 'hours'],
+  };
+}
+
+export async function askFacts(digest: string, config: Config, want: ScanWant = RESTAURANT_WANT, opts: AskOptions = {}): Promise<Partial<FactsOut>> {
+  const gen = { temperature: 0.1, timeoutMs: SCOUT_CALL_MS, deadline: opts.deadline };
+  if (want.full) {
+    return generateJson<FactsOut>(config.textModel, `A UK hospitality business's website, read for a demo of an AI phone receptionist. ${RULES}\nFAQs: the questions a caller might ask that these pages answer (parking, dogs, children, access, dietary, groups, deposits), in their words, at most ten.\n\n${digest}`, config.keys.scout, FACTS_SCHEMA, gen);
+  }
+  return generateJson<Partial<FactsOut>>(config.textModel, `The website of a UK business (${want.label.toLowerCase()}), read for a demo of an AI phone receptionist. ${RULES}\n\n${digest}`, config.keys.scout, slimSchema(want.menu), gen);
+}
+
+export async function askMenu(source: { text?: string; pdf?: Buffer; url: string }, config: Config, opts: AskOptions = {}): Promise<MenuOut> {
   const intro = [
     `The menu of a UK restaurant, from ${source.url}. ${RULES}`,
     'Sections: use the menu\'s own headings (snacks, small plates, pasta, mains, dessert…), in order. Every dish belongs to the heading above it, until the next heading. A tab such as "food" or "drink" that holds headed sections is not a section itself.',
@@ -109,5 +146,5 @@ export async function askMenu(source: { text?: string; pdf?: Buffer; url: string
   const parts = source.pdf
     ? [{ text: intro }, { inlineData: { mimeType: 'application/pdf', data: source.pdf.toString('base64') } }]
     : [{ text: `${intro}\n\n${(source.text ?? '').slice(0, 32000)}` }];
-  return generateJson<MenuOut>(config.textModel, parts, config.keys.scout, MENU_SCHEMA, { temperature: 0.1 });
+  return generateJson<MenuOut>(config.textModel, parts, config.keys.scout, MENU_SCHEMA, { temperature: 0.1, timeoutMs: SCOUT_CALL_MS, deadline: opts.deadline });
 }

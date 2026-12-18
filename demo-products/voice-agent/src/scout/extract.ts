@@ -17,8 +17,9 @@ export interface DayHoursFound {
  * the old way are read again rather than reused for the fortnight.
  * 2: tabbed menus keep their tab names; prices without a £ sign count.
  * 3: a place that closes at midnight closes at midnight, not a minute before.
+ * 4: the structured data of agencies, salons, trades, hotels, gyms and garages counts, not only food places'.
  */
-export const READER = 3;
+export const READER = 4;
 
 /**
  * A closing time as the builder keeps it. Sites and the model write midnight
@@ -81,7 +82,9 @@ function jsonLd(html: string): any[] {
   return out;
 }
 
-const BUSINESS_TYPES = /restaurant|foodestablishment|localbusiness|barorpub|cafeorcoffeeshop|bakery|fastfoodrestaurant|winery|brewery|organization/i;
+// Food places first; then the other presets' kinds (schema.org's names), so an estate agent's or a barber's own
+// structured data gives the name, phone and address too.
+const BUSINESS_TYPES = /restaurant|foodestablishment|localbusiness|barorpub|cafeorcoffeeshop|bakery|fastfoodrestaurant|winery|brewery|organization|realestateagent|hairsalon|beautysalon|nailsalon|dayspa|healthandbeautybusiness|homeandconstructionbusiness|plumber|electrician|roofingcontractor|hvacbusiness|locksmith|generalcontractor|housepainter|lodgingbusiness|hotel|bedandbreakfast|exercisegym|sportsactivitylocation|autorepair|automotivebusiness/i;
 
 function time24(v: string): string | null {
   const m = /^(\d{1,2}):(\d{2})/.exec(v);
@@ -457,7 +460,8 @@ export function readPage(html: string, url: string): PageSignals {
 }
 
 /** How much a link looks like a page worth reading, 0 for not at all. */
-export function linkScore(url: string, label: string, origin: string): number {
+/** How much a link is worth reading. `food`: the business has a menu; otherwise its fees, services and team count instead. */
+export function linkScore(url: string, label: string, origin: string, food = true): number {
   let u: URL;
   try {
     u = new URL(url);
@@ -469,14 +473,19 @@ export function linkScore(url: string, label: string, origin: string): number {
   if (/wp-admin|wp-login|\/cart|\/basket|\/checkout|\/account|\/login|\/admin|\/feed|\/tag\/|\/category\/|\/author\/|\/page\/\d/i.test(u.pathname)) return 0;
   // Online shops (gift boxes, merchandise) are not the restaurant's menu.
   if (/\/(store|shop|products?|collections|merch)(\/|$)/i.test(u.pathname)) return 0;
-  const s = `${u.pathname} ${label}`.toLowerCase();
+  // Icon-font names in the link text ("location_on Leeds") are not words the site chose.
+  const s = `${u.pathname} ${label.replace(/\b[a-z]+(?:_[a-z]+)+\b/g, '')}`.toLowerCase();
   let n = 0;
-  if (/menu|food|dishes|eat\b|kitchen/.test(s)) n += 5;
-  if (/drink|wine|cocktail|bar\b/.test(s)) n += 2;
   if (/book|reserv|table/.test(s)) n += 3;
   if (/visit|find|contact|location|hours|opening|directions/.test(s)) n += 4;
   if (/about|story/.test(s)) n += 2;
   if (/faq|question|info|policies|policy|allergen|dietary/.test(s)) n += 4;
+  if (!food) {
+    if (/fees?\b|pric|services?\b|team|valuation|landlord|tenant|areas?\b|terms/.test(s)) n += 3;
+    return n;
+  }
+  if (/menu|food|dishes|eat\b|kitchen/.test(s)) n += 5;
+  if (/drink|wine|cocktail|bar\b/.test(s)) n += 2;
   if (/takeaway|order|deliver|collect/.test(s)) n += 3;
   if (/private|events|functions|group|party/.test(s)) n += 2;
   if (/gift|voucher/.test(s)) n += 1;
