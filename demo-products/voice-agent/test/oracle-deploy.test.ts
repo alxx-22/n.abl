@@ -107,3 +107,37 @@ test('oracle: the container’s seccomp filter is Docker’s default plus only w
   const script = readFileSync(SCRIPT, 'utf8');
   assert.match(script, /seccomp=\$APP\/deploy\/oracle\/seccomp-chromium\.json/, 'the app runs with it');
 });
+
+test('oracle: checking the OS leaves the container name alone (the first install built "Ubuntu:<rev>")', () => {
+  const ubuntu = run(filled, `printf 'NAME="Ubuntu"\\nVERSION="24.04.1 LTS (Noble Numbat)"\\nID=ubuntu\\nPRETTY_NAME="Ubuntu 24.04.1 LTS"\\n' > "$NABL_DIR/os-release"
+    OS_RELEASE="$NABL_DIR/os-release"; require_ubuntu; echo "name=$NAME"`);
+  const debian = run(filled, `printf 'NAME="Debian GNU/Linux"\\nID=debian\\nPRETTY_NAME="Debian GNU/Linux 12 (bookworm)"\\n' > "$NABL_DIR/os-release"
+    OS_RELEASE="$NABL_DIR/os-release"; require_ubuntu; echo "carried on"`);
+  try {
+    assert.equal(ubuntu.status, 0, ubuntu.stderr + ubuntu.stdout);
+    assert.match(ubuntu.stdout, /^name=nabl-reception$/m);
+    assert.equal(debian.status, 1);
+    assert.match(debian.stdout, /this server runs Debian GNU\/Linux 12 \(bookworm\)\./);
+    assert.doesNotMatch(debian.stdout, /carried on/);
+  } finally {
+    ubuntu.done();
+    debian.done();
+  }
+});
+
+test('oracle: a failed version is left out, unless an older copy of the script failed it', () => {
+  const r = run(filled, [
+    'mark_failed abc1234',
+    'left_out abc1234 && echo "same copy: left out"',
+    'left_out def5678 || echo "new code: tried"',
+    // What the first update after a change to the build leaves: the old copy's mark.
+    'echo abc1234 > "$NABL_DIR/failed"',
+    'left_out abc1234 || echo "older copy: tried again"',
+  ].join('; '));
+  try {
+    assert.equal(r.status, 0, r.stderr + r.stdout);
+    assert.deepEqual(r.stdout.trim().split('\n'), ['same copy: left out', 'new code: tried', 'older copy: tried again']);
+  } finally {
+    r.done();
+  }
+});

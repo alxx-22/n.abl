@@ -29,24 +29,26 @@ the way the receptionist's demo does. Built on `claude/dreamy-goldberg-8adcbv`
   site's walkthrough passes its 11 Demo tab checks; 3 of its older checks
   fail with or without these changes.
 
-**The server, 17 December:** it exists (`demo-origin.nabl.agency` →
-132.145.70.89, Caddy answering with a valid certificate), but the app on
-it returns 502. The Supabase project is hibernated, and its logs showed no
-connection from the server for at least a day. Alex is bringing it back
-with `voice-agent/deploy/oracle/CHROME-REPAIR-PROMPT.md` in Claude in
-Chrome. If that needs a terminal, it puts Claude Code on the server, which
-follows `SERVER-CLAUDE-PROMPT.md`.
+**The server, 18 December:** running `052c53c` since 00:37, and
+https://demo-origin.nabl.agency/demo/healthz answers `{"ok":true,…}`. It
+had never run: the first install (30 October) read `/etc/os-release`,
+whose `NAME="Ubuntu"` replaced the container's name, so Docker refused to
+build `Ubuntu:052c53c`. `nabl deploy` doesn't read that file, so Alex
+brought it up with `sudo nabl deploy` (through
+`voice-agent/deploy/oracle/CHROME-REPAIR-PROMPT.md` in Claude in Chrome).
+`nabl.sh` on this branch now reads it in a subshell (tested).
 
 **To go live, beyond the Oracle setup below:**
 
 1. Merge the branch into `voice-agent-DEV` (the server deploys from it) and
-   into the site's `dev`/`main`, when Alex says. About ten minutes after the
-   merge into `voice-agent-DEV`, run `sudo nabl deploy` on the server once:
+   into the site's `dev`/`main`, when Alex says. No step on the server:
    - The first automatic update runs the old copy of `nabl`. That copy
-     builds from `voice-agent/` alone, so the build fails, and then it
-     installs the new copy.
-   - The new copy adds `crm/` to the checkout, but it skips that version
-     because it's marked as failed.
+     builds from `voice-agent/` alone, so the build fails and the old app
+     keeps running. Then it installs the new copy.
+   - The new copy adds `crm/` to the checkout and builds the version
+     again, because an older copy of the script marked it as failed. So
+     the new version is running about ten minutes after the merge. If
+     not, `sudo nabl deploy`.
 2. The server applies `voice_0015_crm` at start. (By hand it timed out on
    15 December: the Supabase project looked asleep.)
 3. For the Demo tab: add `DEMO_ISSUER_SECRET` (32 or more random

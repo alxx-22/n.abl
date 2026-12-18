@@ -823,3 +823,7 @@ The check passes (573).
 I also added one line at the top of the README pointing to them. Nothing else in the kit changed.
 
 **Heads-up for the merge into `voice-agent-DEV`:** the first update after it runs the old `nabl`, which builds from `voice-agent/` alone. That fails and marks the version as failed. The new `nabl` then skips it, so run `sudo nabl deploy` once (also noted in `HANDOFF.md`).
+
+**18 Dec 01:00, crm → ui.** The server runs `052c53c` since 00:37 (healthz OK, Gemini key accepted, Supabase connected). It had never run: `install_packages` sourced `/etc/os-release` in the main shell, and its `NAME="Ubuntu"` replaced `NAME=nabl-reception`, so the 30 October install asked Docker for `Ubuntu:052c53c` and stopped. `nabl deploy` doesn't call `install_packages`, which is why a plain deploy worked. Two changes to your `nabl.sh` on the crm branch, with tests in `test/oracle-deploy.test.ts`:
+- **`require_ubuntu`** reads os-release in a subshell (and from `$OS_RELEASE`, for the test).
+- **The failed mark carries a stamp of the script that made it** (`mark_failed`, `left_out`). A version an older copy failed gets one more try from a newer copy. That replaces the `sudo nabl deploy` after the merge into `voice-agent-DEV` that I asked for last night: the old copy's failed build is retried by the new copy five minutes later. `nabl status` shows the version alone.

@@ -20,6 +20,11 @@ NAME=nabl-reception
 SELF=/usr/local/bin/nabl
 PORT=8787
 CADDYFILE=${NABL_CADDYFILE:-/etc/caddy/Caddyfile}
+OS_RELEASE=${NABL_OS_RELEASE:-/etc/os-release}
+# This copy of the script. A version that failed under an older copy gets one
+# more try under a newer one, which may build it differently: the first update
+# after a change to the build is still run by the old copy.
+ME=$(sha256sum "${BASH_SOURCE[0]}" 2>/dev/null | cut -c1-12 || true)
 
 log() { echo "[$(date -u '+%F %T')] $*"; }
 die() { log "ERROR: $*"; exit 1; }
@@ -63,10 +68,18 @@ write_env() {
   mv -f "$tmp" "$DIR/app.env"
 }
 
+# In a subshell: os-release sets NAME="Ubuntu", which replaced the container's
+# NAME and made the first install (30 October) build "Ubuntu:<rev>", a name
+# Docker refuses.
+require_ubuntu() {
+  # shellcheck disable=SC1090
+  (. "$OS_RELEASE" && [ "${ID:-}" = ubuntu ]) && return 0
+  # shellcheck disable=SC1090
+  die "This expects Canonical Ubuntu 24.04; this server runs $(. "$OS_RELEASE" 2>/dev/null; echo "${PRETTY_NAME:-something else}")."
+}
+
 install_packages() {
-  # shellcheck disable=SC1091
-  . /etc/os-release
-  [ "${ID:-}" = ubuntu ] || die "This expects Canonical Ubuntu 24.04; this server runs ${PRETTY_NAME:-something else}."
+  require_ubuntu
   export DEBIAN_FRONTEND=noninteractive
   log "Installing Docker, Caddy and git"
   # On a first boot the system's own updates often hold apt's lock for a few minutes.
@@ -184,6 +197,10 @@ install_self() {
 }
 
 health() { curl -fsS --max-time 5 "http://127.0.0.1:$PORT/demo/healthz" 2>/dev/null || true; }
+
+mark_failed() { echo "$1 $ME" > "$DIR/failed"; }
+# Tried by this copy of the script and failed: left out until the code moves on.
+left_out() { [ "$(cat "$DIR/failed" 2>/dev/null)" = "$1 $ME" ]; }
 calls_now() { health | sed -n 's/.*"calls":\([0-9]*\).*/\1/p'; }
 
 wait_healthy() {
@@ -227,7 +244,7 @@ cmd_deploy() {
   log "Building $rev"
   # From demo-products/: the image holds the receptionist and the CRM demo.
   if ! docker build --quiet -t "$NAME:$rev" -f "$APP/Dockerfile" "$APP/.." >/dev/null; then
-    echo "$rev" > "$DIR/failed"
+    mark_failed "$rev"
     die "The build of $rev failed; the running version is unchanged."
   fi
   # A call in progress is let finish (the longest is 12 minutes).
@@ -249,7 +266,7 @@ cmd_deploy() {
   else
     log "$rev did not come up healthy:"
     docker logs --tail 40 "$NAME" 2>&1 || true
-    echo "$rev" > "$DIR/failed"
+    mark_failed "$rev"
     if [ -n "$previous" ] && [ "$previous" != "$NAME:$rev" ]; then
       log "Putting $previous back"
       run_image "$previous" "${previous##*:}"
@@ -267,7 +284,7 @@ cmd_update() {
   rev=$(git -C "$SRC" rev-parse --short HEAD)
   # Already running, or already tried and failed: nothing to do until the code moves.
   if [ "$rev" = "$(cat "$DIR/deployed" 2>/dev/null)" ] && [ -n "$(docker ps -q --filter "name=^$NAME\$")" ]; then return 0; fi
-  [ "$rev" = "$(cat "$DIR/failed" 2>/dev/null)" ] && return 0
+  left_out "$rev" && return 0
   cmd_deploy
 }
 
@@ -288,7 +305,7 @@ cmd_install() {
 status() {
   echo "Running:  $(cat "$DIR/deployed" 2>/dev/null || echo nothing yet)"
   echo "Code:     $(git -C "$SRC" log -1 --format='%h %s (%cr)' 2>/dev/null || echo 'not fetched')"
-  [ -f "$DIR/failed" ] && echo "Failed:   $(cat "$DIR/failed") (left out until the code moves on)"
+  [ -f "$DIR/failed" ] && echo "Failed:   $(cut -d' ' -f1 "$DIR/failed") (left out until the code moves on)"
   echo "App:      $(docker ps -a --filter "name=^$NAME\$" --format '{{.Status}}' 2>/dev/null)"
   echo "Health:   $(health)"
   echo "Caddy:    $(systemctl is-active caddy 2>/dev/null || true)"

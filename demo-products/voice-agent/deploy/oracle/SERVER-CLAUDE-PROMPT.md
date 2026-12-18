@@ -95,12 +95,9 @@ the go-live.
 **Later, for the go-live (don't do these now)**
 
 - Once the crm branch (`claude/dreamy-goldberg-8adcbv`) is merged into
-  `voice-agent-DEV`, run `sudo nabl deploy` once, about ten minutes after
-  the merge. Here's why it's needed:
-  - The first automatic update after the merge runs the old copy of
-    `nabl`. That copy builds the old way, so the build fails, and then it
-    installs the new copy.
-  - The new copy adds the CRM's folder to the checkout, but it skips that
-    version because it's marked as failed.
+  `voice-agent-DEV`, the first automatic update (run by the old copy of
+  `nabl`) fails to build it, and the next (the new copy) builds it again.
+  If it isn't running about ten minutes after the merge, run
+  `sudo nabl deploy`.
 - The go-live also adds `DEMO_ISSUER_SECRET` to `secrets.env` (Alex types
   it), followed by `sudo nabl deploy`.
