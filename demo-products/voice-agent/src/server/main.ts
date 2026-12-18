@@ -4,7 +4,7 @@
 //
 //   /demo/reception…        prospects: key entry, builder, live workspace
 //   /demo/crm/…             prospects: the CRM demo (demo-products/crm, built there)
-//   /demo/admin…            the team console (CONSOLE_PASSWORD)
+//   /demo/admin/board/…     the board, for ringing our own demo businesses (the site login)
 //   /demo/api/…             the prospect API (demo.ts), /demo/api/crm (crm.ts) and /demo/api/admin (admin.ts)
 //   /demo/ws/talk           a call from the browser
 //   /demo/twilio/…          the phone line
@@ -12,7 +12,7 @@
 //   npm run dev      PGlite in .data/, seeded on first run, the React app with
 //                    hot reload, all on http://localhost:8787/demo/
 //   npm run build    builds the React app into web/dist
-//   npm start        production: serves web/dist (DATABASE_URL, PUBLIC_BASE_URL, CONSOLE_PASSWORD)
+//   npm start        production: serves web/dist (DATABASE_URL, PUBLIC_BASE_URL)
 
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import { createServer as createNetServer } from 'node:net';
@@ -36,7 +36,7 @@ import {
 import { checkApiKey, type KeyStatus } from '../core/gemini.ts';
 import type { Ctx } from './context.ts';
 import { BASE, DEV_HEADERS, HttpError, SECURITY_HEADERS, json, readBody, sameOrigin, xmlReply } from './http.ts';
-import { handleAdmin, isAdmin } from './admin.ts';
+import { handleAdmin, isTeam } from './admin.ts';
 import { DEMO_CALLS_PER_KEY, DEMO_CALLS_TOTAL, callSecondsLeft, callerId, callsByKey, demoSms, ended, handleDemo, owns, sessionWho } from './demo.ts';
 import { startSweeper } from '../demo/sweeper.ts';
 import { CRM_APP, handleCrm } from './crm.ts';
@@ -63,7 +63,7 @@ const TYPES: Record<string, string> = {
 export interface ServerOptions {
   /** 'dev' runs Vite inside the server; 'dist' serves the built app. */
   web?: 'dev' | 'dist';
-  /** Ask Google whether GEMINI_API_KEY works, and tell the console. */
+  /** Ask Google whether GEMINI_API_KEY works, and tell the team. */
   checkKey?: boolean;
   /** Tests only: the scout reads a local site with a stand-in model. */
   scoutTest?: Ctx['scoutTest'];
@@ -195,9 +195,11 @@ export async function startServer(config: Config = loadConfig(), opts: ServerOpt
       // ── The React app ───────────────────────────────────────────────
       if (req.method !== 'GET' && req.method !== 'HEAD') return json(res, 405, { error: 'method not allowed' });
       // Behind the site's Worker only /demo/* arrives. Run directly (locally, a
-      // Codespace, the demo server's own address), the root is the team's console.
-      if (path === '/') return redirect(res, `${BASE}/admin`);
+      // Codespace, the demo server's own address), the root is the prospects' door.
+      if (path === '/') return redirect(res, `${BASE}/`);
       if (path === BASE) return redirect(res, `${BASE}/`);
+      // The team's tools moved into the site's internal portal; only the board stays here.
+      if (path === `${BASE}/admin` || path === `${BASE}/admin/`) return redirect(res, config.adminOpen ? `${BASE}/admin/board` : config.teamPortalUrl);
       if (!path.startsWith(`${BASE}/`)) return json(res, 404, { error: 'not found' });
       if (path === `${BASE}/robots.txt`) {
         res.writeHead(200, { 'content-type': 'text/plain; charset=utf-8', ...SECURITY_HEADERS });
@@ -270,9 +272,9 @@ export async function startServer(config: Config = loadConfig(), opts: ServerOpt
         const phone = url.searchParams.get('phone');
         const workspaceId = url.searchParams.get('workspace');
         if (workspaceId) return await talkToWorkspace(req, socket, head, workspaceId, phone);
-        // Our own demo businesses, from the team console.
+        // Our own demo businesses, from the team's board.
         const tenant = await repo.getTenant(url.searchParams.get('tenant') ?? '').catch(() => null);
-        if (!isAdmin(req, ctx) || !tenant || bus.activeCalls() >= maxCalls) return reject(socket);
+        if (!(await isTeam(req, ctx)) || !tenant || bus.activeCalls() >= maxCalls) return reject(socket);
         wss.handleUpgrade(req, socket, head, (ws) => void handleBrowserCall(ws, { tenant, repo, config, bus, sms, callerPhone: phone }));
       } catch (err) {
         console.error(`upgrade ${url.pathname}: ${(err as Error).message}`);
@@ -288,7 +290,7 @@ export async function startServer(config: Config = loadConfig(), opts: ServerOpt
   async function talkToWorkspace(req: IncomingMessage, socket: import('node:stream').Duplex, head: Buffer, id: string, phone: string | null) {
     const who = await sessionWho(ctx, req);
     const w = await demo.getWorkspace(id);
-    const team = !who && isAdmin(req, ctx);
+    const team = !who && (await isTeam(req, ctx));
     if (!w || (!team && (!who || !owns(w, who)))) return reject(socket);
     const caller = who ? callerId(who) : null;
     let refusal = '';
@@ -388,14 +390,8 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     process.exit(1);
   }
   const dev = process.argv.includes('--dev');
-  if (!config.consolePassword) {
-    // Public and open would hand the console, and every prospect's workspace, to anyone.
-    if (!dev && config.publicBaseUrl?.startsWith('https')) {
-      console.error('CONSOLE_PASSWORD must be set when the server is public (PUBLIC_BASE_URL is https).');
-      process.exit(1);
-    }
-    console.warn('CONSOLE_PASSWORD is not set: the team console is open to anyone who can reach it.');
-  }
+  if (config.adminOpen) console.warn('The team\'s side is open without a sign-in (not production). The public server always asks for the site login.');
+  else console.log(`The team signs in with n.abl's site login (${config.teamAuth.url}).`);
   if (!config.demoProxySecret && config.publicBaseUrl?.startsWith('https://nabl.agency')) {
     console.warn('DEMO_PROXY_SECRET is not set: behind the site\'s Worker every visitor looks like one address to the key throttle.');
   }

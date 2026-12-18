@@ -14,6 +14,7 @@ import { sweep } from '../src/demo/sweeper.ts';
 import { signSession } from '../src/demo/access.ts';
 import { clientIp } from '../src/server/http.ts';
 import type { IncomingMessage } from 'node:http';
+import { signInTeam, siteToken, teamSide } from './team-auth.ts';
 
 let app: App;
 let dir: string;
@@ -21,7 +22,7 @@ let origin: string;
 
 before(async () => {
   dir = mkdtempSync(join(tmpdir(), 'va-demo-api-'));
-  app = await startServer({ ...loadConfig(), port: 0, pgliteDir: dir, databaseUrl: undefined, consolePassword: 'team-pass', sessionSecret: 'demo-api-test', demoProxySecret: 'proxy-secret', twilio: undefined }, { sweep: false });
+  app = await startServer({ ...loadConfig(), port: 0, pgliteDir: dir, databaseUrl: undefined, ...teamSide, sessionSecret: 'demo-api-test', demoProxySecret: 'proxy-secret', twilio: undefined }, { sweep: false });
   origin = `http://localhost:${app.port}`;
 });
 
@@ -61,10 +62,15 @@ const sam = client('10.0.0.2');
 let rawKey = '';
 let ws = '';
 
-test('demo: the root leads to the console, and nothing under /demo is indexed', async () => {
+test('demo: the root leads to the door, the old console to the portal, and nothing under /demo is indexed', async () => {
   const r = await fetch(`${origin}/`, { redirect: 'manual' });
   assert.equal(r.status, 302);
-  assert.equal(r.headers.get('location'), '/demo/admin');
+  assert.equal(r.headers.get('location'), '/demo/');
+  for (const p of ['/demo/admin', '/demo/admin/']) {
+    const old = await fetch(`${origin}${p}`, { redirect: 'manual' });
+    assert.equal(old.status, 302);
+    assert.equal(old.headers.get('location'), 'https://nabl.agency/crm?view=demos', 'the team\'s tools are in the site\'s portal now');
+  }
   assert.equal((await fetch(`${origin}/demo`, { redirect: 'manual' })).headers.get('location'), '/demo/');
   const robots = await fetch(`${origin}/demo/robots.txt`);
   assert.match(await robots.text(), /Disallow: \//);
@@ -72,10 +78,11 @@ test('demo: the root leads to the console, and nothing under /demo is indexed', 
   assert.equal((await fetch(`${origin}/demo/healthz`)).status, 200);
 });
 
-test('demo: the team signs in and issues a key, shown once', async () => {
+test('demo: the team signs in with the site login and issues a key, shown once', async () => {
   assert.equal((await team.call('GET', '/demo/api/admin/keys')).status, 401);
-  assert.equal((await team.call('POST', '/demo/api/admin/login', { password: 'nope' })).status, 401);
-  assert.equal((await team.call('POST', '/demo/api/admin/login', { password: 'team-pass' })).status, 200);
+  // There is no password any more.
+  assert.equal((await team.call('POST', '/demo/api/admin/login', { password: 'team-pass' })).status, 401);
+  assert.equal(await signInTeam(origin, team.jar), 200);
   const r = await team.call('POST', '/demo/api/admin/keys', { person_name: 'Sam Price', company: "Sam's Kitchen", days: 14, limits: { workspaces: 2 } });
   assert.equal(r.status, 201);
   rawKey = r.data.key;
@@ -367,7 +374,7 @@ test('demo: private demos are deleted 30 days after their key ends, not before',
 
 test('demo: an estate agency: Start, then offers, homes and feedback from the back office, each with its text', async () => {
   {
-    assert.equal((await team.call('POST', '/demo/api/admin/login', { password: 'team-pass' })).status, 200);
+    assert.equal(await signInTeam(origin, team.jar), 200);
     const key = await team.call('POST', '/demo/api/admin/keys', { person_name: 'Jo Green', company: 'Hartwell & Green' });
     const jo = client('10.0.0.9');
     assert.equal((await jo.call('POST', '/demo/api/session', { key: key.data.key })).status, 200);
@@ -571,7 +578,7 @@ test('demo: an estate agency: Start, then offers, homes and feedback from the ba
 
 test('demo: an estate agency moves a viewing to someone else in the team: they do viewings, work that day and are free; the buyer is texted', async () => {
   // The move generalised from tables to people (HANDOFF.md, known items), ahead of the barber's.
-  assert.equal((await team.call('POST', '/demo/api/admin/login', { password: 'team-pass' })).status, 200);
+  assert.equal(await signInTeam(origin, team.jar), 200);
   const key = await team.call('POST', '/demo/api/admin/keys', { person_name: 'Ash Kerr', company: 'Hartwell & Green' });
   const ash = client('10.0.0.14');
   assert.equal((await ash.call('POST', '/demo/api/session', { key: key.data.key })).status, 200);
@@ -623,7 +630,7 @@ test('demo: an estate agency moves a viewing to someone else in the team: they d
 });
 
 test('demo: an estate agency: an offer the seller countered can still be accepted, declined or withdrawn, and hears when another is accepted', async () => {
-  assert.equal((await team.call('POST', '/demo/api/admin/login', { password: 'team-pass' })).status, 200);
+  assert.equal(await signInTeam(origin, team.jar), 200);
   const key = await team.call('POST', '/demo/api/admin/keys', { person_name: 'Cal Moss', company: 'Moss Homes' });
   const cal = client('10.0.0.16');
   assert.equal((await cal.call('POST', '/demo/api/session', { key: key.data.key })).status, 200);
@@ -659,7 +666,7 @@ test('demo: an estate agency: an offer the seller countered can still be accepte
 });
 
 test('demo: an estate agency\'s sales: milestones, dates, updates, keys on completion day, and a sale that falls through', async () => {
-  assert.equal((await team.call('POST', '/demo/api/admin/login', { password: 'team-pass' })).status, 200);
+  assert.equal(await signInTeam(origin, team.jar), 200);
   const key = await team.call('POST', '/demo/api/admin/keys', { person_name: 'Dan Fletcher', company: 'Hartwell & Green' });
   const dan = client('10.0.0.12');
   assert.equal((await dan.call('POST', '/demo/api/session', { key: key.data.key })).status, 200);
@@ -753,7 +760,7 @@ test('demo: an estate agency\'s sales: milestones, dates, updates, keys on compl
 });
 
 test('demo: an estate agency: a home\'s status changed in Properties keeps its sale in step, and a withdrawn home put back tells its back-up buyers', async () => {
-  assert.equal((await team.call('POST', '/demo/api/admin/login', { password: 'team-pass' })).status, 200);
+  assert.equal(await signInTeam(origin, team.jar), 200);
   const key = await team.call('POST', '/demo/api/admin/keys', { person_name: 'Rhys Dale', company: 'Dale Homes' });
   const rhys = client('10.0.0.17');
   assert.equal((await rhys.call('POST', '/demo/api/session', { key: key.data.key })).status, 200);
@@ -787,7 +794,7 @@ test('demo: an estate agency: a home\'s status changed in Properties keeps its s
 });
 
 test('demo: an estate agency: a home withdrawn or sold cancels its viewings to come, and each buyer is texted why', async () => {
-  assert.equal((await team.call('POST', '/demo/api/admin/login', { password: 'team-pass' })).status, 200);
+  assert.equal(await signInTeam(origin, team.jar), 200);
   const key = await team.call('POST', '/demo/api/admin/keys', { person_name: 'Uma Vance', company: 'Vance Homes' });
   const uma = client('10.0.0.18');
   assert.equal((await uma.call('POST', '/demo/api/session', { key: key.data.key })).status, 200);
@@ -811,7 +818,7 @@ test('demo: an estate agency: a home withdrawn or sold cancels its viewings to c
 });
 
 test('demo: a repairs contractor end to end: start fills the board, staff dispatch and move jobs on, a certificate is booked from the register, reset refills it', async () => {
-  assert.equal((await team.call('POST', '/demo/api/admin/login', { password: 'team-pass' })).status, 200);
+  assert.equal(await signInTeam(origin, team.jar), 200);
   const key = await team.call('POST', '/demo/api/admin/keys', { person_name: 'Helen Ward', company: 'Fernhill Property Care' });
   const helen = client('10.0.0.31');
   assert.equal((await helen.call('POST', '/demo/api/session', { key: key.data.key })).status, 200);
@@ -883,7 +890,7 @@ test('demo: a repairs contractor end to end: start fills the board, staff dispat
 });
 
 test('demo: an estate agency on its own clock: the Time button is offered, and what staff do happens at the demo time', async () => {
-  assert.equal((await team.call('POST', '/demo/api/admin/login', { password: 'team-pass' })).status, 200);
+  assert.equal(await signInTeam(origin, team.jar), 200);
   const key = await team.call('POST', '/demo/api/admin/keys', { person_name: 'Eve Clock', company: 'Hartwell & Green' });
   const eve = client('10.0.0.38');
   assert.equal((await eve.call('POST', '/demo/api/session', { key: key.data.key })).status, 200);
@@ -916,7 +923,7 @@ test('demo: an estate agency on its own clock: the Time button is offered, and w
 });
 
 test('demo: a workspace\'s own clock: a Friday night set, the week starts again around it, and back to real time', async () => {
-  assert.equal((await team.call('POST', '/demo/api/admin/login', { password: 'team-pass' })).status, 200);
+  assert.equal(await signInTeam(origin, team.jar), 200);
   const key = await team.call('POST', '/demo/api/admin/keys', { person_name: 'Owen Clock', company: 'Fernhill Property Care' });
   const owen = client('10.0.0.37');
   assert.equal((await owen.call('POST', '/demo/api/session', { key: key.data.key })).status, 200);

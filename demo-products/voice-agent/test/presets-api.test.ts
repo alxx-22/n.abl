@@ -11,6 +11,7 @@ import { join } from 'node:path';
 import { setTimeout as wait } from 'node:timers/promises';
 import { loadConfig } from '../src/config.ts';
 import { startServer, type App } from '../src/server/main.ts';
+import { signInTeam, teamSide } from './team-auth.ts';
 import { drawPin, freePin, withFreePin } from '../src/demo/access.ts';
 
 let app: App;
@@ -19,7 +20,7 @@ let origin: string;
 
 before(async () => {
   dir = mkdtempSync(join(tmpdir(), 'va-presets-api-'));
-  app = await startServer({ ...loadConfig(), port: 0, pgliteDir: dir, databaseUrl: undefined, consolePassword: 'team-pass', sessionSecret: 'presets-api-test', demoProxySecret: 'proxy-secret', twilio: undefined }, { sweep: false });
+  app = await startServer({ ...loadConfig(), port: 0, pgliteDir: dir, databaseUrl: undefined, ...teamSide, sessionSecret: 'presets-api-test', demoProxySecret: 'proxy-secret', twilio: undefined }, { sweep: false });
   origin = `http://localhost:${app.port}`;
 });
 
@@ -30,7 +31,7 @@ after(async () => {
 
 function client(ip: string) {
   const jar = new Map<string, string>();
-  return async (method: string, path: string, body?: unknown) => {
+  const call = async (method: string, path: string, body?: unknown) => {
     const res = await fetch(`${origin}${path}`, {
       method,
       headers: {
@@ -46,12 +47,13 @@ function client(ip: string) {
     }
     return { status: res.status, data: (res.headers.get('content-type') ?? '').includes('json') ? ((await res.json()) as any) : await res.text() };
   };
+  return Object.assign(call, { jar });
 }
 
 test('presets over HTTP: the PIN and call settings survive every rebuild', async () => {
   const team = client('10.1.0.1');
   const kim = client('10.1.0.2');
-  assert.equal((await team('POST', '/demo/api/admin/login', { password: 'team-pass' })).status, 200);
+  assert.equal(await signInTeam(origin, team.jar), 200);
   const key = await team('POST', '/demo/api/admin/keys', { person_name: 'Kim Lee', company: 'Kim Lee', days: 7 });
   assert.equal(key.status, 201);
   assert.equal((await kim('POST', '/demo/api/session', { key: key.data.key })).status, 200);
@@ -151,7 +153,7 @@ test('presets over HTTP: the PIN and call settings survive every rebuild', async
 test('presets over HTTP: the back office says what to show, in the business\'s own words, and loses nothing', async () => {
   const team = client('10.1.1.1');
   const ana = client('10.1.1.2');
-  assert.equal((await team('POST', '/demo/api/admin/login', { password: 'team-pass' })).status, 200);
+  assert.equal(await signInTeam(origin, team.jar), 200);
   const key = await team('POST', '/demo/api/admin/keys', { person_name: 'Ana Ruiz', company: 'Casa Ana', days: 7 });
   assert.equal((await ana('POST', '/demo/api/session', { key: key.data.key })).status, 200);
   const made = await ana('POST', '/demo/api/workspaces', { preset: 'restaurant', name: 'Casa Ana' });
@@ -203,7 +205,7 @@ test('presets over HTTP: Start draws again until the PIN is free, and never take
   assert.equal(drawPin(() => 0), '1100', '1000 to 1099 are kept for our own businesses');
   assert.equal(drawPin(() => 0.999999), '9999');
   const team = client('10.1.2.1');
-  assert.equal((await team('POST', '/demo/api/admin/login', { password: 'team-pass' })).status, 200);
+  assert.equal(await signInTeam(origin, team.jar), 200);
   const start = async (who: string, dice: number[]) => {
     const c = client(`10.1.2.${dice.length + who.length}`);
     const key = await team('POST', '/demo/api/admin/keys', { person_name: who, company: who, days: 7 });

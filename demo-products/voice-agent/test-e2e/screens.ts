@@ -27,6 +27,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { chromium, type Page } from 'playwright-core';
 import { loadConfig } from '../src/config.ts';
+import { issueCode } from './team-codes.ts';
 import { startServer } from '../src/server/main.ts';
 import { chromiumPath } from '../src/scout/render.ts';
 import { PRESETS } from '../src/presets/catalogue.ts';
@@ -147,7 +148,7 @@ function measure([touch, strips]: [boolean, string]): Measure {
 
 const dir = join(tmpdir(), `va-screens-${Date.now()}`);
 const app = await startServer(
-  { ...loadConfig(), port: 0, pgliteDir: dir, databaseUrl: undefined, consolePassword: 'team', sessionSecret: 'screens' },
+  { ...loadConfig(), port: 0, pgliteDir: dir, databaseUrl: undefined, adminOpen: true, sessionSecret: 'screens' },
   { web: 'dist' },
 );
 const base = `http://localhost:${app.port}`;
@@ -176,14 +177,7 @@ const settle = async (page: Page) => {
 try {
   const page = await browser.newPage({ viewport: { width: 1500, height: 1000 } });
   page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`));
-  await page.goto(`${base}/`);
-  await page.fill('#password', 'team');
-  await page.click('.signin button[type=submit]');
-  await page.fill('#k-name', 'Sam Price');
-  await page.fill('#k-company', 'Screens Check');
-  await page.click('button:has-text("Issue a private key")');
-  await page.waitForSelector('.issued code');
-  const raw = (await page.textContent('.issued code'))!.trim();
+  const raw = (await issueCode(base, { person_name: 'Sam Price', company: 'Screens Check' })).key;
   await page.goto(`${base}/demo/reception#key=${raw}`);
   await page.waitForSelector('text=Welcome, Sam.');
   const api = <T = unknown>(path: string, method = 'GET', body?: unknown) => page.evaluate(async ([p, m, b]) => {

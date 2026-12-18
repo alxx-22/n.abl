@@ -99,5 +99,6 @@ the go-live.
   `nabl`) fails to build it, and the next (the new copy) builds it again.
   If it isn't running about ten minutes after the merge, run
   `sudo nabl deploy`.
-- The go-live also adds `DEMO_ISSUER_SECRET` to `secrets.env` (Alex types
-  it), followed by `sudo nabl deploy`.
+- The console password is gone: the team signs in with the site's login
+  through the portal at `nabl.agency/crm`. Once that works, Alex deletes the
+  `CONSOLE_PASSWORD` line from `secrets.env`. No new secret is needed.

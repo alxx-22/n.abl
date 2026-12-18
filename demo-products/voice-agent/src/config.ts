@@ -2,6 +2,7 @@
 
 import { randomBytes } from 'node:crypto';
 import { parseDemoCards, type DemoCard } from './domain/payments.ts';
+import type { TeamAuth } from './server/team.ts';
 
 /** The jobs that call Gemini. Each can have its own key (and so its own project and quota). */
 export type GeminiJob = 'calls' | 'scout' | 'text';
@@ -28,12 +29,15 @@ export interface Config {
   pgliteDir: string;
   port: number;
   publicBaseUrl: string | undefined;
-  consolePassword: string | undefined;
+  /** n.abl's own site login, which the team's side trusts in place of a password (server/team.ts). */
+  teamAuth: TeamAuth;
+  /** The team's side needs no sign-in: a laptop or a Codespace, never the public server. */
+  adminOpen: boolean;
+  /** Where the team's tools are now (the site's internal portal): /demo/admin sends people there. */
+  teamPortalUrl: string;
   sessionSecret: string;
   /** Shared with the site's Worker: its X-Nabl-Client-Ip header is believed only with this beside it. */
   demoProxySecret: string | undefined;
-  /** Shared with n.abl's own CRM (its demo-keys function), which issues and follows codes with it. Unset: only the console issues them. */
-  issuerSecret: string | undefined;
   /** A header the server's own front proxy sets and a client cannot (x-real-ip behind the Oracle deploy's Caddy). Unset: the socket address. */
   clientIpHeader: string | undefined;
   demoCards: DemoCard[];
@@ -77,10 +81,16 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     pgliteDir: env.PGLITE_DIR?.trim() || '.data/pglite',
     port: Number(env.PORT ?? 8787),
     publicBaseUrl: env.PUBLIC_BASE_URL?.trim().replace(/\/$/, '') || undefined,
-    consolePassword: env.CONSOLE_PASSWORD?.trim() || undefined,
+    teamAuth: {
+      url: (env.TEAM_AUTH_URL?.trim() || 'https://rrkcoqopcqtowbyismcq.supabase.co/auth/v1').replace(/\/$/, ''),
+      emails: (env.TEAM_EMAILS ?? '').split(',').map((e) => e.trim().toLowerCase()).filter(Boolean),
+    },
+    // Open only off the public server: the image sets NODE_ENV=production, and
+    // an https PUBLIC_BASE_URL means people can reach it whatever NODE_ENV says.
+    adminOpen: env.NODE_ENV !== 'production' && !env.PUBLIC_BASE_URL?.trim().startsWith('https') && env.ADMIN_OPEN !== 'off',
+    teamPortalUrl: env.TEAM_PORTAL_URL?.trim() || 'https://nabl.agency/crm?view=demos',
     sessionSecret: env.SESSION_SECRET?.trim() || randomBytes(32).toString('hex'),
     demoProxySecret: env.DEMO_PROXY_SECRET?.trim() || undefined,
-    issuerSecret: env.DEMO_ISSUER_SECRET?.trim() || undefined,
     clientIpHeader: env.CLIENT_IP_HEADER?.trim().toLowerCase() || undefined,
     demoCards: parseDemoCards(env.DEMO_CARDS),
     maxCallSeconds: Number(env.MAX_CALL_SECONDS ?? 720),

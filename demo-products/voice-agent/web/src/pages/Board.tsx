@@ -90,7 +90,7 @@ export function Board({ slug }: { slug: string }) {
     <div className="board-page" style={style}>
       <div className="accent-bar" />
       <div className="top">
-        <Link to={`${BASE}/admin`} className="brand" aria-label="Back to all demo businesses">
+        <Link to={`${BASE}/admin/board`} className="brand" aria-label="Back to all demo businesses">
           <Logo /> <span className="product">Reception</span>
         </Link>
         <h1>{t.name}</h1>

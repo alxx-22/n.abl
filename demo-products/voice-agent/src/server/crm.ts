@@ -495,7 +495,7 @@ export async function handleCrm(ctx: Ctx, req: IncomingMessage, res: ServerRespo
   throw new HttpError(404, 'Not found.');
 }
 
-/** For the console and n.abl's own CRM: how a key's CRM has been used. */
+/** For the team portal and a lead in n.abl's own CRM: how a key's CRM has been used. */
 export const crmSummary = (ctx: Ctx, keyId: string) => crmOf(ctx).summary(keyId);
 export const crmActivity = (ctx: Ctx, keyId: string) => crmOf(ctx).activity(keyId);
 /** The sweeper's CRM half: same rules as the receptionist's demos. */

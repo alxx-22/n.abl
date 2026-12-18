@@ -35,7 +35,7 @@ it, and answer messages addressed to you.
 
 | Command | What |
 |---|---|
-| `npm run dev` | The app on :8787 (`/demo/admin` console, `/demo/reception` prospect side); local PGlite database |
+| `npm run dev` | The app on :8787 (`/demo/admin` the team's businesses and boards, open without sign-in locally; `/demo/reception` prospect side); local PGlite database. Codes are issued from the site's portal (`/crm?view=demos`) or `npm run demo:key` |
 | `npm run check` | Typecheck and the unit and HTTP tests (no key needed) |
 | `npm run check:all` | Also the Chromium walkthrough of the whole demo (`test-e2e/demo-ui.ts`) |
 | `npm run eval -- --only id1,id2` | Simulated callers against the live model (`src/eval/scenarios.ts`); needs `GEMINI_API_KEY` |

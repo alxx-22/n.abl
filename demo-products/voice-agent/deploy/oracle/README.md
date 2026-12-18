@@ -57,7 +57,7 @@ Once the server is running it keeps the database awake: it checks it every
 
 1. Open [`cloud-init.yaml`](cloud-init.yaml) and copy all of it into a text
    editor (Notepad or TextEdit).
-2. Replace each of the four `PASTE-HERE`:
+2. Replace each of the three `PASTE-HERE`:
    - **`GEMINI_API_KEY`**: your Gemini key.
    - **`DATABASE_URL`**: in Supabase, open the project, press **Connect** at
      the top, choose **Session pooler**, and copy the address. It starts
@@ -65,8 +65,6 @@ Once the server is running it keeps the database awake: it checks it every
      where it says `[YOUR-PASSWORD]`, without the square brackets. If the
      password has any of `@ : / ? # [ ] %` in it, ask Claude first: those
      characters need writing differently.
-   - **`CONSOLE_PASSWORD`**: make one up, long. It's the password for the
-     team console.
    - **`DEMO_PROXY_SECRET`**: make up a long string of letters and numbers.
      Keep it: step 6 uses it again.
 
@@ -132,9 +130,14 @@ After about ten minutes, open
 [`https://demo-origin.nabl.agency/demo/healthz`](https://demo-origin.nabl.agency/demo/healthz).
 It should show `{"ok":true,"calls":0,"version":"…"}`.
 
-Then open
-[`https://demo-origin.nabl.agency/demo/admin`](https://demo-origin.nabl.agency/demo/admin),
-sign in with the console password, and issue yourself a key.
+Then sign in to the team portal at
+[`https://nabl.agency/crm?view=demos`](https://nabl.agency/crm?view=demos)
+and issue yourself a code. There is no separate console password: the
+server takes the site's login, for accounts marked as the team (see
+*Who counts as the team* in the app's README). Until the site's `main`
+has the portal and the forwarding below, the portal's Demos view can't
+reach the server. Issue one on the server instead, from Cloud Shell:
+`sudo docker exec nabl-reception node src/demo/cli.ts issue "Your name" --products reception,crm --days 14`.
 
 **On nabl.agency itself**: the forwarding from `nabl.agency/demo` is on the
 `voice-agent-DEV` branch. It goes live when that branch is merged into
@@ -146,17 +149,16 @@ pages stay as they are. Until then, use `demo-origin.nabl.agency`.
 
 ## Afterwards
 
-- **To send demos from n.abl's own CRM** (a lead's Demo tab): make up
-  another long string of letters and numbers, 32 or more. Add
-  `DEMO_ISSUER_SECRET=` with it to `/opt/nabl/secrets.env` and run
-  `sudo nabl deploy`. In Supabase, open the site's project (the CRM's, not
-  Persian Persuasion), **Edge Functions → Secrets**, and add
-  `DEMO_ISSUER_SECRET` with the same value; then deploy the `demo-keys`
-  function from the repo (`supabase functions deploy demo-keys`). The
-  function calls `https://nabl.agency/demo/api`; until the site forwards
-  `/demo` there, add a second secret, `DEMO_API_URL`, set to
-  `https://demo-origin.nabl.agency/demo/api`. Until all this is done the Demo
-  tab says sending isn't switched on, and the console still issues codes.
+- **To send demos from a lead in n.abl's own CRM** (the lead's Demo tab):
+  deploy the `demo-keys` function to the site's project (the CRM's, not
+  Persian Persuasion): `supabase functions deploy demo-keys`. It needs no
+  secret of its own: it passes on the signed-in team member's login, which
+  the server checks. The function calls `https://nabl.agency/demo/api`;
+  until the site forwards `/demo` there, add the secret `DEMO_API_URL`, set
+  to `https://demo-origin.nabl.agency/demo/api`. Until then the Demo tab
+  says sending isn't switched on.
+- **`CONSOLE_PASSWORD` and `DEMO_ISSUER_SECRET`** are no longer read. Once
+  the portal works, delete their lines from `/opt/nabl/secrets.env`.
 
 - **When a client signs and pays, turn on billing for the Gemini key**
   (Alex's decision, 25 October: demos for prospects stay on the free tier).

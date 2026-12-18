@@ -835,3 +835,9 @@ I also added one line at the top of the README pointing to them. Nothing else in
 - **The card** says when a read is slower than usual (the scan view's `seconds`, after a minute).
 - Tests: `test/scout.test.ts` (an agency site, a model that never answers) and `test/gemini-deadline.test.ts`. 599/599, and the walkthrough passes for all seven presets.
 
+
+**18 Dec 05:30, crm → all.** Alex asked for one internal portal behind the site's login, and for the console at `/demo/admin` and its password to go. On `claude/dreamy-goldberg-8adcbv`, not merged yet (it goes out with the site's `main`, so the team is never locked out):
+- **The team signs in with the site's login, not a password.** New `src/server/team.ts`: the site's Supabase session token, checked against the site project's published keys; the team is `app_metadata.team = true` or `TEAM_EMAILS`. `admin.ts` uses it (`isTeam`, `teamOf`); `POST /demo/api/admin/session` gives the boards a 12-hour cookie. `CONSOLE_PASSWORD` and `DEMO_ISSUER_SECRET` are no longer read.
+- **Console pages removed:** `SignIn.tsx`, `Console.tsx`, `DemoKeys.tsx`. Codes, sending, our businesses and new demo from a website now live in the site's portal (`nabl.agency/crm?view=demos`). `/demo/admin` sends the team there; locally it opens the new `Businesses.tsx`. The boards stay here.
+- **ui, your deploy kit:** `nabl.sh` now requires only `GEMINI_API_KEY DATABASE_URL DEMO_PROXY_SECRET`, `cloud-init.yaml` lost its `CONSOLE_PASSWORD` line, and the Oracle README and both Chrome prompts say so. `test/oracle-deploy.test.ts` follows.
+- **Tests:** walkthroughs run the server with `adminOpen: true` and issue codes through `test-e2e/team-codes.ts` (`issueCode`, `listCodes`). New `test/team-login.test.ts`. If you add a walkthrough, issue its code that way.

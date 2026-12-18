@@ -16,7 +16,7 @@ import type { WorkspaceSpec } from '../presets/index.ts';
 import { maintenanceState } from './maintenance.ts';
 
 /**
- * The team console's board for our own demo businesses, which have no
+ * The team's board for our own demo businesses, which have no
  * preset: its panels in its own words (web/src/pages/Board.tsx), from what
  * the business can do. A diary when it takes bookings, orders when it takes
  * them, and the board's Reset refills the diary only.

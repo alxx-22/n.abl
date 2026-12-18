@@ -22,9 +22,6 @@ write_files:
       # postgresql://postgres.auivrancfnrdwyiqoakt:
       DATABASE_URL=PASTE-HERE
 
-      # The team console's password. Make one up: long.
-      CONSOLE_PASSWORD=PASTE-HERE
-
       # Make one up (long, letters and numbers), and give the site's Worker
       # the same value as its DEMO_PROXY_SECRET in Cloudflare.
       DEMO_PROXY_SECRET=PASTE-HERE

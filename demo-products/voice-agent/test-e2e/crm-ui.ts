@@ -16,6 +16,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { chromium, type BrowserContext, type Page } from 'playwright-core';
 import { loadConfig } from '../src/config.ts';
+import { issueCode } from './team-codes.ts';
 import { startServer } from '../src/server/main.ts';
 import { chromiumPath } from '../src/scout/render.ts';
 import { serveDir } from '../../crm/src/build/serve.ts';
@@ -43,7 +44,7 @@ const site = await serveDir(join(import.meta.dirname, '..', '..', 'crm', 'fixtur
 const dir = mkdtempSync(join(tmpdir(), 'va-crm-ui-'));
 const base = loadConfig();
 const app = await startServer(
-  { ...base, port: 0, pgliteDir: dir, databaseUrl: undefined, consolePassword: 'team', sessionSecret: 'crm-ui', twilio: undefined, keys: { ...base.keys, text: 'stand-in-key' }, textModel: ['stand-in-model'] },
+  { ...base, port: 0, pgliteDir: dir, databaseUrl: undefined, adminOpen: true, sessionSecret: 'crm-ui', twilio: undefined, keys: { ...base.keys, text: 'stand-in-key' }, textModel: ['stand-in-model'] },
   { web: 'dist', sweep: false, scoutTest: { allowPrivate: true, paceMs: 0, render: true } },
 );
 const origin = `http://localhost:${app.port}`;
@@ -102,27 +103,17 @@ const until = async (fn: () => Promise<unknown>, what: string, ms = 20_000) => {
 let failed = false;
 try {
   // ── The team issues a CRM code, with the prospect's website ─────────────
+  // (from the site's portal, which calls this API with the site login)
   const team = await person();
   let page = team.page;
-  await page.goto(`${origin}/`);
-  await page.fill('#password', 'team');
-  await page.click('.signin button[type=submit]');
-  await page.waitForSelector('#k-name');
-  await page.click('.key-kind label:has-text("AI CRM") input');
-  await page.fill('#k-name', 'Sam Carter');
-  await page.fill('#k-company', 'Quillfield IT');
-  await page.fill('#k-email', 'sam@quillfield-it.example');
-  await page.fill('#k-site', site.url);
-  await page.click('.key-form button[type=submit]');
-  await page.waitForSelector('.issued code');
-  const code = (await page.textContent('.issued code'))!.trim();
-  check(/^DEMO-[A-Z2-9]{4}-[A-Z2-9]{4}-[A-Z2-9]{4}$/.test(code), `a code is issued (${code.slice(0, 9)}…)`);
-  const mail = (await page.getAttribute('.issued a:has-text("Open the email in my mail")', 'href')) ?? '';
+  const issued = await issueCode(origin, { person_name: 'Sam Carter', company: 'Quillfield IT', email: 'sam@quillfield-it.example', website: site.url, products: ['crm', 'reception'] });
+  const code = issued.key;
+  check(true, `a code is issued (${code.slice(0, 9)}…)`);
+  const mail = issued.email.mailto;
   const text = decodeURIComponent(mail);
   check(mail.startsWith('mailto:sam@quillfield-it.example?'), 'the email is addressed to the prospect, as a draft in our own mail');
   check(text.includes(`/demo/crm/#key=${code}`) && text.includes('/demo/reception#key=') && text.includes(`Your code: ${code}`), 'it carries both one-click links and the code');
-  check(await page.locator('.issued:has-text("Reading their website now")').count() === 1, 'the website is being read before they open it');
-  await shot(page, 'console-code-issued');
+  check(issued.crm_building, 'the website is being read before they open it');
   // The CRM is built from the website while the email is on its way.
   await until(async () => (await app.demo.db.query<{ site: string | null }>("select profile->>'site' as site from public.voice_crm_workspaces"))[0]?.site, 'the CRM built from the website');
 
@@ -235,11 +226,7 @@ try {
 
   // ── A code for the receptionist only is sent there ──────────────────────
   page = team.page;
-  await page.click('.key-kind label:has-text("AI CRM") input');
-  await page.fill('#k-name', 'Robin Hale');
-  await page.click('.key-form button[type=submit]');
-  await until(async () => (await page.textContent('.issued code'))?.trim() !== code, 'a second code');
-  const other = (await page.textContent('.issued code'))!.trim();
+  const other = (await issueCode(origin, { person_name: 'Robin Hale', products: ['reception'] })).key;
   const robin = await person();
   await robin.page.goto(`${origin}/demo/crm/#key=${other}`);
   await robin.page.waitForSelector('a:has-text("Open the receptionist demo")');

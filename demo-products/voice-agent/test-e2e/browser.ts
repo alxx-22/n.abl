@@ -49,7 +49,7 @@ const wav = join(OUT, 'caller.wav');
 writeFileSync(wav, wavFromPcm16(concatPcm16(parts), 24000));
 
 const dir = join(tmpdir(), `va-e2e-${Date.now()}`);
-const app = await startServer({ ...config, port: 0, pgliteDir: dir, databaseUrl: undefined, consolePassword: undefined }, { web: 'dev' });
+const app = await startServer({ ...config, port: 0, pgliteDir: dir, databaseUrl: undefined, adminOpen: true }, { web: 'dev' });
 const base = `http://localhost:${app.port}`;
 const browser = await chromium.launch({
   executablePath: chromiumPath() ?? '/usr/bin/chromium',
@@ -68,7 +68,7 @@ try {
   page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
   await page.goto(`${base}/demo/admin`);
   await page.waitForSelector('.tenant-card');
-  await page.screenshot({ path: join(OUT, '1-console.png') });
+  await page.screenshot({ path: join(OUT, '1-businesses.png') });
   await page.goto(`${base}/demo/admin/board/lucas-trattoria?phone=07700900123`);
   await page.waitForSelector('.slot');
   await page.screenshot({ path: join(OUT, '2-board-idle.png') });

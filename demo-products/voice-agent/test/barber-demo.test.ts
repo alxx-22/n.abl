@@ -11,6 +11,7 @@ import { join } from 'node:path';
 import { loadConfig } from '../src/config.ts';
 import { addDays, toLocal, weekdayOf } from '../src/domain/time.ts';
 import { startServer, type App } from '../src/server/main.ts';
+import { signInTeam, teamSide } from './team-auth.ts';
 
 let dir: string;
 let app: App;
@@ -18,7 +19,7 @@ let origin: string;
 
 before(async () => {
   dir = mkdtempSync(join(tmpdir(), 'va-barber-demo-'));
-  app = await startServer({ ...loadConfig(), port: 0, pgliteDir: dir, databaseUrl: undefined, consolePassword: 'team-pass', sessionSecret: 'barber-demo-test', demoProxySecret: 'proxy-secret', twilio: undefined }, { sweep: false });
+  app = await startServer({ ...loadConfig(), port: 0, pgliteDir: dir, databaseUrl: undefined, ...teamSide, sessionSecret: 'barber-demo-test', demoProxySecret: 'proxy-secret', twilio: undefined }, { sweep: false });
   origin = `http://localhost:${app.port}`;
 });
 
@@ -45,12 +46,12 @@ function client(ip: string) {
     const type = res.headers.get('content-type') ?? '';
     return { status: res.status, data: type.includes('json') ? ((await res.json()) as any) : await res.text() };
   };
-  return { call };
+  return { call, jar };
 }
 
 test("demo: a barber's shop floor: Dan off today, a walk-in served into a free chair, one gone, the waiting list", async () => {
   const team = client('10.0.2.1');
-  assert.equal((await team.call('POST', '/demo/api/admin/login', { password: 'team-pass' })).status, 200);
+  assert.equal(await signInTeam(origin, team.jar), 200);
   const key = await team.call('POST', '/demo/api/admin/keys', { person_name: 'Marcus Kingsley', company: "Kingsley's Barbers" });
   const marcus = client('10.0.2.2');
   assert.equal((await marcus.call('POST', '/demo/api/session', { key: key.data.key })).status, 200);

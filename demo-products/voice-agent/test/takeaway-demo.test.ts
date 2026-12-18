@@ -10,6 +10,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { loadConfig } from '../src/config.ts';
 import { startServer, type App } from '../src/server/main.ts';
+import { signInTeam, teamSide } from './team-auth.ts';
 import { toLocal } from '../src/domain/time.ts';
 
 /** Minutes from now, but still today in the UK: after 11:20pm, 40 minutes on is tomorrow and off today's board. */
@@ -24,7 +25,7 @@ let origin: string;
 
 before(async () => {
   dir = mkdtempSync(join(tmpdir(), 'va-takeaway-demo-'));
-  app = await startServer({ ...loadConfig(), port: 0, pgliteDir: dir, databaseUrl: undefined, consolePassword: 'team-pass', sessionSecret: 'takeaway-demo-test', demoProxySecret: 'proxy-secret', twilio: undefined }, { sweep: false });
+  app = await startServer({ ...loadConfig(), port: 0, pgliteDir: dir, databaseUrl: undefined, ...teamSide, sessionSecret: 'takeaway-demo-test', demoProxySecret: 'proxy-secret', twilio: undefined }, { sweep: false });
   origin = `http://localhost:${app.port}`;
 });
 
@@ -51,12 +52,12 @@ function client(ip: string) {
     const type = res.headers.get('content-type') ?? '';
     return { status: res.status, data: type.includes('json') ? ((await res.json()) as any) : await res.text() };
   };
-  return { call };
+  return { call, jar };
 }
 
 test('demo: a takeaway end to end: Start fills the kitchen, a delivery goes out with a driver and the customer hears, Reset refills it', async () => {
   const team = client('10.0.1.1');
-  assert.equal((await team.call('POST', '/demo/api/admin/login', { password: 'team-pass' })).status, 200);
+  assert.equal(await signInTeam(origin, team.jar), 200);
   const key = await team.call('POST', '/demo/api/admin/keys', { person_name: 'Dev Shah', company: 'Firebird Chicken & Burgers' });
   const dev = client('10.0.1.2');
   assert.equal((await dev.call('POST', '/demo/api/session', { key: key.data.key })).status, 200);

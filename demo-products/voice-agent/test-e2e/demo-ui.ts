@@ -25,6 +25,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { chromium, type Page } from 'playwright-core';
 import { loadConfig } from '../src/config.ts';
+import { issueCode, listCodes } from './team-codes.ts';
 import { startServer } from '../src/server/main.ts';
 import { chromiumPath } from '../src/scout/render.ts';
 import { PRESETS } from '../src/presets/catalogue.ts';
@@ -90,7 +91,7 @@ const model = {
 
 const dir = join(tmpdir(), `va-demo-ui-${Date.now()}`);
 const app = await startServer(
-  { ...loadConfig(), port: 0, pgliteDir: dir, databaseUrl: undefined, consolePassword: 'team', sessionSecret: 'demo-ui' },
+  { ...loadConfig(), port: 0, pgliteDir: dir, databaseUrl: undefined, adminOpen: true, sessionSecret: 'demo-ui' },
   { web: 'dist', scoutTest: { allowPrivate: true, paceMs: 0, model } },
 );
 const base = `http://localhost:${app.port}`;
@@ -153,20 +154,12 @@ async function walkRestaurant({ shot }: Walk) {
   page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`));
   page.on('console', (m) => m.type() === 'error' && !/40[14]|scout/.test(m.text()) && errors.push(`console: ${m.text()}`));
 
-    // The team issues a key from the console.
-    await page.goto(`${base}/`);
-    await page.waitForSelector('#password');
-    await page.fill('#password', 'team');
-    await page.click('.signin button[type=submit]');
-    await page.waitForSelector('#k-name');
-    await page.fill('#k-name', 'Sam Price');
-    await page.fill('#k-company', 'Olive & Ember');
-    await page.click('button:has-text("Issue a private key")');
-    await page.waitForSelector('.issued code');
-    const raw = (await page.textContent('.issued code'))!.trim();
-    if (!/^DEMO-[A-Z2-9]{4}-[A-Z2-9]{4}-[A-Z2-9]{4}$/.test(raw)) throw new Error(`odd key: ${raw}`);
-    await shot(page, 'console-key-issued');
-    // The team's own demo business, on its live board.
+    // The team issues a key (from the site's portal, which calls this API).
+    const raw = (await issueCode(base, { person_name: 'Sam Price', company: 'Olive & Ember' })).key;
+    // The team's own demo businesses, and one on its live board.
+    await page.goto(`${base}/demo/admin`);
+    await page.waitForSelector('.tenant-card h3');
+    await shot(page, 'team-businesses');
     await page.goto(`${base}/demo/admin/board/lucas-trattoria`);
     await page.waitForSelector('.board .talk');
     await shot(page, 'console-board');
@@ -397,15 +390,7 @@ async function walkRestaurant({ shot }: Walk) {
 
     // A shared key: one link for many people. Each gets a demo of their own,
     // deleted with everything in it an hour after Start.
-    await page.goto(`${base}/`);
-    await page.waitForSelector('#k-name');
-    await page.click('.key-kind label:has-text("Shared")');
-    await page.fill('#k-name', 'Hospitality expo');
-    await page.click('button:has-text("Issue a shared key")');
-    await page.waitForSelector('.issued:has-text("Shared key")');
-    const shared = (await page.textContent('.issued code'))!.trim();
-    await page.waitForSelector('table.keys td:has-text("Hospitality expo")');
-    await shot(page, 'console-shared-key');
+    const shared = (await issueCode(base, { person_name: 'Hospitality expo', kind: 'shared' })).key;
 
     const visitor = async (label: string) => {
       const ctx = await browser.newContext({ viewport: { width: 1500, height: 1000 } });
@@ -438,8 +423,9 @@ async function walkRestaurant({ shot }: Walk) {
     const second = await visitor('second visitor');
     await second.context().close();
     await first.context().close();
-    await page.goto(`${base}/`);
-    await page.waitForSelector('table.keys td:has-text("2 people")');
+    // The portal's Demos view counts people from the codes list.
+    const listed = (await listCodes(base)).find((k) => k.person_name === 'Hospitality expo');
+    if (listed?.people !== 2) throw new Error(`the shared code should count 2 people, not ${listed?.people}`);
 }
 
 async function walkEstate({ shot }: Walk) {
@@ -456,16 +442,7 @@ async function walkEstate({ shot }: Walk) {
   };
 
   // A key from the team, and the agency from the preset.
-  await page.goto(`${base}/`);
-  await page.waitForSelector('#password');
-  await page.fill('#password', 'team');
-  await page.click('.signin button[type=submit]');
-  await page.waitForSelector('#k-name');
-  await page.fill('#k-name', 'Jo Green');
-  await page.fill('#k-company', 'Hartwell & Green');
-  await page.click('button:has-text("Issue a private key")');
-  await page.waitForSelector('.issued code');
-  const raw = (await page.textContent('.issued code'))!.trim();
+  const raw = (await issueCode(base, { person_name: 'Jo Green', company: 'Hartwell & Green' })).key;
   await page.goto(`${base}/demo/reception#key=${raw}`);
   await page.waitForSelector('text=Welcome, Jo.');
   await page.click('text=Build a new demo');
@@ -725,16 +702,7 @@ async function walkMaintenance({ shot }: Walk) {
   };
 
   // A key from the team, and the contractor from the preset.
-  await page.goto(`${base}/`);
-  await page.waitForSelector('#password');
-  await page.fill('#password', 'team');
-  await page.click('.signin button[type=submit]');
-  await page.waitForSelector('#k-name');
-  await page.fill('#k-name', 'Helen Ward');
-  await page.fill('#k-company', 'Fernhill Property Care');
-  await page.click('button:has-text("Issue a private key")');
-  await page.waitForSelector('.issued code');
-  const raw = (await page.textContent('.issued code'))!.trim();
+  const raw = (await issueCode(base, { person_name: 'Helen Ward', company: 'Fernhill Property Care' })).key;
   await page.goto(`${base}/demo/reception#key=${raw}`);
   await page.waitForSelector('text=Welcome, Helen.');
   await page.click('text=Build a new demo');
@@ -1005,16 +973,7 @@ async function walkTakeaway({ shot }: Walk) {
   };
 
   // A key from the team, and the takeaway from the preset.
-  await page.goto(`${base}/`);
-  await page.waitForSelector('#password');
-  await page.fill('#password', 'team');
-  await page.click('.signin button[type=submit]');
-  await page.waitForSelector('#k-name');
-  await page.fill('#k-name', 'Dev Shah');
-  await page.fill('#k-company', 'Firebird Chicken & Burgers');
-  await page.click('button:has-text("Issue a private key")');
-  await page.waitForSelector('.issued code');
-  const raw = (await page.textContent('.issued code'))!.trim();
+  const raw = (await issueCode(base, { person_name: 'Dev Shah', company: 'Firebird Chicken & Burgers' })).key;
   await page.goto(`${base}/demo/reception#key=${raw}`);
   await page.waitForSelector('text=Welcome, Dev.');
   await page.click('text=Build a new demo');
@@ -1157,16 +1116,7 @@ async function walkBarber({ shot }: Walk) {
   };
 
   // A key from the team, and the barber from the preset.
-  await page.goto(`${base}/`);
-  await page.waitForSelector('#password');
-  await page.fill('#password', 'team');
-  await page.click('.signin button[type=submit]');
-  await page.waitForSelector('#k-name');
-  await page.fill('#k-name', 'Marcus Kingsley');
-  await page.fill('#k-company', "Kingsley's Barbers");
-  await page.click('button:has-text("Issue a private key")');
-  await page.waitForSelector('.issued code');
-  const raw = (await page.textContent('.issued code'))!.trim();
+  const raw = (await issueCode(base, { person_name: 'Marcus Kingsley', company: "Kingsley's Barbers" })).key;
   await page.goto(`${base}/demo/reception#key=${raw}`);
   await page.waitForSelector('text=Welcome, Marcus.');
   await page.click('text=Build a new demo');
@@ -1338,16 +1288,7 @@ async function walkCafe({ shot }: Walk) {
   };
 
   // A key from the team, and the café from the preset.
-  await page.goto(`${base}/`);
-  await page.waitForSelector('#password');
-  await page.fill('#password', 'team');
-  await page.click('.signin button[type=submit]');
-  await page.waitForSelector('#k-name');
-  await page.fill('#k-name', 'Jen Wren');
-  await page.fill('#k-company', 'Wren Street Café');
-  await page.click('button:has-text("Issue a private key")');
-  await page.waitForSelector('.issued code');
-  const raw = (await page.textContent('.issued code'))!.trim();
+  const raw = (await issueCode(base, { person_name: 'Jen Wren', company: 'Wren Street Café' })).key;
   await page.goto(`${base}/demo/reception#key=${raw}`);
   await page.waitForSelector('text=Welcome, Jen.');
   await page.click('text=Build a new demo');
@@ -1468,16 +1409,7 @@ async function walkPub({ shot }: Walk) {
   };
 
   // A key from the team, and the pub from the preset.
-  await page.goto(`${base}/`);
-  await page.waitForSelector('#password');
-  await page.fill('#password', 'team');
-  await page.click('.signin button[type=submit]');
-  await page.waitForSelector('#k-name');
-  await page.fill('#k-name', 'Dave Weaver');
-  await page.fill('#k-company', 'The Weaver’s Arms');
-  await page.click('button:has-text("Issue a private key")');
-  await page.waitForSelector('.issued code');
-  const raw = (await page.textContent('.issued code'))!.trim();
+  const raw = (await issueCode(base, { person_name: 'Dave Weaver', company: 'The Weaver’s Arms' })).key;
   await page.goto(`${base}/demo/reception#key=${raw}`);
   await page.waitForSelector('text=Welcome, Dave.');
   await page.click('text=Build a new demo');

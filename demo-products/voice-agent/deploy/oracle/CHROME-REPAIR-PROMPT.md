@@ -3,7 +3,9 @@
 The Oracle server exists, but the demo on it isn't running. Use this
 prompt, not `CHROME-SETUP-PROMPT.md`, which makes a server from scratch.
 (Used on 18 December: step 5's `sudo nabl deploy` brought it up. The
-checks it lists are dated 17 December.)
+checks it lists are dated 17 December. Since then the console password has
+gone: the team signs in through the portal at `nabl.agency/crm`, so step 7
+below is out of date.)
 
 Before you start, sign in to Oracle Cloud, Supabase and Cloudflare in the
 same Chrome, and find the SSH private key saved in October (a file named

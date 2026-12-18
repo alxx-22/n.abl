@@ -1,7 +1,7 @@
 // The prospect's side: everything under /demo/api that a key opens. A key
 // becomes a signed session cookie; every route below resolves that cookie to
-// a key and only ever touches workspaces the key owns. The team (signed in to
-// the console) can open any workspace, for support.
+// a key and only ever touches workspaces the key owns. The team (signed in
+// with the site's login) can open any workspace, for support.
 //
 // Routes are listed in DEMO-SERVICE-PLAN.md §6.
 
@@ -9,7 +9,7 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 import { randomBytes } from 'node:crypto';
 import type { Ctx } from './context.ts';
 import { BASE, HttpError, clientIp, cookie, eventStream, json, overHttps, readJson, sameOrigin, setCookie } from './http.ts';
-import { isAdmin, voiceMeta, voicePreview } from './admin.ts';
+import { isTeam, voiceMeta, voicePreview } from './admin.ts';
 import { tenantState } from './state.ts';
 import { estateText } from '../core/estate-tools.ts';
 import { applyOffice, invoiceAction, jobAction, officeAction, propertyAction, type OfficeState } from './maintenance.ts';
@@ -256,7 +256,7 @@ export async function handleDemo(ctx: Ctx, req: IncomingMessage, res: ServerResp
   // ── Everything else needs a session (or the team) ─────────────────────
   const who = await sessionWho(ctx, req);
   const key = who?.key ?? null;
-  const admin = !who && isAdmin(req, ctx);
+  const admin = !who && (await isTeam(req, ctx));
   if (!who && !admin) throw new HttpError(401, 'Your session has ended. Enter your key again.');
 
   if (p === '/me') {
@@ -275,7 +275,7 @@ export async function handleDemo(ctx: Ctx, req: IncomingMessage, res: ServerResp
   }
 
   if (p === '/workspaces' && req.method === 'GET') {
-    if (!who) throw new HttpError(400, 'The team opens workspaces from the console.');
+    if (!who) throw new HttpError(400, 'The team opens workspaces from the team portal.');
     return json(res, 200, { workspaces: (await demo.listWorkspaces(who.key.id, who.visitor)).map(workspaceSummary) }), true;
   }
   if (p === '/workspaces' && req.method === 'POST') {

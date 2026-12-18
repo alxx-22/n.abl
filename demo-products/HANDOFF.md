@@ -5,6 +5,45 @@ For the next session. Read `CLAUDE.md` (rules and commands) first, then
 between them), then "Where things stand" just below. Everything after it
 is history: how each part was built, kept for its detail.
 
+## One team portal, no console password (18 December, the crm session)
+
+Alex asked for every internal tool in one place, behind the site's login,
+and for the demo server's console and its password to go. Built on
+`claude/dreamy-goldberg-8adcbv`, not merged yet:
+
+- **The portal is `nabl.agency/crm`.** Its ribbon: the sales views
+  (Insights, Leads, Board, Argument log, Lead gen), then Content, **Demos**
+  and **Clients**. `?view=` keeps the view in the address. `/team` now
+  redirects to `/crm?view=clients`; the old team page is the Clients view.
+- **Demos** (`src/components/DemosView.jsx`, `src/lib/demoApi.js`) replaces
+  the console: codes (with usage, +7 days, switch off), send a code (email
+  draft in Alex's mail), our businesses (start a live call, reset the
+  diary) and new demo from a website. It calls `/demo/api/admin/*` through
+  the site's own address with the signed-in session's token.
+- **The demo server takes the site's login** (`voice-agent/src/server/team.ts`):
+  it checks the token against the site project's published signing keys and
+  lets in accounts with `app_metadata.team = true`, or listed in
+  `TEAM_EMAILS`. `/demo/admin` sends the team to the portal. The console
+  pages, `CONSOLE_PASSWORD` and `DEMO_ISSUER_SECRET` are gone; `demo-keys`
+  passes on the caller's login instead of a shared secret.
+- **Order of the go-live:** the site's `main` (portal and Worker
+  forwarding) and the push to `voice-agent-DEV` go together, so the team
+  is never without a way in. Before that, Alex's account needs
+  `app_metadata.team = true` in the site's project, or the server answers
+  403. Until then `voice-agent-DEV` keeps the console.
+- **Found while doing it:** the site's login allows new sign-ups, and many
+  of its row policies let any signed-in account through. Anyone who signs
+  up gets the team's data. Turning off sign-ups in the Supabase dashboard
+  closes it now; a migration adding `is_team()` to the policies is next.
+- **Tests:** the server's `npm run check` and walkthroughs pass; the site's
+  walkthrough passes all 27 new Demos checks (3 older checks fail with or
+  without these changes).
+
+**The CRM demo works live**: on 18 December, with `20bde29` merged into
+`voice-agent-DEV` and running, a temporary code opened `/demo/crm`, read
+nabl.agency in 100 seconds, built the CRM, and a second browser on the same
+code saw the first one's changes.
+
 ## The CRM demo (15 December, the crm session)
 
 Alex asked for the CRM demo (`crm/`, built as a claude.ai artifact) to work
@@ -51,13 +90,11 @@ brought it up with `sudo nabl deploy` (through
      not, `sudo nabl deploy`.
 2. The server applies `voice_0015_crm` at start. (By hand it timed out on
    15 December: the Supabase project looked asleep.)
-3. For the Demo tab: add `DEMO_ISSUER_SECRET` (32 or more random
-   characters) to the server's `secrets.env`, give the site project's
-   `demo-keys` function the same value as a secret, and deploy the function
-   (`supabase functions deploy demo-keys`). Until the site forwards `/demo`,
-   also set its `DEMO_API_URL` secret to
-   `https://demo-origin.nabl.agency/demo/api`. Until then the tab says
-   sending isn't switched on.
+3. For the Demo tab: deploy the site project's `demo-keys` function
+   (`supabase functions deploy demo-keys`). It needs no shared secret since
+   18 December (above). Until the site forwards `/demo`, also set its
+   `DEMO_API_URL` secret to `https://demo-origin.nabl.agency/demo/api`.
+   Until then the tab says sending isn't switched on.
 
 The site's migration (`202612151930_demo_sent_from_the_crm`) is already
 applied to the CRM's project, with Alex's OK.

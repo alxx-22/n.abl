@@ -3,9 +3,10 @@
 
    The demos (the CRM and the AI receptionist) run on the demo server at
    nabl.agency/demo (demo-products/voice-agent). The demo server issues the
-   codes; this function is the only thing on the site that holds its issuer
-   secret. The browser sends a lead id and a session, and gets the code back
-   once. The code itself is never stored here.
+   codes, for the team only: it checks the signed-in person's own site
+   session, which this function passes on. There is no shared secret. The
+   browser sends a lead id and a session, and gets the code back once. The
+   code itself is never stored here.
 
    Called from the CRM's Demo tab by a signed-in person:
 
@@ -26,16 +27,17 @@
 
    Deploy:
      supabase functions deploy demo-keys
-     supabase secrets set DEMO_ISSUER_SECRET=<the demo server's DEMO_ISSUER_SECRET>
-   Optional: DEMO_API_URL (default https://nabl.agency/demo/api).
+   Optional: DEMO_API_URL (default https://nabl.agency/demo/api). The
+   person's account needs { "team": true } in its app_metadata (or its
+   address in the server's TEAM_EMAILS): the demo server checks the login
+   this function passes on (demo-products/voice-agent/src/server/team.ts).
    ============================================================ */
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
-import { Refusal, demoView, runAction } from './demo.mjs'
+import { Refusal, runAction } from './demo.mjs'
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!
 const SERVICE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
-const ISSUER = Deno.env.get('DEMO_ISSUER_SECRET') ?? ''
 const DEMO_API = (Deno.env.get('DEMO_API_URL') ?? 'https://nabl.agency/demo/api').replace(/\/+$/, '')
 
 const ALLOWED_ORIGINS = [
@@ -59,14 +61,15 @@ const json = (body: unknown, status: number, origin: string | null) =>
 
 const LEAD_COLUMNS = 'id, company, website, status, demo_key_id, demo_product, demo_key_prefix, demo_sent_at, demo_expires_at, demo_first_opened_at, demo_last_used_at, demo_summary'
 
-/* The demo server's admin API, as the issuer. Its own sentence comes back on
-   a refusal ("No such key.") so the CRM can show it. */
-async function api(path: string, init: { method?: string; body?: unknown } = {}) {
+/* The demo server's admin API, as the person asking: their own session goes
+   with the request. Its own sentence comes back on a refusal ("No such
+   key.") so the CRM can show it. */
+async function api(session: string, path: string, init: { method?: string; body?: unknown } = {}) {
   let res: Response
   try {
     res = await fetch(`${DEMO_API}/admin${path}`, {
       method: init.method ?? 'GET',
-      headers: { authorization: `Bearer ${ISSUER}`, 'content-type': 'application/json' },
+      headers: { authorization: session, 'content-type': 'application/json' },
       body: init.body === undefined ? undefined : JSON.stringify(init.body),
       signal: AbortSignal.timeout(20_000),
     })
@@ -74,7 +77,8 @@ async function api(path: string, init: { method?: string; body?: unknown } = {})
     throw new Refusal(502, 'The demo server is not answering. Try again in a minute.')
   }
   const body = await res.json().catch(() => ({}))
-  if (res.status === 401) throw new Refusal(502, 'The demo server refused this site: the two DEMO_ISSUER_SECRET values do not match.')
+  if (res.status === 401) throw new Refusal(401, 'The demo server did not accept your sign-in. Sign out, sign in again and retry.')
+  if (res.status === 403) throw new Refusal(403, 'The demo server says this account is not on the n.abl team.')
   if (!res.ok) throw new Refusal(res.status, body.error || `The demo server answered ${res.status}.`)
   return body
 }
@@ -103,17 +107,10 @@ Deno.serve(async (req) => {
   const { data: lead } = await admin.from('sales_leads').select(LEAD_COLUMNS).eq('id', leadId).single()
   if (!lead) return json({ error: 'No such lead.' }, 404, origin)
 
-  /* Without the secret nothing can be issued, but what is already known can
-     still be shown. */
-  if (!ISSUER) {
-    if (action === 'status') return json({ demo: demoView(lead), warning: 'Sending demos is not switched on yet.' }, 200, origin)
-    return json({ error: 'Sending demos is not switched on yet: the demo server has not been set up.' }, 503, origin)
-  }
-
   /* ---- 3. the action ---- */
   try {
     const result = await runAction({ action, body, lead, user }, {
-      api,
+      api: (path: string, init?: { method?: string; body?: unknown }) => api(authHeader, path, init),
       gate: async (id: string, email: string) => {
         const { data, error } = await admin.rpc('marketing_send_allowed', { p_lead_id: id, p_channel: 'email', p_recipient: email })
         if (error) throw new Error(`send gate: ${error.message}`)

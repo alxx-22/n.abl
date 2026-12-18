@@ -11,6 +11,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { loadConfig } from '../src/config.ts';
 import { startServer, type App } from '../src/server/main.ts';
+import { signInTeam, siteToken, teamSide } from './team-auth.ts';
 import { sweep } from '../src/demo/sweeper.ts';
 import { inviteEmail, productLinks, productsOf } from '../src/demo/invite.ts';
 import { serveDir } from '../../crm/src/build/serve.ts';
@@ -19,15 +20,14 @@ let app: App;
 let dir: string;
 let origin: string;
 let site: Awaited<ReturnType<typeof serveDir>>;
-const ISSUER = 'issuer-secret-0123456789abcdef0123456789';
 
 before(async () => {
   dir = mkdtempSync(join(tmpdir(), 'va-crm-api-'));
   site = await serveDir(join(import.meta.dirname, '..', '..', 'crm', 'fixtures', 'site'));
   const base = loadConfig();
   app = await startServer(
-    { ...base, port: 0, pgliteDir: dir, databaseUrl: undefined, consolePassword: 'team-pass', sessionSecret: 'crm-api-test', demoProxySecret: 'proxy-secret',
-      twilio: undefined, issuerSecret: ISSUER, keys: { ...base.keys, text: 'test-text-key' }, textModel: ['stand-in-model'] },
+    { ...base, port: 0, pgliteDir: dir, databaseUrl: undefined, ...teamSide, sessionSecret: 'crm-api-test', demoProxySecret: 'proxy-secret',
+      twilio: undefined, keys: { ...base.keys, text: 'test-text-key' }, textModel: ['stand-in-model'] },
     { sweep: false, scoutTest: { allowPrivate: true, paceMs: 0 } },
   );
   origin = `http://localhost:${app.port}`;
@@ -60,7 +60,7 @@ function client(ip: string) {
     const type = res.headers.get('content-type') ?? '';
     return { status: res.status, headers: res.headers, data: type.includes('json') ? ((await res.json()) as any) : await res.text() };
   };
-  return { call };
+  return { call, jar };
 }
 
 const team = client('10.1.0.1');
@@ -97,7 +97,7 @@ test('crm: the email draft names each product, the code, the team and Gemini', (
 });
 
 test('crm: the team issues a CRM code, with links and an email draft for their own mailbox', async () => {
-  assert.equal((await team.call('POST', '/demo/api/admin/login', { password: 'team-pass' })).status, 200);
+  assert.equal(await signInTeam(origin, team.jar), 200);
   const r = await team.call('POST', '/demo/api/admin/keys', { person_name: 'Sam Price', company: 'Halden Ltd', email: 'sam@halden.example', products: ['crm'] });
   assert.equal(r.status, 201);
   code = r.data.key;
@@ -296,9 +296,10 @@ test('crm: the AI goes through Gemini, tools and all, within the daily allowance
   }
 });
 
-test("crm: n.abl's own CRM follows the code with its secret, and nothing else", async () => {
+test("crm: n.abl's own CRM follows the code with the person's own site session", async () => {
+  // The site's demo-keys function passes on the signed-in person's session; no shared secret.
   const site = client('10.1.0.5');
-  const auth = { authorization: `Bearer ${ISSUER}` };
+  const auth = { authorization: `Bearer ${siteToken()}` };
   const r = await site.call('GET', `/demo/api/admin/keys/${keyId}/summary`, undefined, auth);
   assert.equal(r.status, 200);
   assert.deepEqual(r.data.key.products, ['crm']);
@@ -308,15 +309,13 @@ test("crm: n.abl's own CRM follows the code with its secret, and nothing else", 
   assert.equal(r.data.crm.name, 'Quillfield IT');
   assert.equal(r.data.crm.workspaces, 1);
   assert.equal(r.data.reception, null);
-  // The issuer can issue and extend; it cannot reach the rest of the console.
   const issued = await site.call('POST', '/demo/api/admin/keys', { person_name: 'Lee', products: ['crm'], crm_lead_id: 'lead-42', issued_by: 'crm' }, auth);
   assert.equal(issued.status, 201);
   assert.equal(issued.data.record.crm_lead_id, 'lead-42');
   assert.equal((await site.call('POST', `/demo/api/admin/keys/${issued.data.record.id}/extend`, { days: 7 }, auth)).status, 200);
-  assert.equal((await site.call('GET', '/demo/api/admin/tenants', undefined, auth)).status, 401);
-  assert.equal((await site.call('GET', '/demo/api/admin/keys', undefined, auth)).status, 200);
-  assert.equal((await site.call('GET', `/demo/api/admin/keys/${keyId}/usage`, undefined, auth)).status, 401);
+  // Without one, or with someone else's login, nothing.
   assert.equal((await site.call('GET', `/demo/api/admin/keys/${keyId}/summary`, undefined, { authorization: 'Bearer wrong' })).status, 401);
+  assert.equal((await site.call('GET', `/demo/api/admin/keys/${keyId}/summary`, undefined, { authorization: `Bearer ${siteToken({ app_metadata: { provider: 'email' } })}` })).status, 403);
 });
 
 test('crm: the app is served under /demo/crm/, never the artifact\'s key files', async () => {

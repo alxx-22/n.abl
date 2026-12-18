@@ -250,7 +250,7 @@ export class CrmRepo {
     };
   }
 
-  /** How a key's CRM has been used, for the console and n.abl's own CRM. */
+  /** How a key's CRM has been used, for the team portal and n.abl's own CRM. */
   async summary(keyId: string): Promise<{
     workspaces: number; name: string | null; industry: string | null; niche: string | null; setup: CrmSetup | null;
     changes: number; people: string[]; last_change_at: string | null;

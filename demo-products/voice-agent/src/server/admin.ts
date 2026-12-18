@@ -1,9 +1,10 @@
-// The team's side: the console for our own demo businesses, and issuing and
-// revoking prospects' keys. Everything under /demo/api/admin, behind
-// CONSOLE_PASSWORD (open when it is unset, for local development).
+// The team's side: our own demo businesses, and issuing and following
+// prospects' codes. Everything under /demo/api/admin, for the team only: a
+// session from n.abl's own site login (server/team.ts), never a password. The
+// screens for it live in the site's internal portal; this server keeps only
+// the board, where we ring our own demo businesses.
 
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import { createHmac, timingSafeEqual } from 'node:crypto';
 import type { Ctx } from './context.ts';
 import { BASE, HttpError, cookie, eventStream, json, overHttps, readJson, setCookie, SECURITY_HEADERS } from './http.ts';
 import { tenantState } from './state.ts';
@@ -18,32 +19,28 @@ import { ScoutError, scanProgress, startScan } from '../scout/scan.ts';
 import { scanView } from '../scout/map.ts';
 import { inviteEmail, mailto, productLinks, productsOf } from '../demo/invite.ts';
 import { crmActivity, crmSummary, prepareCrm } from './crm.ts';
+import { NOT_TEAM, SESSION_SECONDS, memberFromSession, memberFromToken, sessionValue, type TeamMember } from './team.ts';
 
 export const ADMIN = `${BASE}/api/admin`;
 
-function adminToken(secret: string): string {
-  return createHmac('sha256', secret).update('console').digest('base64url');
-}
-
-export function isAdmin(req: IncomingMessage, ctx: Ctx): boolean {
-  if (!ctx.config.consolePassword) return true;
-  const got = Buffer.from(cookie(req, 'va_session') ?? '');
-  const want = Buffer.from(adminToken(ctx.config.sessionSecret));
-  return got.length === want.length && timingSafeEqual(got, want);
-}
+const LOCAL: TeamMember = { id: 'local', email: 'local' };
 
 /**
- * n.abl's own CRM (its demo-keys function) issuing and following codes:
- * DEMO_ISSUER_SECRET as a bearer token. It opens the key routes only, never
- * the rest of the console.
+ * Who on the team is asking: the site session they sent as a bearer token,
+ * or the board's cookie made from one. NOT_TEAM for a real site session on
+ * an account that is not the team's.
  */
-function isIssuer(req: IncomingMessage, ctx: Ctx): boolean {
-  const secret = ctx.config.issuerSecret;
-  const m = /^Bearer\s+(\S+)$/.exec(String(req.headers.authorization ?? ''));
-  if (!secret || secret.length < 32 || !m) return false;
-  const got = Buffer.from(m[1]);
-  const want = Buffer.from(secret);
-  return got.length === want.length && timingSafeEqual(got, want);
+export async function teamOf(req: IncomingMessage, ctx: Ctx): Promise<TeamMember | typeof NOT_TEAM | null> {
+  if (ctx.config.adminOpen) return LOCAL;
+  const bearer = /^Bearer\s+(\S+)$/.exec(String(req.headers.authorization ?? ''));
+  if (bearer) return memberFromToken(bearer[1], ctx.config.teamAuth);
+  return memberFromSession(ctx.config.sessionSecret, cookie(req, 'va_session') ?? '');
+}
+
+/** For the WebSocket and the prospect side, where only "is this the team" matters. */
+export async function isTeam(req: IncomingMessage, ctx: Ctx): Promise<boolean> {
+  const m = await teamOf(req, ctx);
+  return Boolean(m && m !== NOT_TEAM);
 }
 
 function validProfile(p: any): p is TenantProfile {
@@ -85,17 +82,19 @@ export async function handleAdmin(ctx: Ctx, req: IncomingMessage, res: ServerRes
   const p = path.slice(ADMIN.length) || '/';
   const { repo, demo, bus, config } = ctx;
 
-  if (p === '/login' && req.method === 'POST') {
-    const { password } = await readJson(req);
-    const want = Buffer.from(config.consolePassword ?? '');
-    const got = Buffer.from(String(password ?? ''));
-    if (config.consolePassword && (want.length !== got.length || !timingSafeEqual(want, got))) throw new HttpError(401, 'That password did not work.');
-    setCookie(res, 'va_session', adminToken(config.sessionSecret), { maxAge: 30 * 86400, secure: overHttps(config, req) });
-    json(res, 200, { ok: true });
-    return true;
+  // Leaving the board: the cookie goes, whoever asks.
+  if (p === '/session' && req.method === 'DELETE') {
+    setCookie(res, 'va_session', '', { maxAge: 0, secure: overHttps(config, req) });
+    return json(res, 200, { ok: true }), true;
   }
-  if (!isAdmin(req, ctx)) {
-    if (!isIssuer(req, ctx) || !/^\/keys(\/[0-9a-f-]{36}(\/(revoke|extend|summary))?)?$/.test(p)) throw new HttpError(401, 'Sign in to the team console.');
+  const member = await teamOf(req, ctx);
+  if (member === NOT_TEAM) throw new HttpError(403, 'This account is not on the n.abl team. Ask Alex to add it.');
+  if (!member) throw new HttpError(401, 'Sign in to n.abl first: nabl.agency/crm.');
+
+  // The portal swaps its site session for the board's cookie before it opens the board.
+  if (p === '/session' && req.method === 'POST') {
+    setCookie(res, 'va_session', sessionValue(config.sessionSecret, member), { maxAge: SESSION_SECONDS, secure: overHttps(config, req) });
+    return json(res, 200, { ok: true, email: member.email, expires_in: SESSION_SECONDS }), true;
   }
 
   if (p === '/config') return json(res, 200, { ...publicConfig(ctx), numbers: await repo.listNumbers() }), true;
@@ -147,12 +146,12 @@ export async function handleAdmin(ctx: Ctx, req: IncomingMessage, res: ServerRes
     const key = await demo.createKey({
       hash: hashKey(n), prefix: prefixOf(n), person_name: person, kind, products,
       company: String(b.company ?? '').trim().slice(0, 80) || null, email: String(b.email ?? '').trim().slice(0, 120) || null,
-      crm_lead_id: String(b.crm_lead_id ?? '').trim().slice(0, 80) || null, issued_by: String(b.issued_by ?? 'console').slice(0, 60),
+      crm_lead_id: String(b.crm_lead_id ?? '').trim().slice(0, 80) || null, issued_by: String(b.issued_by ?? (member.email === 'local' ? 'console' : member.email)).slice(0, 60),
       notes: String(b.notes ?? '').trim().slice(0, 500) || null, limits, expires_at: new Date(Date.now() + days * 86400000),
     });
     if (website) await prepareCrm(ctx, key, website);
-    // Without PUBLIC_BASE_URL the links are relative, and the console makes
-    // them absolute with the address it was opened on (a Codespace, a laptop).
+    // Without PUBLIC_BASE_URL the links are relative, and the portal makes
+    // them absolute with the address it was opened on (nabl.agency, a laptop).
     const origin = config.publicBaseUrl ?? '';
     const links = productLinks(origin, raw, products);
     // A draft for the sender's own mailbox, never sent from here.

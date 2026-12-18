@@ -40,7 +40,8 @@ setting() {
 check_settings() {
   [ -f "$DIR/secrets.env" ] || die "$DIR/secrets.env is missing."
   local k v
-  for k in GEMINI_API_KEY DATABASE_URL CONSOLE_PASSWORD DEMO_PROXY_SECRET; do
+  # No console password: the team signs in with the site's login (src/server/team.ts).
+  for k in GEMINI_API_KEY DATABASE_URL DEMO_PROXY_SECRET; do
     v=$(setting "$k")
     case "$v" in ''|PASTE*|paste*) die "Fill in $k in $DIR/secrets.env, then run: sudo nabl deploy" ;; esac
   done

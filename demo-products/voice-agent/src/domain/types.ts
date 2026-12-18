@@ -1,7 +1,7 @@
 // The tenant profile: everything the receptionist knows about one business.
 //
 // It is one JSON document per tenant (voice_tenants.profile), not a dozen
-// tables. The setup wizard produces it in one go, the console edits it in one
+// tables. The setup wizard produces it in one go, the board's settings edit it in one
 // go, and a demo business never has enough menu items for normalisation to pay
 // for itself. Transactional records (bookings, orders, payments, calls) are
 // proper tables.

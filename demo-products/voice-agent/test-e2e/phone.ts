@@ -49,7 +49,7 @@ const ulawLines: Uint8Array[] = [];
 for (const l of LINES) ulawLines.push(mulawEncode(new Resampler(24000, 8000).process(await lineAudio(l))));
 
 const dir = join(tmpdir(), `va-phone-${Date.now()}`);
-const app = await startServer({ ...config, port: 0, pgliteDir: dir, databaseUrl: undefined, consolePassword: undefined, sessionSecret: 'phone-e2e' });
+const app = await startServer({ ...config, port: 0, pgliteDir: dir, databaseUrl: undefined, adminOpen: true, sessionSecret: 'phone-e2e' });
 const tenant = (await app.repo.getTenant('lucas-trattoria'))!;
 await app.repo.db.query(`delete from public.voice_bookings where tenant_id = $1 and source = 'seed'`, [tenant.id]);
 const callSid = `CA${Date.now()}`;

@@ -78,7 +78,7 @@ nabl.agency.
 
 | Page | What it is |
 |---|---|
-| `/demo/admin` | The team console: our demo businesses, and **New demo from a website** |
+| `/demo/admin` | On the public server, sends the team to the portal at `nabl.agency/crm?view=demos`: codes, our businesses, new demo from a website. Locally, opens the businesses list |
 | `/demo/admin/board/<slug>` | The live board: the live call, the diary, orders, texts, recent calls, and **Settings** |
 | `/demo/admin/board/<slug>?phone=07700900123` | The same, with the browser call pretending to come from that number (caller ID) |
 | `/demo/reception` | The prospect's side: key entry, their demos, the builder and the workspace (below) |
@@ -110,7 +110,7 @@ A prospect gets a link like `nabl.agency/demo/reception#key=DEMO-K7QX-M3RD-9WTF`
    booking can be opened, moved by dragging, pushed onto two tables, seated or
    cancelled; and the customer's phone, which shows every text the caller gets.
 
-**Two kinds of key**, issued in the console (`POST /demo/api/admin/keys`) or from a terminal:
+**Two kinds of key**, issued from the team portal's Demos view (`POST /demo/api/admin/keys`), from a lead's Demo tab in the CRM, or from a terminal:
 
 | | Private | Shared |
 |---|---|---|
@@ -221,7 +221,7 @@ In the build sandbox (not on a normal machine) Node's `fetch` needs
  boards ◄── …/events (SSE) ◄── bus ◄────────────────────────────────┤  transcript (card numbers redacted)
                                                                     └─► Postgres: voice_* tables
  prospects ──► /demo/api (session cookie from a key) ──► builder, workspaces, back office, scout
- team ───────► /demo/api/admin (CONSOLE_PASSWORD) ──► console, keys, pre-scans
+ team portal ► /demo/api/admin (the site's login) ──► codes, boards, pre-scans
 ```
 
 | Folder | Holds |
@@ -234,9 +234,9 @@ In the build sandbox (not on a normal machine) Node's `fetch` needs
 | `src/demo/` | Keys, sessions and the throttle; the key CLI |
 | `src/presets/` | The kinds of business a prospect can build; the restaurant's answers, compiler, validator, seeder and AI drafts |
 | `src/scout/` | Build from your website: fetch, render, extract, two model calls, map into the builder |
-| `src/ingest/` | The team console's setup wizard: website to draft profile |
+| `src/ingest/` | New demo from a website (the portal's Demos view): website to draft profile |
 | `src/eval/` | Scenarios and the simulated-caller harness |
-| `web/` | The React app (Vite, TypeScript): console, live board, live-call audio engine, settings; `web/src/reception/` is the prospect's side |
+| `web/` | The React app (Vite, TypeScript): live board, businesses list, live-call audio engine, settings; `web/src/reception/` is the prospect's side |
 | `fixtures/tenants/` | The four demo businesses, one JSON profile each |
 
 ## The shared Supabase project
@@ -262,10 +262,19 @@ the previous one running. `/demo/healthz` says which commit is running.
 
 Settings (`/opt/nabl/secrets.env` on the server): `GEMINI_API_KEY` (and
 optionally `GEMINI_API_KEY_CALLS`, `_SCOUT`, `_TEXT` to split quota by job),
-`DATABASE_URL` (Supabase's session pooler: the server has IPv4 only),
-`CONSOLE_PASSWORD` and `DEMO_PROXY_SECRET`. The script adds a lasting
+`DATABASE_URL` (Supabase's session pooler: the server has IPv4 only) and
+`DEMO_PROXY_SECRET`; optionally `TEAM_EMAILS`. The script adds a lasting
 `SESSION_SECRET` and `CLIENT_IP_HEADER=x-real-ip` (Caddy writes that header
 on every request, so the key throttle sees real addresses).
+
+**Who counts as the team**: there is no console password. The team uses the
+site's own login (`src/server/team.ts`): the portal at `nabl.agency/crm`
+sends the signed-in session's token, the server checks it against the site
+project's published signing keys, and lets in accounts marked
+`app_metadata.team = true` or listed in `TEAM_EMAILS`. Anyone else signed in
+gets 403. The live boards use a short cookie (12 hours) that the portal gets
+for them. Run locally over http, the team's side is open without a sign-in;
+`ADMIN_OPEN=off` closes it.
 
 Visitors reach it through the site: `worker/index.ts` forwards `/demo/*`,
 WebSockets included, to `DEMO_ORIGIN` (in `wrangler.jsonc`), and passes the

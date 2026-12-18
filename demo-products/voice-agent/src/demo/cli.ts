@@ -1,4 +1,4 @@
-// Demo keys from the terminal, for when the team console is not to hand.
+// Demo keys from the terminal, for when the team portal is not to hand.
 //
 //   npm run demo:key -- issue "Sam Price" --company "Sam's Kitchen" --email sam@example.com --days 14
 //   npm run demo:key -- issue "Sam Price" --company "Halden Ltd" --products crm --website https://halden.example
@@ -11,7 +11,7 @@
 //   npm run demo:key -- extend K7QX 7
 //
 // Uses DATABASE_URL (Supabase) or the local PGlite folder. PGlite allows one
-// process at a time: stop `npm run dev` first, or issue keys from the console.
+// process at a time: stop `npm run dev` first, or issue keys from the team portal.
 
 import { loadConfig } from '../config.ts';
 import { migrate, openDb } from '../db/db.ts';

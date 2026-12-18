@@ -26,7 +26,6 @@ const filled = [
   '# a comment',
   'GEMINI_API_KEY = "AIzaExample123"',
   "DATABASE_URL='postgresql://postgres.auivrancfnrdwyiqoakt:pa$s#word@aws-0-eu-central-1.pooler.supabase.com:5432/postgres'",
-  'CONSOLE_PASSWORD=long-console-password',
   'DEMO_PROXY_SECRET=proxy0secret0value',
   'ORIGIN_HOST=demo-origin.example.com',
   '',
@@ -39,7 +38,6 @@ test('oracle: the app environment has every setting, unquoted, and a session sec
     const env = Object.fromEntries(r.read('app.env').trim().split('\n').map((l) => [l.slice(0, l.indexOf('=')), l.slice(l.indexOf('=') + 1)]));
     assert.equal(env.GEMINI_API_KEY, 'AIzaExample123');
     assert.equal(env.DATABASE_URL, 'postgresql://postgres.auivrancfnrdwyiqoakt:pa$s#word@aws-0-eu-central-1.pooler.supabase.com:5432/postgres');
-    assert.equal(env.CONSOLE_PASSWORD, 'long-console-password');
     assert.equal(env.DEMO_PROXY_SECRET, 'proxy0secret0value');
     assert.equal(env.CLIENT_IP_HEADER, 'x-real-ip');
     assert.equal(env.MAX_CONCURRENT_CALLS, '3');
@@ -55,10 +53,10 @@ test('oracle: the app environment has every setting, unquoted, and a session sec
 });
 
 test('oracle: a value left as PASTE-HERE stops the install and says which', () => {
-  const r = run(filled.replace('CONSOLE_PASSWORD=long-console-password', 'CONSOLE_PASSWORD=PASTE-HERE'), 'check_settings');
+  const r = run(filled.replace('DEMO_PROXY_SECRET=proxy0secret0value', 'DEMO_PROXY_SECRET=PASTE-HERE'), 'check_settings');
   try {
     assert.notEqual(r.status, 0);
-    assert.match(r.stdout, /Fill in CONSOLE_PASSWORD/);
+    assert.match(r.stdout, /Fill in DEMO_PROXY_SECRET/);
   } finally {
     r.done();
   }
@@ -87,7 +85,7 @@ test('oracle: settings the deploy chooses can be overridden, and the host has a 
 });
 
 test('oracle: the cloud-init file asks for what the script checks, and fetches the script from this branch', () => {
-  for (const k of ['GEMINI_API_KEY', 'DATABASE_URL', 'CONSOLE_PASSWORD', 'DEMO_PROXY_SECRET']) {
+  for (const k of ['GEMINI_API_KEY', 'DATABASE_URL', 'DEMO_PROXY_SECRET']) {
     assert.match(CLOUD_INIT, new RegExp(`^ {6}${k}=PASTE-HERE$`, 'm'), k);
   }
   assert.match(CLOUD_INIT, /^#cloud-config\n/);

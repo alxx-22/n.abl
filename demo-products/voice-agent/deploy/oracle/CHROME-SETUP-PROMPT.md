@@ -78,11 +78,10 @@ through replacing the four `PASTE-HERE` values myself:
   password in place of `[YOUR-PASSWORD]` (no square brackets). If the
   password has any of `@ : / ? # [ ] %` in it, stop: tell me to ask Claude
   Code how to write it, because those characters need changing.
-- `CONSOLE_PASSWORD`: a long password I make up for the team console.
 - `DEMO_PROXY_SECRET`: a long string of letters and numbers I make up (no
   spaces or symbols). I'll need it again in step 7.
 
-Tell me to save both made-up values in my password manager.
+Tell me to save the made-up value in my password manager.
 
 **Step 4. Create the server (Oracle console)**
 
@@ -141,10 +140,10 @@ next (try again later, or upgrade, which is my decision).
    https://demo-origin.nabl.agency/demo/healthz. It should show
    `{"ok":true,"calls":0,"version":"…"}`. If it doesn't load yet, wait
    five minutes and try again, up to half an hour.
-2. Then open https://demo-origin.nabl.agency/demo/admin and hand over to
-   me to sign in with the console password. Once I'm in, help me issue
-   myself a key (name, company, **Issue a private key**) and open the demo
-   with it.
+2. Then open https://nabl.agency/crm?view=demos and hand over to me to
+   sign in with my n.abl login. Once I'm in, help me send myself a code
+   (**Send a code**: name, company, both products) and open the demo with
+   it.
 3. Tell me to try it on my phone too.
 
 **If step 8 doesn't work after half an hour**
