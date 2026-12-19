@@ -51,8 +51,14 @@
   // forwardToDemo in worker/index.ts). An empty origin switches the demo off
   // (503) without touching anything else. The proxy secret is a Worker
   // secret: wrangler secret put DEMO_PROXY_SECRET
+  //
+  // Mail for the team: Email Routing hands a forwarded copy of each message
+  // to hello@ to this Worker's email handler (worker/email.mjs), which posts
+  // it here. Not a secret; the secret that goes with it is a Worker secret:
+  // wrangler secret put INTAKE_SECRET. Without that, mail is not handed on.
   "vars": {
-    "DEMO_ORIGIN": "https://demo-origin.nabl.agency"
+    "DEMO_ORIGIN": "https://demo-origin.nabl.agency",
+    "INTAKE_URL": "https://rrkcoqopcqtowbyismcq.supabase.co/functions/v1/inbound-intake/email"
   },
 
   "assets": {

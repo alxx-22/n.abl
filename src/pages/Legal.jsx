@@ -23,7 +23,9 @@ const DOCS = {
         'You can reach us at hello@nabl.agency for any privacy question, including to exercise the rights set out below.',
       ]],
       ['What we collect and why', [
-        'Enquiry details. When you submit the discovery-call form we collect your name, business name, email address, business type and whatever you tell us about your challenge. We use this solely to respond to your enquiry and arrange a call.',
+        'Enquiry details. When you submit the discovery-call form we collect your name, business name, email address, business type and whatever you tell us about your challenge. We use this solely to respond to your enquiry and arrange a call. It is filed in our own customer records, where rules we wrote sort it so a real enquiry is answered first, and we send you one email to confirm it arrived. That email adds you to no list.',
+        'Which link brought you. If you reached us from a link in one of our posts, the link carries a short tag naming the post (for example utm_source=linkedin). If you then send the form, that tag goes with your enquiry, so we can tell which posts bring enquiries. It is held only in the page until then, never in a cookie or in storage, and it is never added to the anonymous website events.',
+        'Emails and bookings. A copy of what you send to hello@nabl.agency, and the details of a call you book with us, are filed in the same records and sorted the same way, so nothing is missed.',
         'Client records. If you become a client we hold your business name, contact name and contact email, together with the quotes, project records, meeting details and documents that make up our engagement.',
         'Team accounts. Our own staff sign in with an email address and password to administer the above.',
         'Website usage. We record a small number of anonymous events on our own website — which buttons are used, how far down the page people read, and whether the enquiry form succeeded — so we can tell whether the site is doing its job. These events carry no name, no IP address, no browser or device fingerprint and no cookie, and they cannot be linked to you, to another visit or to anything else. They are not personal data and we could not identify you from them if we wanted to. We honour Do Not Track.',
@@ -53,7 +55,9 @@ const DOCS = {
       ['Service providers', [
         'Supabase — hosts our database, authentication, private file storage and the anonymous website events described above. Our project is hosted in the EU (eu-north-1).',
         'Web3Forms — delivers submissions from the discovery-call form to our inbox.',
-        'Cloudflare — serves this website and manages the domain\u2019s DNS. The site moved here from Netlify in August 2026.',
+        'Resend — sends the one email confirming that your form arrived. It may process your name and email address in the United States.',
+        'Cal.com — runs the booking page, if you book a call, and tells our records about the booking.',
+        'Cloudflare — serves this website, manages the domain\u2019s DNS, and receives the copy of email to hello@nabl.agency that is filed in our records. The site moved here from Netlify in August 2026.',
         'Google (Gemini API) — runs the AI models behind the assistant on this site, if you use it, with Groq as a backup. What is and is not sent to them is set out under “The assistant on this site” above.',
         'Each acts as a processor on our instructions. We do not permit them to use your data for their own purposes.',
         'We do not load fonts, scripts or images from third-party content networks. Web fonts are served from our own domain specifically so that visiting the site does not disclose your IP address to another company.',
@@ -143,7 +147,7 @@ const DOCS = {
         'The assistant. Nothing again. Your conversation with the AI assistant exists only in the page you have open. It is not written to a cookie, not written to storage, and not kept by us after you close the tab.',
       ]],
       ['Third parties', [
-        'Submitting the discovery-call form sends its contents to Web3Forms so the message reaches our inbox. Messages you type into the AI assistant go to Google (Gemini API), or to Groq as a backup, which generates the reply. The site is served by Cloudflare, and the anonymous usage events described in our privacy policy go to our own Supabase project. None of the four is used to set a tracking cookie on this site.',
+        'Submitting the discovery-call form sends its contents to Web3Forms so the message reaches our inbox, and to our own Supabase project, where it is filed. Messages you type into the AI assistant go to Google (Gemini API), or to Groq as a backup, which generates the reply. The site is served by Cloudflare, and the anonymous usage events described in our privacy policy go to our own Supabase project. None of the four is used to set a tracking cookie on this site.',
       ]],
       ['Controlling storage', [
         'You can clear or block site data at any time through your browser settings. Blocking storage for this site will not affect the marketing pages; it will prevent the internal team sign-in from persisting between pages.',

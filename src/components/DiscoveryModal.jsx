@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { Field } from './ui/index.jsx'
 import { track } from '../lib/analytics.js'
+import { SUPABASE_URL } from '../lib/supabaseConfig.js'
+import { landingTags } from '../lib/attribution.js'
 
 /* How long the discovery call is. The assistant quotes it too, and
    scripts/build-knowledge.mjs fails the build if its knowledge file gives a
@@ -16,6 +18,16 @@ const BUSINESS_TYPES = [
    key is a public form token by design. */
 const WEB3FORMS_KEY = '2a4cc07f-441a-4bfe-8b85-586418d676ee'
 
+/* The CRM's own intake (supabase/functions/inbound-intake): it files the
+   enquiry, sorts it, makes it a lead and sends one confirmation email.
+   Both are sent; either arriving is success, so an enquiry is never lost
+   to one service being down, or to the intake not being switched on yet. */
+const INTAKE_URL = `${SUPABASE_URL}/functions/v1/inbound-intake/form`
+
+const newId = () => {
+  try { return crypto.randomUUID() } catch { return '' }
+}
+
 /* `prefill` lets the assistant hand a visitor over with what they already
    said filled in. It is a defaultValue rather than a controlled value on
    purpose: the visitor must be able to edit or delete it before sending, and
@@ -27,9 +39,15 @@ export default function DiscoveryModal({ open, onClose, prefill = '' }) {
   const firstFieldRef = useRef(null)
   const dialogRef = useRef(null)
   const lastFocus = useRef(null)
+  /* When the form opened, so the intake can tell a person from a script
+     that submits in a blink; and one id per entry, so a retry is one row. */
+  const openedAt = useRef(0)
+  const entryId = useRef('')
 
   useEffect(() => {
     if (!open) return
+    openedAt.current = Date.now()
+    entryId.current = newId()
     lastFocus.current = document.activeElement
     document.body.style.overflow = 'hidden'
     const t = setTimeout(() => firstFieldRef.current?.focus(), 180)
@@ -76,33 +94,48 @@ export default function DiscoveryModal({ open, onClose, prefill = '' }) {
     setSending(true)
     track('form_submit')
     const fd = new FormData(form)
-    try {
-      const res = await fetch('https://api.web3forms.com/submit', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          access_key: WEB3FORMS_KEY,
-          subject: 'New Discovery Call Request — n.abl Website',
-          from_name: 'n.abl Website',
-          name: fd.get('fullName'),
-          business: fd.get('businessName'),
-          email: fd.get('email'),
-          business_type: fd.get('businessType'),
-          notes: fd.get('challenge'),
-        }),
-      })
-      const data = await res.json()
-      if (data.success) { track('form_success'); setDone(true) }
-      else {
-        track('form_error')
-        setError('Something went wrong. Email hello@nabl.agency and we’ll pick it up.')
-      }
-    } catch {
+
+    const toInbox = fetch('https://api.web3forms.com/submit', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        access_key: WEB3FORMS_KEY,
+        subject: 'New Discovery Call Request — n.abl Website',
+        from_name: 'n.abl Website',
+        name: fd.get('fullName'),
+        business: fd.get('businessName'),
+        email: fd.get('email'),
+        business_type: fd.get('businessType'),
+        notes: fd.get('challenge'),
+      }),
+    }).then(async (res) => Boolean((await res.json()).success))
+
+    const toCrm = fetch(INTAKE_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        id: entryId.current,
+        name: fd.get('fullName'),
+        business: fd.get('businessName'),
+        email: fd.get('email'),
+        business_type: fd.get('businessType'),
+        message: fd.get('challenge'),
+        page: window.location.pathname,
+        utm: landingTags(),
+        opened_ms: openedAt.current ? Date.now() - openedAt.current : null,
+      }),
+    }).then((res) => res.ok)
+
+    const [inbox, crm] = await Promise.allSettled([toInbox, toCrm])
+    const arrived = (inbox.status === 'fulfilled' && inbox.value) || (crm.status === 'fulfilled' && crm.value)
+    if (arrived) { track('form_success'); setDone(true) }
+    else {
       track('form_error')
-      setError('Couldn’t send just now. Email hello@nabl.agency and we’ll pick it up.')
-    } finally {
-      setSending(false)
+      setError(inbox.status === 'rejected' && crm.status === 'rejected'
+        ? 'Couldn’t send just now. Email hello@nabl.agency and we’ll pick it up.'
+        : 'Something went wrong. Email hello@nabl.agency and we’ll pick it up.')
     }
+    setSending(false)
   }
 
   return (

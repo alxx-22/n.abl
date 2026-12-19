@@ -14,6 +14,7 @@ import PhoneLine from '../components/PhoneLine.jsx'
 import SendDemo from '../components/SendDemo.jsx'
 import ContentView from '../components/ContentView.jsx'
 import DemosView from '../components/DemosView.jsx'
+import Inbox from '../components/crm/Inbox.jsx'
 import { SignIn, Dashboard as TeamSpace } from './Team.jsx'
 import {
   Logo, Field, Badge, EdgeCard, Reveal, ConfirmModal, useToast, Loading, Empty, Arrow,
@@ -90,12 +91,16 @@ const TYPES = ['SME', 'Multi-site', 'Back office heavy', 'Sales-led', 'Operation
    Lead gen: new businesses, argued for by the agents before anybody sees
    them. Nothing in it sends; a promoted lead is do_not_contact.
 
+   The inbox is what came in by the site's form, hello@ and bookings,
+   sorted before anybody reads it; nothing in it sends either.
+
    Content is the content engine's desk: nothing in it posts; approving is
    a person's. Demos are the demo server's team side (codes for prospects,
    and our own demo businesses). Clients is the team space: clients,
    quotes, projects, meetings, documents. */
 const VIEWS = [
   { id: 'home', label: 'Home' },
+  { id: 'inbox', label: 'Inbox', group: 'Sales' },
   { id: 'leads', label: 'Leads', group: 'Sales' },
   { id: 'contacts', label: 'Contacts', group: 'Sales' },
   { id: 'board', label: 'Pipeline', group: 'Sales' },
@@ -605,6 +610,9 @@ function Workspace({ sb, user, onSignedOut }) {
   }, [])
 
   /* ---------------- read path ---------------- */
+  /* Bumped when something outside this page made or changed leads on the
+     server (the inbox's "Make it a lead"), so the list is read again. */
+  const [leadsKey, setLeadsKey] = useState(0)
   useEffect(() => {
     let alive = true
     ;(async () => {
@@ -663,7 +671,20 @@ function Workspace({ sb, user, onSignedOut }) {
       }
     })()
     return () => { alive = false }
-  }, [sb, ownerFallback, handle, showToast])
+  }, [sb, ownerFallback, handle, showToast, leadsKey])
+
+  /* How many inbox messages need a person, for the sidebar and Home. The
+     inbox page keeps it current once it is open. A project without the
+     inbox's table yet simply shows none. */
+  const [inboxNeeds, setInboxNeeds] = useState(0)
+  useEffect(() => {
+    let alive = true
+    sb.from('inbound_message').select('id, tier').eq('status', 'new').limit(500)
+      .then(({ data, error }) => {
+        if (alive && !error) setInboxNeeds((data || []).filter((m) => m.tier === 'hot' || m.tier === 'warm').length)
+      }, () => { /* no table yet, or offline: nothing to count */ })
+    return () => { alive = false }
+  }, [sb])
 
   /* Adopt orphaned records from earlier builds onto the signed-in user. */
   useEffect(() => {
@@ -825,7 +846,7 @@ function Workspace({ sb, user, onSignedOut }) {
   ]), [leads])
 
   /* The views laid out as a list and a record that fill the window. */
-  const fits = view === 'argument' || view === 'leadgen' || view === 'content' || view === 'demos'
+  const fits = view === 'inbox' || view === 'argument' || view === 'leadgen' || view === 'content' || view === 'demos'
 
   /* A count clicked anywhere lands on exactly the leads it counted. */
   const jump = useCallback((fn, label) => {
@@ -891,7 +912,7 @@ function Workspace({ sb, user, onSignedOut }) {
         views={VIEWS}
         view={view}
         onView={setView}
-        counts={{ leads: leads.length }}
+        counts={{ leads: leads.length, inbox: inboxNeeds }}
         user={user}
         onSignOut={async () => { try { await sb.auth.signOut() } catch { /* already gone */ } onSignedOut() }}
         onCreate={() => setAddOpen(true)}
@@ -918,6 +939,17 @@ function Workspace({ sb, user, onSignedOut }) {
               onJump={jump}
               onView={setView}
               onCreate={() => setAddOpen(true)}
+              inboxNeeds={inboxNeeds}
+            />
+          )}
+
+          {view === 'inbox' && (
+            <Inbox
+              leads={leads}
+              onOpenLead={openLead}
+              onMove={moveLead}
+              onLeadsChanged={() => setLeadsKey((k) => k + 1)}
+              onCounts={setInboxNeeds}
             />
           )}
 

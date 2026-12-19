@@ -291,7 +291,8 @@ async function run() {
 
       // Clicking a count has to land on exactly those leads.
       const jumped = await page.evaluate(() => {
-        const b = document.querySelector('.crm-funnel__row:not(:disabled), .crm-queue__row')
+        // The inbox's row goes to the Inbox, not to leads: it is checked in INBOX.
+        const b = document.querySelector('.crm-funnel__row:not(:disabled), .crm-queue:not(.crm-queue--inbox) .crm-queue__row')
         if (!b) return null
         b.click()
         return true
@@ -1125,6 +1126,199 @@ async function run() {
     page.on('pageerror', (e) => errs.push(e.message))
     check('no runtime errors at phone width', errs.length === 0, errs.join('; '))
     await page.close()
+  }
+
+  /* ---------------- INBOX ----------------
+     What came in by the form, hello@ and bookings (crm/Inbox.jsx), sorted
+     before anyone reads it. Tested: that the sorting shows with its
+     reasons, that a message becomes a lead and the list is read again,
+     that a reply is drafted to copy and never sent, and that a person's
+     "done" is what takes a message out of Needs you. */
+  {
+    const db = makeDb()
+    const log = []
+    const ctx = await browser.newContext({ viewport: { width: 1440, height: 1000 } })
+    await ctx.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: BASE })
+    const page = await ctx.newPage()
+    const errors = []
+    page.on('pageerror', (e) => errors.push(e.message))
+    const outbound = []
+    page.on('request', (r) => { if (/api\.resend\.com|inbound-intake\/(email|booking)/.test(r.url())) outbound.push(r.url()) })
+    await installMock(page, { db, log, password: PASSWORD })
+    results.push('\nINBOX')
+
+    await page.goto(`${BASE}/crm`, { waitUntil: 'networkidle' })
+    await page.fill('input[type=email]', 'alex@nabl.agency')
+    await page.fill('input[type=password]', PASSWORD)
+    await page.click('button.btn--accent')
+    await page.waitForTimeout(1800)
+    const text = () => page.evaluate(() => document.body.innerText)
+    const clickText = async (sel, label) => {
+      const hit = await page.evaluate(([q, l]) => {
+        const b = [...document.querySelectorAll(q)].find((x) => x.textContent.trim().startsWith(l))
+        if (b) b.click()
+        return Boolean(b)
+      }, [sel, label])
+      await page.waitForTimeout(700)
+      return hit
+    }
+
+    const navCount = await page.evaluate(() => [...document.querySelectorAll('.crm-nav .crm-view')].find((b) => b.textContent.trim().startsWith('Inbox'))?.textContent || '')
+    check('the sidebar has an Inbox, counting what needs a person', /^Inbox\s*2$/.test(navCount.trim()), navCount)
+    const home = await text()
+    check('Home puts the inbox first in What needs you', /2\s*Messages in the inbox/.test(home) && /hot or warm, not dealt with yet/.test(home))
+
+    check('the Inbox opens from the sidebar', await clickText('.crm-nav .crm-view', 'Inbox'))
+    check('and it is in the address', /[?&]view=inbox\b/.test(page.url()), page.url())
+    let shown = await text()
+    const counts = await page.evaluate(() => document.querySelector('.ib .ol-counts')?.innerText || '')
+    check('it counts what needs you and says what is only partly on', /2\s*need you/i.test(counts) && /Partly on/i.test(counts), counts.replace(/\s+/g, ' '))
+    check('it says what is not switched on yet, and why', /Mail to hello@ is not connected yet/.test(shown) || await page.evaluate(() => /Mail to hello@ is not connected yet/.test(document.querySelector('.ib-off')?.textContent || '')))
+    check('Needs you holds the hot and warm messages only', /Priya Shah, Shah & Co Accountants/.test(shown) && /Lucius Fox/.test(shown) && !/Dan Moore/.test(shown) && !/SEO King/.test(shown))
+
+    await clickText('.ws .ol-list .crm-leadbtn', 'Priya Shah')
+    shown = await text()
+    check('a message shows why it was sorted hot', /Hot · 86/.test(shown) && /Mentions spreadsheets and reports/.test(shown) && /Has a deadline/.test(shown))
+    check('and which campaign link brought them', /linkedin · social · c0042/.test(shown))
+    check('and that no confirmation went, and why', /No confirmation was sent: mail is not set up \(MAIL_API_KEY\)/.test(shown))
+    check('a message with no lead offers to make one', /Not linked to a lead/.test(shown) && await page.isVisible('.ib-lead button:has-text("Make it a lead")'))
+
+    const leadsBefore = db.sales_leads.length
+    await page.locator('.ib-lead button', { hasText: 'Make it a lead' }).click()
+    await page.waitForTimeout(1500)
+    shown = await text()
+    const made = db.sales_leads.at(-1)
+    check('Make it a lead files one lead, as an inbound enquiry', db.sales_leads.length === leadsBefore + 1 && made.source === 'inbound_enquiry' && made.marketing_status === 'do_not_contact', JSON.stringify(made))
+    check('the leads are read again, so the new lead is linked on screen', /Shah & Co Accountants\s*is at New Lead, made from this message/.test(shown), shown.slice(0, 400))
+
+    await clickText('.ws-tabs .tab', 'Reply')
+    shown = await text()
+    const draft = await page.inputValue('.ib-draft')
+    check('the reply is drafted by first name, on their topic', /^Hi Priya,/.test(draft) && /spreadsheets and reports/.test(draft), draft.slice(0, 120))
+    check('it says nothing is sent from here', /Nothing is sent from here/.test(shown))
+    await page.locator('.ib-reply button', { hasText: 'Copy the reply' }).click()
+    await page.waitForTimeout(400)
+    const clip = await page.evaluate(() => navigator.clipboard.readText().catch(() => ''))
+    check('Copy the reply puts the draft on the clipboard', clip === draft && /Copied the reply/.test(await text()))
+    check('there is no mailto link to send it with', (await page.$$eval('a[href^="mailto:"]', (as) => as.length)) === 0)
+
+    await page.locator('.ws-bar__actions button', { hasText: 'Done' }).click()
+    await page.waitForTimeout(1200)
+    check('Done is saved by the inbox function', log.some((l) => l === 'RPC inbound_handle in-1 done') && db.inbound_message.find((m) => m.id === 'in-1').status === 'done')
+    const after = await page.evaluate(() => document.querySelector('.ib .ol-counts')?.innerText || '')
+    check('and it leaves Needs you', /1\s*need you/i.test(after), after.replace(/\s+/g, ' '))
+
+    await clickText('.ws .ol-list .crm-leadbtn', 'Lucius Fox')
+    shown = await text()
+    check('a reply from a known contact is linked to their lead', /Wayne Logistics\s*is at Meeting Scheduled, matched by email address/.test(shown))
+    await page.locator('.ib-lead button', { hasText: 'Open the lead' }).click()
+    await page.waitForTimeout(900)
+    check('Open the lead goes to the lead record', /[?&]view=leads\b/.test(page.url()) && /[?&]lead=lead-1\b/.test(page.url()), page.url())
+    await page.goBack()
+    await page.waitForTimeout(900)
+
+    await clickText('.crm-nav .crm-view', 'Inbox')
+    await clickText('.ib .ol-filters .crm-view', 'Not a lead')
+    await clickText('.ws .ol-list .crm-leadbtn', 'Dan Moore')
+    await clickText('.ws-tabs .tab', 'Reply')
+    check('a job seeker gets a kind no, not a sales call', /not hiring at the moment/.test(await page.inputValue('.ib-draft').catch(() => '')))
+    await clickText('.ib .ol-filters .crm-view', 'Spam')
+    await clickText('.ws .ol-list .crm-leadbtn', 'SEO King')
+    shown = await text()
+    check('spam is kept out of the way, and says for how long', /Spam is kept for 30 days/.test(shown) && !(await page.isVisible('.ib-lead button:has-text("Make it a lead")')))
+
+    check('nothing in the inbox sends mail or files mail itself', outbound.length === 0, outbound.join(', '))
+    check('no runtime errors', errors.length === 0, errors[0])
+    await ctx.close()
+
+    /* On a phone the list and the message are never stacked. */
+    const phone = await browser.newPage({ viewport: { width: 390, height: 844 } })
+    const perrs = []
+    phone.on('pageerror', (e) => perrs.push(e.message))
+    await installMock(phone, { db: makeDb(), password: PASSWORD })
+    await phone.goto(`${BASE}/crm?view=inbox`, { waitUntil: 'networkidle' })
+    await phone.fill('input[type=email]', 'alex@nabl.agency')
+    await phone.fill('input[type=password]', PASSWORD)
+    await phone.click('button.btn--accent')
+    await phone.waitForTimeout(1800)
+    await phone.goto(`${BASE}/crm?view=inbox`, { waitUntil: 'networkidle' })
+    await phone.waitForTimeout(1200)
+    await phone.locator('.ws .ol-list .crm-leadbtn').first().click()
+    await phone.waitForTimeout(600)
+    const listHidden = await phone.evaluate(() => getComputedStyle(document.querySelector('.ws__list')).display === 'none')
+    check('on a phone, picking a message shows it in place of the list', listHidden && await phone.isVisible('.ws-back'))
+    await phone.locator('.ws-back').click()
+    await phone.waitForTimeout(500)
+    check('and back shows the list again', await phone.isVisible('.ws .ol-list'))
+    check('no runtime errors at phone width', perrs.length === 0, perrs.join('; '))
+    await phone.close()
+  }
+
+  /* ---------------- SITE FORM ----------------
+     The enquiry form posts twice: to Web3Forms, which emails hello@ as it
+     always has, and to the intake, which files it in the CRM. Either
+     arriving is a success to the visitor; both failing says so. */
+  {
+    const intake = []
+    const page = await browser.newPage({ viewport: { width: 1280, height: 900 } })
+    const errors = []
+    page.on('pageerror', (e) => errors.push(e.message))
+    let mailed = 0
+    await installMock(page, { db: makeDb(), intake })
+    await page.route('**/api.web3forms.com/**', (route) => { mailed++; route.fulfill({ status: 200, contentType: 'application/json', body: '{"success":true}' }) })
+    results.push('\nSITE FORM')
+
+    await page.goto(`${BASE}/?utm_source=linkedin&utm_medium=social&utm_campaign=c0042&fbclid=xyz`, { waitUntil: 'networkidle' })
+    await page.locator('.hero .btn--primary').first().click()
+    await page.waitForTimeout(400)
+    await page.fill('#d-name', 'Priya Shah')
+    await page.fill('#d-business', 'Shah & Co')
+    await page.fill('#d-email', 'priya@shahco.example')
+    await page.selectOption('#d-type', { index: 1 })
+    await page.fill('#d-challenge', 'Month-end reports in Excel take three days.')
+    await page.waitForTimeout(2600)
+    await page.locator('.dmodal__form button[type=submit]').click()
+    await page.waitForTimeout(1200)
+    const body = intake[0] || {}
+    check('the entry reaches the CRM intake as well as the mailbox', mailed === 1 && intake.length === 1 && body.email === 'priya@shahco.example' && body.name === 'Priya Shah')
+    check('with the campaign tags it landed with, and nothing else from the address', body.utm?.utm_campaign === 'c0042' && body.utm?.utm_source === 'linkedin' && !JSON.stringify(body).includes('fbclid'), JSON.stringify(body.utm))
+    check('with how long the form was open, and an id so a retry is one entry', Number(body.opened_ms) >= 2500 && /^[0-9a-f-]{36}$/.test(body.id || ''), `${body.opened_ms} ${body.id}`)
+    check('the visitor is told it arrived', /on the list/i.test(await page.evaluate(() => document.body.innerText)))
+    check('no runtime errors', errors.length === 0, errors[0])
+    await page.close()
+
+    /* The mailbox route down, the intake up: still a success. */
+    const p2 = await browser.newPage({ viewport: { width: 1280, height: 900 } })
+    const intake2 = []
+    await installMock(p2, { db: makeDb(), intake: intake2 })
+    await p2.route('**/api.web3forms.com/**', (route) => route.abort())
+    await p2.goto(`${BASE}/`, { waitUntil: 'networkidle' })
+    await p2.locator('.hero .btn--primary').first().click()
+    await p2.waitForTimeout(400)
+    await p2.fill('#d-name', 'Sam')
+    await p2.fill('#d-business', 'Sam Ltd')
+    await p2.fill('#d-email', 'sam@samltd.example')
+    await p2.selectOption('#d-type', { index: 1 })
+    await p2.locator('.dmodal__form button[type=submit]').click()
+    await p2.waitForTimeout(1200)
+    check('if the mailbox route fails, the CRM copy is enough', intake2.length === 1 && /on the list/i.test(await p2.evaluate(() => document.body.innerText)))
+    await p2.close()
+
+    /* Both down: the visitor is told to email instead. */
+    const p3 = await browser.newPage({ viewport: { width: 1280, height: 900 } })
+    await installMock(p3, { db: makeDb(), intakeDown: true })
+    await p3.route('**/api.web3forms.com/**', (route) => route.abort())
+    await p3.goto(`${BASE}/`, { waitUntil: 'networkidle' })
+    await p3.locator('.hero .btn--primary').first().click()
+    await p3.waitForTimeout(400)
+    await p3.fill('#d-name', 'Sam')
+    await p3.fill('#d-business', 'Sam Ltd')
+    await p3.fill('#d-email', 'sam@samltd.example')
+    await p3.selectOption('#d-type', { index: 1 })
+    await p3.locator('.dmodal__form button[type=submit]').click()
+    await p3.waitForTimeout(1200)
+    check('if both fail, the visitor is told to email hello@', /Email hello@nabl\.agency/.test(await p3.evaluate(() => document.querySelector('.auth-error')?.textContent || '')))
+    await p3.close()
   }
 
   /* ---------------- SITE ASSISTANT ----------------

@@ -84,7 +84,82 @@ export function makeDb() {
     }],
     sales_activities: [],
     sales_pipeline_events: [], sales_email_drafts: [],
+    /* What the intake filed (inbound-intake, 202612191200_inbound_intake).
+       One of each thing the inbox has to tell apart: a hot enquiry with no
+       lead yet, a reply from a known contact, a job seeker, spam, and a
+       cold enquiry already dealt with. */
+    inbound_message: [
+      { id: 'in-1', channel: 'form', external_id: 'form:1', received_at: new Date(Date.now() - 2 * 3600e3).toISOString(),
+        from_name: 'Priya Shah', from_email: 'priya@shahco.example', from_phone: null, company: 'Shah & Co Accountants',
+        subject: 'Enquiry from the site', body: 'We rebuild the same month-end reports in Excel every month and it takes two of us three days. We need it sorted before year end.',
+        meta: { page: '/', business_type: 'Professional services', utm: { utm_source: 'linkedin', utm_medium: 'social', utm_campaign: 'c0042' } },
+        kind: 'enquiry', tier: 'hot', score: 86, reasons: ['Mentions spreadsheets and reports', 'Has a deadline or says it is urgent', 'Business email address'],
+        lead_id: null, matched_by: 'none', status: 'new', handled_at: null,
+        confirmation: 'skipped', confirmation_note: 'mail is not set up (MAIL_API_KEY)', confirmed_at: null },
+      { id: 'in-2', channel: 'email', external_id: '<r1@waynelogistics.example>', received_at: new Date(Date.now() - 26 * 3600e3).toISOString(),
+        from_name: 'Lucius Fox', from_email: 'lucius@waynelogistics.example', from_phone: null, company: null,
+        subject: 'Re: The delivery bookings', body: 'Thanks Alex, Thursday works. Could you bring the example of the booking form?',
+        meta: {}, kind: 'reply', tier: 'warm', score: 65, reasons: ['A reply from a contact we know'],
+        lead_id: 'lead-1', matched_by: 'contact_email', status: 'new', handled_at: null,
+        confirmation: 'not_needed', confirmation_note: null, confirmed_at: null },
+      { id: 'in-3', channel: 'email', external_id: '<j1@gmail.example>', received_at: new Date(Date.now() - 50 * 3600e3).toISOString(),
+        from_name: 'Dan Moore', from_email: 'dan.moore@gmail.example', from_phone: null, company: null,
+        subject: 'Junior developer role', body: 'Hi, I am looking for a junior developer role and attach my CV.',
+        meta: {}, kind: 'job_seeker', tier: 'not_a_lead', score: 5, reasons: ['Looking for a job'],
+        lead_id: null, matched_by: 'none', status: 'new', handled_at: null,
+        confirmation: 'not_needed', confirmation_note: null, confirmed_at: null },
+      { id: 'in-4', channel: 'form', external_id: 'form:4', received_at: new Date(Date.now() - 3 * 3600e3).toISOString(),
+        from_name: 'SEO King', from_email: 'win@cheap-links.example', from_phone: null, company: null,
+        subject: 'Enquiry from the site', body: 'Get 10,000 backlinks today!!! Guaranteed page one.',
+        meta: {}, kind: 'spam', tier: 'spam', score: 0, reasons: ['Looks like spam'],
+        lead_id: null, matched_by: 'none', status: 'ignored', handled_at: null,
+        confirmation: 'not_needed', confirmation_note: null, confirmed_at: null },
+      { id: 'in-5', channel: 'form', external_id: 'form:5', received_at: new Date(Date.now() - 120 * 3600e3).toISOString(),
+        from_name: 'Tom', from_email: 'tom@hotmail.example', from_phone: null, company: null,
+        subject: 'Enquiry from the site', body: 'how much',
+        meta: {}, kind: 'enquiry', tier: 'cold', score: 30, reasons: ['Very short'],
+        lead_id: null, matched_by: 'none', status: 'done', handled_at: new Date(Date.now() - 100 * 3600e3).toISOString(),
+        confirmation: 'sent', confirmation_note: null, confirmed_at: new Date(Date.now() - 119 * 3600e3).toISOString() },
+    ],
   }
+}
+
+/* The inbox's three team functions, as the database does them. Not the
+   ingest: that is the intake's, and check-inbound-schema.mjs proves it. */
+function inboundRpc(db, name, body, { signedIn, log, nextId }) {
+  if (!signedIn) return { status: 401, body: { code: '42501', message: 'permission denied' } }
+  const m = db.inbound_message.find((x) => x.id === body.p_id)
+  if (!m) return { status: 400, body: { code: 'P0001', message: 'No such message.' } }
+  if (name === 'inbound_handle') {
+    if (!['new', 'done', 'ignored'].includes(body.p_status)) return { status: 400, body: { code: '23514', message: 'status must be new, done or ignored' } }
+    m.status = body.p_status
+    m.handled_at = body.p_status === 'new' ? null : new Date().toISOString()
+    log.push(`RPC inbound_handle ${m.id} ${m.status}`)
+    return { status: 200, body: null }
+  }
+  if (name === 'inbound_link') {
+    if (!db.sales_leads.some((l) => l.id === body.p_lead)) return { status: 400, body: { code: 'P0001', message: 'No such lead.' } }
+    m.lead_id = body.p_lead; m.matched_by = 'by_hand'
+    log.push(`RPC inbound_link ${m.id} ${m.lead_id}`)
+    return { status: 200, body: null }
+  }
+  if (name === 'inbound_make_lead') {
+    if (m.lead_id) return { status: 200, body: m.lead_id }
+    if (m.tier === 'spam') return { status: 400, body: { code: 'P0001', message: 'Spam is not made into a lead.' } }
+    const id = `lead-in-${nextId()}`
+    const now = new Date().toISOString()
+    db.sales_leads.push({
+      id, company: m.company || m.from_name || m.from_email, website: null, lead_score: m.score, status: 'New Lead',
+      source: 'inbound_enquiry', source_detail: m.channel === 'form' ? 'Site form' : 'Email to hello@nabl.agency',
+      privacy_notice_status: 'not_required', marketing_status: 'do_not_contact', lawful_basis: 'unassessed',
+      subscriber_type: 'unknown', opt_out: false, created_at: now, updated_at: now,
+    })
+    if (m.from_email) db.sales_contacts.push({ id: `c-${id}`, lead_id: id, name: m.from_name, email: m.from_email, confidence: 90, created_at: now })
+    m.lead_id = id; m.matched_by = 'new_lead'
+    log.push(`RPC inbound_make_lead ${m.id} ${id}`)
+    return { status: 200, body: id }
+  }
+  return { status: 404, body: { message: `no function ${name}` } }
 }
 
 const TEAM_USER = {
@@ -252,6 +327,15 @@ export async function installMock(page, opts = {}) {
           id: c.id, business_name: c.business_name, contact_name: c.contact_name,
           contact_email: c.contact_email, created_at: c.created_at,
         }))) })
+    }
+
+    const irpc = url.match(/\/rest\/v1\/rpc\/(inbound_[a-z_]+)/)
+    if (irpc) {
+      let body = {}
+      try { body = JSON.parse(req.postData() || '{}') } catch {}
+      const signedIn = (req.headers()['authorization'] || '').includes('mock-access-token')
+      const r = inboundRpc(db, irpc[1], body, { signedIn, log, nextId: () => idSeq++ })
+      return route.fulfill({ status: r.status, headers: CORS, contentType: 'application/json', body: JSON.stringify(r.body) })
     }
 
     /* The content_ functions refuse as the database does (mock-content.mjs). */
@@ -453,6 +537,34 @@ export async function installMock(page, opts = {}) {
       })
     }
     return reply(400, { error: 'Unknown action.' })
+  })
+
+  // ---------- Edge function: inbound-intake ----------
+  /* A stand-in for supabase/functions/inbound-intake (its routes are
+     tested on their own by check-inbound.mjs). The form route keeps what
+     the site sent in opts.intake, so a test can check the entry reached
+     the CRM as well as Web3Forms; opts.intakeDown makes it fail. */
+  await page.route('**/functions/v1/inbound-intake/**', async (route) => {
+    const req = route.request()
+    if (req.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: CORS, body: '' })
+    const r = new URL(req.url()).pathname.split('/').pop()
+    let body = {}
+    try { body = JSON.parse(req.postData() || '{}') } catch {}
+    const reply = (status, data) => route.fulfill({ status, headers: CORS, contentType: 'application/json', body: JSON.stringify(data) })
+    log.push(`FN inbound-intake/${r}`)
+    if (r === 'form') {
+      if (opts.intakeDown) return reply(500, { error: 'Could not file that just now.' })
+      opts.intake?.push(body)
+      return reply(200, { ok: true })
+    }
+    if (r === 'status') {
+      return reply(200, opts.intakeStatus || {
+        form: true, email: false, booking: false,
+        confirmations: { on: false, reason: 'No mail key yet: add MAIL_API_KEY to switch confirmations on.' },
+        booking_url: '', whatsapp: false,
+      })
+    }
+    return reply(404, { error: 'No such route.' })
   })
 
   // ---------- Storage ----------

@@ -47,7 +47,7 @@ export function pipelineQueue(leads, now = Date.now()) {
   ].filter((q) => q.n > 0)
 }
 
-export default function Home({ leads, loading, userName, stages, onOpenLead, onJump, onView, onCreate }) {
+export default function Home({ leads, loading, userName, stages, onOpenLead, onJump, onView, onCreate, inboxNeeds = 0 }) {
   const m = useMemo(() => {
     const now = Date.now()
     const count = (fn) => leads.filter(fn).length
@@ -109,8 +109,22 @@ export default function Home({ leads, loading, userName, stages, onOpenLead, onJ
             <div className="crm-home__main">
               <section className="crm-card" aria-label="What needs you">
                 <header className="crm-card__head"><h2 className="crm-card__title">What needs you</h2></header>
+                {inboxNeeds > 0 && (
+                  <ul className="crm-queue crm-queue--inbox">
+                    <li>
+                      <button type="button" className="crm-queue__row crm-queue__row--urgent" onClick={() => onView('inbox')}>
+                        <span className="crm-queue__n">{inboxNeeds}</span>
+                        <span className="crm-queue__label">
+                          {inboxNeeds === 1 ? 'Message in the inbox' : 'Messages in the inbox'}
+                          <em className="crm-queue__note">hot or warm, not dealt with yet</em>
+                        </span>
+                        <span className="crm-queue__go" aria-hidden="true"><Arrow /></span>
+                      </button>
+                    </li>
+                  </ul>
+                )}
                 {m.queue.length === 0 ? (
-                  <p className="dim crm-hint">Nothing waiting. Everything is either sent or parked.</p>
+                  inboxNeeds > 0 ? null : <p className="dim crm-hint">Nothing waiting. Everything is either sent or parked.</p>
                 ) : (
                   <ul className="crm-queue">
                     {m.queue.map((q) => (

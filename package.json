@@ -34,6 +34,8 @@
     "test:content-schema": "node scripts/check-content-schema.mjs",
     "test:team-only": "node scripts/check-team-only.mjs",
     "test:summarise": "node scripts/check-crm-summarise.mjs",
+    "test:inbound": "node scripts/check-inbound.mjs && node scripts/check-inbox-view.mjs && node scripts/check-worker-email.mjs",
+    "test:inbound-schema": "node scripts/check-inbound-schema.mjs",
     "content:brand": "node scripts/build-content-brand.mjs",
     "test:css": "node scripts/check-css-tokens.mjs",
     "test:headers": "node scripts/check-headers.mjs",
@@ -48,6 +50,7 @@
   "dependencies": {
     "@supabase/supabase-js": "2.106.2",
     "lenis": "1.3.27",
+    "postal-mime": "^4.2.1",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
     "react-router-dom": "^6.26.2"

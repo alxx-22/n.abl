@@ -1,0 +1,88 @@
+/* ============================================================
+   Inbox — what came in by form, hello@ and booking (crm/Inbox.jsx).
+
+   Built on the outreach log's pieces (.ol, .ol-counts, .ol-filters,
+   .ol-list, .ol-tag) and the workspace layout (.ws); only what those do
+   not cover is here, under .ib-.
+   ============================================================ */
+
+.ib > .ol-counts, .ib > .ol-filters, .ib > .ib-off, .ib > .ib-said { flex: none; }
+
+/* How a message was sorted, on .ol-tag's marker (crm.css). Hot and warm
+   both need a person, so both are ember, hot with the full marker. Cold
+   keeps .ol-tag's grey; not a lead and spam step back. The word is always
+   there, so the colour is never the only cue. */
+.ib .ib-tag--hot { --tag: var(--ember-400); color: var(--ember-300); }
+.ib .ib-tag--warm { --tag: rgba(var(--ember-rgb), 0.5); color: var(--ember-300); }
+.ib .ib-tag--cold { --tag: rgba(var(--cream-rgb), 0.35); color: var(--cream-400); }
+.ib .ib-tag--not_a_lead,
+.ib .ib-tag--spam { --tag: transparent; color: var(--cream-600); }
+
+/* The first words of a message, one line, under the sender. */
+.ib .ib-line {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--t-sm);
+  color: var(--cream-300);
+  max-width: 100%;
+}
+/* Dealt with: the name steps down a shade, the row stays readable. */
+.ib .ib-row--handled .ol-list__name { color: var(--cream-300); }
+
+/* What is not switched on yet, folded away once read. */
+.ib-off {
+  border: 1px solid var(--crm-edge);
+  border-radius: var(--r-md, 10px);
+  background: var(--crm-surface-fill);
+  padding: var(--s-2) var(--s-4);
+  font-size: var(--t-sm);
+  color: var(--cream-300);
+}
+.ib-off summary { cursor: pointer; color: var(--cream-200); min-height: 24px; display: flex; align-items: center; }
+.ib-off ul { margin: var(--s-2) 0; padding-left: 1.1rem; display: grid; gap: var(--s-1); }
+
+/* ---------- a message ---------- */
+.ib-record { display: grid; gap: var(--s-5); align-content: start; }
+.ib-small { font-size: var(--t-sm); line-height: 1.6; margin: 0; }
+
+.ib-why h4, .ib-message h4 { margin: 0 0 var(--s-2); font-size: var(--t-base); font-weight: 500; color: var(--cream-100); }
+.ib-why ul { margin: 0; padding-left: 1.1rem; display: grid; gap: var(--s-1); font-size: var(--t-sm); color: var(--cream-300); }
+
+.ib-lead {
+  border: 1px solid var(--crm-edge);
+  border-radius: var(--r-md, 10px);
+  background: var(--crm-inset);
+  padding: var(--s-3) var(--s-4);
+  display: grid; gap: var(--s-2);
+}
+.ib-lead p { margin: 0; }
+.ib-lead b { color: var(--cream-100); font-weight: 500; }
+.ib-lead__actions { display: flex; flex-wrap: wrap; gap: var(--s-2); align-items: center; }
+.ib-link select { min-height: 36px; padding: 0 var(--s-3); max-width: 16rem; }
+
+.ib-from { margin-bottom: var(--s-3); }
+/* The message as it was written: its own line breaks, never a wall. */
+.ib-body {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.65;
+  color: var(--cream-200);
+  background: var(--crm-field);
+  border: 1px solid var(--crm-edge);
+  border-radius: var(--r-md, 10px);
+  padding: var(--s-4);
+  max-width: 46rem;
+}
+
+/* A confirmation that failed is an error; one skipped or not needed is
+   only information. */
+.ib-confirm { color: var(--cream-400); }
+.ib-confirm--sent { color: var(--ice-300); }
+.ib-confirm--failed { color: var(--danger); }
+
+/* ---------- the reply ---------- */
+.ib-reply { display: grid; gap: var(--s-4); max-width: 46rem; }
+.ib-subject { color: var(--cream-100); }
+.ib-draft { resize: vertical; }

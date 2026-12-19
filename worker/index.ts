@@ -14,9 +14,14 @@
 
    Static assets are matched before this script runs, so every real file is
    served without touching it. Only /api/* reaches here.
+
+   One addition, and it holds nothing that reads: the email handler (email.mjs)
+   hands each forwarded copy of mail to hello@ on to the inbound-intake
+   function, with a secret that lets it file a message and do nothing else.
 */
 
 import { KNOWLEDGE, KNOWLEDGE_SECTIONS } from './knowledge.generated'
+import { handleEmail } from './email.mjs'
 
 interface Env {
   /* Gemini, the main path (2026-12). A plain Worker secret (Settings →
@@ -42,6 +47,13 @@ interface Env {
   /* Shared with the demo server (its DEMO_PROXY_SECRET), so it can trust the
      visitor address this script passes on. A Worker secret, not a var. */
   DEMO_PROXY_SECRET?: string
+
+  /* Mail for the team (email.mjs): where a copy of each message to hello@ is
+     handed on, and the secret the inbound-intake function expects with it.
+     INTAKE_URL is a var in wrangler.jsonc; INTAKE_SECRET a Worker secret.
+     Either missing, mail is not handed on and nothing else changes. */
+  INTAKE_URL?: string
+  INTAKE_SECRET?: string | { get: () => Promise<string> }
 }
 
 /* nabl.agency/demo/* belongs to the demo server: the key entry, the builder,
@@ -591,5 +603,11 @@ export default {
       }
     }
     return json({ reply: SORRY, intent: 'unknown' }, 200, origin, timed())
+  },
+
+  /* Cloudflare Email Routing delivers mail for the intake address here. It
+     never rejects: see email.mjs for why. */
+  async email(message: { from: string; to: string; raw: ReadableStream }, env: Env): Promise<void> {
+    await handleEmail(message, env)
   },
 }
