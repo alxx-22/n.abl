@@ -78,10 +78,11 @@
   overflow-y: auto;
   padding-right: var(--s-2);
 }
-/* A row in a list is a pane of the espresso glass over the ground's light.
-   The one picked keeps the amber hairline, n.abl's mark for the thing in
-   hand, and lost the amber glow it had: a list read all day should not
-   shine. */
+/* A row in a list is a surface, one step up from the ground (the ladder:
+   .crm-app, end of this file). The one picked is tinted amber under its
+   amber hairline, n.abl's mark for the thing in hand, with no glow: a
+   list read all day should not shine. No blur: the ground under a row is
+   flat, and a hundred and fifty blurred rows cost a scroll its smoothness. */
 .crm-leadbtn {
   display: block;
   width: 100%;
@@ -89,20 +90,18 @@
   text-align: left;
   padding: var(--s-4);
   border-radius: 14px;
-  background: rgba(var(--bg-alt-rgb), 0.72);
-  -webkit-backdrop-filter: blur(10px);
-  backdrop-filter: blur(10px);
-  border: 1px solid var(--line);
+  background: var(--crm-surface-fill);
+  border: 1px solid var(--crm-edge);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
   transition: border-color var(--dur) var(--ease), background var(--dur) var(--ease);
 }
 .crm-leadbtn:hover {
-  border-color: rgba(var(--cream-rgb), 0.2);
-  background: linear-gradient(rgba(var(--cream-rgb), 0.03), rgba(var(--cream-rgb), 0.03)), rgba(var(--bg-alt-rgb), 0.72);
+  border-color: var(--crm-edge-strong);
+  background: var(--crm-surface-hover-fill);
 }
 .crm-leadbtn--active, .crm-leadbtn--active:hover {
-  border-color: rgba(var(--accent-rgb), 0.5);
-  background: linear-gradient(rgba(var(--cream-rgb), 0.05), rgba(var(--cream-rgb), 0.05)), rgba(var(--bg-alt-rgb), 0.78);
+  border-color: var(--crm-picked-edge);
+  background: var(--crm-picked-surface);
 }
 /* Regular, as the brand sets a card's title: Manjari has no 600, and the
    Bold it stood in for made a column of names shout. */
@@ -125,6 +124,9 @@
   font-size: var(--t-sm);
   color: var(--cream-600);
 }
+/* The picked card's amber wash lifts its ground enough to take cream-600
+   under 4.5:1 (4.3 measured), so its second line steps up a shade. */
+.crm-leadbtn--active .crm-leadbtn__meta { color: var(--cream-400); }
 .crm-leadbtn__tags { display: flex; flex-wrap: wrap; gap: var(--s-2); margin-top: var(--s-3); }
 
 /* ---------- Lead detail ---------- */
@@ -152,8 +154,8 @@
   display: grid;
   place-items: center;
   border-radius: 14px;
-  border: 1px solid rgba(var(--cream-rgb), 0.18);
-  background: rgba(var(--cream-rgb), 0.04);
+  border: 1px solid var(--crm-edge-strong);
+  background: var(--crm-surface-fill);
   font-family: var(--font-display);
   font-weight: 400;
   font-size: var(--t-xl);
@@ -253,13 +255,11 @@
   flex-direction: column;
   padding: var(--s-3);
   border-radius: 18px;
-  background: rgba(var(--bg-alt-rgb), 0.62);
-  -webkit-backdrop-filter: blur(10px);
-  backdrop-filter: blur(10px);
-  border: 1px solid var(--line);
+  background: var(--crm-surface-fill);
+  border: 1px solid var(--crm-edge);
   transition: border-color var(--dur) var(--ease), background var(--dur) var(--ease);
 }
-.crm-stage--over { border-color: rgba(var(--accent-rgb), 0.6); background: linear-gradient(rgba(var(--accent-rgb), 0.05), rgba(var(--accent-rgb), 0.05)), rgba(var(--bg-alt-rgb), 0.62); }
+.crm-stage--over { border-color: var(--crm-picked-edge); background: var(--crm-picked-surface); }
 .crm-stage__head {
   display: flex;
   align-items: baseline;
@@ -293,12 +293,13 @@
   padding: var(--s-3);
   margin-bottom: var(--s-2);
   border-radius: 12px;
-  background: rgba(var(--cream-rgb), 0.045);
-  border: 1px solid var(--line);
+  /* A step up from its column, so a card never melts into it. */
+  background: var(--crm-inset);
+  border: 1px solid var(--crm-edge);
   cursor: grab;
-  transition: border-color var(--dur-fast) var(--ease), opacity var(--dur-fast) var(--ease);
+  transition: border-color var(--dur-fast) var(--ease), background var(--dur-fast) var(--ease), opacity var(--dur-fast) var(--ease);
 }
-.crm-deal:hover { border-color: rgba(var(--cream-rgb), 0.22); }
+.crm-deal:hover { border-color: var(--crm-edge-strong); background: var(--crm-inset-hover); }
 .crm-deal--dragging { opacity: 0.45; }
 .crm-deal__name {
   display: block;
@@ -307,14 +308,14 @@
   font-size: var(--t-sm);
   color: var(--cream-100);
 }
-.crm-deal__meta { display: block; font-size: var(--t-xs); color: var(--cream-600); margin-top: var(--s-1); }
+.crm-deal__meta { display: block; font-size: var(--t-xs); color: var(--cream-400); margin-top: var(--s-1); }
 
 /* ---------- Activity timeline ---------- */
 .crm-timeline { display: flex; flex-direction: column; gap: var(--s-3); }
 .crm-event {
   border-left: 2px solid var(--line-strong);
   border-radius: 0 var(--r-md) var(--r-md) 0;
-  background: rgba(var(--bg-alt-rgb), 0.62);
+  background: var(--crm-surface-fill);
   padding: var(--s-3) var(--s-4);
 }
 .crm-event__time { display: block; font-size: var(--t-xs); color: var(--cream-600); }
@@ -344,12 +345,12 @@
    demo, a meeting, a proposal), and ice, round, for the result. The early
    stages are plain cream, and Lost steps back. */
 .crm-app .badge.badge--replied,
-.crm-app .badge.badge--followuprequired { --chip: var(--ember-400); color: var(--ember-300); border-color: rgba(var(--ember-rgb), 0.42); }
+.crm-app .badge.badge--followuprequired { --chip: var(--ember-400); color: var(--ember-300); }
 .crm-app .badge.badge--demosent,
 .crm-app .badge.badge--meetingscheduled,
-.crm-app .badge.badge--proposalsent { --chip: var(--accent-400); color: var(--accent-300); border-color: rgba(var(--accent-rgb), 0.42); }
-.crm-app .badge.badge--won { --chip: var(--ice-400); --chip-r: 50%; color: var(--ice-300); border-color: rgba(var(--ice-rgb), 0.45); }
-.crm-app .badge.badge--lost { --chip: transparent; color: var(--cream-600); border-color: var(--line); }
+.crm-app .badge.badge--proposalsent { --chip: var(--accent-400); color: var(--accent-300); }
+.crm-app .badge.badge--won { --chip: var(--ice-400); --chip-r: 50%; color: var(--ice-300); }
+.crm-app .badge.badge--lost { --chip: transparent; color: var(--cream-600); }
 .crm-app .badge.badge--score { --chip: transparent; color: var(--cream-200); font-variant-numeric: tabular-nums; }
 .crm-app .badge.badge--score::before { display: none; }
 
@@ -367,13 +368,19 @@
   margin: var(--s-5) 0 0;
   padding: var(--s-3) var(--s-4);
   border-left: 2px solid var(--ember-400);
-  background: rgba(var(--bg-alt-rgb), 0.62);
+  background: linear-gradient(rgba(var(--ember-rgb), 0.07), rgba(var(--ember-rgb), 0.07)), var(--crm-surface-fill);
   border-radius: 0 10px 10px 0;
   font-size: var(--t-sm);
   line-height: 1.55;
   color: var(--cream-200);
 }
-.crm-warn--error { border-left-color: var(--danger); background: linear-gradient(var(--danger-soft), var(--danger-soft)), rgba(var(--bg-alt-rgb), 0.62); }
+/* Boxed all round as well as washed, so a failure never reads as one more
+   caution: the two sit side by side on a lead. */
+.crm-warn--error {
+  border: 1px solid color-mix(in srgb, var(--danger) 45%, transparent);
+  border-left: 2px solid var(--danger);
+  background: linear-gradient(var(--danger-soft), var(--danger-soft)), var(--crm-surface-fill);
+}
 
 /* ============================================================
    RIBBON
@@ -391,11 +398,12 @@
   align-items: center;
   gap: var(--s-5);
   padding: var(--s-3) var(--s-6);
-  /* Glass over the light, like the client portal's bar. */
-  background: rgba(var(--bg-rgb), 0.7);
+  /* Dense glass, a shade up from the ground, so the bar holds its own
+     above whatever scrolls under it. */
+  background: var(--crm-bar);
   -webkit-backdrop-filter: blur(16px) saturate(140%);
   backdrop-filter: blur(16px) saturate(140%);
-  border-bottom: 1px solid var(--line);
+  border-bottom: 1px solid var(--crm-edge);
 }
 .crm-ribbon__brand { display: inline-flex; align-items: center; flex: 0 0 auto; }
 .crm-ribbon__right { margin-left: auto; display: flex; align-items: center; gap: var(--s-3); }
@@ -417,16 +425,16 @@
   gap: var(--s-2);
   transition: color .18s ease, background .18s ease;
 }
-.crm-view:hover { color: var(--cream-100); background: rgba(var(--cream-rgb), 0.04); }
+.crm-view:hover { color: var(--cream-100); background: rgba(var(--cream-rgb), 0.06); }
 /* The selected view is a lit pane rather than an underline: an underline
    competes with the tab strip inside the lead detail one level down. It
    was filled amber until the brand moved off solid fills (2026-12); now
-   it is the brand's glass with n.abl's amber hairline, the same mark the
-   main button and a picked row carry. Same filter pills, one level down. */
+   it is tinted amber under n.abl's amber hairline, the same mark a picked
+   row carries. Same filter pills, one level down. */
 .crm-view--on, .crm-view--on:hover {
   color: var(--cream-100);
-  background: rgba(var(--cream-rgb), 0.07);
-  border-color: rgba(var(--accent-rgb), 0.45);
+  background: var(--crm-picked);
+  border-color: var(--crm-picked-edge);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
 }
 .crm-view__count {
@@ -458,8 +466,8 @@
    list is explained rather than mysterious. */
 .crm-focus {
   appearance: none;
-  border: 1px solid rgba(var(--accent-rgb), 0.5);
-  background: rgba(var(--cream-rgb), 0.05);
+  border: 1px solid var(--crm-picked-edge);
+  background: var(--crm-picked);
   color: var(--cream-100);
   font: inherit;
   font-size: var(--t-sm);
@@ -540,10 +548,8 @@
   gap: var(--s-4);
   text-align: left;
   appearance: none;
-  border: 1px solid var(--line);
-  background: rgba(var(--bg-alt-rgb), 0.66);
-  -webkit-backdrop-filter: blur(10px);
-  backdrop-filter: blur(10px);
+  border: 1px solid var(--crm-edge);
+  background: var(--crm-surface-fill);
   color: inherit;
   font: inherit;
   padding: var(--s-3) var(--s-4);
@@ -551,12 +557,12 @@
   cursor: pointer;
   transition: border-color .18s ease, background .18s ease;
 }
-.crm-queue__row:hover { border-color: rgba(var(--cream-rgb), 0.22); }
+.crm-queue__row:hover { border-color: var(--crm-edge-strong); background: var(--crm-surface-hover-fill); }
 /* Only the things a person is holding up get a colour, and it is ember,
    the brand's colour for what needs a person. If everything is marked
    urgent then nothing is. */
-.crm-queue__row--urgent { border-color: rgba(var(--ember-rgb), 0.42); }
-.crm-queue__row--urgent:hover { border-color: rgba(var(--ember-rgb), 0.7); }
+.crm-queue__row--urgent { border-color: rgba(var(--ember-rgb), 0.45); background: linear-gradient(rgba(var(--ember-rgb), 0.07), rgba(var(--ember-rgb), 0.07)), var(--crm-surface-fill); }
+.crm-queue__row--urgent:hover { border-color: rgba(var(--ember-rgb), 0.7); background: linear-gradient(rgba(var(--ember-rgb), 0.1), rgba(var(--ember-rgb), 0.1)), var(--crm-surface-fill); }
 .crm-queue__row--urgent .crm-queue__n { color: var(--ember-300); }
 /* A big figure, so the brand's Thin, at the 32px it needs to hold up. */
 .crm-queue__n { font-size: 2.2rem; font-weight: 100; line-height: 1; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; color: var(--cream-100); }
@@ -578,7 +584,7 @@
 .crm-reach__row:disabled { opacity: .45; cursor: default; }
 /* The bars are cream, not amber: they are counts, and amber is kept for
    n.abl's own marks, so a chart of the pipeline does not glow orange. */
-.crm-reach__bar { height: 4px; border-radius: 999px; background: rgba(var(--cream-rgb), 0.07); overflow: hidden; }
+.crm-reach__bar { height: 4px; border-radius: 999px; background: rgba(var(--cream-rgb), 0.11); overflow: hidden; }
 .crm-reach__bar i { display: block; height: 100%; border-radius: inherit; background: rgba(var(--cream-rgb), 0.6); }
 .crm-reach__n { font-variant-numeric: tabular-nums; text-align: right; }
 .crm-reach__label { font-size: var(--t-sm); display: grid; gap: 1px; }
@@ -595,10 +601,10 @@
   appearance: none; border: 0; background: transparent; color: inherit; font: inherit;
   padding: var(--s-2) var(--s-2); border-radius: 6px; cursor: pointer;
 }
-.crm-funnel__row:hover:not(:disabled) { background: rgba(var(--cream-rgb), 0.04); }
+.crm-funnel__row:hover:not(:disabled) { background: rgba(var(--cream-rgb), 0.06); }
 .crm-funnel__row:disabled { opacity: .4; cursor: default; }
 .crm-funnel__stage { font-size: var(--t-sm); }
-.crm-funnel__bar { height: 6px; border-radius: 999px; background: rgba(var(--cream-rgb), 0.07); overflow: hidden; }
+.crm-funnel__bar { height: 6px; border-radius: 999px; background: rgba(var(--cream-rgb), 0.11); overflow: hidden; }
 .crm-funnel__bar i { display: block; height: 100%; border-radius: inherit; background: rgba(var(--cream-rgb), 0.6); }
 .crm-funnel__n { font-variant-numeric: tabular-nums; text-align: right; font-size: var(--t-sm); }
 
@@ -619,9 +625,9 @@
 .crm-findings {
   margin-top: var(--s-5);
   padding: var(--s-4);
-  border: 1px solid var(--line);
+  border: 1px solid var(--crm-edge);
   border-radius: 14px;
-  background: rgba(var(--bg-alt-rgb), 0.62);
+  background: var(--crm-surface-fill);
   font-size: var(--t-sm);
   line-height: 1.6;
 }
@@ -691,10 +697,8 @@
 /* ---------- who the run is for ---------- */
 .ol-panel {
   display: grid; gap: var(--s-5);
-  background: rgba(var(--bg-alt-rgb), 0.72);
-  -webkit-backdrop-filter: blur(10px);
-  backdrop-filter: blur(10px);
-  border: 1px solid var(--line);
+  background: var(--crm-surface-fill);
+  border: 1px solid var(--crm-edge);
   border-radius: 18px;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
   padding: var(--s-5);
@@ -729,8 +733,8 @@
    there are fifteen towns, not five hundred. */
 .ol-chips { display: flex; flex-wrap: wrap; gap: 5px; align-content: start; }
 .ol-chip {
-  border: 1px solid var(--line);
-  background: rgba(var(--bg-rgb), 0.55);
+  border: 1px solid var(--crm-edge);
+  background: var(--crm-inset);
   color: var(--cream-400);
   border-radius: 999px;
   padding: 3px 10px;
@@ -738,12 +742,12 @@
   cursor: pointer;
   transition: border-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
 }
-.ol-chip:hover { border-color: var(--line-strong); color: var(--cream-200); }
-/* Picked: lit glass and n.abl's amber hairline, as the selected view. */
+.ol-chip:hover { border-color: var(--crm-edge-strong); color: var(--cream-200); }
+/* Picked: tinted amber under n.abl's amber hairline, as the selected view. */
 .ol-chip[aria-pressed="true"] {
-  background: rgba(var(--cream-rgb), 0.08);
+  background: var(--crm-picked);
   color: var(--cream-100);
-  border-color: rgba(var(--accent-rgb), 0.5);
+  border-color: var(--crm-picked-edge);
 }
 .ol-chip__n { opacity: .6; margin-left: 5px; }
 
@@ -847,17 +851,24 @@
 .ol-list { display: grid; gap: var(--s-2); max-height: 42rem; overflow-y: auto; }
 .ol-list__name { display: block; color: var(--cream-100); }
 .ol-list__meta { display: block; font-size: var(--t-xs); color: var(--cream-600); }
-/* A record's state: a word in Manjari after a small marker, as the brand's
-   chips have (6.3). The marker's colour is --tag, its shape --tag-r: a
-   square for the brand's markers, round only for the AI at work (the
-   live dot, held still in a list, where twenty breathing dots would be
-   a light show). The meanings are the same in every tab: ember needs a
-   person, amber is n.abl's hand, ice is the agents' work, red is an error.
-   The argument log's, lead gen's (.lg-tag-), content's (.ct-tag-) and the
-   demo codes' (.dm-tag-) states all ride on this one class. */
+/* A record's state: the brand's chip (6.3), a word in Manjari after a
+   small marker, in a pill washed and edged in the word's own colour so
+   states tell apart down a list before they are read. The marker's colour
+   is --tag, its shape --tag-r: a square for the brand's markers, round
+   only for the AI at work (the live dot, held still in a list, where
+   twenty breathing dots would be a light show). The meanings are the same
+   in every tab: ember needs a person, amber is n.abl's hand, ice is the
+   agents' work. A failure is the one solid chip, deep red with a cream
+   word, so it never passes for ember. The argument log's, lead gen's
+   (.lg-tag-), content's (.ct-tag-) and the demo codes' (.dm-tag-) states
+   all ride on this one class. */
 .ol-tag {
   --tag: rgba(var(--cream-rgb), 0.35); --tag-r: 0;
   display: inline-flex; align-items: center; gap: 6px; margin-top: 3px;
+  padding: 2px 9px 1px 8px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, currentColor 30%, transparent);
+  background: color-mix(in srgb, currentColor 10%, transparent);
   font-size: var(--t-xs);
   line-height: 1.3;
   color: var(--cream-400);
@@ -1042,7 +1053,7 @@
 .lg-tag--working, .lg-tag--researching, .lg-tag--scored { --tag: var(--ice-400); --tag-r: 50%; color: var(--ice-300); }
 .lg-tag--promoted { --tag: var(--accent-400); color: var(--accent-300); }
 .lg-tag--disputed { --tag: var(--ember-400); color: var(--ember-300); }
-.lg-tag--failed { --tag: var(--danger); color: var(--danger); }
+.lg-tag--failed { --tag: var(--cream-100); color: var(--cream-100); background: var(--danger-deep); border-color: var(--danger); }
 .lg-tag--refused, .lg-tag--no_site, .lg-tag--no_fit { --tag: transparent; color: var(--cream-600); }
 
 /* Why code ended a business, set apart from anything an agent said. */
@@ -1128,10 +1139,10 @@
   display: flex; align-items: center; gap: var(--s-2);
   /* Dense glass: it sits over a scrolling record, so it has to hide what
      passes under it, and over the ground's light, so it cannot be flat. */
-  background: rgba(var(--bg-rgb), 0.86);
+  background: var(--crm-bar);
   -webkit-backdrop-filter: blur(16px);
   backdrop-filter: blur(16px);
-  border-bottom: 1px solid var(--line);
+  border-bottom: 1px solid var(--crm-edge);
   z-index: 5;
   min-width: 0;
 }
@@ -1139,8 +1150,8 @@
 
 .ws-back {
   appearance: none;
-  border: 1px solid rgba(var(--cream-rgb), 0.14);
-  background: rgba(var(--cream-rgb), 0.035);
+  border: 1px solid var(--crm-edge-strong);
+  background: var(--crm-surface-fill);
   color: var(--cream-200);
   font: inherit;
   font-size: var(--t-base);
@@ -1249,10 +1260,10 @@
 .ws-sheet {
   width: min(40rem, 100vw);
   height: 100dvh;
-  background: rgba(var(--bg-alt-rgb), 0.94);
+  background: var(--crm-sheet);
   -webkit-backdrop-filter: blur(18px);
   backdrop-filter: blur(18px);
-  border-left: 1px solid var(--line);
+  border-left: 1px solid var(--crm-edge-strong);
   display: flex; flex-direction: column;
   box-shadow: var(--glow-lg), 0 24px 60px rgba(0, 0, 0, 0.55);
 }
@@ -1276,7 +1287,7 @@
 }
 .ws-sheet__actions {
   position: sticky; bottom: 0;
-  background: rgba(var(--bg-alt-rgb), 0.96);
+  background: var(--crm-sheet);
   padding: var(--s-3) 0;
   border-top: 1px solid var(--line-faint);
   z-index: 1;
@@ -1327,9 +1338,11 @@
      work is. No canvas: the client portal's drifting light suits a
      visit, but in a tab open from nine to five it would move at the
      edge of the eye all day and keep the graphics card awake.
-   - Glass over it: the ribbon, the rows, the cards, the inputs, the
-     sheet. Denser than the website's (0.72 against 0.5), so a table
-     reads the same wherever the light falls.
+   - Over it, a ladder of shades (below): each surface a clear step
+     lighter than what it sits on, the further in the lighter, and the
+     thing picked tinted amber. The website's espresso glass vanished on
+     a ground this dark, and left the hairlines to do all the work.
+     Blur only where something scrolls beneath: the bars and the sheet.
    - Each colour means one thing (brand-guidelines.md, 3.2): ember is
      what needs a person (a blocker, a draft to approve, a reply to
      answer), amber is n.abl's own hand (the selected view, the main
@@ -1347,6 +1360,39 @@
    Scoped to .crm-app, on the portal's root and its sign-in, so the
    shared classes keep their look everywhere else.
    ============================================================ */
+
+/* ---------- the ladder: a shade for each level ----------
+   Each surface is cream laid over whatever is under it, so a step reads
+   the same on the ground or inside another surface: the further in, the
+   lighter. On the ground (15,14,12 on screen) a surface lands near
+   (29,27,24) and a card inside one near (41,39,35). Espresso glass over
+   an espresso ground had sat within 4 of it, and left the hairlines to
+   tell every box apart. Amber marks the thing picked. The bars and the
+   sheet are near-opaque, so what scrolls under them stays under.
+   A surface also carries a dark veil under its cream (--crm-under), so a
+   card over a lit corner reads the same as one on the bare ground: without
+   it, cream-600 on a card in the ice corner fell to 4.4:1. A card on a card
+   needs no veil, as the surface under it already has one.
+   Text climbs with the ground: on a raised card (a deal, a slide) or a
+   picked one, quiet text is cream-400, as cream-600 falls under 4.5:1
+   there once the card is hovered. */
+.crm-app {
+  --crm-surface:        rgba(var(--cream-rgb), 0.06);   /* a card, a row, a panel, a column */
+  --crm-surface-hover:  rgba(var(--cream-rgb), 0.09);
+  --crm-inset:          rgba(var(--cream-rgb), 0.055);  /* on a surface: a deal, a chip, a slide */
+  --crm-inset-hover:    rgba(var(--cream-rgb), 0.085);
+  --crm-field:          rgba(var(--cream-rgb), 0.05);   /* an input, wherever it sits */
+  --crm-edge:           rgba(var(--cream-rgb), 0.12);
+  --crm-edge-strong:    rgba(var(--cream-rgb), 0.24);
+  --crm-picked:         rgba(var(--accent-rgb), 0.12);  /* the view, filter or choice in use */
+  --crm-picked-edge:    rgba(var(--accent-rgb), 0.6);
+  --crm-under:          rgba(var(--bg-rgb), 0.6);
+  --crm-surface-fill:       linear-gradient(var(--crm-surface), var(--crm-surface)), var(--crm-under);
+  --crm-surface-hover-fill: linear-gradient(var(--crm-surface-hover), var(--crm-surface-hover)), var(--crm-under);
+  --crm-picked-surface: linear-gradient(rgba(var(--accent-rgb), 0.1), rgba(var(--accent-rgb), 0.1)), var(--crm-surface-fill);
+  --crm-bar:            linear-gradient(rgba(var(--cream-rgb), 0.035), rgba(var(--cream-rgb), 0.035)), rgba(var(--bg-rgb), 0.9);
+  --crm-sheet:          linear-gradient(rgba(var(--cream-rgb), 0.045), rgba(var(--cream-rgb), 0.045)), rgba(var(--bg-alt-rgb), 0.97);
+}
 
 /* ---------- the ground: still light at the edges ---------- */
 .crm-app::after {
@@ -1379,38 +1425,38 @@
 }
 .crm-app .btn > svg { flex: none; }
 
-/* ---------- inputs: dark glass, an amber ring on focus ---------- */
+/* ---------- inputs: a step up from what they sit on, an amber ring on focus ---------- */
 /* background-color, not background: a select draws its chevron as a
    background-image (global.css), and the shorthand would wipe it. */
 .crm-app .input {
-  background-color: rgba(var(--bg-rgb), 0.6);
-  border-color: rgba(var(--cream-rgb), 0.14);
+  background-color: var(--crm-field);
+  border-color: rgba(var(--cream-rgb), 0.2);
   border-radius: 12px;
 }
-.crm-app .input:hover { border-color: rgba(var(--cream-rgb), 0.22); }
+.crm-app .input:hover { border-color: rgba(var(--cream-rgb), 0.3); }
 .crm-app .input:focus { border-color: rgba(var(--accent-rgb), 0.55); box-shadow: 0 0 0 4px rgba(var(--accent-rgb), 0.1); }
 /* A select's list is drawn by the system, and some draw it in the field's
    own background: see-through there would be cream on white. */
 .crm-app select.input option { background: var(--surface-1); color: var(--cream-100); }
 
-/* ---------- cards and panels: espresso glass ---------- */
+/* ---------- cards and panels: a surface ---------- */
 .crm-app .edge {
   border-radius: 18px;
-  background: rgba(var(--bg-alt-rgb), 0.72);
-  -webkit-backdrop-filter: blur(10px);
-  backdrop-filter: blur(10px);
+  background: var(--crm-surface-fill);
+  border-color: var(--crm-edge);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
 }
 /* At work a card that glows and lifts under the pointer is a distraction:
    the hairline brightens and that is all. */
 .crm-app .edge::before { display: none; }
-.crm-app .edge:hover { border-color: rgba(var(--cream-rgb), 0.18); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04); }
+.crm-app .edge:hover { border-color: var(--crm-edge-strong); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04); }
 .crm-app .edge--lift:hover { transform: none; }
-.crm-app .modal { background: rgba(var(--bg-alt-rgb), 0.92); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); }
+.crm-app .modal { background: var(--crm-sheet); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); }
 .crm-app .modal.edge, .crm-app .modal.edge:hover { box-shadow: 0 30px 80px -30px rgba(0, 0, 0, 0.8); }
+/* Fainter than a surface: there is nothing in it. */
 .crm-app .empty {
-  border: 1px dashed rgba(var(--cream-rgb), 0.16); border-radius: 18px; color: var(--cream-400);
-  background: rgba(var(--bg-alt-rgb), 0.4);
+  border: 1px dashed rgba(var(--cream-rgb), 0.2); border-radius: 18px; color: var(--cream-400);
+  background: rgba(var(--cream-rgb), 0.025);
 }
 
 /* ---------- tabs: words, not capitals ----------
@@ -1430,13 +1476,15 @@
    The brand's chip (6.3): a pill, a hairline, a 6px square before the
    word. --chip is the square's colour and --chip-r its shape (round only
    for the AI at work); the stage chips set both (Pipeline stage badges,
-   above). */
+   above). The pill is washed and edged in the colour of its word, so an
+   ember chip, an amber one and an ice one tell apart before they are
+   read; the plain ones stay cream. */
 .crm-app .badge {
   --chip: rgba(var(--cream-rgb), 0.4); --chip-r: 0;
   gap: 7px; height: 26px; padding: 1px 10px 0 9px;
   font-size: 11px; font-weight: 400; line-height: 1; letter-spacing: 0.08em;
-  border: 1px solid rgba(var(--cream-rgb), 0.18);
-  background: rgba(var(--bg-rgb), 0.55);
+  border: 1px solid color-mix(in srgb, currentColor 34%, transparent);
+  background: color-mix(in srgb, currentColor 11%, transparent);
   color: var(--cream-300);
 }
 .crm-app .badge::before { content: ''; width: 6px; height: 6px; flex: none; margin-top: -1px; border-radius: var(--chip-r); background: var(--chip); }
@@ -1444,26 +1492,26 @@
    shows the same records: amber where n.abl has it in hand, ice when it
    is done, stepped back when it is off. */
 .crm-app .badge.badge--draft, .crm-app .badge.badge--paused { color: var(--cream-400); }
-.crm-app .badge.badge--accepted, .crm-app .badge.badge--active, .crm-app .badge.badge--confirmed { --chip: var(--accent-400); color: var(--accent-300); border-color: rgba(var(--accent-rgb), 0.42); }
-.crm-app .badge.badge--complete, .crm-app .badge.badge--completed { --chip: var(--ice-400); --chip-r: 50%; color: var(--ice-300); border-color: rgba(var(--ice-rgb), 0.45); }
-.crm-app .badge.badge--rejected, .crm-app .badge.badge--cancelled { --chip: transparent; color: var(--cream-600); border-color: var(--line); }
+.crm-app .badge.badge--accepted, .crm-app .badge.badge--active, .crm-app .badge.badge--confirmed { --chip: var(--accent-400); color: var(--accent-300); }
+.crm-app .badge.badge--complete, .crm-app .badge.badge--completed { --chip: var(--ice-400); --chip-r: 50%; color: var(--ice-300); }
+.crm-app .badge.badge--rejected, .crm-app .badge.badge--cancelled { --chip: transparent; color: var(--cream-600); }
 
 /* ---------- the welcome pack's switches ---------- */
 .crm-app .seg { border-radius: 12px; }
-.crm-app .seg__btn--on { background: rgba(var(--cream-rgb), 0.08); color: var(--cream-100); box-shadow: inset 0 0 0 1px rgba(var(--accent-rgb), 0.45); }
+.crm-app .seg__btn--on { background: var(--crm-picked); color: var(--cream-100); box-shadow: inset 0 0 0 1px var(--crm-picked-edge); }
 
 /* ---------- signing in, and a session that ran out ----------
    The client portal's door (portal.css): a glass bar, a back pill, and
    the one featured card of the view, with the trio line along its top
    and its headline in Thin. */
 .crm-app .app-top {
-  background: rgba(var(--bg-rgb), 0.6);
+  background: var(--crm-bar);
   -webkit-backdrop-filter: blur(16px) saturate(140%);
   backdrop-filter: blur(16px) saturate(140%);
 }
 .crm-app .app-back {
   display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 1px 15px 0 12px;
-  border-radius: 999px; border: 1px solid rgba(var(--cream-rgb), 0.14); background: rgba(var(--cream-rgb), 0.035);
+  border-radius: 999px; border: 1px solid var(--crm-edge-strong); background: var(--crm-surface-fill);
   font-size: 14px; line-height: 1; color: var(--cream-300);
   transition: color var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease);
 }
@@ -1471,9 +1519,9 @@
 .crm-app .app-back > svg { flex: none; margin-top: -1px; }
 .crm-app .auth-card {
   position: relative; max-width: 28.5rem; padding: 40px 34px 30px; border-radius: 22px;
-  background: rgba(var(--bg-alt-rgb), 0.66);
+  background: linear-gradient(var(--crm-surface), var(--crm-surface)), rgba(var(--bg-alt-rgb), 0.7);
   -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
-  border: 1px solid var(--line);
+  border: 1px solid var(--crm-edge);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 30px 80px -30px rgba(0, 0, 0, 0.8);
 }
 .crm-app .auth-card::before {

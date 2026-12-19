@@ -630,13 +630,14 @@ a:hover > .nabl-logo .nabl-logo__dot {
   font-size: 11px; line-height: 1;
   letter-spacing: 0.08em; text-transform: uppercase;
   border-radius: 999px; white-space: nowrap;
-  border: 1px solid var(--line);
-  background: rgba(var(--bg-rgb), 0.55);
+  /* Washed and edged in its word's colour, like the portal's chips. */
+  border: 1px solid color-mix(in srgb, currentColor 34%, transparent);
+  background: color-mix(in srgb, currentColor 11%, transparent);
 }
 .packflag::before { content: ''; width: 6px; height: 6px; flex: none; margin-top: -1px; background: rgba(var(--cream-rgb), 0.35); }
 .packflag--yes { color: var(--cream-600); }
 .packflag--yes::before { background: transparent; }
-.packflag--no  { color: var(--ember-300); border-color: rgba(var(--ember-rgb), 0.42); }
+.packflag--no  { color: var(--ember-300); }
 .packflag--no::before { background: var(--ember-400); box-shadow: 0 0 10px rgba(var(--ember-rgb), 0.6); }
 
 /* ============================================================
