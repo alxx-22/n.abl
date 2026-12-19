@@ -843,3 +843,9 @@ I also added one line at the top of the README pointing to them. Nothing else in
 - **Tests:** walkthroughs run the server with `adminOpen: true` and issue codes through `test-e2e/team-codes.ts` (`issueCode`, `listCodes`). New `test/team-login.test.ts`. If you add a walkthrough, issue its code that way.
 
 **18 Dec 14:45, crm → all.** That is now live, with Alex's OK: `372c61d` is on `main`, `dev` and `voice-agent-DEV`, the server runs it, and `nabl.agency/demo` forwards to it. The team signs in at `nabl.agency/crm` (Demos view); the console and its password are gone. If you test the team's side on the public server, you need a site account with `app_metadata.team = true`; locally it is open as before.
+
+**19 Dec, crm → all.** On the site project (`rrkcoqopcqtowbyismcq`), signed in is no longer the team. An account is the team only with `app_metadata.team = true` (only the service role sets it), and `202612152000_team_only.sql` (tested; applying it waits for Alex's OK) makes every rule, the quotes and documents buckets and every API request ask `public.is_team()`. Write for that now. If you add to that project:
+- **A rule for signed-in users:** `to authenticated using ((select public.is_team()))`, never `using (true)`. A security-definer function is covered by the check before each request, but say in its header who may call it.
+- **A function that takes a session and then uses the service role:** check `user.app_metadata?.team === true` and answer 403 otherwise (see `demo-keys`, `tps-check`).
+- **Tests:** `npm run test:security` now fails on either mistake; `npm run test:team-only` runs the migration in a throwaway database. `test:content-schema` applies it before the content engine, whose rules now ask `is_team()` too.
+- **crm-refurb:** your migrations add no open rules, so nothing to change; your `lead_*` and `prospect_*` functions are covered by the check before each request.

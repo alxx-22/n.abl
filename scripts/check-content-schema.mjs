@@ -7,8 +7,11 @@
    schema is there to refuse: a piece changing state outside
    content_transition(), approval of an unchecked or blocked version,
    the engine approving its own work, a claim without evidence, a model
-   row naming a key it should not, signed-out access, and a later seed
-   overwriting a person's edit.
+   row naming a key it should not, signed-out access, an account that is
+   not on the team, and a later seed overwriting a person's edit.
+
+   The team check (public.is_team()) comes from 202612152000_team_only,
+   applied first as on the live project.
 
    The outreach ledger the content engine shares (outreach_model,
    outreach_model_usage and their functions) is recreated from the latest
@@ -96,6 +99,7 @@ function equals(name, sql, expected) {
 
 const ALEX = '11111111-1111-4111-8111-111111111111'
 const SAM = '22222222-2222-4222-8222-222222222222'
+const OLLY = '33333333-3333-4333-8333-333333333333'
 const asPerson = (sql, who = ALEX) => `set local role authenticated;\nset local request.jwt.claim.sub = '${who}';\n${sql}`
 const asSignedOut = (sql) => `set local role authenticated;\n${sql}`
 const asAnon = (sql) => `set local role anon;\n${sql}`
@@ -110,7 +114,14 @@ do $$ begin
   if not exists (select 1 from pg_roles where rolname = 'authenticated') then create role authenticated nologin; end if;
   if not exists (select 1 from pg_roles where rolname = 'service_role') then create role service_role nologin bypassrls; end if;
 end $$;
-create table if not exists auth.users (id uuid primary key default gen_random_uuid(), email text);
+create table if not exists auth.users (id uuid primary key default gen_random_uuid(), email text,
+  raw_app_meta_data jsonb not null default '{}', deleted_at timestamptz, banned_until timestamptz);
+-- Alex and Sam are on the team; Olly has an account and is not.
+insert into auth.users (id, raw_app_meta_data) values
+  ('11111111-1111-4111-8111-111111111111', '{"team": true}'),
+  ('22222222-2222-4222-8222-222222222222', '{"team": true}'),
+  ('33333333-3333-4333-8333-333333333333', '{}')
+on conflict (id) do nothing;
 create or replace function auth.uid() returns uuid language sql stable as $$
   select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
 grant usage on schema auth to anon, authenticated, service_role;
@@ -179,6 +190,7 @@ on conflict do nothing;
 `
 
 const ENGINE = readdirSync(MIGRATIONS).find((f) => /_content_engine\.sql$/.test(f))
+const TEAM = readdirSync(MIGRATIONS).find((f) => /_team_only\.sql$/.test(f))
 const SEEDS = readdirSync(MIGRATIONS).filter((f) => /_content_brand_[0-9a-f]{8}\.sql$/.test(f)).sort()
 const memory = JSON.parse(readFileSync(join(ROOT, 'business', '19-content', 'brand-memory.json'), 'utf8'))
 
@@ -193,8 +205,9 @@ try {
 
   section('Applying')
   allows('the stand-ins for Supabase and the outreach ledger', BOOTSTRAP)
-  if (!ENGINE || !SEEDS.length) throw new Error('the content migrations are missing')
-  for (const f of [ENGINE, ...SEEDS]) copyFileSync(join(MIGRATIONS, f), join(DIR, f))
+  if (!ENGINE || !SEEDS.length || !TEAM) throw new Error('the content migrations are missing')
+  for (const f of [TEAM, ENGINE, ...SEEDS]) copyFileSync(join(MIGRATIONS, f), join(DIR, f))
+  allows(`${TEAM} applies (the team check)`, `\\i ${join(DIR, TEAM)}`)
   allows(`${ENGINE} applies`, `\\i ${join(DIR, ENGINE)}`)
   for (const f of SEEDS) allows(`${f} applies`, `\\i ${join(DIR, f)}`)
   allows('both apply again over themselves (a replay changes nothing it should not)', [ENGINE, ...SEEDS].map((f) => `\\i ${join(DIR, f)}`).join('\n'))
@@ -249,6 +262,7 @@ try {
   refuses('nor the engine\'s', asAnon(`select content_claim_tasks(1, null)`), /permission denied/)
   refuses('nor the cron secret', asAnon(`select content_cron_secret()`), /permission denied/)
   refuses('nor the helpers', asAnon(`select content_actor()`), /permission denied/)
+
 
   section('A person and a piece')
   allows('a person adds an idea', asPerson(`
@@ -434,6 +448,15 @@ try {
     select 1 from content_approval union all select 1 from content_model union all select 1 from content_model_usage union all
     select 1 from content_setting union all select 1 from content_source union all select 1 from content_agent_run union all
     select 1 from content_move union all select 1 from content_campaign union all select 1 from content_brand_fact) x`), 'true')
+  section('Signed in, not on the team')
+  equals('(the team sees its pieces)', asPerson(`select (count(*) > 0)::text from content_item`), 'true')
+  equals('an account that is not on the team reads no pieces', asPerson(`select count(*) from content_item`, OLLY), 0)
+  equals('nor the brand memory', asPerson(`select count(*) from content_brand_fact`, OLLY), 0)
+  equals('nor the model chains', asPerson(`select count(*) from content_model`, OLLY), 0)
+  const BRAND = val(`select id from content_brand where slug = 'nabl'`)
+  refuses('nor adds an idea', asPerson(`insert into content_item (brand_id, title) values ('${BRAND}', 'Not ours')`, OLLY), /row-level security/)
+  equals('nor changes a setting', asPerson(`update content_setting set value = '0.1' where key = 'outreach_reserve' returning key`, OLLY), '')
+  refuses('nor calls a person\'s actions', asPerson(`select content_develop(gen_random_uuid())`, OLLY), /not on the n\.abl team/)
 } catch (e) {
   bad('the check could not run', errText(e).slice(0, 400))
 } finally {

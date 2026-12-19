@@ -3,7 +3,7 @@
 
    Called from the CRM by a signed-in person, before a sales call. In order:
 
-     1. Who is calling      — a real Supabase session, or nothing
+     1. Who is calling      — a team member's Supabase session, or nothing
      2. Already known?      — a check under 28 days old, or a number already
                               on the suppression list, is answered from the
                               database and spends nothing
@@ -76,6 +76,9 @@ Deno.serve(async (req) => {
   const who = await fetch(`${SUPABASE_URL}/auth/v1/user`, { headers: { apikey: SERVICE_KEY, authorization: auth } })
   const user = who.ok ? await who.json().catch(() => null) : null
   if (!user?.id) return json({ error: 'Not signed in.' }, 401, origin)
+  // Signed in is not enough: a screening is paid for, and the rest runs as
+  // the service role, so only the team (app_metadata.team) gets here.
+  if (user.app_metadata?.team !== true) return json({ error: 'This account is not on the n.abl team.' }, 403, origin)
 
   let body: any = null
   try { body = await req.json() } catch { return json({ error: 'Invalid JSON.' }, 400, origin) }

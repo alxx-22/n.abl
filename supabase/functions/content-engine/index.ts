@@ -264,16 +264,19 @@ async function runDue({ itemId = null, limit = 2, started = Date.now() }: { item
 }
 
 /* ---------- who is calling ---------- */
-async function caller(req: Request): Promise<{ kind: 'cron' } | { kind: 'person'; id: string } | null> {
+async function caller(req: Request): Promise<{ kind: 'cron' } | { kind: 'person'; id: string } | { kind: 'outsider' } | null> {
   const secret = req.headers.get('x-content-secret')
   if (secret) {
     try { return (await rpc('content_verify_cron_secret', { p_secret: secret })) === true ? { kind: 'cron' } : null } catch { return null }
   }
   const auth = req.headers.get('authorization') ?? ''
   if (!auth.startsWith('Bearer ')) return null
-  // The same rule as the rest of the CRM: a signed-in session is the team.
+  // The same rule as the rest of the CRM (public.is_team()): a signed-in
+  // account is the team only when its app_metadata says so, which only the
+  // service role can set. Everything after this runs as the service role.
   const { data, error } = await admin.auth.getUser(auth.slice(7))
-  return error || !data?.user ? null : { kind: 'person', id: data.user.id }
+  if (error || !data?.user) return null
+  return data.user.app_metadata?.team === true ? { kind: 'person', id: data.user.id } : { kind: 'outsider' }
 }
 
 declare const EdgeRuntime: { waitUntil(p: Promise<unknown>): void } | undefined
@@ -286,6 +289,7 @@ Deno.serve(async (req) => {
 
   const who = await caller(req)
   if (!who) return json({ error: 'Not signed in.' }, 401, origin)
+  if (who.kind === 'outsider') return json({ error: 'This account is not on the n.abl team.' }, 403, origin)
   const body = await req.json().catch(() => ({})) as Record<string, any>
   const action = who.kind === 'cron' ? 'tick' : String(body.action ?? '')
 

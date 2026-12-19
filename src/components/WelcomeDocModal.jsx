@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { buildWelcomeDoc, summarise, transcriptPrompt } from '../lib/welcomeDoc.js'
+import { teamClient } from '../lib/supabase.js'
 import { Field } from './ui/index.jsx'
 
 /* ============================================================
@@ -56,7 +57,9 @@ export default function WelcomeDocModal({ client, ownerName, onClose, onSaveDocu
     if (!transcript.trim()) { setError('Paste the transcript or the goals first.'); return }
     setBusy(true)
     try {
-      const result = await summarise(transcript, { mode, endpoint: SUMMARISE_URL })
+      // The summariser answers the team only, so it needs the session.
+      const token = mode === 'endpoint' ? (await teamClient().auth.getSession()).data.session?.access_token : undefined
+      const result = await summarise(transcript, { mode, endpoint: SUMMARISE_URL, token })
       if (!result || (!result.summary && !result.goals.length)) {
         setError(mode === 'manual'
           ? 'Nothing usable found. Write a sentence of summary, then the goals as a bulleted or numbered list.'

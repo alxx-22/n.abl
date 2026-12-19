@@ -6,9 +6,10 @@
 -- enforced here, not in the browser or the function:
 --   * a piece changes state only through content_transition(), against
 --     the table of allowed moves (content_move), and every move is audited;
---   * nothing reaches `approved` except content_approve(), by a signed-in
---     person, and only while no version that would go out has a blocking
---     finding or is unchecked; nor `scheduled` except content_schedule().
+--   * nothing reaches `approved` except content_approve(), by a person on
+--     the team (public.is_team(), from 202612152000_team_only), and only
+--     while no version that would go out has a blocking finding or is
+--     unchecked; nor `scheduled` except content_schedule().
 --     The engine cannot take either step, even by calling
 --     content_transition() itself;
 --   * check results are written only by the engine (service role): a person
@@ -577,6 +578,9 @@ create or replace function public.content_require_person()
 returns uuid language plpgsql stable set search_path = public, pg_catalog as $$
 begin
   if auth.uid() is null then raise exception 'Sign in first.' using errcode = 'insufficient_privilege'; end if;
+  if not public.is_team() then
+    raise exception 'This account is not on the n.abl team.' using errcode = 'insufficient_privilege';
+  end if;
   return auth.uid();
 end $$;
 
@@ -942,40 +946,41 @@ alter table public.content_setting enable row level security;
 do $$
 declare t text;
 begin
-  -- The team reads everything; anonymous visitors nothing.
+  -- The team reads everything; other signed-in accounts and anonymous
+  -- visitors nothing.
   foreach t in array array['content_brand', 'content_brand_fact', 'content_pillar', 'content_campaign', 'content_item',
                            'content_move', 'content_version', 'content_source', 'content_task', 'content_model',
                            'content_model_usage', 'content_agent_run', 'content_approval', 'content_audit', 'content_setting'] loop
     execute format('revoke all on public.%I from anon', t);
     execute format('drop policy if exists "team reads %s" on public.%I', t, t);
-    execute format('create policy "team reads %s" on public.%I for select to authenticated using (true)', t, t);
+    execute format('create policy "team reads %s" on public.%I for select to authenticated using ((select public.is_team()))', t, t);
   end loop;
 end $$;
 
 -- Brand memory, pillars and campaigns are the team's to edit. A seeded fact
 -- is retired rather than deleted, so a later seed does not bring it back.
 drop policy if exists "team edits brand facts" on public.content_brand_fact;
-create policy "team edits brand facts" on public.content_brand_fact for insert to authenticated with check (true);
+create policy "team edits brand facts" on public.content_brand_fact for insert to authenticated with check ((select public.is_team()));
 drop policy if exists "team updates brand facts" on public.content_brand_fact;
-create policy "team updates brand facts" on public.content_brand_fact for update to authenticated using (true) with check (true);
+create policy "team updates brand facts" on public.content_brand_fact for update to authenticated using ((select public.is_team())) with check ((select public.is_team()));
 drop policy if exists "team deletes its own facts" on public.content_brand_fact;
-create policy "team deletes its own facts" on public.content_brand_fact for delete to authenticated using (not seeded);
+create policy "team deletes its own facts" on public.content_brand_fact for delete to authenticated using (not seeded and (select public.is_team()));
 
 drop policy if exists "team edits pillars" on public.content_pillar;
-create policy "team edits pillars" on public.content_pillar for update to authenticated using (true) with check (true);
+create policy "team edits pillars" on public.content_pillar for update to authenticated using ((select public.is_team())) with check ((select public.is_team()));
 drop policy if exists "team adds pillars" on public.content_pillar;
-create policy "team adds pillars" on public.content_pillar for insert to authenticated with check (true);
+create policy "team adds pillars" on public.content_pillar for insert to authenticated with check ((select public.is_team()));
 
 drop policy if exists "team manages campaigns" on public.content_campaign;
-create policy "team manages campaigns" on public.content_campaign for all to authenticated using (true) with check (true);
+create policy "team manages campaigns" on public.content_campaign for all to authenticated using ((select public.is_team())) with check ((select public.is_team()));
 
 -- Pieces: the team adds ideas and edits what an idea is; the engine and the
 -- functions above do the rest. Column grants keep the brief, the research,
 -- the state and the failure out of a person's direct reach.
 drop policy if exists "team adds ideas" on public.content_item;
-create policy "team adds ideas" on public.content_item for insert to authenticated with check (true);
+create policy "team adds ideas" on public.content_item for insert to authenticated with check ((select public.is_team()));
 drop policy if exists "team edits ideas" on public.content_item;
-create policy "team edits ideas" on public.content_item for update to authenticated using (true) with check (true);
+create policy "team edits ideas" on public.content_item for update to authenticated using ((select public.is_team())) with check ((select public.is_team()));
 revoke insert, update, delete on public.content_item from authenticated;
 grant insert (brand_id, title, angle, audience, notes, source_urls, pillar_id, campaign_id, format, platforms, objective, suggested_for)
   on public.content_item to authenticated;
@@ -993,9 +998,9 @@ revoke insert, update, delete on public.content_version, public.content_source, 
 -- Model chains and settings: the team may tune them; the checks above keep
 -- key names and caps within bounds.
 drop policy if exists "team tunes models" on public.content_model;
-create policy "team tunes models" on public.content_model for all to authenticated using (true) with check (true);
+create policy "team tunes models" on public.content_model for all to authenticated using ((select public.is_team())) with check ((select public.is_team()));
 drop policy if exists "team edits settings" on public.content_setting;
-create policy "team edits settings" on public.content_setting for update to authenticated using (true) with check (true);
+create policy "team edits settings" on public.content_setting for update to authenticated using ((select public.is_team())) with check ((select public.is_team()));
 revoke insert, delete on public.content_setting from authenticated;
 
 -- Functions: a person's actions for the team; the engine's for the service

@@ -34,13 +34,24 @@ and for the demo server's console and its password to go. Built on
   deployed (version 1, team accounts only). Sessions signed with the site's
   older shared secret, if any, are checked by asking the site's Auth
   (`team.ts`), so the switch cannot lock the team out.
-- **Left for Alex:** turn off sign-ups in the site project's Supabase
-  dashboard; delete the `CONSOLE_PASSWORD` line from
+- **Left for Alex:** delete the `CONSOLE_PASSWORD` line from
   `/opt/nabl/secrets.env` (no longer read).
-- **Found while doing it:** the site's login allows new sign-ups, and many
-  of its row policies let any signed-in account through. Anyone who signs
-  up gets the team's data. Turning off sign-ups in the Supabase dashboard
-  closes it now; a migration adding `is_team()` to the policies is next.
+- **Found while doing it:** the site's login allowed new sign-ups, and its
+  rules let any signed-in account through, so anyone who signed up got the
+  team's data. Alex turned sign-ups off on 18 December. The second
+  safeguard, `supabase/migrations/202612152000_team_only.sql`, limits every
+  rule, the buckets and every API request to accounts with
+  `app_metadata.team = true` (`public.is_team()`); see the access model in
+  `supabase/README.md`. It passes `npm run test:team-only` and a dry run on
+  the live project (rolled back); applying it needs Alex's OK.
+- **Also found (19 December):** two functions on the site project that are
+  not in the repo. `bright-responder` creates a confirmed account for
+  anyone holding the site's public key, which gets round the sign-up
+  switch; `sales-research` was "removed" in June but is still deployed.
+  Both should be deleted in the dashboard. `tps-check`, `research-lead`,
+  `content-engine` and `summarise-transcript` trusted any signed-in
+  account and now check the team flag in code; `tps-check` is the only one
+  deployed, and redeploying it needs Alex's OK.
 - **Tests:** the server's `npm run check` and walkthroughs pass; the site's
   walkthrough passes all 27 new Demos checks (3 older checks fail with or
   without these changes).

@@ -57,6 +57,8 @@ export const DEFAULT_NEXT_STEPS = [
  *             'endpoint' — POST the transcript to a summarisation endpoint
  *   endpoint  URL of a function that accepts { transcript } and returns
  *             { summary, goals: string[] }
+ *   token     the signed-in team member's access token: the function
+ *             answers the team only
  * @returns {Promise<{summary:string, goals:string[]}|null>}
  */
 export async function summarise(transcript, opts = {}) {
@@ -78,7 +80,10 @@ export async function summarise(transcript, opts = {}) {
     if (!opts.endpoint) throw new Error('No summarisation endpoint configured.')
     const res = await fetch(opts.endpoint, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        ...(opts.token ? { Authorization: `Bearer ${opts.token}` } : {}),
+      },
       body: JSON.stringify({ transcript }),
     })
     if (!res.ok) throw new Error(`Summariser returned ${res.status}`)

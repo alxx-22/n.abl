@@ -14,7 +14,7 @@
 
    Four things happen here in order, and the order matters:
 
-     1. Who is calling            — a real Supabase session, or nothing
+     1. Who is calling            — a team member's Supabase session, or nothing
      2. May they, and how often   — the ledger insert runs a trigger that
                                     refuses past their hourly limit
      3. Ask their proxy           — through the tunnel, with their token
@@ -86,6 +86,9 @@ Deno.serve(async (req) => {
   const { data: userData, error: userErr } = await admin.auth.getUser(authHeader.replace('Bearer ', ''))
   const user = userData?.user
   if (userErr || !user) return json({ error: 'Not signed in.' }, 401, origin)
+  // Signed in is not enough: the rest runs as the service role, so only the
+  // team (app_metadata.team, which only the service role can set) gets here.
+  if (user.app_metadata?.team !== true) return json({ error: 'This account is not on the n.abl team.' }, 403, origin)
 
   let leadId = ''
   try {

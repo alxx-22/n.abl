@@ -166,6 +166,48 @@ console.log('\nCLIENT-SIDE HYGIENE')
   else bad('portal signs in through the throttled RPC', 'direct table select is unthrottled')
 }
 
+console.log('\nTEAM ONLY')
+{
+  // Signed in is not enough. A function that takes a session and then acts
+  // as the service role must check the team flag itself, as the database
+  // does with public.is_team().
+  const fnDir = join(ROOT, 'supabase', 'functions')
+  const takesSession = [], unchecked = []
+  for (const name of readdirSync(fnDir).sort()) {
+    const file = join(fnDir, name, 'index.ts')
+    if (!existsSync(file)) continue
+    const src = readFileSync(file, 'utf8')
+    if (!/auth\.getUser\(|\/auth\/v1\/user/.test(src)) continue
+    takesSession.push(name)
+    if (!/app_metadata\?\.team\s*[!=]==\s*true/.test(src)) unchecked.push(name)
+  }
+  unchecked.length === 0
+    ? ok('every function that takes a session checks the team flag', takesSession.join(', '))
+    : bad('every function that takes a session checks the team flag', `not: ${unchecked.join(', ')}`)
+
+  // No migration after the team-only one may let any signed-in account in
+  // again ("to authenticated using (true)", or a rule with no "to" at all).
+  const migDir = join(ROOT, 'supabase', 'migrations')
+  const files = readdirSync(migDir).filter((f) => f.endsWith('.sql')).sort()
+  const teamOnly = files.find((f) => /_team_only\.sql$/.test(f))
+  if (!teamOnly) bad('the team-only migration is there')
+  else {
+    ok('the team-only migration is there', teamOnly)
+    const open = []
+    for (const f of files.filter((x) => x > teamOnly)) {
+      const sql = readFileSync(join(migDir, f), 'utf8')
+      for (const m of sql.matchAll(/create\s+policy\s+("[^"]+"|\S+)\s+on\s+([\w.%]+)([\s\S]*?);/gi)) {
+        const body = m[3]
+        const signedIn = /\bto\s+[\w\s,]*\b(authenticated|public)\b/i.test(body) || !/\bto\s+\w/i.test(body)
+        if (signedIn && /(using|check)\s*\(\s*true\s*\)/i.test(body)) open.push(`${f}: ${m[1]}`)
+      }
+    }
+    open.length === 0
+      ? ok('no later migration lets any signed-in account in')
+      : bad('no later migration lets any signed-in account in', open.join('; '))
+  }
+}
+
 if (process.env.LIVE === '1') {
   console.log('\nLIVE BACKEND')
   const URL = 'https://rrkcoqopcqtowbyismcq.supabase.co'

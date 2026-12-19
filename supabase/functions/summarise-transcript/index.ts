@@ -10,6 +10,11 @@
    an API key in the bundle is a key the whole internet has. The
    key lives here, in a Supabase secret, and never reaches a client.
 
+   Only the team may call it: the site sends the signed-in person's
+   session, and the account must be on the team (app_metadata.team, the
+   same rule as public.is_team()). Without that, anyone holding the site's
+   public key could spend the API key.
+
    Deploy:
      supabase secrets set ANTHROPIC_API_KEY=sk-ant-...
      supabase functions deploy summarise-transcript
@@ -24,6 +29,9 @@
 
 const MODEL = Deno.env.get('ANTHROPIC_MODEL') ?? 'claude-sonnet-5'
 const API_KEY = Deno.env.get('ANTHROPIC_API_KEY')
+// Both are set for every Supabase function; they check who is calling.
+const SUPABASE_URL = Deno.env.get('SUPABASE_URL') ?? ''
+const ANON_KEY = Deno.env.get('SUPABASE_ANON_KEY') ?? ''
 
 /* The response shape, enforced by the API rather than hoped for.
 
@@ -73,6 +81,17 @@ Deno.serve(async (req) => {
       status: 503, headers: { ...cors(origin), 'Content-Type': 'application/json' },
     })
   }
+
+  // Who is calling: a team member's session, or nothing.
+  const refuse = (status: number, error: string) => new Response(JSON.stringify({ error }), {
+    status, headers: { ...cors(origin), 'Content-Type': 'application/json' },
+  })
+  const auth = req.headers.get('authorization') ?? ''
+  if (!auth.startsWith('Bearer ')) return refuse(401, 'Not signed in.')
+  const who = await fetch(`${SUPABASE_URL}/auth/v1/user`, { headers: { apikey: ANON_KEY, authorization: auth } }).catch(() => null)
+  const user = who?.ok ? await who.json().catch(() => null) : null
+  if (!user?.id) return refuse(401, 'Not signed in.')
+  if (user.app_metadata?.team !== true) return refuse(403, 'This account is not on the n.abl team.')
 
   let transcript = ''
   let business = ''

@@ -34,8 +34,20 @@ supabase secrets unset openai_api_key openai_model
 
 ## Edge functions
 
-None. The `sales-research` function was the only one, and it has been removed
-along with the AI features it served.
+Each is in `supabase/functions/<name>/`, with its own header saying how it is
+called and deployed. Callers are one of: the team (a session whose account is
+on the team), a client (their access key), or a scheduled job (a secret from
+Vault).
+
+Two functions deployed to the project are not in this repo and should be
+deleted from the dashboard (Edge Functions → the function → Delete):
+
+- `sales-research`: the old AI research function. Its source was removed in
+  June but it was never deleted, and any signed-in account can use it.
+- `bright-responder` (`create-auth-user.ts`): creates a confirmed account for
+  any email and password, given only the site's public key. That gets round
+  the sign-up switch. Accounts it makes are not the team, so they see nothing,
+  but it should not exist.
 
 ## Not yet version-controlled
 
@@ -56,7 +68,28 @@ supabase db pull
 Two independent auth paths share one project:
 
 - **Team** — standard Supabase Auth (email/password). Sessions persist.
-  RLS policies grant `authenticated` full access to the CRM tables.
+  Signed in is not enough: an account is the team only when its
+  `app_metadata` says `{ "team": true }`, which only the service role can set
+  (Authentication → Users in the dashboard). Sign-ups are off; add a team
+  member there and set the flag. `202612152000_team_only.sql` enforces it
+  three ways:
+  - every rule for `authenticated` asks `(select public.is_team())`, which
+    reads the flag from `auth.users`, so a change takes effect on the next
+    request (a banned or deleted account is never the team);
+  - the API runs `public.team_only_requests()` before every request
+    (`pgrst.db_pre_request`), which turns away any other signed-in account.
+    That covers the security-definer functions the CRM calls, which check
+    nothing themselves;
+  - a function that takes a session and then acts as the service role checks
+    `user.app_metadata?.team === true` itself (demo-keys, tps-check,
+    research-lead, content-engine, summarise-transcript).
+
+  New rules use `(select public.is_team())`, never `using (true)`, and new
+  functions check the flag. `npm run test:security` fails otherwise, and
+  `npm run test:team-only` checks the migration in a throwaway database.
+  If the check before each request ever misbehaves, this turns it off and
+  leaves the rules team-only:
+  `alter role authenticator reset pgrst.db_pre_request; notify pgrst, 'reload config';`
 - **Client portal** — no Supabase user. The browser sends the client's access
   key as an `x-access-key` header and RLS scopes every row to that client.
   The key is held in memory only and never persisted.
