@@ -39,6 +39,16 @@ called and deployed. Callers are one of: the team (a session whose account is
 on the team), a client (their access key), or a scheduled job (a secret from
 Vault).
 
+**Summaries in the CRM** (`crm-summarise`): the Summary card on a lead and
+Today's brief on Home. The function has a key of its own, `CRM_AI_API_KEY`
+(Edge Functions → Secrets), so its spending can be capped or stopped without
+touching outreach or the content engine. The key's shape picks the company:
+Google (`AIza…`), Anthropic (`sk-ant-…`) or OpenAI (`sk-…`); `CRM_AI_PROVIDER`
+and `CRM_AI_MODEL` are optional. Until the key is there, the cards say how to
+switch them on and nothing is sent anywhere. Email addresses and phone
+numbers are masked before a record leaves, and each person gets 40 calls in
+10 minutes.
+
 Two functions deployed to the project are not in this repo and should be
 deleted from the dashboard (Edge Functions → the function → Delete):
 
@@ -82,7 +92,7 @@ Two independent auth paths share one project:
     nothing themselves;
   - a function that takes a session and then acts as the service role checks
     `user.app_metadata?.team === true` itself (demo-keys, tps-check,
-    research-lead, content-engine, summarise-transcript).
+    research-lead, content-engine, summarise-transcript, crm-summarise).
 
   New rules use `(select public.is_team())`, never `using (true)`, and new
   functions check the flag. `npm run test:security` fails otherwise, and

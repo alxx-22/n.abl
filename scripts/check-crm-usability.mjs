@@ -730,7 +730,8 @@ async function run() {
       for (const el of await page.$$('[aria-expanded="false"]')) {
         await el.click({ timeout: 2000 }).catch(() => { /* moved or covered */ })
       }
-      const lead = await page.$('.crm-leadbtn, .ol-list button')
+      // A lead is a button in the outreach lists and a table row in Leads.
+      const lead = await page.$('.crm-leadbtn, .ol-list button, tr.lead-row')
       if (lead) await lead.click({ timeout: 2000 }).catch(() => { /* nothing selectable */ })
       await page.waitForTimeout(400)
     }

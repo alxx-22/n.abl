@@ -33,6 +33,7 @@
     "test:content": "node scripts/check-content-engine.mjs && node scripts/build-content-brand.mjs --check",
     "test:content-schema": "node scripts/check-content-schema.mjs",
     "test:team-only": "node scripts/check-team-only.mjs",
+    "test:summarise": "node scripts/check-crm-summarise.mjs",
     "content:brand": "node scripts/build-content-brand.mjs",
     "test:css": "node scripts/check-css-tokens.mjs",
     "test:headers": "node scripts/check-headers.mjs",

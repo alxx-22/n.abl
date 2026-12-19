@@ -1,0 +1,865 @@
+/* ============================================================
+   THE PORTAL'S FRAME AND RECORDS — src/components/crm/*.jsx
+
+   The layout a CRM has: a sidebar of everything down the left, a bar
+   with one search and one Create button across the top, and pages made
+   of plain cards. Home, Leads, Contacts and a lead's record are laid
+   out the way HubSpot and Salesforce lay out theirs, because those are
+   the tools the team already knows how to read.
+
+   This file only adds shapes. The ground, the glass, the ladder of
+   surface shades and what each colour means are crm.css's (THE BRAND,
+   IN WORKING CLOTHES), and everything here takes them from its tokens:
+   --crm-surface-fill for a card on the ground, --crm-inset for a thing
+   on a card, --crm-picked for what is in use, ember for what needs a
+   person, amber for n.abl's own hand, ice (round) for a model's work.
+
+   Loaded after crm.css, and scoped under .crm-app wherever a shared
+   class is reshaped, so the split views (argument log, lead gen,
+   content, demos) and the client portal keep their own look.
+   ============================================================ */
+
+/* ---------- the frame ---------- */
+.crm-frame {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-height: 100dvh;
+}
+.crm-main { min-width: 0; display: flex; flex-direction: column; }
+.crm-main > .shell {
+  max-width: 1640px;
+  padding-inline: clamp(var(--s-4), 2.4vw, var(--s-8));
+}
+
+/* ---------- the sidebar ---------- */
+.crm-side {
+  position: sticky; top: 0; z-index: 41;
+  display: flex; min-width: 0;
+  background: var(--crm-bar);
+  -webkit-backdrop-filter: blur(16px) saturate(140%);
+  backdrop-filter: blur(16px) saturate(140%);
+}
+.crm-side__brand {
+  display: inline-flex; align-items: center; flex: none;
+  min-height: 40px; padding: 0 var(--s-3);
+  border-radius: 10px;
+}
+.crm-nav { display: flex; min-width: 0; }
+.crm-nav__group { display: flex; min-width: 0; }
+.crm-nav__label {
+  font-size: var(--t-xs); letter-spacing: 0.1em; text-transform: uppercase;
+  color: var(--cream-600);
+}
+/* .crm-view is every pill in the portal; in the sidebar it is a row. */
+.crm-app .crm-nav .crm-nav__item { gap: var(--s-3); }
+.crm-nav__icon { flex: none; opacity: 0.8; }
+.crm-nav__item:hover .crm-nav__icon, .crm-nav__item.crm-view--on .crm-nav__icon { opacity: 1; }
+.crm-nav__text { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+@media (min-width: 1100px) {
+  .crm-frame { grid-template-columns: 15rem minmax(0, 1fr); }
+  .crm-side {
+    height: 100dvh;
+    flex-direction: column; gap: var(--s-5);
+    padding: var(--s-4) var(--s-3) var(--s-5);
+    border-right: 1px solid var(--crm-edge);
+    overflow-y: auto; overscroll-behavior: contain;
+    scrollbar-width: thin;
+  }
+  .crm-nav { flex-direction: column; gap: var(--s-5); }
+  .crm-nav__group { flex-direction: column; gap: 2px; }
+  .crm-nav__label { padding: 0 var(--s-3); margin-bottom: var(--s-2); }
+  .crm-app .crm-nav .crm-nav__item {
+    width: 100%; justify-content: flex-start; text-align: left;
+    min-height: 38px; padding: var(--s-2) var(--s-3);
+    border-radius: 10px;
+  }
+  .crm-nav__text { flex: 1 1 auto; }
+  .crm-nav__item .crm-view__count { margin-left: auto; }
+}
+
+/* Below 1100px the sidebar is a strip across the top that slides: the
+   logo, then every view in a row, a rule between the groups. The strip
+   is what stays on screen; the search scrolls away with the page. */
+@media (max-width: 1099px) {
+  .crm-side {
+    flex-direction: row; align-items: center; gap: var(--s-3);
+    padding: var(--s-2) var(--s-4);
+    border-bottom: 1px solid var(--crm-edge);
+  }
+  .crm-nav {
+    flex: 1 1 0; flex-direction: row; gap: var(--s-1);
+    overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch;
+  }
+  .crm-nav::-webkit-scrollbar { display: none; }
+  .crm-nav__group { flex: none; flex-direction: row; gap: var(--s-1); }
+  .crm-nav__group + .crm-nav__group { padding-left: var(--s-1); border-left: 1px solid var(--line); }
+  .crm-nav__label, .crm-nav__icon { display: none; }
+  .crm-app .crm-nav .crm-nav__item { flex: 0 0 auto; padding: var(--s-2) var(--s-3); }
+  .crm-side__brand { padding: 0 var(--s-1); }
+}
+
+/* ---------- the bar: search, create, account ----------
+   The ribbon's own rules in crm.css wrap it and stretch its right-hand
+   group across a row of its own below 1000px; that was for a bar that
+   also held the views. This one holds three things and keeps them on
+   one row at every width. */
+.crm-main > .crm-ribbon {
+  flex-wrap: nowrap;
+  gap: var(--s-4);
+  padding: var(--s-3) clamp(var(--s-4), 2.4vw, var(--s-8));
+}
+.crm-main > .crm-ribbon .crm-ribbon__right {
+  width: auto; margin-left: auto; justify-content: flex-end;
+  gap: var(--s-3); flex: none;
+}
+@media (max-width: 1099px) {
+  /* The strip above is the sticky one at these widths. */
+  .crm-main > .crm-ribbon { position: static; }
+}
+
+.crm-search { position: relative; flex: 1 1 28rem; max-width: 38rem; min-width: 0; display: flex; align-items: center; }
+.crm-search__icon { position: absolute; left: 13px; color: var(--cream-400); pointer-events: none; }
+.crm-app .crm-search .crm-ribbon__search {
+  flex: 1 1 auto; width: 100%; max-width: none; min-width: 0;
+  height: 2.5rem;
+  padding-left: 38px; padding-right: 40px;
+  border-radius: 999px;
+}
+.crm-search__key {
+  position: absolute; right: 12px;
+  font: inherit; font-size: 11px; line-height: 1;
+  padding: 4px 6px 3px;
+  color: var(--cream-400);
+  border: 1px solid var(--crm-edge-strong); border-radius: 6px;
+  pointer-events: none;
+}
+.crm-search:focus-within .crm-search__key { display: none; }
+
+.crm-search__pop {
+  position: absolute; top: calc(100% + 6px); left: 0; right: 0; z-index: 60;
+  min-width: min(22rem, calc(100vw - 2rem));
+  max-height: min(30rem, 70dvh);
+  display: flex; flex-direction: column;
+  padding: var(--s-2);
+  background: var(--crm-sheet);
+  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
+  border: 1px solid var(--crm-edge-strong);
+  border-radius: 16px;
+  box-shadow: 0 24px 60px -18px rgba(0, 0, 0, 0.75);
+}
+.crm-search__list {
+  list-style: none; margin: 0; padding: 0;
+  display: grid; gap: 2px; align-content: start;
+  flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
+}
+.crm-search__opt {
+  display: grid; grid-template-columns: 4.75rem minmax(0, 1fr);
+  column-gap: var(--s-3); row-gap: 1px; align-items: center;
+  padding: 7px var(--s-3) 6px;
+  border: 1px solid transparent; border-radius: 10px;
+  cursor: pointer;
+}
+.crm-search__opt.is-active { background: var(--crm-picked); border-color: var(--crm-picked-edge); }
+.crm-search__kind {
+  grid-row: 1 / span 2;
+  font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase;
+  color: var(--cream-400);
+}
+.crm-search__title { font-size: var(--t-sm); color: var(--cream-100); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.crm-search__sub { font-size: var(--t-xs); color: var(--cream-400); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.crm-search__all {
+  appearance: none; width: 100%; text-align: left; flex: none;
+  margin-top: var(--s-1); padding: var(--s-3);
+  border: 0; border-top: 1px solid var(--line-faint); border-radius: 0 0 10px 10px;
+  background: transparent; color: var(--accent-300);
+  font: inherit; font-size: var(--t-sm);
+  cursor: pointer;
+}
+.crm-search__all:hover { color: var(--accent-200); background: rgba(var(--cream-rgb), 0.04); }
+
+.crm-create { gap: var(--s-2); }
+.crm-me { display: inline-flex; align-items: center; gap: var(--s-2); min-width: 0; font-size: var(--t-sm); color: var(--cream-300); }
+.crm-me__badge {
+  width: 32px; height: 32px; flex: none;
+  display: inline-flex; align-items: center; justify-content: center;
+  padding-top: 2px;
+  border-radius: 50%;
+  font-size: 12px; letter-spacing: 0.04em; color: var(--cream-100);
+  background: var(--crm-surface-fill);
+  border: 1px solid var(--crm-edge-strong);
+}
+.crm-me__name { max-width: 11rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+@media (max-width: 1280px) { .crm-me__name { display: none; } }
+@media (max-width: 720px) {
+  .crm-main > .crm-ribbon { gap: var(--s-2); padding: var(--s-2) var(--s-4); }
+  .crm-main > .crm-ribbon .crm-ribbon__right { gap: var(--s-2); }
+  /* The button keeps its name for a screen reader; on a phone it shows +. */
+  .crm-create__text {
+    position: absolute; width: 1px; height: 1px; overflow: hidden;
+    clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap;
+  }
+  .crm-app .crm-create { min-width: 36px; padding: 0; justify-content: center; font-size: var(--t-lg); }
+  .crm-me { display: none; }
+  .crm-search__key { display: none; }
+  .crm-app .crm-search .crm-ribbon__search { padding-right: var(--s-3); }
+}
+
+/* ---------- a page's heading ---------- */
+.crm-head {
+  display: flex; align-items: flex-end; justify-content: space-between;
+  gap: var(--s-3) var(--s-4); flex-wrap: wrap;
+  margin: 0 0 var(--s-5);
+}
+.crm-head__text { min-width: 0; }
+.crm-head__over { margin: 0 0 var(--s-1); font-size: var(--t-sm); color: var(--cream-400); }
+/* A page's name is display type, so the brand's Thin, at the 32px and
+   up it needs to hold up (5.2). */
+.crm-head__title {
+  margin: 0;
+  font-family: var(--font-display); font-weight: 100;
+  font-size: clamp(2rem, 1.7rem + 0.9vw, 2.6rem);
+  line-height: 1.1; letter-spacing: var(--track-tight);
+  color: var(--cream-100);
+}
+.crm-head__sub { margin: var(--s-1) 0 0; font-size: var(--t-sm); color: var(--cream-400); }
+.crm-head__actions { display: flex; flex-wrap: wrap; gap: var(--s-2); }
+
+/* ---------- cards ---------- */
+.crm-card {
+  display: grid; gap: var(--s-3); align-content: start; min-width: 0;
+  padding: var(--s-4) var(--s-5) var(--s-5);
+  background: var(--crm-surface-fill);
+  border: 1px solid var(--crm-edge);
+  border-radius: 16px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+}
+.crm-card__head { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); min-height: 36px; }
+.crm-card__title {
+  margin: 0; display: inline-flex; align-items: center; gap: var(--s-2);
+  font-size: var(--t-base); font-weight: 400; color: var(--cream-100);
+}
+.crm-card__n {
+  font-size: var(--t-xs); padding: 1px 7px 0; border-radius: 999px;
+  color: var(--cream-300); background: rgba(var(--cream-rgb), 0.08);
+  font-variant-numeric: tabular-nums;
+}
+.crm-card .crm-hint { margin: 0; }
+.crm-card .card-actions { margin-top: var(--s-3); }
+
+/* A button that reads as a link: amber, n.abl's mark for an action. */
+.crm-linkbtn {
+  appearance: none; border: 0; background: none;
+  display: inline-flex; align-items: center; min-height: 24px; padding: 0;
+  font: inherit; font-size: var(--t-sm); color: var(--accent-300);
+  text-decoration: underline; text-decoration-color: rgba(var(--accent-rgb), 0.45);
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.crm-linkbtn:hover { color: var(--accent-200); text-decoration-color: currentColor; }
+.crm-linkbtn:disabled { color: var(--cream-600); text-decoration: none; cursor: default; }
+
+/* Rows on a card are a step up from it (the ladder), and quiet text on
+   them climbs to cream-400. */
+.crm-card .crm-queue__row { background: var(--crm-inset); }
+.crm-card .crm-queue__row:hover { background: var(--crm-inset-hover); }
+.crm-card .crm-queue__row--urgent { background: linear-gradient(rgba(var(--ember-rgb), 0.08), rgba(var(--ember-rgb), 0.08)), var(--crm-inset); }
+.crm-card .crm-queue__row--urgent:hover { background: linear-gradient(rgba(var(--ember-rgb), 0.11), rgba(var(--ember-rgb), 0.11)), var(--crm-inset-hover); }
+.crm-card .crm-queue__note, .crm-card .crm-queue__go { color: var(--cream-400); }
+.crm-card .crm-event { background: var(--crm-inset); }
+.crm-card .crm-event__time { color: var(--cream-400); }
+
+/* ---------- Home ---------- */
+.crm-home { display: grid; gap: var(--s-5); min-width: 0; }
+.crm-home > .crm-head { margin-bottom: 0; }
+
+.crm-kpis {
+  list-style: none; margin: 0; padding: 0;
+  display: grid; gap: var(--s-3);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+@media (min-width: 900px) { .crm-kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.crm-kpi {
+  --kpi: rgba(var(--cream-rgb), 0.4); --kpi-r: 0;
+  appearance: none; width: 100%; height: 100%;
+  display: grid; gap: var(--s-1); align-content: start;
+  padding: var(--s-4) var(--s-5);
+  text-align: left; font: inherit; color: inherit;
+  background: var(--crm-surface-fill);
+  border: 1px solid var(--crm-edge);
+  border-radius: 16px;
+  cursor: pointer;
+  transition: border-color var(--dur-fast) var(--ease), background var(--dur-fast) var(--ease);
+}
+.crm-kpi:not(:disabled):hover { border-color: var(--crm-edge-strong); background: var(--crm-surface-hover-fill); }
+.crm-kpi:disabled { cursor: default; }
+.crm-kpi__label { display: flex; align-items: center; gap: var(--s-2); font-size: var(--t-sm); color: var(--cream-300); }
+.crm-kpi__label::before { content: ''; width: 6px; height: 6px; flex: none; margin-top: -2px; border-radius: var(--kpi-r); background: var(--kpi); }
+.crm-kpi__n {
+  font-size: 2.6rem; font-weight: 100; line-height: 1.05; letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums; color: var(--cream-100);
+}
+.crm-kpi__note { font-size: var(--t-xs); color: var(--cream-400); }
+.crm-kpi--ember { --kpi: var(--ember-400); }
+.crm-kpi--ember .crm-kpi__n { color: var(--ember-300); }
+.crm-kpi--amber { --kpi: var(--accent-400); }
+.crm-kpi--amber .crm-kpi__n { color: var(--accent-300); }
+.crm-kpi--ice { --kpi: var(--ice-400); --kpi-r: 50%; }
+.crm-kpi--ice .crm-kpi__n { color: var(--ice-300); }
+/* A nought is still a figure, so it stays readable; it just does not
+   take the colour that says something is there. */
+.crm-kpi:disabled .crm-kpi__n { color: var(--cream-300); }
+
+.crm-home__grid { display: grid; gap: var(--s-4); grid-template-columns: minmax(0, 1fr); align-items: start; }
+@media (min-width: 1240px) { .crm-home__grid { grid-template-columns: minmax(0, 1.6fr) minmax(21rem, 1fr); } }
+.crm-home__main, .crm-home__side { display: grid; gap: var(--s-4); min-width: 0; align-content: start; }
+.crm-home__closed { margin: var(--s-1) 0 0; font-size: var(--t-xs); }
+
+.crm-feed { list-style: none; margin: 0; padding: 0; display: grid; }
+.crm-feed > li + li { border-top: 1px solid var(--line-faint); }
+.crm-feed__row {
+  appearance: none; width: 100%;
+  display: grid; grid-template-columns: 7rem minmax(0, 1fr) auto;
+  gap: var(--s-3); align-items: baseline;
+  padding: var(--s-3) var(--s-2);
+  border: 0; border-radius: 10px;
+  background: transparent; color: inherit; font: inherit; text-align: left;
+  cursor: pointer;
+}
+.crm-feed__row:hover { background: rgba(var(--cream-rgb), 0.05); }
+.crm-feed__type { font-size: var(--t-xs); color: var(--cream-400); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.crm-feed__what { display: grid; gap: 2px; min-width: 0; }
+.crm-feed__lead { font-size: var(--t-sm); color: var(--cream-100); overflow-wrap: anywhere; }
+.crm-feed__text { font-size: var(--t-xs); color: var(--cream-400); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.crm-feed__time { font-size: var(--t-xs); color: var(--cream-400); white-space: nowrap; font-variant-numeric: tabular-nums; }
+@media (max-width: 640px) {
+  .crm-feed__row { grid-template-columns: minmax(0, 1fr) auto; row-gap: 2px; }
+  .crm-feed__type { grid-column: 1 / -1; }
+}
+
+.crm-funnel--tight .crm-funnel__row { grid-template-columns: 9.75rem minmax(0, 1fr) 2.25rem; gap: var(--s-3); padding: 6px var(--s-2); }
+
+/* ---------- Reports: the same counts, as cards ---------- */
+/* Faded to 40% a nought fell under 3:1. It keeps its place in the list
+   and steps back in colour instead. */
+.crm-app .crm-reach__row:disabled, .crm-app .crm-funnel__row:disabled { opacity: 1; color: var(--cream-600); }
+.crm-app .crm-reach__row:disabled .crm-reach__label em { color: var(--cream-600); }
+.crm-app .crm-reach__row:disabled .crm-reach__bar, .crm-app .crm-funnel__row:disabled .crm-funnel__bar { opacity: 0.5; }
+.crm-insights > .crm-ins__block {
+  min-width: 0;
+  padding: var(--s-4) var(--s-5) var(--s-5);
+  background: var(--crm-surface-fill);
+  border: 1px solid var(--crm-edge);
+  border-radius: 16px;
+}
+.crm-insights > .crm-ins__block .crm-hint { margin: var(--s-3) 0 0; }
+
+/* ---------- summaries: a model's reading, marked in ice ---------- */
+.crm-sum {
+  border-color: rgba(var(--ice-rgb), 0.3);
+  background: linear-gradient(rgba(var(--ice-rgb), 0.035), rgba(var(--ice-rgb), 0.035)), var(--crm-surface-fill);
+}
+.crm-sum__mark {
+  width: 8px; height: 8px; flex: none; margin-top: -2px;
+  border-radius: 50%;
+  background: var(--ice-400);
+  box-shadow: 0 0 10px rgba(var(--ice-rgb), 0.55);
+}
+.crm-sum__body { display: grid; gap: var(--s-3); transition: opacity var(--dur-fast) var(--ease); }
+.crm-sum__body.is-busy { opacity: 0.55; }
+.crm-sum__text { margin: 0; font-size: var(--t-sm); line-height: 1.6; color: var(--cream-100); }
+.crm-sum__list, .crm-sum__watch ul {
+  list-style: none; margin: 0; padding: 0;
+  display: grid; gap: var(--s-1);
+  font-size: var(--t-sm); line-height: 1.5; color: var(--cream-300);
+}
+.crm-sum__list li, .crm-sum__watch li { position: relative; padding-left: 0.95rem; }
+.crm-sum__list li::before, .crm-sum__watch li::before {
+  content: ''; position: absolute; left: 0; top: 0.6em;
+  width: 4px; height: 4px; border-radius: 50%;
+  background: var(--cream-400);
+}
+.crm-sum__watch li::before { background: var(--ember-400); }
+.crm-sum__next {
+  margin: 0; display: grid; gap: 3px;
+  padding: var(--s-3) var(--s-4);
+  font-size: var(--t-sm); line-height: 1.5; color: var(--cream-100);
+  background: var(--crm-inset);
+  border: 1px solid var(--crm-edge);
+  border-radius: 12px;
+}
+.crm-sum__next > span, .crm-sum__watch > span {
+  font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--cream-400);
+}
+.crm-sum__watch { display: grid; gap: var(--s-1); }
+/* What to watch is for a person to look at, so its label is ember. */
+.crm-sum__watch > span { color: var(--ember-300); }
+.crm-sum__by { margin: 0; font-size: var(--t-xs); color: var(--cream-400); }
+.crm-sum__model { color: var(--ice-300); }
+.crm-sum__stale { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-1) var(--s-3); font-size: var(--t-xs); color: var(--ember-300); }
+.crm-sum__quiet { margin: 0; font-size: var(--t-sm); line-height: 1.55; color: var(--cream-400); }
+.crm-sum__off { display: grid; gap: var(--s-2); font-size: var(--t-sm); line-height: 1.55; color: var(--cream-300); }
+.crm-sum__off p { margin: 0; }
+.crm-sum__off .btn { justify-self: start; }
+.crm-sum__how { font-size: var(--t-xs); color: var(--cream-400); }
+.crm-sum__how code, .crm-sum__off code {
+  font-size: 0.95em; color: var(--cream-100);
+  padding: 1px 5px; border-radius: 5px;
+  background: rgba(var(--cream-rgb), 0.08);
+  overflow-wrap: anywhere;
+}
+/* Already the smallest size; a step down would take it under 12px. */
+.crm-sum__off .crm-sum__how code { font-size: 1em; }
+.crm-sum__err { margin: 0; }
+.crm-sum__fine { margin: 0; padding-top: var(--s-2); border-top: 1px solid var(--line-faint); font-size: var(--t-xs); line-height: 1.5; color: var(--cream-400); }
+
+.crm-brief__focus { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-2); }
+.crm-brief__lead {
+  appearance: none; width: 100%;
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--s-3); row-gap: 2px;
+  padding: var(--s-3) var(--s-4);
+  text-align: left; font: inherit; color: inherit;
+  background: var(--crm-inset);
+  border: 1px solid var(--crm-edge);
+  border-radius: 12px;
+  cursor: pointer;
+}
+.crm-brief__lead:not(:disabled):hover { background: var(--crm-inset-hover); border-color: var(--crm-edge-strong); }
+.crm-brief__lead:disabled { cursor: default; }
+.crm-brief__name { font-size: var(--t-sm); color: var(--cream-100); }
+.crm-brief__why { grid-column: 1; font-size: var(--t-xs); line-height: 1.5; color: var(--cream-300); }
+.crm-brief__go { grid-column: 2; grid-row: 1 / span 2; align-self: center; color: var(--cream-400); }
+
+/* ---------- the leads and contacts tables ---------- */
+.crm-index { display: grid; gap: var(--s-4); min-width: 0; }
+.crm-index > .crm-head { margin-bottom: 0; }
+
+/* Saved views, as tabs: the one in use underlined in amber. */
+.crm-tabsbar {
+  display: flex; gap: var(--s-1);
+  overflow-x: auto; scrollbar-width: none;
+  border-bottom: 1px solid var(--crm-edge);
+}
+.crm-tabsbar::-webkit-scrollbar { display: none; }
+.crm-savedview {
+  flex: none; appearance: none;
+  display: inline-flex; align-items: center; gap: var(--s-2);
+  margin-bottom: -1px;
+  padding: var(--s-2) var(--s-3) calc(var(--s-2) + 1px);
+  border: 0; border-bottom: 2px solid transparent;
+  background: transparent; color: var(--cream-400);
+  font: inherit; font-size: var(--t-sm); white-space: nowrap;
+  cursor: pointer;
+}
+.crm-savedview:hover { color: var(--cream-100); }
+.crm-savedview.is-on { color: var(--cream-100); border-bottom-color: var(--accent-400); }
+.crm-savedview__n {
+  font-size: var(--t-xs); padding: 1px 7px 0; border-radius: 999px;
+  color: var(--cream-300); background: rgba(var(--cream-rgb), 0.08);
+  font-variant-numeric: tabular-nums;
+}
+.crm-savedview--mine { padding: 0; gap: 0; cursor: default; }
+.crm-savedview__go {
+  appearance: none; border: 0; background: transparent; color: inherit;
+  font: inherit; font-size: var(--t-sm);
+  padding: var(--s-2) var(--s-1) calc(var(--s-2) + 1px) var(--s-3);
+  cursor: pointer;
+}
+.crm-savedview__x {
+  appearance: none; border: 0; background: transparent;
+  min-width: 26px; min-height: 26px; margin-right: var(--s-1);
+  border-radius: 6px;
+  color: var(--cream-600); font: inherit; font-size: var(--t-base); line-height: 1;
+  cursor: pointer;
+}
+.crm-savedview__x:hover { color: var(--danger); background: rgba(var(--cream-rgb), 0.05); }
+
+/* Filters on one row while they fit, then wrapping; never a grid that
+   leaves holes when a chip or the save button comes and goes. */
+.crm-app .crm-index .crm-filters { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--s-3); margin: 0; }
+.crm-index .crm-filter { flex: 0 1 12.5rem; }
+.crm-index .crm-filter--grow { flex: 1 1 18rem; }
+.crm-index .crm-filter--narrow { flex: 0 1 7.5rem; }
+/* 12px, not the site's 11.5: the smallest size the usability check
+   lets through, and the CRM's labels are read all day. */
+.crm-app .label { font-size: var(--t-xs); }
+/* A working list's controls are a size down from a form's. */
+.crm-app .crm-index .crm-filters .input, .crm-app .crm-bulk .input { padding-top: 0.55rem; padding-bottom: 0.55rem; }
+@media (min-width: 900px) {
+  .crm-app .crm-index .crm-filters .input, .crm-app .crm-bulk .input { font-size: var(--t-sm); min-height: 42px; }
+}
+.crm-index .crm-focus { align-self: flex-end; min-height: 42px; }
+.crm-filters__end { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-3); margin-left: auto; min-height: 42px; }
+.crm-namer { display: flex; align-items: center; gap: var(--s-2); }
+.crm-namer .input { width: 13rem; }
+@media (max-width: 640px) {
+  .crm-index .crm-filter { flex: 1 1 0; min-width: 0; }
+  .crm-index .crm-filter--grow { flex: 1 1 100%; }
+  .crm-index .crm-filter--narrow { flex: 0 0 5.75rem; }
+  .crm-index .crm-filter .input { padding-left: var(--s-2); padding-right: var(--s-2); min-width: 0; }
+  .crm-filters__end { margin-left: 0; }
+  .crm-namer .input { width: 100%; min-width: 0; }
+}
+
+/* Ticked rows: a bar of what can be done to all of them, in place of
+   the filters, washed amber as anything picked is. */
+.crm-bulk {
+  display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2) var(--s-3);
+  padding: var(--s-3) var(--s-4);
+  background: var(--crm-picked-surface);
+  border: 1px solid var(--crm-picked-edge);
+  border-radius: 14px;
+}
+.crm-bulk__n { font-size: var(--t-sm); color: var(--cream-100); margin-right: var(--s-2); }
+.crm-app .crm-bulk .input { width: auto; min-width: 12rem; }
+.crm-bulk__clear { margin-left: auto; }
+@media (max-width: 640px) {
+  .crm-app .crm-bulk .input { flex: 1 1 10rem; min-width: 0; }
+}
+
+.crm-tbl__wrap {
+  min-width: 0;
+  overflow-x: auto;
+  background: var(--crm-surface-fill);
+  border: 1px solid var(--crm-edge);
+  border-radius: 16px;
+}
+.crm-tbl { width: 100%; border-collapse: separate; border-spacing: 0; font-size: var(--t-sm); }
+.crm-tbl thead th {
+  height: 40px; padding: 0 var(--s-3); text-align: left; white-space: nowrap;
+  font-size: var(--t-xs); font-weight: 400; letter-spacing: 0.02em; color: var(--cream-400);
+  background: rgba(var(--cream-rgb), 0.03);
+  border-bottom: 1px solid var(--crm-edge);
+}
+.crm-tbl thead th:has(> .crm-tbl__sort) { padding: 0; }
+.crm-tbl thead th[aria-sort="ascending"], .crm-tbl thead th[aria-sort="descending"] { color: var(--cream-100); }
+.crm-tbl__sort {
+  appearance: none; width: 100%;
+  display: inline-flex; align-items: center; gap: 6px;
+  min-height: 40px; padding: 0 var(--s-3);
+  border: 0; background: transparent; color: inherit;
+  font: inherit; text-align: inherit; white-space: nowrap;
+  cursor: pointer;
+}
+.crm-tbl__sort:hover { color: var(--cream-100); }
+.crm-tbl__dir { flex: none; opacity: 0; transition: transform var(--dur-fast) var(--ease), opacity var(--dur-fast) var(--ease); }
+.crm-tbl__sort:hover .crm-tbl__dir { opacity: 0.55; }
+.crm-tbl__dir.is-on { opacity: 1; color: var(--accent-300); }
+.crm-tbl__dir.is-up { transform: rotate(180deg); }
+
+.crm-tbl td {
+  padding: 10px var(--s-3);
+  vertical-align: middle;
+  color: var(--cream-300);
+  border-bottom: 1px solid var(--line-faint);
+}
+.crm-tbl tbody tr:last-child td { border-bottom: 0; }
+.crm-tbl tbody tr { cursor: pointer; transition: background var(--dur-fast) var(--ease); }
+.crm-tbl tbody tr:hover { background: rgba(var(--cream-rgb), 0.045); }
+.crm-tbl tbody tr.is-picked { background: rgba(var(--accent-rgb), 0.08); }
+.crm-tbl tbody tr.is-picked:hover { background: rgba(var(--accent-rgb), 0.11); }
+
+.crm-tbl th.crm-tbl__tick, .crm-tbl td.crm-tbl__tick { width: 3rem; padding: 0 0 0 var(--s-4); }
+/* 24px to hit and 18px to see. WCAG 2.2 SC 2.5.8 sets 24x24 as the
+   floor for a target, and a native box that size is heavy in a table
+   row, so the transparent border is the extra reach and the box is drawn
+   inside it. */
+.crm-tbl__tick input {
+  appearance: none; -webkit-appearance: none;
+  width: 24px; height: 24px; margin: 0; flex: none;
+  border: 3px solid transparent; border-radius: 7px;
+  background: var(--crm-field) padding-box;
+  box-shadow: inset 0 0 0 1.5px var(--crm-edge-strong);
+  cursor: pointer; vertical-align: middle;
+  transition: background-color var(--dur-fast) var(--ease), box-shadow var(--dur-fast) var(--ease);
+}
+.crm-tbl__tick input:hover { box-shadow: inset 0 0 0 1.5px rgba(var(--accent-rgb), 0.7); }
+.crm-tbl__tick input:checked {
+  background: var(--accent-400) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.5 6.2 5 8.6l4.5-5' fill='none' stroke='%230E0C0A' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 12px 12px no-repeat padding-box;
+  box-shadow: none;
+}
+.crm-tbl__tick input:focus-visible { outline: 2px solid var(--accent-300); outline-offset: -1px; }
+/* Forced colours drop the drawn box, so the native one comes back. */
+@media (forced-colors: active) {
+  .crm-tbl__tick input { appearance: auto; -webkit-appearance: auto; width: 18px; height: 18px; margin: 3px; border: 0; }
+}
+.crm-tbl__company { min-width: 11rem; }
+.crm-tbl__open {
+  /* 25px to hit without a taller row: the padding is the reach, and the
+     negative margin gives it back to the layout. */
+  display: inline-block;
+  appearance: none; border: 0; background: transparent; padding: 3px 0; margin: -3px 0;
+  font: inherit; font-size: var(--t-sm); line-height: 1.35; text-align: left;
+  color: var(--cream-100);
+  cursor: pointer;
+}
+.crm-tbl__open:hover { color: var(--accent-200); text-decoration: underline; text-decoration-color: rgba(var(--accent-rgb), 0.5); text-underline-offset: 3px; }
+.crm-tbl__site { display: block; margin-top: 2px; font-size: var(--t-xs); color: var(--cream-400); overflow-wrap: anywhere; }
+.crm-tbl__stage, .crm-tbl__touched { white-space: nowrap; }
+.crm-tbl__num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.crm-tbl thead th.crm-tbl__num .crm-tbl__sort { justify-content: flex-end; }
+.crm-tbl__score { color: var(--cream-100); }
+.crm-tbl__addr { overflow-wrap: anywhere; }
+.crm-tbl__more {
+  display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-3);
+  padding: var(--s-3) var(--s-4);
+  border-top: 1px solid var(--line-faint);
+  font-size: var(--t-sm);
+}
+
+/* Sector and Added go first when the table is short of room. */
+@media (max-width: 1499px) { .crm-tbl .crm-tbl__wide { display: none; } }
+
+/* On a phone each row is a card: the same rows in the same order, and
+   nothing to scroll sideways. The header stays, as a strip of sort
+   buttons that slides. */
+@media (max-width: 899px) {
+  .crm-tbl__wrap { overflow: visible; background: transparent; border: 0; border-radius: 0; }
+  .crm-tbl, .crm-tbl thead, .crm-tbl tbody { display: block; }
+  .crm-tbl thead tr {
+    display: flex; gap: var(--s-1);
+    overflow-x: auto; scrollbar-width: none;
+    padding-bottom: var(--s-2);
+  }
+  .crm-tbl thead tr::-webkit-scrollbar { display: none; }
+  .crm-tbl thead th {
+    display: block; flex: none;
+    background: var(--crm-surface-fill);
+    border: 1px solid var(--crm-edge); border-radius: 999px;
+  }
+  .crm-tbl thead th .crm-tbl__sort { min-height: 34px; }
+  .crm-tbl thead th.crm-tbl__tick { display: flex; align-items: center; padding: 0 var(--s-2); width: auto; }
+  /* Three lines a lead: name and score; owner, town and when it was last
+     touched; then its stage on a line of its own, because "Follow Up
+     Required" beside the name left the name a dozen letters. Four lines
+     made 24 leads five screens tall on a small phone. The website is one
+     tap away in the record. */
+  .crm-tbl tbody tr {
+    display: grid; grid-template-columns: 2rem auto minmax(0, 1fr) auto;
+    grid-template-areas:
+      "tick name  name  score"
+      "tick owner place touched"
+      "tick stage stage stage";
+    column-gap: var(--s-3); row-gap: 4px; align-items: center;
+    margin-bottom: 6px;
+    padding: 10px 14px;
+    background: var(--crm-surface-fill);
+    border: 1px solid var(--crm-edge);
+    border-radius: 14px;
+  }
+  .crm-tbl tbody tr.is-picked { background: var(--crm-picked-surface); border-color: var(--crm-picked-edge); }
+  .crm-tbl td { display: block; padding: 0; border: 0; min-width: 0; }
+  .crm-tbl td.crm-tbl__tick { grid-area: tick; align-self: start; width: auto; padding: 0; }
+  .crm-tbl td.crm-tbl__company { grid-area: name; min-width: 0; }
+  .crm-tbl__open { display: block; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .crm-tbl:not(.crm-tbl--contacts) .crm-tbl__site { display: none; }
+  .crm-tbl td.crm-tbl__stage { grid-area: stage; justify-self: start; margin-top: 2px; }
+  .crm-tbl td.crm-tbl__num { grid-area: score; justify-self: end; }
+  .crm-tbl td.crm-tbl__touched { grid-area: touched; text-align: right; font-size: var(--t-xs); color: var(--cream-400); }
+  .crm-tbl td.crm-tbl__opt { font-size: var(--t-xs); color: var(--cream-400); min-width: 0; }
+  .crm-tbl td[data-label="Owner"], .crm-tbl td[data-label="Location"] { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .crm-tbl td[data-label="Owner"] { grid-area: owner; }
+  .crm-tbl td[data-label="Location"] { grid-area: place; }
+  .crm-tbl td[data-label="Location"]::before { content: '\00B7'; margin-right: var(--s-3); }
+  .crm-tbl td[data-label="Route"] { display: none; }
+  .crm-tbl td.crm-tbl__num[data-label]::before { content: attr(data-label) ' '; font-size: var(--t-xs); color: var(--cream-400); }
+
+  .crm-tbl--contacts tbody tr { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: none; }
+  .crm-tbl--contacts td { grid-column: 1 / -1; font-size: var(--t-xs); color: var(--cream-400); }
+  .crm-tbl--contacts td.crm-tbl__company { grid-column: 1; grid-row: 1; font-size: var(--t-sm); }
+  .crm-tbl--contacts td.crm-tbl__num { grid-column: 2; grid-row: 1; }
+  .crm-tbl--contacts td.crm-tbl__opt { grid-column: 1 / -1; }
+}
+
+/* ---------- a lead's record ---------- */
+.crm-rec { display: grid; gap: var(--s-4); min-width: 0; }
+.crm-rec__top { display: grid; gap: var(--s-3); min-width: 0; }
+.crm-rec__back {
+  justify-self: start; appearance: none; border: 0; background: transparent;
+  display: inline-flex; align-items: center; gap: var(--s-2);
+  min-height: 28px; padding: 0;
+  font: inherit; font-size: var(--t-sm); color: var(--cream-400);
+  cursor: pointer;
+}
+.crm-rec__back:hover { color: var(--cream-100); }
+.crm-rec__titlebar { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: var(--s-3) var(--s-4); }
+.crm-rec__titles { flex: 1 1 22rem; min-width: 0; }
+.crm-rec__title {
+  margin: 0;
+  font-family: var(--font-display); font-weight: 100;
+  font-size: clamp(2rem, 1.6rem + 1.2vw, 2.75rem);
+  line-height: 1.1; letter-spacing: var(--track-tight);
+  color: var(--cream-100);
+  overflow-wrap: anywhere;
+}
+.crm-rec__facts {
+  margin: var(--s-2) 0 0;
+  display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2) var(--s-3);
+  font-size: var(--t-sm); color: var(--cream-400);
+}
+.crm-rec__score {
+  display: inline-flex; align-items: center; gap: 6px;
+  height: 26px; padding: 1px 10px 0;
+  border: 1px solid var(--crm-edge-strong); border-radius: 999px;
+  font-size: var(--t-xs); color: var(--cream-100); font-variant-numeric: tabular-nums;
+}
+.crm-rec__score::before { content: 'Score'; color: var(--cream-400); }
+.crm-rec__actions { display: flex; flex-wrap: wrap; gap: var(--s-2); }
+
+/* The stage path: every stage in order, the one it is at lit amber, the
+   ones it has passed a shade up. Picking another asks first. */
+.crm-path { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); min-width: 0; }
+.crm-path__steps {
+  position: relative;
+  list-style: none; margin: 0; padding: 0;
+  display: flex; gap: 3px; flex: 1 1 0%; min-width: 0;
+  overflow-x: auto; scrollbar-width: none;
+}
+.crm-path__steps::-webkit-scrollbar { display: none; }
+.crm-path__steps > li { display: flex; flex: 1 0 auto; }
+.crm-path__step {
+  appearance: none; flex: 1 0 auto;
+  min-height: 34px; padding: 3px 14px 0;
+  font: inherit; font-size: var(--t-xs); white-space: nowrap;
+  color: var(--cream-400);
+  background: var(--crm-surface-fill);
+  border: 1px solid var(--crm-edge);
+  border-radius: 6px;
+  cursor: pointer;
+  transition: border-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
+}
+.crm-path__steps > li:first-child .crm-path__step { border-radius: 999px 6px 6px 999px; }
+.crm-path__steps > li:last-child .crm-path__step { border-radius: 6px 999px 999px 6px; }
+.crm-path__step:hover { color: var(--cream-100); border-color: var(--crm-edge-strong); }
+.crm-path__step.is-done { color: var(--cream-200); background: linear-gradient(rgba(var(--cream-rgb), 0.06), rgba(var(--cream-rgb), 0.06)), var(--crm-surface-fill); }
+.crm-path__step.is-current { color: var(--cream-100); background: var(--crm-picked-surface); border-color: var(--crm-picked-edge); }
+.crm-path__step.is-picked { color: var(--cream-100); border-color: var(--accent-300); box-shadow: 0 0 0 3px rgba(var(--accent-rgb), 0.18); }
+.crm-path__lost { flex: none; border-radius: 999px; }
+/* Lost steps back, as its chip does: plain, not red. Nothing failed. */
+.crm-path__lost.is-current { color: var(--cream-200); background: var(--crm-surface-fill); border-color: var(--crm-edge-strong); }
+.crm-path__ask {
+  flex: 1 1 100%;
+  display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2) var(--s-3);
+  padding: var(--s-3) var(--s-4);
+  font-size: var(--t-sm); color: var(--cream-200);
+  background: var(--crm-picked-surface);
+  border: 1px solid var(--crm-picked-edge);
+  border-radius: 12px;
+}
+.crm-path__ask b { font-weight: 400; color: var(--cream-100); }
+
+/* Three columns where there is room for three, the middle the widest:
+   details, the work, what to know. Below that the two side columns
+   share one, and below 900px everything is one column, details first. */
+.crm-rec__cols { display: grid; gap: var(--s-4); grid-template-columns: minmax(0, 1fr); align-items: start; }
+.crm-rec__left, .crm-rec__main, .crm-rec__right { display: grid; gap: var(--s-4); min-width: 0; align-content: start; }
+@media (min-width: 900px) and (max-width: 1479px) {
+  .crm-rec__cols { grid-template-columns: 17.5rem minmax(0, 1fr); }
+  .crm-rec__left { grid-column: 1; grid-row: 1; }
+  .crm-rec__right { grid-column: 1; grid-row: 2; }
+  .crm-rec__main { grid-column: 2; grid-row: 1 / span 2; }
+}
+@media (min-width: 1480px) {
+  .crm-rec__cols { grid-template-columns: 18rem minmax(0, 1fr) 20.5rem; }
+  /* The side columns stay in view while the middle is read; each
+     scrolls on its own only if it is taller than the window. */
+  .crm-rec__left, .crm-rec__right {
+    position: sticky; top: calc(var(--crm-ribbon-h, 0px) + var(--s-4));
+    max-height: calc(100dvh - var(--crm-ribbon-h, 0px) - var(--s-6));
+    overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin;
+  }
+}
+
+/* The sections' tabs stay under the bar while the record scrolls. */
+.crm-app .crm-rec__tabs.ws-nav {
+  position: sticky; top: var(--crm-ribbon-h, 0px);
+  margin: 0; padding: 0 var(--s-3);
+  border: 1px solid var(--crm-edge); border-radius: 14px;
+}
+@media (max-width: 899px) {
+  .crm-app .crm-rec__tabs.ws-nav { margin: 0 calc(-1 * var(--s-4)); padding: 0 var(--s-4); border-width: 0 0 1px; border-radius: 0; }
+}
+.crm-rec__main .ws-panel { padding-top: 0; }
+
+/* The details card. Labels over values: the column is narrow, and a
+   label beside its value left neither room. */
+.crm-about__form { display: grid; gap: var(--s-3); }
+.crm-about__pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-3); }
+.crm-props { margin: 0; display: grid; }
+.crm-props > div { display: grid; gap: 2px; padding: var(--s-2) 0; border-top: 1px solid var(--line-faint); min-width: 0; }
+.crm-props > div:first-child { border-top: 0; padding-top: 0; }
+.crm-props dt { font-size: var(--t-xs); color: var(--cream-400); }
+.crm-props dd { margin: 0; font-size: var(--t-sm); color: var(--cream-100); overflow-wrap: anywhere; min-width: 0; }
+/* The website is a link to tap: 24px to hit, with the reach given back
+   so the list keeps its rhythm. */
+.crm-props dd > .crm-link { display: inline-block; padding: 4px 0; margin: -4px 0; }
+.crm-props__none { color: var(--cream-400); }
+/* On a phone the details come first, so they fold after four: the rest
+   is a tap away rather than a screen of scrolling before the work. */
+.crm-about__more { justify-self: start; }
+@media (min-width: 900px) { .crm-about__more { display: none; } }
+@media (max-width: 899px) {
+  .crm-about:not(.is-open) .crm-props > div:nth-child(n+5) { display: none; }
+}
+
+.crm-people { list-style: none; margin: 0; padding: 0; display: grid; }
+.crm-people > li { display: grid; gap: 1px; padding: var(--s-2) 0; border-top: 1px solid var(--line-faint); min-width: 0; }
+.crm-people > li:first-child { border-top: 0; padding-top: 0; }
+.crm-people__name { font-size: var(--t-sm); color: var(--cream-100); }
+.crm-people__how { font-size: var(--t-xs); color: var(--cream-400); overflow-wrap: anywhere; }
+.crm-people__more { font-size: var(--t-xs); color: var(--cream-400); }
+
+/* Whether they may be contacted: ice once the basis is settled, ember
+   while a person still has to settle it, and a stop is marked hollow. */
+.crm-consent { --mark: rgba(var(--cream-rgb), 0.4); --mark-r: 0; }
+.crm-consent--ok { --mark: var(--ice-400); --mark-r: 50%; }
+.crm-consent--wait { --mark: var(--ember-400); border-color: rgba(var(--ember-rgb), 0.4); }
+.crm-consent--stop { --mark: transparent; border-color: var(--crm-edge-strong); }
+.crm-consent__state { margin: 0; display: flex; align-items: center; gap: var(--s-2); font-size: var(--t-sm); color: var(--cream-100); }
+.crm-consent__mark { width: 8px; height: 8px; flex: none; margin-top: -2px; border-radius: var(--mark-r); background: var(--mark); }
+.crm-consent--stop .crm-consent__mark { box-shadow: inset 0 0 0 1.5px var(--cream-300); }
+
+/* ---------- logging what happened ---------- */
+.crm-compose { gap: var(--s-3); }
+.crm-compose__kinds, .crm-chips { display: flex; flex-wrap: wrap; gap: var(--s-2); }
+.crm-chip {
+  appearance: none;
+  display: inline-flex; align-items: center; gap: var(--s-2);
+  min-height: 32px; padding: 3px 14px 0;
+  font: inherit; font-size: var(--t-sm);
+  color: var(--cream-300);
+  background: transparent;
+  border: 1px solid var(--crm-edge-strong);
+  border-radius: 999px;
+  cursor: pointer;
+}
+.crm-chip:hover { color: var(--cream-100); border-color: rgba(var(--cream-rgb), 0.36); }
+.crm-chip.is-on { color: var(--cream-100); background: var(--crm-picked); border-color: var(--crm-picked-edge); }
+.crm-chip span { font-size: var(--t-xs); color: var(--cream-400); font-variant-numeric: tabular-nums; }
+.crm-compose textarea.input { min-height: 5.5rem; resize: vertical; }
+.crm-compose__foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s-2) var(--s-3); }
+.crm-compose__hint { font-size: var(--t-xs); color: var(--cream-400); }
+
+.crm-timeline--short { gap: var(--s-2); }
+.crm-timeline--short .crm-event { padding: var(--s-2) var(--s-3); }
+.crm-overview__notes {
+  margin: 0; max-height: 14rem; overflow-y: auto;
+  white-space: pre-wrap; overflow-wrap: anywhere;
+  font-size: var(--t-sm); line-height: 1.6; color: var(--cream-300);
+}
+
+/* ---------- the board, as a page ---------- */
+.crm-boardpage { display: grid; gap: var(--s-4); min-width: 0; }
+.crm-boardpage > .crm-head { margin-bottom: 0; }
+.crm-deal__when { color: var(--cream-400); }
+
+/* ---------- views that fill the window ----------
+   The split views (argument log, lead gen, content, demos) are as tall
+   as what the bars leave. --crm-top-h counts every bar above the page,
+   the sticky one and the one that scrolls, so nothing is left over to
+   scroll the page by. */
+@media (min-width: 900px) {
+  .crm-main .ws-page { height: calc(100dvh - var(--crm-top-h, 64px) - var(--s-5)); }
+}

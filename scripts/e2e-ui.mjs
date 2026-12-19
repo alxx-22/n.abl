@@ -233,33 +233,61 @@ async function run() {
     const crm = await page.evaluate(() => document.body.innerText)
     check('CRM loads for a signed-in team member', !/sign in through/i.test(crm))
 
-    /* Layout: a ribbon, three views, and Insights first.
+    /* Layout: a sidebar of every view, a bar with one search, and Home
+       first, the way HubSpot and Salesforce lay out a CRM.
 
        The page used to stack a header, eight counters, a filter block, the
        lead list, the board and the insights in one column, so finding
        anything meant scrolling past everything else. */
     {
       const ribbon = await page.$('.crm-ribbon')
-      check('a sticky ribbon carries the workspace', Boolean(ribbon))
+      check('a sticky bar carries the search and Create',
+        Boolean(ribbon) && await page.isVisible('.crm-ribbon__search') && await page.isVisible('.crm-create'))
       const sticky = await page.evaluate(() =>
         getComputedStyle(document.querySelector('.crm-ribbon')).position)
       check('and it is actually sticky, not just styled to look attached', sticky === 'sticky')
 
+      const groups = await page.$$eval('.crm-nav .crm-nav__label', (ls) => ls.map((l) => l.textContent.trim()))
+      check('the sidebar groups the views by what they are for',
+        ['Sales', 'Prospecting', 'Marketing', 'Clients'].every((g) => groups.includes(g)), groups.join(','))
+
       const first = await page.evaluate(() =>
         document.querySelector('.crm-view--on')?.textContent?.trim() || '')
-      check('Insights is the view that opens first', /Insights/i.test(first))
+      check('Home is the view that opens first', /^Home/i.test(first), first)
 
-      const insightsText = await page.evaluate(() =>
-        document.querySelector('.crm-insights')?.innerText || 'NO INSIGHTS')
+      const homeText = await page.evaluate(() =>
+        document.querySelector('.crm-home')?.innerText || 'NO HOME')
       check('it opens on what needs doing, not on a lead list',
-        /What needs you/i.test(insightsText))
-      check('and says how the pipeline can actually be reached',
-        /How you can reach them/i.test(insightsText))
+        /What needs you/i.test(homeText) && /Recent activity/i.test(homeText))
+      check('with the pipeline counted at the top', (await page.$$('.crm-kpis .crm-kpi')).length === 4)
+
+      /* The summaries have their own key, which the stand-in leaves unset:
+         the brief must say how to switch them on, not fail or vanish. */
+      const brief = await page.evaluate(() => document.querySelector('.crm-brief')?.innerText || '')
+      check('the brief says how to switch summaries on while its key is missing',
+        /CRM_AI_API_KEY/.test(brief), brief.slice(0, 120))
 
       /* The old page carried the same advice for every pipeline. Advice that
          cannot change is documentation, not an insight. */
       check('no fixed advice masquerading as an insight',
-        !/GDPR guardrail|Conversion opportunity/i.test(insightsText))
+        !/GDPR guardrail|Conversion opportunity/i.test(homeText))
+
+      await page.evaluate(() => {
+        const b = [...document.querySelectorAll('.crm-nav .crm-view')].find((x) => /^Reports/i.test(x.textContent.trim()))
+        if (b) b.click()
+      })
+      await page.waitForTimeout(600)
+      const reportsText = await page.evaluate(() =>
+        document.querySelector('.crm-insights')?.innerText || 'NO REPORTS')
+      check('Reports says how the pipeline can actually be reached',
+        /How you can reach them/i.test(reportsText), reportsText.slice(0, 80))
+      check('and who holds the open leads', /Who has the open leads/i.test(reportsText))
+      check('and carries no fixed advice either', !/GDPR guardrail|Conversion opportunity/i.test(reportsText))
+      await page.evaluate(() => {
+        const b = [...document.querySelectorAll('.crm-nav .crm-view')].find((x) => /^Home/i.test(x.textContent.trim()))
+        if (b) b.click()
+      })
+      await page.waitForTimeout(600)
 
       // Clicking a count has to land on exactly those leads.
       const jumped = await page.evaluate(() => {
@@ -286,6 +314,43 @@ async function run() {
         if (b) b.click()
       })
       await page.waitForTimeout(600)
+
+      /* The leads are a table: a column header sorts it, and a saved view
+         is a tab with its count. */
+      check('the leads are a table, one row per lead', (await page.$$('table.crm-tbl tbody tr.lead-row')).length > 0)
+      const sortBy = (label) => page.evaluate((l) =>
+        [...document.querySelectorAll('.crm-tbl__sort')].find((b) => b.textContent.trim() === l)?.click(), label)
+      await sortBy('Company')
+      await page.waitForTimeout(300)
+      const sorted = await page.evaluate(() =>
+        [...document.querySelectorAll('.crm-tbl thead th')].find((t) => t.textContent.trim() === 'Company')?.getAttribute('aria-sort'))
+      check('a column header sorts the table and says so', sorted === 'ascending', sorted)
+      // Back to the default order, so nothing later depends on this check.
+      await sortBy('Score')
+      await page.waitForTimeout(300)
+      const views = await page.$$eval('.crm-tabsbar .crm-savedview', (vs) => vs.map((v) => v.textContent.trim()))
+      check('saved views sit above the table with their counts',
+        views.some((v) => /^All leads\s*\d+/.test(v)) && views.some((v) => /^Waiting on you/.test(v)), views.join(' | '))
+
+      /* One search, from anywhere: it finds a lead by name and opens its
+         record, as the search in any CRM does. */
+      await page.fill('.crm-ribbon__search', 'Wayne')
+      await page.waitForTimeout(300)
+      const hits = await page.$$eval('.crm-search__opt', (os) => os.map((o) => o.textContent.trim()))
+      check('the search finds a lead as you type', hits.some((h) => /Wayne Logistics/.test(h)), hits.join(' | '))
+      await page.keyboard.press('ArrowDown')
+      await page.keyboard.press('Enter')
+      await page.waitForTimeout(700)
+      const opened = await page.evaluate(() => document.querySelector('.crm-rec__title')?.textContent?.trim() || '')
+      check('and Enter opens its record', opened === 'Wayne Logistics' && /[?&]lead=/.test(page.url()), `${opened} ${page.url()}`)
+      const step = await page.evaluate(() => document.querySelector('.crm-path__step.is-current')?.textContent?.trim() || '')
+      check('the record shows its stage on a path of every stage', step === 'Meeting Scheduled', step)
+      const sum = await page.evaluate(() => document.querySelector('.crm-rec__right .crm-sum')?.innerText || '')
+      check('and a summary card that says how to switch it on', /CRM_AI_API_KEY/.test(sum), sum.slice(0, 120))
+      await page.click('.crm-rec__back')
+      await page.waitForTimeout(600)
+      check('All leads goes back to the table',
+        Boolean(await page.$('table.crm-tbl')) && !/[?&]lead=/.test(page.url()), page.url())
     }
 
     // the whole point: no AI anywhere in the visible copy
@@ -293,13 +358,13 @@ async function run() {
       .filter((w) => !/^researching$/i.test(w))
     check('no AI wording remains in the interface', aiWords.length === 0, aiWords.join(','))
 
-    /* All ten stages, checked on the Board — which is where they now live.
-       They used to be on the same scroll as everything else, so the old
-       assertion read the whole page; on the Insights view the funnel omits
+    /* All the stages, checked on the board (Pipeline), which is where they
+       live. They used to be on the same scroll as everything else, so the old
+       assertion read the whole page; the funnels on Home and Reports omit
        Lost deliberately, and the check went red the moment the layout split.
        That is the assertion doing its job, not a regression. */
     await page.evaluate(() => {
-      const b = [...document.querySelectorAll('.crm-view')].find((x) => /Board/i.test(x.textContent))
+      const b = [...document.querySelectorAll('.crm-nav .crm-view')].find((x) => /^Pipeline/i.test(x.textContent.trim()))
       if (b) b.click()
     })
     await page.waitForTimeout(700)
@@ -632,7 +697,7 @@ async function run() {
     }
     const button = (name) => page.locator('.ws-bar__actions button', { hasText: name }).first()
 
-    check('the CRM has a Content tab', await clickText('.crm-ribbon .crm-view', 'Content'))
+    check('the CRM has a Content tab', await clickText('.crm-nav .crm-view', 'Content'))
     const first = await text()
     const waiting = db.content_item.filter((i) => ['awaiting_approval', 'failed'].includes(i.state)).length
     check('it opens on what is waiting for you', new RegExp(`${waiting}\\s*waiting for you`, 'i').test(first) && /Why follow-ups slip on a Friday/.test(first), first.slice(0, 160))
@@ -870,9 +935,9 @@ async function run() {
       return hit
     }
 
-    check('the portal has a Demos view', await clickText('.crm-ribbon .crm-view', 'Demos'))
+    check('the portal has a Demos view', await clickText('.crm-nav .crm-view', 'Demos'))
     check('and it is in the address, so it can be linked to', /[?&]view=demos\b/.test(page.url()), page.url())
-    check('no lead search or + Lead outside the sales views', !(await page.isVisible('.crm-ribbon__search')) && await page.isVisible('.crm-ribbon__out'))
+    check('the search and Sign out are there on every view', await page.isVisible('.crm-ribbon__search') && await page.isVisible('.crm-ribbon__out'))
     const counts = await page.evaluate(() => document.querySelector('.dm .ol-counts')?.innerText || '')
     check('it counts the codes working and says the demo server is up', /1\s*codes working/i.test(counts) && /\bUp\b/.test(counts) && /abc1234/i.test(counts), counts.replace(/\s+/g, ' '))
     let shown = await text()
@@ -950,7 +1015,7 @@ async function run() {
     refuseKeys = false
 
     // ---- one portal: the team space and sign-out ----
-    await clickText('.crm-ribbon .crm-view', 'Clients')
+    await clickText('.crm-nav .crm-view', 'Clients')
     check('the team space is the Clients view', (await page.$$eval('.tm .tab', (ts) => ts.length)) === 5 && /[?&]view=clients\b/.test(page.url()))
     await page.click('.crm-ribbon__out')
     await page.waitForTimeout(1200)
@@ -1003,11 +1068,24 @@ async function run() {
       await page.waitForTimeout(800)
     }
 
-    for (const view of ['Insights', 'Leads', 'Board']) {
+    for (const view of ['Home', 'Leads', 'Contacts', 'Pipeline', 'Reports']) {
       await onView(view)
       const w = await widthOf()
       check(`${view.toLowerCase()} does not scroll the page sideways on a phone`,
         w.scroll <= w.view + 1, `${w.scroll}px in a ${w.view}px viewport`)
+    }
+
+    /* A lead record is three columns on a wide screen and one on a phone,
+       and its stage path scrolls inside itself, not the page. */
+    await onView('Leads')
+    await page.evaluate(() => document.querySelector('tr.lead-row')?.click())
+    await page.waitForTimeout(800)
+    {
+      const w = await widthOf()
+      const shown = await page.evaluate(() => Boolean(document.querySelector('.crm-rec__title')))
+      check('a lead record fits a phone', shown && w.scroll <= w.view + 1, `${w.scroll}px in a ${w.view}px viewport, record shown: ${shown}`)
+      await page.evaluate(() => document.querySelector('.crm-rec__back')?.click())
+      await page.waitForTimeout(600)
     }
 
     /* The content desk's five pages and an open piece, which has the widest
@@ -1031,7 +1109,7 @@ async function run() {
 
     /* A stage with every lead in it must not become ten screens of one column
        with the other nine pushed off the bottom. */
-    await onView('Board')
+    await onView('Pipeline')
     const tallest = await page.evaluate(() => Math.max(0,
       ...[...document.querySelectorAll('.crm-stage')].map((s) => s.getBoundingClientRect().height)))
     check('a board column stays within a screen however many leads it holds',

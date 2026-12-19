@@ -1482,7 +1482,7 @@
 .crm-app .badge {
   --chip: rgba(var(--cream-rgb), 0.4); --chip-r: 0;
   gap: 7px; height: 26px; padding: 1px 10px 0 9px;
-  font-size: 11px; font-weight: 400; line-height: 1; letter-spacing: 0.08em;
+  font-size: var(--t-xs); font-weight: 400; line-height: 1; letter-spacing: 0.06em;
   border: 1px solid color-mix(in srgb, currentColor 34%, transparent);
   background: color-mix(in srgb, currentColor 11%, transparent);
   color: var(--cream-300);

@@ -1,9 +1,14 @@
-import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { teamClient, friendlyError } from '../lib/supabase.js'
+import { CrmShell } from '../components/crm/Shell.jsx'
+import Home from '../components/crm/Home.jsx'
+import LeadsIndex, { resetLeadsView } from '../components/crm/LeadsIndex.jsx'
+import ContactsIndex from '../components/crm/ContactsIndex.jsx'
+import LeadRecord from '../components/crm/LeadRecord.jsx'
+import { ago, lastTouched } from '../lib/crmTime.js'
 import PipelineHandoff from '../components/PipelineHandoff.jsx'
 import OutreachLog, { ArgumentLog, ServiceFit, useOutreachLead } from '../components/OutreachLog.jsx'
-import { SplitView, RecordBar, SectionTabs, SectionPanel, usePickScroll, useRibbonHeight } from '../components/ui/Workspace.jsx'
 import LeadGen from '../components/LeadGen.jsx'
 import PhoneLine from '../components/PhoneLine.jsx'
 import SendDemo from '../components/SendDemo.jsx'
@@ -15,6 +20,7 @@ import {
 } from '../components/ui/index.jsx'
 import { displayName, dateLong } from '../lib/teamConfig.js'
 import '../styles/crm.css'
+import '../styles/crm-shell.css'
 
 /* ============================================================
    THE TEAM PORTAL — everything internal, behind one sign-in.
@@ -64,51 +70,57 @@ const STAGES = [
 const SIZES = ['1-10', '11-50', '51-200', '201-500', 'Unknown']
 const TYPES = ['SME', 'Multi-site', 'Back office heavy', 'Sales-led', 'Operations-led']
 
-/* The three things a CRM is for: deciding what to do, doing it, and seeing
-   the shape of the pipeline. Insights leads because it is the only one that
-   answers "what now" without being asked. */
+/* The portal's views, down the sidebar in the groups a CRM uses.
+
+   Home leads because it is the only one that answers "what now" without
+   being asked. Then the sales objects: leads, their contacts, the
+   pipeline and the reports. The ids are the ones the address has always
+   used (/crm?view=board), so old links still land.
+
+   The argument log is the writer's own record. Everything in Sales is
+   hand-entered by the team; everything under Prospecting was argued by
+   models and is read through one function, because the outreach tables
+   are closed.
+
+   NOT called "Outreach": the lead record already has a tab by that name,
+   and it is a different thing - a draft a person writes and sends by
+   hand. Two controls with one name on one page is how somebody arms a
+   send switch believing they are editing a draft.
+
+   Lead gen: new businesses, argued for by the agents before anybody sees
+   them. Nothing in it sends; a promoted lead is do_not_contact.
+
+   Content is the content engine's desk: nothing in it posts; approving is
+   a person's. Demos are the demo server's team side (codes for prospects,
+   and our own demo businesses). Clients is the team space: clients,
+   quotes, projects, meetings, documents. */
 const VIEWS = [
-  { id: 'insights', label: 'Insights' },
-  { id: 'leads', label: 'Leads' },
-  { id: 'board', label: 'Board' },
-  /* The writer's own record. Everything above this line is hand-entered
-     by the team; everything under it was argued by models and is read
-     through one function, because the outreach tables are closed.
-
-     NOT called "Outreach": the lead detail already has a tab by that
-     name, and it is a different thing - a draft a person writes and
-     sends by hand. Two controls with one name on one page is how
-     somebody arms a send switch believing they are editing a draft. */
-  { id: 'argument', label: 'Argument log' },
-  /* New businesses, argued for by the lead-gen agents before anybody
-     sees them. Nothing in it sends; a promoted lead is do_not_contact. */
-  { id: 'leadgen', label: 'Lead gen' },
-  /* Everything after this is not sales, so the lead search and "+ Lead"
-     step aside for it, and a rule in the ribbon sets it apart.
-
-     The content engine's desk: nothing in it posts; approving is a person's. */
-  { id: 'content', label: 'Content', group: 'portal' },
-  /* The demo server's team side: codes for prospects and our own demo
-     businesses (components/DemosView.jsx). */
-  { id: 'demos', label: 'Demos', group: 'portal' },
-  /* The team space: clients, quotes, projects, meetings, documents. */
-  { id: 'clients', label: 'Clients', group: 'portal' },
+  { id: 'home', label: 'Home' },
+  { id: 'leads', label: 'Leads', group: 'Sales' },
+  { id: 'contacts', label: 'Contacts', group: 'Sales' },
+  { id: 'board', label: 'Pipeline', group: 'Sales' },
+  { id: 'insights', label: 'Reports', group: 'Sales' },
+  { id: 'argument', label: 'Argument log', group: 'Prospecting' },
+  { id: 'leadgen', label: 'Lead gen', group: 'Prospecting' },
+  { id: 'content', label: 'Content', group: 'Marketing' },
+  { id: 'demos', label: 'Demos', group: 'Clients' },
+  { id: 'clients', label: 'Clients', group: 'Clients' },
 ]
-const SALES_VIEWS = VIEWS.filter((v) => !v.group).map((v) => v.id)
 
-/* A lead's sections, in the order they are reached for: what it is,
-   which service fits, what we would say, what the agents argued. The
-   record keeping comes after. */
+/* A lead's sections, in the order they are reached for: what it is and
+   what happened, then what we would say and send, then the record
+   keeping. Details, owner and stage are not a section: they sit in the
+   record's left column, beside every section. */
 const TABS = [
   { id: 'overview', label: 'Overview' },
-  { id: 'fit', label: 'Service fit' },
+  { id: 'activity', label: 'Activity' },
   { id: 'outreach', label: 'Outreach' },
   { id: 'demo', label: 'Demo' },
-  { id: 'argument', label: 'Argument log' },
   { id: 'contacts', label: 'Contacts' },
-  { id: 'notes', label: 'Notes' },
   { id: 'compliance', label: 'Compliance' },
-  { id: 'activity', label: 'Activity' },
+  { id: 'fit', label: 'Service fit' },
+  { id: 'argument', label: 'Argument log' },
+  { id: 'notes', label: 'Notes' },
 ]
 
 /* The compliance fields, and what each value actually permits. The help text
@@ -453,28 +465,50 @@ function Workspace({ sb, user, onSignedOut }) {
 
   const [leads, setLeads] = useState(() => loadLocal())
   const [loading, setLoading] = useState(true)
-  const [selectedId, setSelectedId] = useState(null)
   const [tab, setTab] = useState('overview')
-  /* Which view is showing. Everything used to be stacked on one page —
-     metrics, filters, the lead list, the board and the insights, in that
-     order — so finding anything meant scrolling past everything else.
+  /* Which view is showing, and which lead is open.
 
-     It is kept in the address (/crm?view=demos), so a view can be linked
-     to and a reload stays put. Replaced rather than pushed: moving between
-     views is not something to undo with Back. */
+     Both are kept in the address (/crm?view=leads&lead=...), so a view or
+     a record can be linked to and a reload stays put. Moving between views
+     replaces the entry: it is not something to undo with Back. Opening a
+     record adds one, so Back from a record returns to where it was opened. */
   const [params, setParams] = useSearchParams()
-  const view = VIEWS.some((v) => v.id === params.get('view')) ? params.get('view') : 'insights'
+  const location = useLocation()
+  const navigate = useNavigate()
+  const view = VIEWS.some((v) => v.id === params.get('view')) ? params.get('view') : 'home'
+  const openId = view === 'leads' ? params.get('lead') : null
   const setView = useCallback((id) => {
     setParams((was) => {
       const next = new URLSearchParams(was)
-      if (id === 'insights') next.delete('view')
+      next.delete('lead')
+      if (id === 'home') next.delete('view')
       else next.set('view', id)
       return next
     }, { replace: true })
   }, [setParams])
-  const onSales = SALES_VIEWS.includes(view)
-  /* A predicate handed over from Insights, so clicking "12 ready to contact"
-     lands on exactly those twelve rather than on a stage filter that happens
+  const openLead = useCallback((id, section = 'overview') => {
+    setTab(section)
+    setParams((was) => {
+      const next = new URLSearchParams(was)
+      next.set('view', 'leads')
+      next.set('lead', id)
+      return next
+    }, { state: { from: view } })
+    window.scrollTo({ top: 0 })
+  }, [setParams, view])
+  /* "All leads" goes to the leads table. If that is where the record was
+     opened from, it is a step back, so Forward still reaches the record. */
+  const closeLead = useCallback(() => {
+    if (location.state?.from === 'leads') { navigate(-1); return }
+    setParams((was) => {
+      const next = new URLSearchParams(was)
+      next.delete('lead')
+      next.set('view', 'leads')
+      return next
+    }, { replace: true })
+  }, [location.state, navigate, setParams])
+  /* A predicate handed over from Home or Reports, so clicking "12 ready to
+     contact" lands on exactly those twelve rather than on a stage filter that happens
      to be close. Carries its own label so the chip can say what it did. */
   const [focus, setFocus] = useState(null)
 
@@ -483,6 +517,11 @@ function Workspace({ sb, user, onSignedOut }) {
   const [handoff, setHandoff] = useState(null)
   const [ownerFilter, setOwnerFilter] = useState('')
   const [minScore, setMinScore] = useState(0)
+
+  /* Bumped when the leads are filtered from elsewhere (a count on Home, the
+     search). The new key mounts the table afresh, on All leads (see
+     resetLeadsView), so a count lands on exactly the leads it counted. */
+  const [tableReset, setTableReset] = useState(0)
 
   const [addOpen, setAddOpen] = useState(false)
   const [confirm, setConfirm] = useState(null)
@@ -726,7 +765,12 @@ function Workspace({ sb, user, onSignedOut }) {
 
   const removeLead = useCallback(async (lead) => {
     setLeads((prev) => prev.filter((item) => item.id !== lead.id))
-    setSelectedId((current) => (current === lead.id ? null : current))
+    setParams((was) => {
+      if (was.get('lead') !== lead.id) return was
+      const next = new URLSearchParams(was)
+      next.delete('lead')
+      return next
+    }, { replace: true })
     if (!lead.dbId) { showToast('Lead deleted'); return }
     try {
       /* Contacts, activities, drafts and pipeline events all carry
@@ -738,7 +782,7 @@ function Workspace({ sb, user, onSignedOut }) {
       const message = handle(err, 'Deleted here, but the server copy remains.')
       if (message) showToast(message)
     }
-  }, [sb, handle, showToast])
+  }, [sb, handle, showToast, setParams])
 
   /* ---------------- derived views ---------------- */
 
@@ -765,8 +809,8 @@ function Workspace({ sb, user, onSignedOut }) {
   }, [leads, search, statusFilter, ownerFilter, minScore, focus])
 
   const selected = useMemo(
-    () => visible.find((lead) => lead.id === selectedId) || visible[0] || null,
-    [visible, selectedId],
+    () => (openId ? leads.find((lead) => lead.id === openId) || null : null),
+    [leads, openId],
   )
 
   const metrics = useMemo(() => ([
@@ -780,20 +824,39 @@ function Workspace({ sb, user, onSignedOut }) {
     ['Lost Deals', leads.filter((l) => l.status === 'Lost').length],
   ]), [leads])
 
-  function selectLead(id) { setSelectedId(id); setTab('overview') }
-  /* On a phone the record replaces the list only once somebody has picked
-     one; on a desktop the first lead fills the empty pane anyway. */
-  const picked = Boolean(selectedId && selected && selected.id === selectedId)
-  const nav = usePickScroll(selectLead)
-  const ribbonRef = useRibbonHeight()
-  /* On a narrow screen the views slide; the one showing is slid into
-     sight, so /crm?view=clients on a phone does not open with its own tab
-     off the edge. */
-  const viewsRef = useRef(null)
-  useEffect(() => {
-    viewsRef.current?.querySelector('[aria-selected="true"]')?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' })
-  }, [view])
-  const fits = view === 'leads' || view === 'argument' || view === 'leadgen' || view === 'content' || view === 'demos'
+  /* The views laid out as a list and a record that fill the window. */
+  const fits = view === 'argument' || view === 'leadgen' || view === 'content' || view === 'demos'
+
+  /* A count clicked anywhere lands on exactly the leads it counted. */
+  const jump = useCallback((fn, label) => {
+    setStatusFilter(''); setSearch(''); setOwnerFilter(''); setMinScore(0)
+    resetLeadsView()
+    setTableReset((n) => n + 1)
+    setFocus({ fn, label })
+    setView('leads')
+  }, [setView])
+
+  /* Many leads at once, from the table's ticks. Each is saved as if it had
+     been changed by hand, with its own activity and pipeline event. */
+  const bulk = useCallback(({ ids, owner, stage }) => {
+    const targets = leads.filter((l) => ids.includes(l.id) && (owner ? l.owner !== owner : l.status !== stage))
+    if (!targets.length) { showToast(owner ? `They are already ${owner}'s.` : `They are already at ${stage}.`); return }
+    setConfirm({
+      title: owner ? `Give ${targets.length} lead${targets.length === 1 ? '' : 's'} to ${owner}?` : `Move ${targets.length} lead${targets.length === 1 ? '' : 's'} to ${stage}?`,
+      body: owner
+        ? 'Each is saved with an activity saying who it was given to.'
+        : 'Each move is logged as a pipeline event, one per lead, as if it had been moved by hand.',
+      confirmLabel: owner ? 'Assign' : 'Move',
+      run: async () => {
+        setConfirm(null)
+        for (const lead of targets) {
+          if (owner) await saveLead(withActivity({ ...lead, owner }, 'Owner changed', `${lead.owner || 'Unassigned'} to ${owner}`))
+          else await saveLead(withActivity({ ...lead, status: stage }, 'Status change', `${lead.status} to ${stage}`), { pipelineFrom: lead.status })
+        }
+        showToast(owner ? `${targets.length} given to ${owner}` : `${targets.length} moved to ${stage}`)
+      },
+    })
+  }, [leads, saveLead, showToast])
 
   if (expired) {
     return (
@@ -824,190 +887,107 @@ function Workspace({ sb, user, onSignedOut }) {
 
   return (
     <div className="crm-app grain">
-      {/* ---------- Ribbon ----------
-          One sticky row carrying identity, the three views, search and the one
-          action worth having always to hand. It replaces a header, a metrics
-          strip and a filter block that together took most of a screen before
-          any lead was visible. */}
-      <div className="crm-ribbon" ref={ribbonRef}>
-        <Link to="/" className="crm-ribbon__brand" aria-label="n.abl home"><Logo size={20} /></Link>
-
-        <nav className="crm-views" role="tablist" aria-label="Portal" ref={viewsRef}>
-          {VIEWS.map((v, i) => (
-            <Fragment key={v.id}>
-              {v.group && !VIEWS[i - 1]?.group && <span className="crm-views__rule" aria-hidden="true" />}
-              <button
-                type="button"
-                role="tab"
-                aria-selected={view === v.id}
-                className={`crm-view ${view === v.id ? 'crm-view--on' : ''}`}
-                onClick={() => setView(v.id)}
-              >
-                {v.label}
-                {v.id === 'leads' && leads.length > 0 && (
-                  <span className="crm-view__count">{leads.length}</span>
-                )}
-              </button>
-            </Fragment>
-          ))}
-        </nav>
-
-        <div className={`crm-ribbon__right ${onSales ? '' : 'is-slim'}`}>
-          {onSales && (
-            <>
-              <input
-                className="input crm-ribbon__search"
-                type="search"
-                value={search}
-                aria-label="Search leads"
-                placeholder="Search leads"
-                onChange={(e) => { setSearch(e.target.value); setSelectedId(null); if (view === 'insights') setView('leads') }}
-              />
-              <button type="button" className="btn btn--accent btn--sm" onClick={() => setAddOpen(true)}>
-                + Lead
-              </button>
-            </>
+      <CrmShell
+        views={VIEWS}
+        view={view}
+        onView={setView}
+        counts={{ leads: leads.length }}
+        user={user}
+        onSignOut={async () => { try { await sb.auth.signOut() } catch { /* already gone */ } onSignedOut() }}
+        onCreate={() => setAddOpen(true)}
+        search={{
+          leads,
+          onOpenLead: openLead,
+          onSearchAll: (q) => {
+            setFocus(null); setStatusFilter(''); setOwnerFilter(''); setMinScore(0)
+            resetLeadsView()
+            setTableReset((n) => n + 1)
+            setSearch(q)
+            setView('leads')
+          },
+        }}
+      >
+        <div className={`shell crm-shell ${fits ? 'crm-shell--fit' : ''}`}>
+          {view === 'home' && (
+            <Home
+              leads={leads}
+              loading={loading}
+              userName={ownerFallback}
+              stages={STAGES}
+              onOpenLead={openLead}
+              onJump={jump}
+              onView={setView}
+              onCreate={() => setAddOpen(true)}
+            />
           )}
-          <button
-            type="button"
-            className="btn btn--ghost btn--sm crm-ribbon__out"
-            title={user?.email ? `Signed in as ${user.email}` : undefined}
-            onClick={async () => { try { await sb.auth.signOut() } catch { /* already gone */ } onSignedOut() }}
-          >
-            Sign out
-          </button>
+
+          {view === 'insights' && <Insights leads={leads} onJump={jump} />}
+
+          {view === 'contacts' && <ContactsIndex leads={leads} loading={loading} onOpen={openLead} />}
+
+          {view === 'argument' && <OutreachLog />}
+
+          {view === 'leadgen' && <LeadGen />}
+
+          {view === 'content' && <ContentView />}
+
+          {view === 'demos' && <DemosView />}
+
+          {view === 'clients' && <TeamSpace sb={sb} user={user} onExpired={() => setExpired(true)} />}
+
+          {view === 'board' && (
+            <section className="crm-boardpage" aria-label="Pipeline board">
+              <header className="crm-head">
+                <div className="crm-head__text">
+                  <h1 className="crm-head__title">Pipeline</h1>
+                  <p className="crm-head__sub">
+                    Drag a lead between columns to change its stage. Every move is logged.
+                    Prefer the keyboard? Use the stage menu on the lead&rsquo;s record.
+                  </p>
+                </div>
+              </header>
+              <Board leads={leads} onMove={moveLead} onSelect={(id) => openLead(id)} />
+            </section>
+          )}
+
+          {view === 'leads' && (selected ? (
+            <LeadDetail
+              key={selected.id}
+              lead={selected}
+              owners={owners}
+              tab={tab}
+              onTab={setTab}
+              onBack={closeLead}
+              onSave={saveLead}
+              onMove={moveLead}
+              onRecordSend={recordSend}
+              onResearch={researchLead}
+              onDelete={() => setConfirm({
+                title: `Delete ${selected.company}?`,
+                body: 'This removes the lead and everything attached to it: contacts, activity and drafts. This cannot be undone.',
+                run: () => { setConfirm(null); removeLead(selected) },
+              })}
+            />
+          ) : (
+            <LeadsIndex
+              key={tableReset}
+              leads={leads}
+              rows={visible}
+              loading={loading}
+              stages={STAGES}
+              owners={owners}
+              me={ownerFallback}
+              search={search} setSearch={setSearch}
+              statusFilter={statusFilter} setStatusFilter={setStatusFilter}
+              ownerFilter={ownerFilter} setOwnerFilter={setOwnerFilter}
+              minScore={minScore} setMinScore={setMinScore}
+              focus={focus} clearFocus={() => setFocus(null)}
+              onOpen={openLead}
+              onBulk={bulk}
+            />
+          ))}
         </div>
-      </div>
-
-      <div className={`shell crm-shell ${fits ? 'crm-shell--fit' : ''}`}>
-        {view === 'insights' && (
-          <Insights
-            leads={leads}
-            onJump={(fn, label) => { setStatusFilter(''); setSearch(''); setView('leads'); setFocus({ fn, label }) }}
-          />
-        )}
-
-        {view === 'argument' && <OutreachLog />}
-
-        {view === 'leadgen' && <LeadGen />}
-
-        {view === 'content' && <ContentView />}
-
-        {view === 'demos' && <DemosView />}
-
-        {view === 'clients' && <TeamSpace sb={sb} user={user} onExpired={() => setExpired(true)} />}
-
-        {view === 'board' && (
-          <section aria-label="Pipeline board">
-            <p className="dim crm-hint">
-              Drag a lead between columns to change its stage. Every move is logged.
-              Prefer the keyboard? Use the stage menu on the lead&rsquo;s Overview tab.
-            </p>
-            <Board leads={leads} onMove={moveLead} onSelect={(id) => { selectLead(id); setView('leads') }} />
-          </section>
-        )}
-
-        {view === 'leads' && (
-        <div className="ws-page crm-leads">
-        {/* ---------- Filters ---------- */}
-        <section aria-label="Lead filters">
-          <div className="crm-filters">
-            {focus && (
-              <button type="button" className="crm-focus" onClick={() => setFocus(null)}>
-                {focus.label} <span aria-hidden="true">×</span>
-                <span className="sr-only">— clear this filter</span>
-              </button>
-            )}
-            <div className="crm-filter">
-              <label className="label" htmlFor="crm-status">Stage</label>
-              <select
-                id="crm-status" className="input" value={statusFilter}
-                onChange={(e) => setStatusFilter(e.target.value)}
-              >
-                <option value="">Any stage</option>
-                {STAGES.map((stage) => <option key={stage} value={stage}>{stage}</option>)}
-              </select>
-            </div>
-            <div className="crm-filter">
-              <label className="label" htmlFor="crm-owner">Owner</label>
-              <select
-                id="crm-owner" className="input" value={ownerFilter}
-                onChange={(e) => setOwnerFilter(e.target.value)}
-              >
-                <option value="">Any owner</option>
-                {owners.map((owner) => <option key={owner} value={owner}>{owner}</option>)}
-              </select>
-            </div>
-            <div className="crm-filter">
-              <label className="label" htmlFor="crm-score">Min. score</label>
-              <input
-                id="crm-score" className="input" type="number" min="0" max="100" value={minScore}
-                onChange={(e) => setMinScore(e.target.value)}
-              />
-            </div>
-          </div>
-        </section>
-
-        {/* ---------- Leads ---------- */}
-        {loading ? <Loading label="Loading pipeline" /> : (
-          <SplitView
-            picked={picked}
-            innerRef={nav.ref}
-            label="Leads"
-            list={visible.length === 0 ? (
-              <Empty>
-                {leads.length === 0
-                  ? 'No leads yet. Add your first one above.'
-                  : 'No leads match the current filters.'}
-              </Empty>
-            ) : (
-              <div className="crm-leadlist">
-                {visible.map((lead) => (
-                  <button
-                    key={lead.id}
-                    type="button"
-                    className={`crm-leadbtn ${selected?.id === lead.id ? 'crm-leadbtn--active' : ''}`}
-                    aria-current={selected?.id === lead.id ? 'true' : undefined}
-                    onClick={() => nav.pick(lead.id)}
-                  >
-                    <span className="crm-leadbtn__name">{lead.company}</span>
-                    <span className="crm-leadbtn__meta">
-                      {[lead.industry, lead.location, lead.owner].filter(Boolean).join(' · ') || 'No details yet'}
-                    </span>
-                    <span className="crm-leadbtn__tags">
-                      <Badge status="score">{lead.score}</Badge>
-                      <Badge status={lead.status}>{lead.status}</Badge>
-                    </span>
-                  </button>
-                ))}
-              </div>
-            )}
-            detail={selected ? (
-              <LeadDetail
-                key={selected.id}
-                lead={selected}
-                tab={tab}
-                onTab={setTab}
-                onBack={nav.back}
-                onSave={saveLead}
-                onMove={moveLead}
-                onRecordSend={recordSend}
-                onResearch={researchLead}
-                onDelete={() => setConfirm({
-                  title: `Delete ${selected.company}?`,
-                  body: 'This removes the lead and everything attached to it — contacts, activity and drafts. This cannot be undone.',
-                  run: () => { setConfirm(null); removeLead(selected) },
-                })}
-              />
-            ) : (
-              <Empty>Select a lead to see its record.</Empty>
-            )}
-          />
-        )}
-
-        </div>
-        )}
-      </div>
+      </CrmShell>
 
       {addOpen && (
         <AddLeadModal
@@ -1015,9 +995,8 @@ function Workspace({ sb, user, onSignedOut }) {
           onCancel={() => setAddOpen(false)}
           onCreate={(lead) => {
             setAddOpen(false)
-            setSelectedId(lead.id)
-            setTab('overview')
             saveLead(lead, { pipelineFrom: null, okMsg: 'Lead added' })
+            openLead(lead.id)
           }}
         />
       )}
@@ -1026,6 +1005,7 @@ function Workspace({ sb, user, onSignedOut }) {
         open={!!confirm}
         title={confirm?.title}
         body={confirm?.body}
+        confirmLabel={confirm?.confirmLabel}
         onConfirm={() => confirm?.run()}
         onCancel={() => setConfirm(null)}
       />
@@ -1047,45 +1027,45 @@ function Workspace({ sb, user, onSignedOut }) {
    Lead detail
    ============================================================ */
 
-function LeadDetail({ lead, tab, onTab, onBack, onSave, onMove, onDelete, onRecordSend, onResearch }) {
+function LeadDetail({ lead, owners, tab, onTab, onBack, onSave, onMove, onDelete, onRecordSend, onResearch }) {
+  const tabs = TABS.map((t) => {
+    if (t.id === 'contacts') return { ...t, count: lead.contacts?.length || 0 }
+    if (t.id === 'activity') return { ...t, count: lead.activities?.length || 0 }
+    return t
+  })
   return (
-    <>
-      <RecordBar
-        title={lead.company}
-        sub={(
-          <span className="crm-detail__facts">
-            <Badge status={lead.status}>{lead.status}</Badge>
-            {lead.industry && <span>{lead.industry}</span>}
-            {lead.location && <span>{lead.location}</span>}
-            {lead.size && <span>{lead.size} people</span>}
-          </span>
-        )}
-        backLabel="All leads"
-        onBack={onBack}
-        actions={(
-          <span className="crm-score crm-score--sm" role="img" aria-label={`Priority score ${lead.score} out of 100`}>
-            <span className="crm-score__box" aria-hidden="true">{lead.score}</span>
-          </span>
-        )}
-        tabs={<SectionTabs tabs={TABS} active={tab} onChange={onTab} label="Lead sections" idPrefix="crm" />}
-      />
-
-      <SectionPanel idPrefix="crm" active={tab}>
-        {tab === 'overview' && <OverviewPanel lead={lead} onSave={onSave} onMove={onMove} onDelete={onDelete} />}
-        {tab === 'fit' && <LeadFit leadId={lead.id} />}
-        {tab === 'contacts' && <ContactsPanel lead={lead} onSave={onSave} onRecordSend={onRecordSend} />}
-        {tab === 'outreach' && (
-          <OutreachPanel lead={lead} onSave={onSave} onRecordSend={onRecordSend} onResearch={onResearch} />
-        )}
-        {tab === 'demo' && (
-          <SendDemo key={lead.id} lead={lead} stages={STAGES} withActivity={withActivity} onSave={onSave} onRecordSend={onRecordSend} />
-        )}
-        {tab === 'argument' && <ArgumentLog key={lead.id} leadId={lead.id} />}
-        {tab === 'notes' && <NotesPanel lead={lead} onSave={onSave} />}
-        {tab === 'compliance' && <CompliancePanel lead={lead} onSave={onSave} />}
-        {tab === 'activity' && <ActivityPanel lead={lead} />}
-      </SectionPanel>
-    </>
+    <LeadRecord
+      lead={lead}
+      stages={STAGES}
+      sizes={SIZES}
+      types={TYPES}
+      owners={owners}
+      tabs={tabs}
+      tab={tab}
+      onTab={onTab}
+      onBack={onBack}
+      onSave={onSave}
+      onMove={onMove}
+      onDelete={onDelete}
+      withActivity={withActivity}
+      renderPanel={(t, go) => (
+        <>
+          {t === 'overview' && <OverviewPanel lead={lead} onSave={onSave} onGo={go} />}
+          {t === 'activity' && <ActivityPanel lead={lead} onSave={onSave} />}
+          {t === 'fit' && <LeadFit leadId={lead.id} />}
+          {t === 'contacts' && <ContactsPanel lead={lead} onSave={onSave} onRecordSend={onRecordSend} />}
+          {t === 'outreach' && (
+            <OutreachPanel lead={lead} onSave={onSave} onRecordSend={onRecordSend} onResearch={onResearch} />
+          )}
+          {t === 'demo' && (
+            <SendDemo key={lead.id} lead={lead} stages={STAGES} withActivity={withActivity} onSave={onSave} onRecordSend={onRecordSend} />
+          )}
+          {t === 'argument' && <ArgumentLog key={lead.id} leadId={lead.id} />}
+          {t === 'notes' && <NotesPanel lead={lead} onSave={onSave} />}
+          {t === 'compliance' && <CompliancePanel lead={lead} onSave={onSave} />}
+        </>
+      )}
+    />
   )
 }
 
@@ -1099,68 +1079,76 @@ function LeadFit({ leadId }) {
   return <ServiceFit lead={doc} capLabel={(k) => (terms.find((t) => t.term === k) || {}).label} />
 }
 
-function OverviewPanel({ lead, onSave, onMove, onDelete }) {
+/* What the team knows about the business, and what happened last. The
+   details, owner and stage are in the record's left column. */
+function OverviewPanel({ lead, onSave, onGo }) {
   const [signals, setSignals] = useState(lead.signals || '')
   const dirty = signals.trim() !== String(lead.signals || '').trim()
+  const recent = (lead.activities || []).slice(0, 5)
 
   return (
     <>
-      <dl className="crm-kv">
-        <div><dt>Industry</dt><dd>{lead.industry || 'Not recorded'}</dd></div>
-        <div><dt>Website</dt><dd><Ext url={lead.website}>{lead.website || 'Not recorded'}</Ext></dd></div>
-        <div><dt>Estimated size</dt><dd>{lead.size || 'Not recorded'}</dd></div>
-        <div><dt>Location</dt><dd>{lead.location || 'Not recorded'}</dd></div>
-        <div><dt>Business type</dt><dd>{lead.type || 'Not recorded'}</dd></div>
-        <div><dt>Owner</dt><dd>{lead.owner || 'Unassigned'}</dd></div>
-        <div><dt>Added</dt><dd>{dateLong(lead.createdAt) || 'Not recorded'}</dd></div>
-        <div><dt>Last updated</dt><dd>{dateLong(lead.updatedAt) || 'Not recorded'}</dd></div>
-      </dl>
-
-      <div style={{ marginTop: 'var(--s-6)', maxWidth: '22rem' }}>
-        <Field label="Stage" htmlFor={`stage-${lead.id}`} help="Changing the stage logs a pipeline event.">
-          <select
-            id={`stage-${lead.id}`}
-            className="input"
-            value={lead.status}
-            onChange={(e) => onMove(lead, e.target.value)}
-          >
-            {STAGES.map((stage) => <option key={stage} value={stage}>{stage}</option>)}
-          </select>
-        </Field>
-      </div>
-
-      <form
-        style={{ marginTop: 'var(--s-4)' }}
-        onSubmit={(e) => {
-          e.preventDefault()
-          const next = withActivity({ ...lead, signals: signals.trim() }, 'Signals updated', 'Public signals edited')
-          onSave(next, { okMsg: 'Signals saved' })
-        }}
-      >
-        <Field
-          label="Public signals"
-          htmlFor={`signals-${lead.id}`}
-          help="What you noticed about this business — how they operate, what looks manual, how to reach them."
+      <section className="crm-card" aria-label="What we noticed">
+        <header className="crm-card__head"><h2 className="crm-card__title">What we noticed</h2></header>
+        <form
+          onSubmit={(e) => {
+            e.preventDefault()
+            const next = withActivity({ ...lead, signals: signals.trim() }, 'Signals updated', 'Public signals edited')
+            onSave(next, { okMsg: 'Signals saved' })
+          }}
         >
-          <textarea
-            id={`signals-${lead.id}`}
-            className="input"
-            rows={5}
-            value={signals}
-            placeholder="Public website signals, contact route, operational clues"
-            onChange={(e) => setSignals(e.target.value)}
-          />
-        </Field>
-        <div className="card-actions">
-          <button type="submit" className="btn btn--accent btn--sm" disabled={!dirty}>Save signals</button>
-        </div>
-      </form>
+          <Field
+            label="Public signals"
+            htmlFor={`signals-${lead.id}`}
+            help="How they operate, what looks manual, how to reach them."
+          >
+            <textarea
+              id={`signals-${lead.id}`}
+              className="input"
+              rows={5}
+              value={signals}
+              placeholder="Public website signals, contact route, operational clues"
+              onChange={(e) => setSignals(e.target.value)}
+            />
+          </Field>
+          <div className="card-actions">
+            <button type="submit" className="btn btn--accent btn--sm" disabled={!dirty}>Save signals</button>
+          </div>
+        </form>
+      </section>
 
-      <div className="card-actions crm-danger-row">
-        <button type="button" className="btn btn--ghost btn--sm danger-text" onClick={onDelete}>
-          Delete lead
-        </button>
-      </div>
+      <section className="crm-card" aria-label="Latest activity">
+        <header className="crm-card__head">
+          <h2 className="crm-card__title">Latest activity</h2>
+          <button type="button" className="crm-linkbtn" onClick={() => onGo('activity', `compose-${lead.id}`)}>Log activity</button>
+        </header>
+        {recent.length === 0 ? <p className="crm-sum__quiet">Nothing logged yet.</p> : (
+          <div className="crm-timeline crm-timeline--short">
+            {recent.map((item) => (
+              <article className="crm-event" key={item.id}>
+                <time className="crm-event__time" dateTime={item.at} title={dateLong(item.at)}>{ago(item.at)}</time>
+                <span className="crm-event__type">{item.type}</span>
+                {item.text && <p className="crm-event__text">{item.text}</p>}
+              </article>
+            ))}
+          </div>
+        )}
+        {(lead.activities || []).length > recent.length && (
+          <button type="button" className="crm-linkbtn" onClick={() => onGo('activity')}>
+            All {lead.activities.length} activities
+          </button>
+        )}
+      </section>
+
+      {String(lead.notes || '').trim() && (
+        <section className="crm-card" aria-label="Internal notes">
+          <header className="crm-card__head">
+            <h2 className="crm-card__title">Internal notes</h2>
+            <button type="button" className="crm-linkbtn" onClick={() => onGo('notes')}>Edit</button>
+          </header>
+          <p className="crm-overview__notes">{lead.notes}</p>
+        </section>
+      )}
     </>
   )
 }
@@ -1651,19 +1639,79 @@ function NotesPanel({ lead, onSave }) {
   )
 }
 
-/* ---------------- Activity ---------------- */
-function ActivityPanel({ lead }) {
-  if (!lead.activities?.length) return <Empty>No activity yet.</Empty>
+/* ---------------- Activity ----------------
+   Log what happened, and read everything that has. Logging is a record
+   only: a call logged here was made by a person, and nothing is sent.
+   Calls dialled from the Contacts tab record themselves. */
+const LOG_KINDS = ['Note', 'Call', 'Meeting']
+
+function ActivityPanel({ lead, onSave }) {
+  const [kind, setKind] = useState('Note')
+  const [text, setText] = useState('')
+  const [only, setOnly] = useState('')
+  const all = lead.activities || []
+  const kinds = [...new Set(all.map((a) => a.type).filter(Boolean))]
+  const items = only ? all.filter((a) => a.type === only) : all
+
   return (
-    <div className="crm-timeline">
-      {lead.activities.map((item) => (
-        <article className="crm-event" key={item.id}>
-          <time className="crm-event__time" dateTime={item.at}>{dateLong(item.at)}</time>
-          <span className="crm-event__type">{item.type}</span>
-          {item.text && <p className="crm-event__text">{item.text}</p>}
-        </article>
-      ))}
-    </div>
+    <>
+      <form
+        className="crm-card crm-compose"
+        onSubmit={(e) => {
+          e.preventDefault()
+          if (!text.trim()) return
+          onSave(withActivity(lead, kind, text.trim()), { okMsg: `${kind} logged` })
+          setText('')
+        }}
+      >
+        <div className="crm-compose__kinds" role="radiogroup" aria-label="What happened">
+          {LOG_KINDS.map((k) => (
+            <button key={k} type="button" role="radio" aria-checked={kind === k}
+              className={`crm-chip ${kind === k ? 'is-on' : ''}`} onClick={() => setKind(k)}>
+              {k}
+            </button>
+          ))}
+        </div>
+        <label className="sr-only" htmlFor={`compose-${lead.id}`}>What happened</label>
+        <textarea
+          id={`compose-${lead.id}`}
+          className="input"
+          rows={3}
+          value={text}
+          placeholder={kind === 'Call' ? 'Who you spoke to, and what was agreed' : kind === 'Meeting' ? 'Who was there, and what comes next' : 'A note for the team'}
+          onChange={(e) => setText(e.target.value)}
+        />
+        <div className="crm-compose__foot">
+          <span className="crm-compose__hint">Logged on the record only. Nothing is sent.</span>
+          <button type="submit" className="btn btn--accent btn--sm" disabled={!text.trim()}>Log {kind.toLowerCase()}</button>
+        </div>
+      </form>
+
+      {kinds.length > 1 && (
+        <div className="crm-chips" role="toolbar" aria-label="Show only">
+          <button type="button" className={`crm-chip ${only === '' ? 'is-on' : ''}`} aria-pressed={only === ''} onClick={() => setOnly('')}>
+            Everything <span>{all.length}</span>
+          </button>
+          {kinds.map((k) => (
+            <button key={k} type="button" className={`crm-chip ${only === k ? 'is-on' : ''}`} aria-pressed={only === k} onClick={() => setOnly(k)}>
+              {k} <span>{all.filter((a) => a.type === k).length}</span>
+            </button>
+          ))}
+        </div>
+      )}
+
+      {items.length === 0 ? <Empty>No activity yet.</Empty> : (
+        <div className="crm-timeline">
+          {items.map((item) => (
+            <article className="crm-event" key={item.id}>
+              <time className="crm-event__time" dateTime={item.at}>{dateLong(item.at)}</time>
+              <span className="crm-event__type">{item.type}</span>
+              {item.text && <p className="crm-event__text">{item.text}</p>}
+            </article>
+          ))}
+        </div>
+      )}
+    </>
   )
 }
 
@@ -1729,7 +1777,10 @@ function Board({ leads, onMove, onSelect }) {
                 onDragEnd={() => { setDragId(null); setOverStage(null) }}
               >
                 <span className="crm-deal__name">{lead.company}</span>
-                <span className="crm-deal__meta">Priority {lead.score}</span>
+                <span className="crm-deal__meta">
+                  Priority {lead.score}{lead.owner ? ` \u00b7 ${lead.owner}` : ''}
+                </span>
+                {lastTouched(lead) && <span className="crm-deal__meta crm-deal__when">Touched {ago(lastTouched(lead))}</span>}
               </div>
             ))}
             </div>
@@ -1744,24 +1795,19 @@ function Board({ leads, onMove, onSelect }) {
    Pipeline insights — arithmetic over the leads above, nothing else
    ============================================================ */
 
-/* The page that opens first, so it has to answer "what do I do now" rather
-   than restate what is already on screen elsewhere.
+/* Reports. The queue that used to open this page ("what do I do now")
+   is on Home now, so this page answers the slower questions, each one
+   clickable through to the leads it counted:
 
-   The old version was six cards of prose, three of which were the same advice
-   for every pipeline — "move leads above 80 into approved outreach", "use
-   public business contact routes". Advice that does not change is
-   documentation, not an insight, and it belongs in the business pack where it
-   already is.
-
-   What replaces it is three questions with numbers attached, each clickable
-   through to the leads it counted:
-
-     Where is everything?      the funnel, and where it stops
-     What is waiting on me?    the queue, in the order it should be worked
      Can I actually reach it?  the split by channel, which decides the day
+     Where is everything?      the funnel, and where it stops
+     What is in there?         the sectors
+     Who has what?             open leads by owner, Unassigned included
 
-   Nothing here is a target or a projection. Every figure is a count of rows
-   that exist. */
+   An earlier version was six cards of prose, half of it the same advice for
+   every pipeline. Advice that does not change is documentation, and it
+   lives in the business pack. Nothing here is a target or a projection:
+   every figure is a count of rows that exist. */
 function Insights({ leads, onJump }) {
   const m = useMemo(() => {
     const at = (...stages) => leads.filter((l) => stages.includes(l.status))
@@ -1778,49 +1824,16 @@ function Insights({ leads, onJump }) {
     const unreachable = leads.filter((l) => !(l.contacts || []).some((c) => c.email || c.phone)
       && !l.location)
 
-    /* The queue. Ordered by what unblocks the most, not by stage order:
-       a reply left sitting is worse than a lead not yet contacted. */
-    const queue = [
-      {
-        key: 'replied',
-        label: 'Replied — waiting on you',
-        n: at('Replied').length,
-        fn: (l) => l.status === 'Replied',
-        urgent: true,
-      },
-      {
-        key: 'followup',
-        label: 'Follow-up due',
-        n: at('Follow Up Required').length,
-        fn: (l) => l.status === 'Follow Up Required',
-        urgent: true,
-      },
-      {
-        key: 'ready',
-        label: 'Ready to contact',
-        n: at('Ready To Contact').length,
-        fn: (l) => l.status === 'Ready To Contact',
-      },
-      {
-        key: 'drafted',
-        label: 'Drafted, not yet approved',
-        n: leads.filter((l) => l.outreachDraft && !l.outreachApproved).length,
-        fn: (l) => Boolean(l.outreachDraft) && !l.outreachApproved,
-      },
-      {
-        key: 'blocked',
-        label: 'Blocked until assessed',
-        n: leads.filter((l) => l.marketingStatus !== 'permitted' && !l.optOut).length,
-        fn: (l) => l.marketingStatus !== 'permitted' && !l.optOut,
-        note: 'Nothing can be sent to these. Compliance tab on each one.',
-      },
-      {
-        key: 'proposal',
-        label: 'Proposal out, no answer',
-        n: at('Proposal Sent').length,
-        fn: (l) => l.status === 'Proposal Sent',
-      },
-    ].filter((q) => q.n > 0)
+    /* Who holds the open leads. Unassigned is a holder too: those are the
+       ones nobody will pick up unless somebody is given them. */
+    const holders = {}
+    for (const l of leads) {
+      if (l.status === 'Won' || l.status === 'Lost') continue
+      const key = String(l.owner || '').trim() || 'Unassigned'
+      holders[key] = (holders[key] || 0) + 1
+    }
+    const owners = Object.entries(holders).sort((a, b) => b[1] - a[1])
+    const openTotal = owners.reduce((sum, [, n]) => sum + n, 0)
 
     /* The funnel, as counts at each stage rather than a conversion rate.
        A rate over twenty leads is noise, and quoting one would invite a
@@ -1837,47 +1850,35 @@ function Insights({ leads, onJump }) {
     }
     const topSectors = Object.entries(sectors).sort((a, b) => b[1] - a[1]).slice(0, 6)
 
-    return { total, withEmail, withPhone, postOnly, unreachable, queue, funnel, peak, topSectors,
+    return { total, withEmail, withPhone, postOnly, unreachable, owners, openTotal, funnel, peak, topSectors,
       won: at('Won').length, lost: at('Lost').length, optedOut: leads.filter((l) => l.optOut).length }
   }, [leads])
 
+  const head = (
+    <header className="crm-head">
+      <div className="crm-head__text">
+        <h1 className="crm-head__title">Reports</h1>
+        <p className="crm-head__sub">Counts of the leads that exist, each one a click through to the leads it counted.</p>
+      </div>
+    </header>
+  )
+
   if (!m.total) {
     return (
-      <Empty>
-        Nothing in the pipeline yet. Add a lead from the ribbon, or load a sourced
-        batch — see <code>business/10-lead-sourcing</code>.
-      </Empty>
+      <>
+        {head}
+        <Empty>
+          Nothing in the pipeline yet. Add a lead with New lead, or load a sourced
+          batch: see <code>business/10-lead-sourcing</code>.
+        </Empty>
+      </>
     )
   }
 
   return (
+    <>
+    {head}
     <div className="crm-insights">
-      <section className="crm-ins__block" aria-label="What needs you">
-        <h2 className="crm-ins__h">What needs you</h2>
-        {m.queue.length === 0 ? (
-          <p className="dim crm-hint">Nothing waiting. Everything is either sent or parked.</p>
-        ) : (
-          <ul className="crm-queue">
-            {m.queue.map((q) => (
-              <li key={q.key}>
-                <button
-                  type="button"
-                  className={`crm-queue__row ${q.urgent ? 'crm-queue__row--urgent' : ''}`}
-                  onClick={() => onJump(q.fn, q.label)}
-                >
-                  <span className="crm-queue__n">{q.n}</span>
-                  <span className="crm-queue__label">
-                    {q.label}
-                    {q.note && <em className="crm-queue__note">{q.note}</em>}
-                  </span>
-                  <span className="crm-queue__go" aria-hidden="true"><Arrow /></span>
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
-
       <section className="crm-ins__block" aria-label="How you can reach them">
         <h2 className="crm-ins__h">How you can reach them</h2>
         <ul className="crm-reach">
@@ -1901,6 +1902,29 @@ function Insights({ leads, onJump }) {
           ))}
         </ul>
       </section>
+
+      {m.owners.length > 0 && (
+        <section className="crm-ins__block" aria-label="Who has what">
+          <h2 className="crm-ins__h">Who has the open leads</h2>
+          <ul className="crm-reach">
+            {m.owners.map(([name, n]) => (
+              <li key={name}>
+                <button type="button" className="crm-reach__row"
+                  onClick={() => onJump((l) => (String(l.owner || '').trim() || 'Unassigned') === name && l.status !== 'Won' && l.status !== 'Lost', `${name}: open leads`)}>
+                  <span className="crm-reach__bar" aria-hidden="true">
+                    <i style={{ width: `${Math.round((n / m.openTotal) * 100)}%` }} />
+                  </span>
+                  <span className="crm-reach__n">{n}</span>
+                  <span className="crm-reach__label">
+                    {name}
+                    <em>{name === 'Unassigned' ? 'nobody picks these up until they are given to someone' : `${Math.round((n / m.openTotal) * 100)}% of the open leads`}</em>
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       <section className="crm-ins__block crm-ins__block--wide" aria-label="Pipeline shape">
         <h2 className="crm-ins__h">Where everything is</h2>
@@ -1941,7 +1965,9 @@ function Insights({ leads, onJump }) {
           </ul>
         </section>
       )}
+
     </div>
+    </>
   )
 }
 

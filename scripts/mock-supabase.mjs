@@ -410,6 +410,51 @@ export async function installMock(page, opts = {}) {
     return route.fulfill({ status: r.status, headers: CORS, contentType: 'application/json', body: JSON.stringify(r.body) })
   })
 
+  // ---------- Edge function: crm-summarise ----------
+  /* A stand-in for supabase/functions/crm-summarise (tested on its own by
+     check-crm-summarise.mjs). Off unless opts.summaries is set, as the
+     real one is until its key is added; on, it answers from the stand-in
+     database in the same shape. */
+  await page.route('**/functions/v1/crm-summarise', async (route) => {
+    const req = route.request()
+    if (req.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: CORS, body: '' })
+    let body = {}
+    try { body = JSON.parse(req.postData() || '{}') } catch {}
+    const reply = (status, data) => route.fulfill({ status, headers: CORS, contentType: 'application/json', body: JSON.stringify(data) })
+    log.push(`FN crm-summarise ${body.action}`)
+    const on = Boolean(opts.summaries)
+    const reason = 'Summaries are off until a key is added to the CRM_AI_API_KEY secret.'
+    const made = { model: 'gemini-flash-latest', provider: 'gemini', generated_at: new Date().toISOString() }
+    if (body.action === 'status') return reply(200, on ? { on: true, provider: made.provider, model: made.model } : { on: false, reason })
+    if (!on) return reply(503, { off: true, error: reason })
+    if (body.action === 'lead') {
+      const lead = db.sales_leads.find((l) => l.id === body.lead_id)
+      if (!lead) return reply(404, { error: 'No such lead, or not one this account can see.' })
+      const acts = db.sales_activities.filter((a) => a.lead_id === lead.id)
+      return reply(200, {
+        scope: 'lead', lead_id: lead.id, ...made,
+        summary: `${lead.company} is a ${String(lead.industry || 'small').toLowerCase()} business in ${lead.location || 'an unknown town'}, at ${lead.status} with a score of ${lead.lead_score}. ${acts.length ? `${acts.length} activities are logged.` : 'Nothing has been logged yet.'}`,
+        highlights: [lead.signals ? String(lead.signals).split('.')[0] : 'No signals recorded yet', `Owner: ${lead.owner_name || 'unassigned'}`],
+        next_step: lead.marketing_status === 'permitted' ? 'Review the draft and approve it, or log a call.' : 'Assess the lawful basis before any contact.',
+        watch: lead.marketing_status === 'permitted' ? [] : ['May not be contacted yet'],
+        basis: { updated_at: lead.updated_at, activities: acts.length, contacts: db.sales_contacts.filter((c) => c.lead_id === lead.id).length },
+      })
+    }
+    if (body.action === 'pipeline') {
+      const order = ['Replied', 'Follow Up Required', 'Meeting Scheduled', 'Proposal Sent', 'Demo Sent', 'Ready To Contact']
+      const open = db.sales_leads.filter((l) => order.includes(l.status))
+        .sort((a, b) => order.indexOf(a.status) - order.indexOf(b.status) || b.lead_score - a.lead_score).slice(0, 3)
+      return reply(200, {
+        scope: 'pipeline', ...made,
+        headline: `${db.sales_leads.length} leads in all; ${open.length} want attention today.`,
+        focus: open.map((l) => ({ lead_id: l.id, company: l.company, why: `${l.status}, score ${l.lead_score}.` })),
+        watch: ['Several leads have no contact route yet.'],
+        basis: { leads: db.sales_leads.length, activities: db.sales_activities.length },
+      })
+    }
+    return reply(400, { error: 'Unknown action.' })
+  })
+
   // ---------- Storage ----------
   await page.route('**/storage/v1/**', async (route) => {
     const req = route.request()

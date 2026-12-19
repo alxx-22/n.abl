@@ -174,9 +174,13 @@ console.log('\nTEAM ONLY')
   const fnDir = join(ROOT, 'supabase', 'functions')
   const takesSession = [], unchecked = []
   for (const name of readdirSync(fnDir).sort()) {
-    const file = join(fnDir, name, 'index.ts')
-    if (!existsSync(file)) continue
-    const src = readFileSync(file, 'utf8')
+    if (!existsSync(join(fnDir, name, 'index.ts'))) continue
+    // Every source file in the folder: a function may keep its checks in a
+    // module beside index.ts (crm-summarise does, so Node can test them).
+    const src = readdirSync(join(fnDir, name))
+      .filter((f) => /\.(ts|mjs|js)$/.test(f))
+      .map((f) => readFileSync(join(fnDir, name, f), 'utf8'))
+      .join('\n')
     if (!/auth\.getUser\(|\/auth\/v1\/user/.test(src)) continue
     takesSession.push(name)
     if (!/app_metadata\?\.team\s*[!=]==\s*true/.test(src)) unchecked.push(name)
