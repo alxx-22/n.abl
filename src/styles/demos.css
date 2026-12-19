@@ -26,10 +26,12 @@
 .dm-small { font-size: var(--t-sm); line-height: 1.6; }
 .dm-lede { margin: 0; max-width: 46rem; }
 
-/* A code's state. Under .dm so it outranks .ol-tag's own grey. */
-.dm .dm-tag--live { color: var(--success); }
-.dm .dm-tag--ended { color: var(--cream-600); }
-.dm .dm-tag--off { color: var(--danger); }
+/* A code's state, on .ol-tag's marker (crm.css). Under .dm so it outranks
+   .ol-tag's own grey. A working code or a connected line is live, so ice
+   and round; an ended one steps back; a broken key is an error, so red. */
+.dm .dm-tag--live { --tag: var(--ice-400); --tag-r: 50%; color: var(--ice-300); }
+.dm .dm-tag--ended { --tag: transparent; color: var(--cream-600); }
+.dm .dm-tag--off { --tag: var(--danger); color: var(--danger); }
 
 /* ---------- a code's record ---------- */
 .dm-did { display: grid; gap: var(--s-3); }
@@ -41,7 +43,7 @@
   border-top: 1px solid var(--line-faint);
   font-size: var(--t-sm); color: var(--cream-200);
 }
-.dm-events time { font-family: var(--font-mono); font-size: var(--t-xs); color: var(--cream-600); padding-top: 2px; }
+.dm-events time { font-size: var(--t-xs); color: var(--cream-600); padding-top: 2px; font-variant-numeric: tabular-nums; }
 
 /* ---------- a new code ---------- */
 .dm-send { display: grid; gap: var(--s-5); grid-template-columns: 1fr; align-items: start; }
@@ -58,8 +60,8 @@
 .dm-choice {
   display: flex; gap: var(--s-3); align-items: flex-start;
   padding: var(--s-3) var(--s-4);
-  border-radius: var(--r-md);
-  background: var(--surface-1);
+  border-radius: 14px;
+  background: rgba(var(--bg-alt-rgb), 0.72);
   border: 1px solid var(--line);
   font-size: var(--t-sm); line-height: 1.5; color: var(--cream-400);
   cursor: pointer;
@@ -81,11 +83,13 @@
 .dm-card {
   display: flex; flex-direction: column; gap: var(--s-2);
   padding: var(--s-5);
-  border-radius: var(--r-lg);
-  background: var(--surface-1);
+  border-radius: 18px;
+  background: rgba(var(--bg-alt-rgb), 0.72);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
   border: 1px solid var(--line);
   /* The business's own colour, where its profile has one. */
-  border-top: 3px solid var(--dm-accent, var(--line-strong));
+  border-top: 2px solid var(--dm-accent, var(--line-strong));
   min-width: 0;
 }
 .dm-card h3 { margin: 0; font-family: var(--font-display); font-size: var(--t-lg); color: var(--cream-100); overflow-wrap: anywhere; }

@@ -11,7 +11,7 @@ import ContentView from '../components/ContentView.jsx'
 import DemosView from '../components/DemosView.jsx'
 import { SignIn, Dashboard as TeamSpace } from './Team.jsx'
 import {
-  Logo, Field, Badge, EdgeCard, Reveal, ConfirmModal, useToast, Loading, Empty,
+  Logo, Field, Badge, EdgeCard, Reveal, ConfirmModal, useToast, Loading, Empty, Arrow,
 } from '../components/ui/index.jsx'
 import { displayName, dateLong } from '../lib/teamConfig.js'
 import '../styles/crm.css'
@@ -439,7 +439,7 @@ export default function Crm() {
     return () => { alive = false; sub?.subscription?.unsubscribe?.() }
   }, [sb])
 
-  if (booting) return <div className="auth-wrap"><Loading label="Checking session" /></div>
+  if (booting) return <div className="crm-app auth-wrap"><Loading label="Checking session" /></div>
   if (!user) return <SignIn sb={sb} />
   return <Workspace sb={sb} user={user} onSignedOut={() => setUser(null)} />
 }
@@ -797,10 +797,10 @@ function Workspace({ sb, user, onSignedOut }) {
 
   if (expired) {
     return (
-      <div className="grain">
+      <div className="crm-app grain">
         <div className="app-top">
           <Link to="/" aria-label="n.abl home"><Logo size={22} /></Link>
-          <Link to="/" className="app-back">← Back to site</Link>
+          <Link to="/" className="app-back"><Arrow back /> Back to site</Link>
         </div>
         <div className="auth-wrap">
           <div className="auth-card">
@@ -814,7 +814,7 @@ function Workspace({ sb, user, onSignedOut }) {
               className="btn btn--accent btn--block"
               onClick={async () => { try { await sb.auth.signOut() } catch { /* already gone */ } onSignedOut() }}
             >
-              Back to sign in →
+              Back to sign in <Arrow />
             </button>
           </div>
         </div>
@@ -823,7 +823,7 @@ function Workspace({ sb, user, onSignedOut }) {
   }
 
   return (
-    <div className="grain">
+    <div className="crm-app grain">
       {/* ---------- Ribbon ----------
           One sticky row carrying identity, the three views, search and the one
           action worth having always to hand. It replaces a header, a metrics
@@ -1094,7 +1094,7 @@ function LeadDetail({ lead, tab, onTab, onBack, onSave, onMove, onDelete, onReco
 function LeadFit({ leadId }) {
   const { doc, terms, err, done } = useOutreachLead(leadId)
   if (!done) return <Loading label="Reading the assessment" />
-  if (err) return <p className="crm-warn">{err}</p>
+  if (err) return <p className="crm-warn crm-warn--error">{err}</p>
   if (!doc) return <p className="at-empty">The outreach writer has no record of this lead.</p>
   return <ServiceFit lead={doc} capLabel={(k) => (terms.find((t) => t.term === k) || {}).label} />
 }
@@ -1870,7 +1870,7 @@ function Insights({ leads, onJump }) {
                     {q.label}
                     {q.note && <em className="crm-queue__note">{q.note}</em>}
                   </span>
-                  <span className="crm-queue__go" aria-hidden="true">→</span>
+                  <span className="crm-queue__go" aria-hidden="true"><Arrow /></span>
                 </button>
               </li>
             ))}
@@ -2115,7 +2115,7 @@ function AddLeadModal({ ownerName, onCancel, onCreate }) {
             </div>
           </div>
           <div className="card-actions">
-            <button type="submit" className="btn btn--accent">Save lead →</button>
+            <button type="submit" className="btn btn--accent">Save lead <Arrow /></button>
             <button type="button" className="btn btn--ghost" onClick={onCancel}>Cancel</button>
           </div>
         </form>

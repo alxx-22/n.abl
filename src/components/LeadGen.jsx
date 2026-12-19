@@ -223,7 +223,7 @@ function Transcript({ id }) {
     return () => { alive = false }
   }, [id])
 
-  if (err) return <p className="crm-warn">{err}</p>
+  if (err) return <p className="crm-warn crm-warn--error">{err}</p>
   if (!moves) return <Loading label="Reading the argument" />
   return <ArgumentTranscript moves={moves} empty="Nobody has said anything about this business yet." />
 }
@@ -383,7 +383,7 @@ function CandidateRecord({ cand, labels, section, onSection, onBack, busy, onPro
                 : <button type="button" className="lg-textbtn" onClick={() => setFixSite(true)}>Wrong website, or none found? Give the right one</button>
             )}
             {cand.error && (
-              <p className="crm-warn">
+              <p className="crm-warn crm-warn--error">
                 {cand.status === 'failed' ? `Failed after ${cand.attempts} attempts. ` : ''}{cand.error}
               </p>
             )}
@@ -681,7 +681,7 @@ export default function LeadGen() {
                 Research loop: {num(counts.researching || 0)} waiting
                 {lastLookup
                   ? <> · last worked {when(lastLookup.finished_at || lastLookup.started_at)}, {num(lastLookup.finished)} finished</>
-                  : <> · it starts once GEMINI_RESEARCH_API_KEY is set in Supabase → Edge Functions → Secrets</>}
+                  : <> · it starts once GEMINI_RESEARCH_API_KEY is set in Supabase › Edge Functions › Secrets</>}
               </p>
             )}
 

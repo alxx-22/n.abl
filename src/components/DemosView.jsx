@@ -152,7 +152,7 @@ function CodeRecord({ code, section, onSection, onBack, busy, onExtend, onSwitch
               {code.crm_lead_id && <div><dt>In the pipeline</dt><dd>Sent from a lead&rsquo;s Demo tab</dd></div>}
               {code.notes && <div><dt>Note</dt><dd>{code.notes}</dd></div>}
             </dl>
-            {failed && <p className="crm-warn" role="status">{failed}</p>}
+            {failed && <p className="crm-warn crm-warn--error" role="status">{failed}</p>}
             {!usage && !failed && <Loading label="Asking the demo server" />}
             {usage && (
               <div className="dm-did">
@@ -180,7 +180,7 @@ function CodeRecord({ code, section, onSection, onBack, busy, onExtend, onSwitch
           </>
         )}
         {section === 'activity' && (
-          !usage ? (failed ? <p className="crm-warn" role="status">{failed}</p> : <Loading label="Asking the demo server" />)
+          !usage ? (failed ? <p className="crm-warn crm-warn--error" role="status">{failed}</p> : <Loading label="Asking the demo server" />)
             : events.length === 0 ? <Empty>Nothing yet. Their first visit shows here.</Empty>
               : (
                 <ol className="dm-events">
@@ -323,7 +323,7 @@ function SendCode({ onIssued }) {
           <div className="card-actions">
             <button type="submit" className="btn btn--accent btn--sm" disabled={busy}>{busy ? 'Issuing…' : `Issue a ${form.kind} code`}</button>
           </div>
-          {error && <p className="crm-warn" role="status">{error}</p>}
+          {error && <p className="crm-warn crm-warn--error" role="status">{error}</p>}
         </form>
       </div>
 
@@ -393,7 +393,7 @@ function OurBusinesses({ config, onSaid }) {
           <span className={`ol-tag ${config.gemini_key === 'ok' ? 'dm-tag--live' : 'dm-tag--off'}`}>{GEMINI[config.gemini_key] || 'Gemini key unknown'}</span>
         </div>
       )}
-      {failed && <p className="crm-warn" role="status">{failed}</p>}
+      {failed && <p className="crm-warn crm-warn--error" role="status">{failed}</p>}
       {profiles === null ? <Loading label="Loading our businesses" /> : profiles.length === 0 && !failed ? (
         <Empty>No demo businesses yet. Make one from a website.</Empty>
       ) : (
@@ -474,7 +474,7 @@ function FromWebsite({ onPublished, onSaid }) {
           placeholder="https://www.example-restaurant.co.uk" value={url} onChange={(e) => setUrl(e.target.value)} />
         <button type="submit" className="btn btn--accent btn--sm" disabled={busy}>{busy ? 'Reading… (up to a minute)' : 'Read the website'}</button>
       </form>
-      {error && <p className="crm-warn" role="status">{error}</p>}
+      {error && <p className="crm-warn crm-warn--error" role="status">{error}</p>}
       {notes && (
         <>
           <ul className="dm-notes">{notes.map((n, i) => <li key={i}>{n}</li>)}</ul>
@@ -575,7 +575,7 @@ export default function DemosView() {
       </nav>
 
       {said && <p className="dm-said" role="status">{said}</p>}
-      {keysError && <p className="crm-warn" role="status">{keysError}</p>}
+      {keysError && <p className="crm-warn crm-warn--error" role="status">{keysError}</p>}
 
       {page === 'codes' && (
         <>

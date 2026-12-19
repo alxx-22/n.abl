@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { buildWelcomeDoc, summarise, transcriptPrompt } from '../lib/welcomeDoc.js'
 import { teamClient } from '../lib/supabase.js'
-import { Field } from './ui/index.jsx'
+import { Field, Tick } from './ui/index.jsx'
 
 /* ============================================================
    Welcome pack composer.
@@ -150,7 +150,7 @@ export default function WelcomeDocModal({ client, ownerName, onClose, onSaveDocu
                 {busy ? 'Working…' : goals ? 'Regenerate' : 'Build document'}
               </button>
               <button className="btn btn--ghost" onClick={onCopyPrompt} disabled={!transcript.trim()}>
-                {copied ? 'Copied ✓' : 'Copy prompt'}
+                {copied ? <>Copied <Tick /></> : 'Copy prompt'}
               </button>
             </div>
             <p className="field-help" style={{ marginTop: 'var(--s-2)' }}>

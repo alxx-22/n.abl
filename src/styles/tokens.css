@@ -39,6 +39,11 @@
 
   /* Raw cream channel — used to build glows + hairlines */
   --cream-rgb:   240, 231, 216;
+  /* Espresso channels, for glass: a panel over the light is the ground at an
+     alpha (brand-guidelines.md, 4.3), never a grey. --bg-rgb is the ground,
+     --bg-alt-rgb the step above it that cards are made of. */
+  --bg-rgb:      14, 12, 10;
+  --bg-alt-rgb:  19, 16, 14;
 
   /* ---------- Accent: warm amber (replaces electric lime) ---------- */
   --accent-200:  #F8D9A4;

@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { teamClient, signedUrl, friendlyError } from '../lib/supabase.js'
 import {
   Logo, Field, Badge, EdgeCard, ConfirmModal, useToast, Loading, Empty, prefersReducedMotion, isGeneratedPack, fetchDocHtml, DocPage,
+  Arrow, Tick,
 } from '../components/ui/index.jsx'
 import WelcomeDocModal from '../components/WelcomeDocModal.jsx'
 import {
@@ -49,10 +50,10 @@ export function SignIn({ sb }) {
   }
 
   return (
-    <div className="grain">
+    <div className="crm-app grain">
       <div className="app-top">
         <Link to="/" aria-label="n.abl home"><Logo size={22} /></Link>
-        <Link to="/" className="app-back">← Back to site</Link>
+        <Link to="/" className="app-back"><Arrow back /> Back to site</Link>
       </div>
       <div className="auth-wrap">
         <div className="auth-card">
@@ -71,7 +72,7 @@ export function SignIn({ sb }) {
                    aria-label="Password" autoComplete="current-password"
                    onChange={(e) => setPassword(e.target.value)} />
             <button className="btn btn--accent btn--block" disabled={busy}>
-              {busy ? 'Signing in…' : 'Sign in →'}
+              {busy ? 'Signing in…' : <>Sign in <Arrow /></>}
             </button>
             <p className="auth-error" role="alert" aria-live="assertive">{error}</p>
           </form>
@@ -352,7 +353,7 @@ function Row({ sb, tab, row, clientName, onEdit, onDelete, onCopy, onWelcome, ha
         </div>
         {row.valid_until && <div className="dim" style={{ fontSize: 'var(--t-sm)', marginTop: 'var(--s-2)' }}>Valid until {dateLong(row.valid_until)}</div>}
         <div className="card-actions">
-          {row.pdf_url && <ViewFile sb={sb} bucket="quotes" path={row.pdf_url}>View PDF →</ViewFile>}
+          {row.pdf_url && <ViewFile sb={sb} bucket="quotes" path={row.pdf_url}>View PDF <Arrow /></ViewFile>}
           <button className="btn btn--ghost btn--sm" onClick={onEdit}>Edit</button>
           <button className="btn btn--ghost btn--sm danger-text" onClick={onDelete}>Delete</button>
         </div>
@@ -407,7 +408,7 @@ function Row({ sb, tab, row, clientName, onEdit, onDelete, onCopy, onWelcome, ha
           <span className="eyebrow">{clientName(row.client_id)}</span>
           {row.status && <Badge status={row.status}>{row.status}</Badge>}
           {row.join_url && !past && (
-            <a className="btn btn--accent btn--sm" href={row.join_url} target="_blank" rel="noopener noreferrer">Join →</a>
+            <a className="btn btn--accent btn--sm" href={row.join_url} target="_blank" rel="noopener noreferrer">Join <Arrow /></a>
           )}
         </div>
       </EdgeCard>
@@ -431,7 +432,7 @@ function Row({ sb, tab, row, clientName, onEdit, onDelete, onCopy, onWelcome, ha
       </div>
       <div className="doc__right">
         {row.uploaded_at && <span className="dim" style={{ fontSize: 'var(--t-sm)' }}>{dateLong(row.uploaded_at)}</span>}
-        {row.file_url && <ViewFile sb={sb} bucket="documents" path={row.file_url}>View →</ViewFile>}
+        {row.file_url && <ViewFile sb={sb} bucket="documents" path={row.file_url}>View <Arrow /></ViewFile>}
         <button className="btn btn--ghost btn--sm" onClick={onEdit}>Edit</button>
         <button className="btn btn--ghost btn--sm danger-text" onClick={onDelete}>Delete</button>
       </div>
@@ -465,7 +466,7 @@ function ViewFile({ sb, bucket, path, children }) {
         setBusy(false)
         if (!ok) { setFailed(true); setTimeout(() => setFailed(false), 2500) }
       }}>
-        {busy ? 'Opening…' : failed ? 'Unable to load' : pack ? 'Open →' : children}
+        {busy ? 'Opening…' : failed ? 'Unable to load' : pack ? <>Open <Arrow /></> : children}
       </button>
       {doc && <DocPage title="Welcome pack" html={doc} onBack={() => setDoc(null)} />}
     </>
@@ -480,7 +481,7 @@ function CopyBtn({ value, onCopied }) {
     <button className="btn btn--ghost btn--sm" onClick={async () => {
       try { await navigator.clipboard.writeText(value || '') } catch {}
       setDone(true); onCopied?.(); setTimeout(() => setDone(false), 1200)
-    }}>{done ? 'Copied ✓' : 'Copy'}</button>
+    }}>{done ? <>Copied <Tick /></> : 'Copy'}</button>
   )
 }
 
@@ -608,7 +609,7 @@ function EntityForm({ sb, tab, clients, editing, onCancel, onSaved, onError }) {
       </div>
       <div className="card-actions">
         <button type="submit" className="btn btn--accent" disabled={busy}>
-          {busy ? (phase || 'Saving…') : `${SAVE_LABEL[tab]} →`}
+          {busy ? (phase || 'Saving…') : <>{SAVE_LABEL[tab]} <Arrow /></>}
         </button>
         <button type="button" className="btn btn--ghost" onClick={onCancel}>Cancel</button>
       </div>
@@ -735,7 +736,7 @@ function FileZone({ f, file, editing, sb, onFile, onClear, setErr }) {
       {existing && (
         <div className="current-file">
           <span className="dim">Current: {baseName(existing)}</span>
-          <ViewFile sb={sb} bucket={f.bucket} path={existing}>Download current →</ViewFile>
+          <ViewFile sb={sb} bucket={f.bucket} path={existing}>Download current <Arrow /></ViewFile>
         </div>
       )}
     </>

@@ -237,6 +237,29 @@ export function Field({ label, required, error, help, htmlFor, children }) {
   )
 }
 
+/* ---------- Arrows and a tick, drawn ----------
+   Manjari has no arrows or ticks (brand guidelines, 5.5). Typed, → ← and ✓
+   fall back to another font, which sets them heavier than the words beside
+   them and off their line. Drawn at the stroke of the site's other icons,
+   they sit with the type. Decorative: the words beside them say it all. */
+export function Arrow({ back = false, size = 15 }) {
+  return (
+    <svg className="inline-glyph" viewBox="0 0 24 24" width={size} height={size} fill="none" stroke="currentColor"
+         strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+      <path d={back ? 'M19 12H6M11 7l-5 5 5 5' : 'M5 12h13M13 7l5 5-5 5'} />
+    </svg>
+  )
+}
+
+export function Tick({ size = 15 }) {
+  return (
+    <svg className="inline-glyph" viewBox="0 0 24 24" width={size} height={size} fill="none" stroke="currentColor"
+         strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+      <path d="M5 12.5l4.5 4.5L19 7.5" />
+    </svg>
+  )
+}
+
 export function Badge({ status, children }) {
   const key = String(status || '').toLowerCase().trim().replace(/[^a-z]/g, '')
   return <span className={`badge badge--${key}`}>{children ?? status}</span>

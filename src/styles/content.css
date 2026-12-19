@@ -6,7 +6,8 @@
    layout (.ws); only what those do not cover is here, under .ct-.
 
    Colour carries the same meaning as everywhere else in the brand: ice is
-   the AI at work, amber is waiting for a person, ember-red is a problem.
+   the AI at work and its result, ember is waiting for a person, amber is
+   n.abl's own hand (approved, scheduled), and red is kept for errors.
    ============================================================ */
 
 .ct .ct-pages { border-bottom: 1px solid var(--line-faint); padding-bottom: var(--s-3); flex: none; }
@@ -28,13 +29,18 @@
 }
 
 /* ---------- states, on tags and the calendar ----------
-   Under .ct so they outrank .ol-tag's own grey, whichever sheet loads last. */
+   Under .ct so they outrank .ol-tag's own grey, whichever sheet loads last.
+   --tag is the marker .ol-tag draws before the word (crm.css); the
+   calendar's items take their left edge from the text colour. The pipeline
+   runs ember, amber, ice like a case: waiting on a person, n.abl's
+   approval, then the result out in the world. */
 .ct .ct-tag--idea { color: var(--cream-400); }
-.ct .ct-tag--research, .ct .ct-tag--brief, .ct .ct-tag--draft, .ct .ct-tag--generation, .ct .ct-tag--quality_check { color: var(--ice-300); }
-.ct .ct-tag--awaiting_approval { color: var(--accent-400); }
-.ct .ct-tag--approved, .ct .ct-tag--scheduled, .ct .ct-tag--published, .ct .ct-tag--analytics { color: var(--success); }
-.ct .ct-tag--failed { color: var(--danger); }
-.ct .ct-tag--rejected, .ct .ct-tag--archived { color: var(--cream-600); }
+.ct .ct-tag--research, .ct .ct-tag--brief, .ct .ct-tag--draft, .ct .ct-tag--generation, .ct .ct-tag--quality_check { --tag: var(--ice-400); --tag-r: 50%; color: var(--ice-300); }
+.ct .ct-tag--awaiting_approval { --tag: var(--ember-400); color: var(--ember-300); }
+.ct .ct-tag--approved, .ct .ct-tag--scheduled { --tag: var(--accent-400); color: var(--accent-300); }
+.ct .ct-tag--published, .ct .ct-tag--analytics { --tag: var(--ice-400); --tag-r: 50%; color: var(--ice-300); }
+.ct .ct-tag--failed { --tag: var(--danger); color: var(--danger); }
+.ct .ct-tag--rejected, .ct .ct-tag--archived { --tag: transparent; color: var(--cream-600); }
 .ct-working { color: var(--ice-300); font-size: var(--t-xs); }
 .ct-working::before {
   content: '';
@@ -73,10 +79,10 @@
 .ct-textarea { font-family: var(--font-sans); line-height: 1.6; resize: vertical; }
 .ct-ask {
   display: grid; gap: var(--s-3);
-  background: var(--surface-1);
+  background: rgba(var(--bg-alt-rgb), 0.72);
   border: 1px solid var(--line);
   border-left: 2px solid var(--accent-400);
-  border-radius: var(--r-sm);
+  border-radius: 0 14px 14px 0;
   padding: var(--s-4);
   margin-top: var(--s-3);
 }
@@ -85,9 +91,11 @@
 /* ---------- a version ---------- */
 .ct-version {
   display: grid; gap: var(--s-3);
-  background: var(--surface-1);
+  background: rgba(var(--bg-alt-rgb), 0.72);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
   border: 1px solid var(--line);
-  border-radius: var(--r-sm);
+  border-radius: 14px;
   padding: var(--s-4);
   min-width: 0;
 }
@@ -111,8 +119,9 @@
 .ct-issue span { font-weight: 600; margin-right: var(--s-1); }
 .ct-issue--block { border-left-color: var(--danger); }
 .ct-issue--block span { color: var(--danger); }
-.ct-issue--warn { border-left-color: var(--accent-400); }
-.ct-issue--warn span { color: var(--accent-400); }
+/* A check's warning waits on a person's judgement: ember, not red. */
+.ct-issue--warn { border-left-color: var(--ember-400); }
+.ct-issue--warn span { color: var(--ember-300); }
 .ct-issue--note span { color: var(--cream-600); }
 
 .ct-sections, .ct-slides { margin: 0; padding: 0; list-style: none; display: grid; gap: var(--s-3); }
@@ -123,14 +132,14 @@
 .ct-slides li {
   position: relative;
   aspect-ratio: 4 / 5;
-  background: var(--surface-2);
+  background: rgba(var(--cream-rgb), 0.045);
   border: 1px solid var(--line);
-  border-radius: var(--r-sm);
+  border-radius: 12px;
   padding: var(--s-4) var(--s-3) var(--s-3);
   display: flex; flex-direction: column; gap: var(--s-2);
   overflow: hidden;
 }
-.ct-slides li span { font-family: var(--font-mono); font-size: var(--t-xs); color: var(--accent-400); }
+.ct-slides li span { font-size: var(--t-xs); color: var(--cream-600); font-variant-numeric: tabular-nums; }
 /* On a phone one 4:5 slide at full width is more than a screen, mostly
    empty: the slides become a strip that swipes, as the carousel will. */
 @media (max-width: 719px) {
@@ -173,8 +182,9 @@
   .ct-balance__row { grid-template-columns: 12rem minmax(8rem, 1fr) 11rem; }
   .ct-balance__row > .ct-dim { grid-column: auto; }
 }
-.ct-bar { position: relative; height: 8px; background: var(--surface-3); border-radius: var(--r-full); overflow: visible; }
-.ct-bar i { position: absolute; inset: 0 auto 0 0; background: var(--accent-400); border-radius: var(--r-full); }
+/* Cream, as the bars in Insights: a share is a count, not n.abl's mark. */
+.ct-bar { position: relative; height: 6px; background: rgba(var(--cream-rgb), 0.07); border-radius: var(--r-full); overflow: visible; }
+.ct-bar i { position: absolute; inset: 0 auto 0 0; background: rgba(var(--cream-rgb), 0.6); border-radius: var(--r-full); }
 .ct-bar em { position: absolute; top: -3px; bottom: -3px; width: 2px; background: var(--cream-200); margin-left: -1px; }
 
 /* ---------- the calendar ---------- */
@@ -184,9 +194,9 @@
 .ct-cal__day {
   display: grid; gap: var(--s-2); align-content: start;
   min-height: 3rem;
-  background: var(--surface-1);
+  background: rgba(var(--bg-alt-rgb), 0.62);
   border: 1px solid var(--line-faint);
-  border-radius: var(--r-sm);
+  border-radius: 10px;
   padding: var(--s-2);
   min-width: 0;
 }
@@ -197,7 +207,7 @@
 .ct-cal__day.is-today .ct-cal__date { color: var(--accent-400); }
 .ct-cal__item {
   display: grid; gap: 2px; text-align: left;
-  background: var(--surface-2);
+  background: rgba(var(--cream-rgb), 0.045);
   border: 1px solid var(--line);
   border-left: 2px solid currentColor;
   border-radius: var(--r-sm);
@@ -220,7 +230,10 @@
 .ct-pillar { display: grid; gap: var(--s-2); align-content: start; border-left: 2px solid var(--accent-400); padding-left: var(--s-3); }
 .ct-pillar b { color: var(--cream-100); font-weight: 500; font-size: var(--t-sm); }
 .ct-share { width: 5rem; }
-.ct-brand__tools { position: sticky; top: var(--crm-ribbon-h, 0px); z-index: var(--z-raise); background: var(--bg); padding: var(--s-2) 0; }
+.ct-brand__tools {
+  position: sticky; top: var(--crm-ribbon-h, 0px); z-index: var(--z-raise); padding: var(--s-2) 0;
+  background: rgba(var(--bg-rgb), 0.86); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
+}
 .ct-brand__tools .input { width: auto; }
 .ct-brand__tools select.input { flex: 0 1 14rem; }
 .ct-kind { display: grid; gap: var(--s-2); }
@@ -231,9 +244,9 @@
 }
 .ct-factcard {
   display: grid; gap: var(--s-1);
-  background: var(--surface-1);
-  border: 1px solid var(--line-faint);
-  border-radius: var(--r-sm);
+  background: rgba(var(--bg-alt-rgb), 0.72);
+  border: 1px solid var(--line);
+  border-radius: 12px;
   padding: var(--s-3);
 }
 .ct-factcard.is-off { opacity: 0.55; }

@@ -15,6 +15,13 @@ a:hover > .nabl-logo .nabl-logo__dot {
   filter: drop-shadow(0 0 11px rgba(var(--accent-rgb), 0.95));
 }
 
+/* ---------- Drawn glyphs (Arrow, Tick) ----------
+   Not .glyph: that is the home page's lit category icon, ice with a glow.
+   The site sets every svg to display:block; these sit in a line of text,
+   so they go back inline and drop to the text's middle. In a flex button
+   they are an item like any other, spaced by its gap. */
+.inline-glyph { display: inline-block; vertical-align: -0.14em; flex: none; }
+
 /* ---------- Overlay + modal ---------- */
 .overlay {
   position: fixed; inset: 0; z-index: var(--z-modal);
@@ -614,15 +621,23 @@ a:hover > .nabl-logo .nabl-logo__dot {
 .modal__actions--wide > * { flex: 0 0 auto; }
 
 /* Welcome-pack state on a client row. Two states, both stated: an absent
-   pack is easy to not notice, and not noticing is how it gets skipped. */
+   pack is easy to not notice, and not noticing is how it gets skipped.
+   The brand's chip: a missing pack waits on a person, so its square is
+   ember; a sent one steps back. */
 .packflag {
-  font-family: var(--font-mono); font-size: 10.5px;
+  display: inline-flex; align-items: center; gap: 7px;
+  height: 26px; padding: 1px 10px 0 9px;
+  font-size: 11px; line-height: 1;
   letter-spacing: 0.08em; text-transform: uppercase;
-  padding: 3px 8px; border-radius: 2px; white-space: nowrap;
+  border-radius: 999px; white-space: nowrap;
   border: 1px solid var(--line);
+  background: rgba(var(--bg-rgb), 0.55);
 }
+.packflag::before { content: ''; width: 6px; height: 6px; flex: none; margin-top: -1px; background: rgba(var(--cream-rgb), 0.35); }
 .packflag--yes { color: var(--cream-600); }
-.packflag--no  { color: var(--accent-400); border-color: var(--accent-400); }
+.packflag--yes::before { background: transparent; }
+.packflag--no  { color: var(--ember-300); border-color: rgba(var(--ember-rgb), 0.42); }
+.packflag--no::before { background: var(--ember-400); box-shadow: 0 0 10px rgba(var(--ember-rgb), 0.6); }
 
 /* ============================================================
    SITE ASSISTANT

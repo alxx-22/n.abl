@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { teamClient, friendlyError } from '../lib/supabase.js'
 import { generateKey } from '../lib/teamConfig.js'
 import { buildWelcomeDoc } from '../lib/welcomeDoc.js'
-import { Field, Loading } from './ui/index.jsx'
+import { Field, Loading, Arrow } from './ui/index.jsx'
 
 /* ============================================================
    PIPELINE HANDOFF
@@ -174,7 +174,7 @@ export default function PipelineHandoff({ lead, stage, ownerName, onClose, onDon
               </Field>
               <p className="auth-error" role="alert">{error}</p>
               <button className="btn btn--accent" disabled={busy} onClick={createAccount}>
-                {busy ? 'Creating…' : 'Create portal account →'}
+                {busy ? 'Creating…' : <>Create portal account <Arrow /></>}
               </button>
             </div>
           </>

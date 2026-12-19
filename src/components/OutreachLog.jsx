@@ -224,7 +224,7 @@ export function ArgumentLog({ leadId }) {
     return () => { alive = false }
   }, [leadId])
 
-  if (err) return <p className="crm-warn">{err}</p>
+  if (err) return <p className="crm-warn crm-warn--error">{err}</p>
   if (!moves) return <Loading label="Reading the argument" />
   return <ArgumentTranscript moves={moves} empty="The agents have not argued over this lead yet." />
 }
@@ -342,7 +342,7 @@ function OutreachRecord({ lead, section, onSection, onBack, capLabel }) {
             </dl>
             {lead.summary && <p className="ol-summary">{lead.summary}</p>}
             {lead.error && !lead.clause && (
-              <p className="crm-warn">
+              <p className="crm-warn crm-warn--error">
                 {lead.attempts >= 3 ? 'Given up after three attempts. ' : ''}{lead.error}
               </p>
             )}

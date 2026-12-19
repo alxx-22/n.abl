@@ -299,7 +299,8 @@ p { text-wrap: pretty; }
    halo, a bold label, and, under the pointer, an amber ring and a spot of
    light following the pointer (--bx/--by, set by LitGround). It held
    ember, amber and ice glowing inside it until 2026-12. .btn--accent, the
-   amber fill, stays for the app surfaces' working buttons.
+   amber fill, stays for the app surfaces' working buttons; inside the team
+   portal (.crm-app, end of crm.css) it is dressed as this main button.
    ============================================================ */
 .btn {
   display: inline-flex; align-items: center; justify-content: center; gap: var(--s-2);

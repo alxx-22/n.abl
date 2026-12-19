@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { teamClient, friendlyError } from '../lib/supabase.js'
-import { Loading, Empty } from './ui/index.jsx'
+import { Loading, Empty, Arrow } from './ui/index.jsx'
 import { SplitView, RecordBar, SectionTabs, SectionPanel, Sheet, usePickScroll } from './ui/Workspace.jsx'
 /* The engine's own rules and words, so this view cannot disagree with what
    the agents and the database do. */
@@ -389,7 +389,7 @@ function ItemRecord({ item, detail, pillar, queued, section, onSection, onBack, 
               <span className="ct-dim">Every move</span>
               <ul className="ct-log">
                 {(detail?.audit || []).map((a) => (
-                  <li key={a.id}>{dateTime(a.at)} · {a.from_state ? `${STATE_LABEL[a.from_state] || a.from_state} → ${STATE_LABEL[a.to_state] || a.to_state}` : a.action}
+                  <li key={a.id}>{dateTime(a.at)} · {a.from_state ? <>{STATE_LABEL[a.from_state] || a.from_state} <Arrow size={12} /> {STATE_LABEL[a.to_state] || a.to_state}</> : a.action}
                     <span className="ct-dim"> · {a.actor.startsWith('person:') ? 'a person' : AGENT_LABEL[a.actor] || a.actor}{a.detail ? ` · ${a.detail}` : ''}</span></li>
                 ))}
               </ul>

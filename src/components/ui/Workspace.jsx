@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef } from 'react'
+import { Arrow } from './index.jsx'
 
 /* ============================================================
    THE LIST AND THE RECORD
@@ -52,7 +53,7 @@ export function RecordBar({ title, sub, backLabel = 'All', onBack, actions, tabs
       <div className="ws-nav">
         {onBack && (
           <button type="button" className="ws-back" onClick={onBack} aria-label={backLabel}>
-            <span aria-hidden="true">←</span>
+            <Arrow back size={16} />
           </button>
         )}
         {tabs}
