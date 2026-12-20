@@ -32,6 +32,8 @@ import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { MOVES } from '../supabase/functions/content-engine/lifecycle.mjs'
 import { STYLES } from '../supabase/functions/content-engine/styles.mjs'
+import { READABLE } from '../supabase/functions/content-engine/publish.mjs'
+import { PLATFORM_IDS } from '../supabase/functions/content-engine/platforms.mjs'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 const MIGRATIONS = join(ROOT, 'supabase', 'migrations')
@@ -560,6 +562,20 @@ try {
   allows('a person tries it again', asPerson(`select content_post_retry('${POST('x')}')`))
   equals('(queued, its tries counted afresh)', `select status || ':' || attempts from content_post where id = '${POST('x')}'`, 'queued:0')
   refuses('a post that has not failed is not tried again', asPerson(`select content_post_retry('${POST('linkedin')}')`), /Only a failed post/)
+  refuses('the engine cannot report on a post it is not sending', asEngine(`select content_post_result('${POST('linkedin')}', true, 'urn:li:share:2', null)`), /not being sent/)
+  allows('X goes to Buffer again, and Buffer takes it', asEngine(`
+    create temp table again on commit drop as select * from content_due_posts(5);
+    select content_post_handed(post_id, 'buffer:b-1') from again where platform = 'x'`))
+  equals('it is on its way, with Buffer\'s id, not yet published', `select status || ':' || external_id || ':' || (claimed_at > now() - interval '1 minute') from content_post where id = '${POST('x')}'`, 'sending:buffer:b-1:true')
+  equals('Buffer is not asked straight away', asEngine(`select count(*) from content_posts_to_confirm(10)`), 0)
+  allows('(two minutes pass)', `update content_post set run_after = now() - interval '1 second' where id = '${POST('x')}'`)
+  equals('then it is asked whether it was sent', asEngine(`select string_agg(platform || '/' || external_id, ',') from content_posts_to_confirm(10)`), 'x/buffer:b-1')
+  equals('(and not again for five minutes)', asEngine(`select count(*) from content_posts_to_confirm(10)`), 0)
+  allows('Buffer says it was sent', asEngine(`select content_post_result('${POST('x')}', true, 'buffer:b-1', 'https://x.com/nabl/status/1')`))
+  equals('(published, with the link to the post on X)', `select status || ':' || url from content_post where id = '${POST('x')}'`, 'published:https://x.com/nabl/status/1')
+  refuses('a person cannot say Buffer took a post', asPerson(`select content_post_handed('${POST('x')}', 'buffer:b-2')`), /permission denied/)
+  refuses('nor hand a post to a person as the engine', asPerson(`select content_post_to_person('${POST('x')}', 'because')`), /permission denied/)
+  refuses('nor ask which posts Buffer has', asPerson(`select count(*) from content_posts_to_confirm(10)`), /permission denied/)
   refuses('a person records the Bluesky post only with its https link', asPerson(`select content_record_post('${P3}', 'bluesky', 'http://bsky.app/x')`), /link to the published post/)
   refuses('nor for a platform the piece was not made for', asPerson(`select content_record_post('${P3}', 'tiktok', 'https://www.tiktok.com/@nabl/video/1')`), /not made for tiktok/)
   refuses('nor in the future', asPerson(`select content_record_post('${P3}', 'bluesky', 'https://bsky.app/profile/nabl/post/1', now() + interval '1 day')`), /in the future/)
@@ -593,19 +609,60 @@ try {
   allows('a person takes it off the schedule', asPerson(`select content_unschedule('${P5}')`))
   equals('its waiting post goes with it, ready to be made again', `select (select count(*) from content_post where item_id = '${P5}') || ':' || (posts_made_at is null) from content_item where id = '${P5}'`, '0:true')
 
+  allows('a carousel for LinkedIn is made', asPerson(`
+    insert into content_item (brand_id, title, format, platforms, style) select id, 'Five signs a CRM needs a tidy', 'carousel', '{linkedin}', 'checklist' from content_brand;
+    select content_develop(id) from content_item where title = 'Five signs a CRM needs a tidy'`))
+  const P6 = val(`select id from content_item where title = 'Five signs a CRM needs a tidy'`)
+  approved('(and approved)', P6, ['linkedin'])
+  allows('(scheduled and due, and its post is made)', asPerson(`select content_schedule('${P6}', now() + interval '1 hour')`) + `;\n` + due(P6) + `;\n` + asEngine(`select count(*) from content_due_posts(5)`))
+  equals('LinkedIn is connected, but slides are not made as files yet: it waits for a person, saying why',
+    `select status || ':' || route || ':' || (error like '%slides or video as files%') from content_post where item_id = '${P6}'`, 'by_hand:by_hand:true')
+  refuses('and the engine cannot be asked to send it', asPerson(`select content_post_retry('${POST('linkedin', P6)}')`), /slides or video/)
+
+  allows('a post for LinkedIn and X is made and approved', asPerson(`
+    insert into content_item (brand_id, title, format, platforms, style) select id, 'The Monday report nobody reads', 'post', '{linkedin,x}', 'opinion' from content_brand;
+    select content_develop(id) from content_item where title = 'The Monday report nobody reads'`))
+  const P7 = val(`select id from content_item where title = 'The Monday report nobody reads'`)
+  approved('(made and approved)', P7, ['linkedin', 'x'])
+  allows('(scheduled, due and both taken to send; Buffer takes X)', asPerson(`select content_schedule('${P7}', now() + interval '1 hour')`) + `;\n` + due(P7) + `;\n` + asEngine(`
+    create temp table both_sent on commit drop as select * from content_due_posts(5);
+    select content_post_handed(post_id, 'buffer:b-7') from both_sent where platform = 'x'`))
+  allows('(the run stops mid-send; later, Buffer has said nothing for three hours)', `
+    update content_post set claimed_at = now() - interval '16 minutes' where id = '${POST('linkedin', P7)}';
+    update content_post set claimed_at = now() - interval '3 hours', run_after = now() - interval '1 minute' where id = '${POST('x', P7)}'`)
+  allows('(the next run)', asEngine(`select count(*) from content_due_posts(5); select count(*) from content_posts_to_confirm(10)`))
+  equals('neither is sent twice: each goes to a person to check, saying why, and the piece stays scheduled',
+    `select string_agg(p.platform || ':' || p.status || ':' || split_part(p.error, ' ', 2), ',' order by p.platform) || ':' || min(i.state)
+       from content_post p join content_item i on i.id = p.item_id where p.item_id = '${P7}'`,
+    'linkedin:by_hand:engine,x:by_hand:took:scheduled')
+  allows('LinkedIn was not out, so a person sends it again', asPerson(`select content_post_retry('${POST('linkedin', P7)}')`))
+  equals('(queued for the engine, its tries counted afresh)', `select status || ':' || attempts || ':' || (claimed_at is null) from content_post where id = '${POST('linkedin', P7)}'`, 'queued:0:true')
+  allows('(and it goes out)', asEngine(`
+    select count(*) from content_due_posts(5);
+    select content_post_result('${POST('linkedin', P7)}', true, 'urn:li:share:9', 'https://www.linkedin.com/feed/update/urn:li:share:9')`))
+  equals('the piece is published', `select state from content_item where id = '${P7}'`, 'published')
+  allows('X was out after all: a person records its link', asPerson(`select content_record_post('${P7}', 'x', 'https://x.com/nabl/status/7')`))
+  equals('(published; Buffer sent it, so its numbers still come from Buffer)', `select status || ':' || route || ':' || external_id from content_post where id = '${POST('x', P7)}'`, 'published:buffer:buffer:b-7')
+
   section('Numbers')
   const LIP = POST('linkedin')
   refuses('numbers must be whole and 0 or more', asPerson(`select content_record_metrics('${LIP}', '{"impressions": -5}')`), /whole number/)
   refuses('and ones we keep', asPerson(`select content_record_metrics('${LIP}', '{"vibes": 10}')`), /Not a number we keep/)
   refuses('a person\'s numbers are typed in, not claimed to be from the network', asPerson(`select content_record_metrics('${LIP}', '{"impressions": 10}', 'network')`), /typed in/)
-  refuses('a post that is not out has no numbers', asPerson(`select content_record_metrics('${POST('x')}', '{"impressions": 10}')`), /Only a published post/)
+  refuses('a post that is not out has no numbers', asPerson(`select content_record_metrics('${POST('threads', P4)}', '{"impressions": 10}')`), /Only a published post/)
   allows('a person types in the LinkedIn numbers', asPerson(`select content_record_metrics('${LIP}', '{"impressions": 800, "reactions": 24, "comments": 3, "clicks": 9}')`))
   equals('the piece is being measured', `select state from content_item where id = '${P3}'`, 'analytics')
   allows('the engine reads newer numbers from the network', asEngine(`select content_record_metrics('${LIP}', '{"impressions": 1200, "reactions": 30, "comments": 5, "shares": 2, "clicks": 12}', 'network')`))
   equals('the newest numbers are the ones that count', asPerson(`select impressions || ':' || reactions || ':' || source from content_post_numbers where post_id = '${LIP}'`), '1200:30:network')
   refuses('a person cannot write numbers directly', asPerson(`insert into content_metric (post_id, source, impressions) values ('${LIP}', 'by_hand', 99999)`), /permission denied/)
-  allows('(a day passes)', `update content_post set metrics_at = now() - interval '2 days' where id = '${LIP}'`)
-  equals('the engine is told which posts are due a read (not the ones posted by hand)', asEngine(`select string_agg(platform, ',') from content_metrics_due(10)`), 'linkedin')
+  allows('(a day passes)', `update content_post set metrics_at = now() - interval '2 days' where id = '${LIP}'; update content_post set published_at = now() - interval '2 days' where id = '${POST('x')}'`)
+  equals('the engine is told which posts are due a read: X through Buffer, not LinkedIn (which gives apps no numbers) nor those posted by hand',
+    asEngine(`select string_agg(platform, ',') from content_metrics_due(10)`), 'x')
+  allows('a read that gets nothing', asEngine(`select content_metrics_tried('${POST('x')}')`))
+  equals('is not tried again until tomorrow', asEngine(`select count(*) from content_metrics_due(10)`), 0)
+  const readable = (route, pl) => route === 'buffer' || (route === 'direct' && READABLE.direct.includes(pl))
+  const pairs = PLATFORM_IDS.flatMap((pl) => ['direct', 'buffer', 'by_hand'].map((r) => `('${r}', '${pl}', ${readable(r, pl)})`)).join(', ')
+  equals('the database and publish.mjs agree on whose numbers can be read', asEngine(`select count(*) from (values ${pairs}) as t(route, platform, js) where content_readable(route, platform) is distinct from js`), 0)
 
   section('Tracked links')
   const SLUG = val(`select link_slug from content_post where id = '${LIP}'`)

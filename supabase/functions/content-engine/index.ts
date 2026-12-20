@@ -8,16 +8,24 @@
 
    Called two ways:
      - by the scheduled run (pg_cron, every five minutes, only when a step
-       is due), with the x-content-secret header: { tick: true }
+       or a post is due), with the x-content-secret header: { tick: true }.
+       It sends the posts that are due first (posting.mjs), then runs the
+       queued steps.
      - by a signed-in person from the CRM's Content view:
          { action: 'run', item_id }   run that piece's due steps now
          { action: 'ideas', count?, pillar?, seed? }
          { action: 'plan_tests', count? }  ideas for the next slots of the
                                       test of styles across platforms
-         { action: 'status' }         which keys are set, what is left today
+         { action: 'status' }         which keys are set, what is left today,
+                                      and whether the Buffer key is set
 
-   What it will not do: approve, schedule or publish. Those are a person's,
-   and the database refuses them to this function's service role.
+   What it will not do: approve or schedule. Those are a person's, and the
+   database refuses them to this function's service role. It posts only
+   what a person approved and scheduled, when its time has come.
+
+   Posting keys: BUFFER_API_KEY (Buffer's personal key, for the channels
+   connected in Buffer), and optionally META_GRAPH_VERSION. Each direct
+   account's token is in Vault, put there from the Accounts page.
 
    Deploy (needs Alex's OK; see the README):
      supabase functions deploy content-engine --no-verify-jwt
@@ -29,6 +37,7 @@
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import { runTask, suggestIdeas, planTests } from './runner.mjs'
+import { runPosting } from './posting.mjs'
 import { callChain, KEY_RULE, REFUSED_KEYS, PROVIDER_IDS, DEFAULT_BASE } from './providers.mjs'
 import { retryAfter } from './orchestrator.mjs'
 import { readPage } from './page.mjs'
@@ -262,6 +271,37 @@ function asker(deadline: number) {
   }
 }
 
+/* ---------- posting ----------
+   The database calls posting.mjs makes. Every one is the engine's own
+   (service role only), and a token read here goes straight into one
+   request to its network. */
+function postingStore() {
+  return {
+    duePosts: (limit: number) => rpc<Record<string, any>[]>('content_due_posts', { p_limit: limit }),
+    accountToken: (id: string) => rpc<string | null>('content_account_token', { p_account: id }),
+    accountResult: (id: string, ok: boolean, error: string | null, expired: boolean) =>
+      rpc('content_account_result', { p_account: id, p_ok: ok, p_error: error, p_expired: expired }),
+    postResult: (id: string, ok: boolean, externalId: string | null, url: string | null, error: string | null, retry: boolean) =>
+      rpc('content_post_result', { p_post: id, p_ok: ok, p_external_id: externalId, p_url: url, p_error: error, p_retry: retry }),
+    postHanded: (id: string, externalId: string) => rpc('content_post_handed', { p_post: id, p_external_id: externalId }),
+    postToPerson: (id: string, reason: string) => rpc('content_post_to_person', { p_post: id, p_reason: reason }),
+    postsToConfirm: (limit: number) => rpc<Record<string, any>[]>('content_posts_to_confirm', { p_limit: limit }),
+    metricsDue: (limit: number) => rpc<Record<string, any>[]>('content_metrics_due', { p_limit: limit }),
+    recordMetrics: (id: string, numbers: Record<string, number>, source: string) =>
+      rpc('content_record_metrics', { p_post: id, p_numbers: numbers, p_source: source }),
+    metricsTried: (id: string) => rpc('content_metrics_tried', { p_post: id }),
+  }
+}
+const postingDeps = () => ({
+  fetch: (url: string, init?: RequestInit) => fetch(url, init),
+  now: () => Date.now(),
+  sleep: (ms: number) => new Promise((r) => setTimeout(r, ms)),
+  env: { BUFFER_API_KEY: Deno.env.get('BUFFER_API_KEY') ?? '', META_GRAPH_VERSION: Deno.env.get('META_GRAPH_VERSION') ?? '' },
+})
+/* Posting goes first and has the first 50 seconds at most; the queued
+   steps have what is left. */
+const POSTING_MS = 50_000
+
 /* ---------- running the queue ---------- */
 type Task = { id: string; item_id: string; kind: string; attempts: number; note: string | null; requested_by: string | null }
 
@@ -327,12 +367,17 @@ Deno.serve(async (req) => {
       if (action === 'run' && !/^[0-9a-f-]{36}$/i.test(String(body.item_id ?? ''))) return json({ error: 'Which piece?' }, 400, origin)
       const settings = await store().settings()
       const limit = action === 'run' ? 8 : Math.max(1, Math.min(Number(settings.tick_limit) || 2, 5))
-      const work = runDue({ itemId: action === 'run' ? body.item_id : null, limit, started })
-        .catch((err) => console.error('content-engine: the run stopped', err))
+      const work = (async () => {
+        const posted = action === 'tick'
+          ? await runPosting({ deadline: started + POSTING_MS }, { db: postingStore(), deps: postingDeps() })
+            .catch((err) => { console.error('content-engine: posting stopped', String((err as Error)?.message ?? err)); return null })
+          : null
+        return { posted, done: await runDue({ itemId: action === 'run' ? body.item_id : null, limit, started }) }
+      })().catch((err) => console.error('content-engine: the run stopped', err))
       // The steps carry on after the answer: the Content view watches the
       // piece move rather than waiting on a request for two minutes.
       if (typeof EdgeRuntime !== 'undefined') { EdgeRuntime.waitUntil(work); return json({ started: true }, 202, origin) }
-      return json({ done: await work }, 200, origin)
+      return json(await work, 200, origin)
     }
 
     if (action === 'ideas') {
@@ -362,7 +407,12 @@ Deno.serve(async (req) => {
         // Whether a key is set, never the key.
         return { role: m.role, provider: m.provider, model: m.model, key_secret: m.key_secret, priority: m.priority, billed: m.billed, active: m.active, key_set: !!key.key, key_note: key.reason ?? null, budget }
       }))
-      return json({ models: rows, providers: Object.fromEntries(PROVIDER_IDS.map((p) => [p, rows.some((r) => r.provider === p && r.key_set)])) }, 200, origin)
+      return json({
+        models: rows,
+        providers: Object.fromEntries(PROVIDER_IDS.map((p) => [p, rows.some((r) => r.provider === p && r.key_set)])),
+        // Whether the Buffer key is set, never the key.
+        posting: { buffer_key: !!Deno.env.get('BUFFER_API_KEY') },
+      }, 200, origin)
     }
 
     return json({ error: 'Unknown action.' }, 400, origin)

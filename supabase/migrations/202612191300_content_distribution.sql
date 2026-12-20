@@ -269,6 +269,9 @@ create table if not exists public.content_post (
   link_slug    text,
   attempts     smallint not null default 0,
   run_after    timestamptz not null default now(),
+  -- When the engine last took it to send: a post left 'sending' long
+  -- after this may or may not be out, so a person checks it.
+  claimed_at   timestamptz,
   error        text check (length(error) <= 1000),
   published_at timestamptz,
   metrics_at   timestamptz,
@@ -412,7 +415,9 @@ end $$;
 
 -- Make the posts for every piece whose time has come, then hand back up
 -- to p_limit posts to send. A platform with a connected account goes to
--- the engine; one without waits for a person.
+-- the engine; one without waits for a person, as does a carousel or a
+-- video (or anything for Instagram, TikTok or YouTube) until slides and
+-- videos are made as files. publish.mjs holds the same rule (needsMedia).
 create or replace function public.content_due_posts(p_limit integer default 5)
 returns table (post_id uuid, item_id uuid, platform text, route text, account_id uuid, external_account text,
                link_slug text, attempts smallint, text text, title text, hashtags text[], first_comment text,
@@ -423,7 +428,21 @@ declare
   v_item public.content_item;
   v_platform text;
   v_account public.content_account;
+  v_media boolean;
+  v_stuck uuid;
 begin
+  -- A post the engine took but never answered for (the run stopped
+  -- mid-send) may be out or not. A person checks, rather than the engine
+  -- risk posting it twice.
+  for v_stuck in
+    select id from public.content_post
+     where status = 'sending' and external_id is null and claimed_at < now() - interval '15 minutes'
+     for update skip locked
+  loop
+    perform public.content_post_to_person(v_stuck,
+      'The engine stopped while sending this. Look on the network: if it is there, record its link; if not, post it yourself or send it again.');
+  end loop;
+
   for v_item in
     select * from public.content_item
      where state = 'scheduled' and scheduled_for <= now() and posts_made_at is null
@@ -431,15 +450,19 @@ begin
      for update skip locked
   loop
     foreach v_platform in array v_item.platforms loop
-      select * into v_account from public.content_account a
-       where a.brand_id = v_item.brand_id and a.platform = v_platform and a.active
-         and (a.route = 'buffer' and a.external_id is not null or a.route = 'direct' and a.status in ('connected', 'failing'))
-       limit 1;
-      insert into public.content_post (item_id, brand_id, platform, account_id, route, status, link_slug)
+      v_media := v_item.format in ('carousel', 'script') or v_platform in ('instagram', 'tiktok', 'youtube');
+      if not v_media then
+        select * into v_account from public.content_account a
+         where a.brand_id = v_item.brand_id and a.platform = v_platform and a.active
+           and (a.route = 'buffer' and a.external_id is not null or a.route = 'direct' and a.status in ('connected', 'failing'))
+         limit 1;
+      end if;
+      insert into public.content_post (item_id, brand_id, platform, account_id, route, status, link_slug, error)
       values (v_item.id, v_item.brand_id, v_platform, v_account.id,
               coalesce(v_account.route, 'by_hand'),
               case when v_account.id is null then 'by_hand' else 'queued' end,
-              public.content_link_for(v_item.id, v_platform))
+              public.content_link_for(v_item.id, v_platform),
+              case when v_media then 'It needs its slides or video as files, which are not made yet: post it by hand, with its tracked link.' end)
       on conflict on constraint content_post_item_id_platform_key do nothing;
       v_account := null;
     end loop;
@@ -458,7 +481,7 @@ begin
      limit greatest(1, least(coalesce(p_limit, 5), 20))
      for update of p skip locked
   ), sent as (
-    update public.content_post p set status = 'sending', attempts = p.attempts + 1, updated_at = now()
+    update public.content_post p set status = 'sending', attempts = p.attempts + 1, claimed_at = now(), updated_at = now()
       from picked where p.id = picked.id
     returning p.*
   )
@@ -484,11 +507,14 @@ declare
 begin
   select * into v from public.content_post where id = p_post for update;
   if not found then raise exception 'No such post.' using errcode = 'no_data_found'; end if;
+  if v.status <> 'sending' then raise exception 'That post is not being sent.' using errcode = 'check_violation'; end if;
   if p_ok then
     update public.content_post
        set status = 'published', external_id = left(p_external_id, 300),
            url = case when p_url ~ '^https://[^\s]{3,}$' and length(p_url) <= 2000 then p_url end,
-           published_at = now(), error = null, updated_at = now()
+           -- On success p_error is a note, such as a thread that stopped
+           -- before its last part.
+           published_at = now(), error = left(p_error, 1000), updated_at = now()
      where id = p_post returning * into v;
   elsif p_retry and v.attempts < 3 then
     update public.content_post
@@ -513,32 +539,113 @@ begin
   return v;
 end $$;
 
--- A person tries a failed post again (the network was down, the token
--- has been renewed). If its account is no longer connected it waits for
--- a person instead.
+-- Buffer took the post and sends it itself: it stays 'sending', with
+-- Buffer's id, until Buffer says it went (content_posts_to_confirm).
+create or replace function public.content_post_handed(p_post uuid, p_external_id text)
+returns void
+language plpgsql security definer set search_path = public, pg_catalog as $$
+begin
+  if p_external_id is null or length(p_external_id) > 300 then raise exception 'Give Buffer''s id for the post.' using errcode = 'check_violation'; end if;
+  update public.content_post
+     set external_id = p_external_id, run_after = now() + interval '2 minutes', error = null, updated_at = now()
+   where id = p_post and status = 'sending' and route = 'buffer';
+  if not found then raise exception 'That post is not being sent through Buffer.' using errcode = 'check_violation'; end if;
+end $$;
+
+-- The posts to ask Buffer about. Each is asked at most every five
+-- minutes; one Buffer has not sent in two hours goes to a person.
+create or replace function public.content_posts_to_confirm(p_limit integer default 10)
+returns table (post_id uuid, platform text, external_id text)
+language plpgsql security definer set search_path = public, pg_catalog as $$
+#variable_conflict use_column
+declare
+  v_late uuid;
+begin
+  for v_late in
+    select id from public.content_post
+     where status = 'sending' and route = 'buffer' and external_id is not null and claimed_at < now() - interval '2 hours'
+     for update skip locked
+  loop
+    perform public.content_post_to_person(v_late,
+      'Buffer took this but did not say it was sent within two hours. Look in Buffer: if it went out, record its link here.');
+  end loop;
+  return query
+  with picked as (
+    select p.id from public.content_post p
+     where p.status = 'sending' and p.route = 'buffer' and p.external_id is not null and p.run_after <= now()
+     order by p.run_after
+     limit greatest(1, least(coalesce(p_limit, 10), 20))
+     for update skip locked
+  ), asked as (
+    update public.content_post p set run_after = now() + interval '5 minutes', updated_at = now()
+      from picked where p.id = picked.id
+    returning p.id, p.platform, p.external_id
+  )
+  select * from asked;
+end $$;
+
+-- The engine cannot send this one (a thread through Buffer, no token,
+-- no account id): it waits for a person, with the reason.
+create or replace function public.content_post_to_person(p_post uuid, p_reason text)
+returns void
+language plpgsql security definer set search_path = public, pg_catalog as $$
+declare
+  v public.content_post;
+begin
+  update public.content_post
+     set status = 'by_hand', error = left(coalesce(p_reason, 'Post this one by hand.'), 1000), updated_at = now()
+   where id = p_post and status = 'sending' returning * into v;
+  if not found then raise exception 'That post is not being sent.' using errcode = 'check_violation'; end if;
+  insert into public.content_audit (item_id, brand_id, actor, action, detail)
+  values (v.item_id, v.brand_id, 'system', 'post_to_person', v.platform || ': ' || left(coalesce(p_reason, ''), 300));
+end $$;
+
+-- A read of a post's numbers that got nothing: asked again tomorrow, not
+-- at every run.
+create or replace function public.content_metrics_tried(p_post uuid)
+returns void
+language sql security definer set search_path = public, pg_catalog as $$
+  update public.content_post set metrics_at = now(), updated_at = now() where id = p_post and status = 'published';
+$$;
+
+-- A person sends a post again: one that failed (the network was down,
+-- the token has been renewed), or one left to them that they now want
+-- the engine to send (an account was connected since, or the engine
+-- stopped mid-send and the post is not out). A failed post whose account
+-- is no longer connected waits for a person instead.
 create or replace function public.content_post_retry(p_post uuid)
 returns public.content_post
 language plpgsql security definer set search_path = public, pg_catalog as $$
 declare
   v public.content_post;
   v_state text;
+  v_format text;
   v_account public.content_account;
 begin
   perform public.content_require_person();
   select * into v from public.content_post where id = p_post for update;
   if not found then raise exception 'No such post.' using errcode = 'no_data_found'; end if;
-  if v.status <> 'failed' then raise exception 'Only a failed post is tried again.' using errcode = 'check_violation'; end if;
-  select state into v_state from public.content_item where id = v.item_id;
+  if v.status not in ('failed', 'by_hand') then
+    raise exception 'Only a failed post, or one left to a person, is sent again.' using errcode = 'check_violation';
+  end if;
+  select state, format into v_state, v_format from public.content_item where id = v.item_id;
   if v_state not in ('scheduled', 'published', 'analytics') then
     raise exception 'Schedule the piece again instead.' using errcode = 'check_violation';
+  end if;
+  if v_format in ('carousel', 'script') or v.platform in ('instagram', 'tiktok', 'youtube') then
+    raise exception 'This one needs its slides or video as files, which are not made yet: post it yourself.' using errcode = 'check_violation';
   end if;
   select * into v_account from public.content_account a
    where a.brand_id = v.brand_id and a.platform = v.platform and a.active
      and (a.route = 'buffer' and a.external_id is not null or a.route = 'direct' and a.status in ('connected', 'failing'))
    limit 1;
+  if v.status = 'by_hand' and v_account.id is null then
+    raise exception 'Connect an account for this platform first, or post it yourself.' using errcode = 'check_violation';
+  end if;
   update public.content_post
      set account_id = v_account.id, route = coalesce(v_account.route, 'by_hand'),
          status = case when v_account.id is null then 'by_hand' else 'queued' end,
+         external_id = null, claimed_at = null,
          attempts = 0, run_after = now(), error = null, updated_at = now()
    where id = p_post returning * into v;
   insert into public.content_audit (item_id, brand_id, actor, action, detail)
@@ -631,14 +738,25 @@ begin
   return v_id;
 end $$;
 
+-- Whose numbers the engine can read: everything through Buffer, and
+-- Bluesky, Threads and the Facebook page directly. LinkedIn does not give
+-- apps a member's numbers, so those are typed in. publish.mjs holds the
+-- same list (READABLE).
+create or replace function public.content_readable(p_route text, p_platform text)
+returns boolean
+language sql immutable set search_path = public, pg_catalog as $$
+  select coalesce(p_route = 'buffer' or (p_route = 'direct' and p_platform in ('bluesky', 'threads', 'facebook')), false)
+$$;
+
 -- Posts whose numbers are due a read: published through the engine in
--- the last 30 days and not read for a day.
+-- the last 30 days, on a network that gives its numbers, and not read
+-- (or tried) for a day.
 create or replace function public.content_metrics_due(p_limit integer default 10)
 returns table (post_id uuid, platform text, route text, account_id uuid, external_account text, external_id text, published_at timestamptz)
 language sql stable security definer set search_path = public, pg_catalog as $$
   select p.id, p.platform, p.route, p.account_id, a.external_id, p.external_id, p.published_at
     from public.content_post p left join public.content_account a on a.id = p.account_id
-   where p.status = 'published' and p.route <> 'by_hand' and p.external_id is not null
+   where p.status = 'published' and public.content_readable(p.route, p.platform) and p.external_id is not null
      and p.published_at > now() - interval '30 days'
      and coalesce(p.metrics_at, p.published_at) < now() - interval '1 day'
    order by coalesce(p.metrics_at, p.published_at)
@@ -701,7 +819,9 @@ begin
       where exists (select 1 from public.content_task where status = 'queued' and run_after <= now())
          or exists (select 1 from public.content_item where state = 'scheduled' and scheduled_for <= now() and posts_made_at is null)
          or exists (select 1 from public.content_post where status = 'queued' and run_after <= now())
-         or exists (select 1 from public.content_post where status = 'published' and route <> 'by_hand' and external_id is not null
+         or exists (select 1 from public.content_post where status = 'sending' and run_after <= now()
+                      and (route = 'buffer' and external_id is not null or external_id is null and claimed_at < now() - interval '15 minutes'))
+         or exists (select 1 from public.content_post where status = 'published' and public.content_readable(route, platform) and external_id is not null
                       and published_at > now() - interval '30 days' and coalesce(metrics_at, published_at) < now() - interval '1 day')
     $job$);
   end if;
@@ -762,7 +882,9 @@ begin
   foreach f in array array[
     'public.content_account_token(uuid)', 'public.content_account_result(uuid, boolean, text, boolean)',
     'public.content_due_posts(integer)', 'public.content_post_result(uuid, boolean, text, text, text, boolean)',
-    'public.content_metrics_due(integer)'] loop
+    'public.content_post_handed(uuid, text)', 'public.content_posts_to_confirm(integer)',
+    'public.content_post_to_person(uuid, text)', 'public.content_metrics_tried(uuid)',
+    'public.content_readable(text, text)', 'public.content_metrics_due(integer)'] loop
     execute format('revoke all on function %s from public, anon, authenticated', f);
     execute format('grant execute on function %s to service_role', f);
   end loop;
