@@ -80,7 +80,10 @@ interface Env {
    does not exist, and a database that does not answer within a moment:
    a visitor is never left waiting on the count. */
 const SLUG = /^[a-z0-9]{6,12}$/
-const OUR_SITE = /^https:\/\/(www\.)?nabl\.agency(\/[^\s]*)?$/
+// A page of ours, then the campaign tags. The target may have no path at all
+// (https://nabl.agency, which the database allows), and the tags then follow
+// the host directly.
+const OUR_SITE = /^https:\/\/(www\.)?nabl\.agency(\/[^\s?#]*)?(\?[^\s#]*)?$/
 /* Link previews and checkers: counted apart, so they do not pass for people.
    Kept to what fetchers call themselves (…bot, a +http info link, the
    networks' card fetchers). Not "linkedin" or "telegram": the in-app

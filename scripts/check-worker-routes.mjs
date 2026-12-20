@@ -68,6 +68,11 @@ const db = createServer((req, res) => {
     if (req.method !== 'POST' || req.url !== '/rest/v1/rpc/content_go') return answer(404, { message: 'not this' })
     if (args.p_slug === 'k3x9m2pq') return answer(200, TARGET)
     if (args.p_slug === 'offsite1') return answer(200, 'https://example.com/phish')
+    // nabl.agency.example.com and a userinfo trick: both look like ours to a lazy check.
+    if (args.p_slug === 'lookalik') return answer(200, 'https://nabl.agency.example.com/')
+    if (args.p_slug === 'userinfo') return answer(200, 'https://nabl.agency@example.com/')
+    // A target with no path, which the database allows: the tags follow the host.
+    if (args.p_slug === 'noslash1') return answer(200, 'https://nabl.agency?utm_source=x&utm_medium=social&utm_campaign=c0102&utm_content=tip')
     if (args.p_slug === 'broken01') return answer(500, { message: 'down' })
     if (args.p_slug === 'slow0001') return setTimeout(() => answer(200, TARGET), 6000)
     return answer(200, null)
@@ -241,6 +246,13 @@ try {
   check('a link that does not exist lands on the home page', unknown.status === 302 && unknown.headers.get('location') === HOME, `got ${unknown.headers.get('location')}`)
   const offsite = await go('/go/offsite1', { headers: { 'user-agent': PERSON } })
   check('a target off nabl.agency is never followed (no open redirect)', offsite.headers.get('location') === HOME, `got ${offsite.headers.get('location')}`)
+  const lookalike = await go('/go/lookalik', { headers: { 'user-agent': PERSON } })
+  const userinfo = await go('/go/userinfo', { headers: { 'user-agent': PERSON } })
+  check('nor a look-alike host, nor one hidden behind an @', lookalike.headers.get('location') === HOME && userinfo.headers.get('location') === HOME,
+    `${lookalike.headers.get('location')}, ${userinfo.headers.get('location')}`)
+  const noslash = await go('/go/noslash1', { headers: { 'user-agent': PERSON } })
+  check('a target with no path keeps its tags', noslash.headers.get('location') === 'https://nabl.agency?utm_source=x&utm_medium=social&utm_campaign=c0102&utm_content=tip',
+    `got ${noslash.headers.get('location')}`)
   const broken = await go('/go/broken01', { headers: { 'user-agent': PERSON } })
   check('a database error still lands the visitor on the home page', broken.status === 302 && broken.headers.get('location') === HOME)
   const started = Date.now()
