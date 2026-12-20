@@ -201,6 +201,8 @@ decided what it is relying on.
 | `README.md` | This file. What the step is, what done means, honest status, what to do next. | Opening the folder cold |
 | [`pipeline-stages.md`](pipeline-stages.md) | The ten stages, what each one means, what moves a lead between them, the four places the stage names are duplicated, and where the compliance gate sits on the pipeline. | Changing a stage name, adding a stage, or arguing about what "Ready To Contact" means |
 | [`compliance-schema.md`](compliance-schema.md) | The specification. The ICO B2B position, corporate subscribers against sole traders and partnerships, legitimate interests and the balancing test, opt-out on every message, the suppression list, and the whole schema as a SQL DDL sketch. | Before writing any of the migration, and before any conversation about who can be emailed |
+| [`inbound-intake.md`](inbound-intake.md) | How the site form, hello@ and Cal.com bookings reach the CRM's Inbox, how each message is sorted (rules, not a model), when it becomes a lead, the one confirmation email, and the steps to go live. | Changing how enquiries are sorted, or switching the Inbox on |
+| [`linkedin-messaging-assessment-2026-12.md`](linkedin-messaging-assessment-2026-12.md) | LMA-2026-12, draft: why a LinkedIn message needs that person's own recorded yes even at a company, what the CRM does (drafts, records, a person sends by hand) and refuses to do (scrape, automate), and where each rule is enforced. | Before messaging anyone on LinkedIn, and before signing it off |
 | [`migration-plan.md`](migration-plan.md) | How the schema actually gets applied: order, backfill of the eight live leads, the front-end changes, verification queries, rollback, and what stays out of scope. | Doing the work |
 
 ---

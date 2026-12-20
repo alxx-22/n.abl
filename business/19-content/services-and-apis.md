@@ -1,6 +1,6 @@
 # Services and APIs for the content engine
 
-Researched on 16 December 2026 from the providers' own pages where they could
+Researched on 16 December 2026 (publishing updated on 20 December) from the providers' own pages where they could
 be read; a figure marked *unconfirmed* came from a third-party page or from
 Google's pages disagreeing with each other. Allowances change: the engine
 learns the real ones (a refusal sets the day's ceiling) rather than trusting
@@ -33,12 +33,30 @@ OpenAI-compatible endpoint (Ollama). Only Gemini has a key today.
 | YouTube Shorts | Data API `videos.insert` | Upload | **An audit** for any project created after July 2020: until then uploads are private | 10,000 units a day; an upload costs 100 units (older pages say 1,600) |
 | X | X API, pay per use since 2026 | Post | None, but no free tier: credits bought up front (about $0.015 a post, $0.20 with a link, *unconfirmed*) | |
 | Buffer | Public GraphQL API (May 2026) | Create, schedule and draft posts on the channels connected in Buffer (LinkedIn profile and page, Instagram, Facebook, Threads, TikTok, YouTube, X…) | None: a personal key from Buffer's settings, on **every plan including Free** | Free plan: 3 channels; media by public URL that must stay reachable until it posts; key reaches every Buffer organisation its owner is in; analytics are for personal use |
+| Bluesky | AT Protocol, `com.atproto.repo.createRecord` | Text posts with clickable links, as the account | None: an app password from Bluesky's settings (never the account password) | Per-account rate limits; a post's numbers are public, so the engine reads them without a token |
 
-**Recommendation for phase 4:** Buffer's API for Alex's LinkedIn, Instagram
-and one more channel on the free plan; direct APIs where Buffer cannot (a
-LinkedIn company page needs LinkedIn's approval either way). TikTok and
-YouTube stay "upload as draft" until their audits are passed. X only if it
-earns its cost.
+**As built (phase 4, 20 December):** direct posting for Alex's LinkedIn
+profile, the Facebook page, Threads and Bluesky; Buffer for X and the
+LinkedIn page (one personal key, so no X API credits and no LinkedIn page
+approval); Instagram, TikTok and YouTube, and every carousel or video, by
+hand until phases 2 and 3 make the files. Numbers are read back from
+Bluesky, Threads, Facebook and Buffer. LinkedIn doesn't give apps like ours
+a member's post numbers, so those are typed in on the Tests page.
+
+## Inbox, confirmations, bookings and LinkedIn messages
+
+Researched on 19 and 20 December 2026. Details in
+`business/07-crm/inbound-intake.md` and
+`business/07-crm/linkedin-messaging-assessment-2026-12.md`.
+
+| Need | Chosen | Cost | Why |
+|---|---|---|---|
+| Mail to hello@ in the CRM | IONOS forwards a copy to a Cloudflare Email Routing address; the site's Worker hands it to `inbound-intake` | Free | The mailbox stays exactly as it is, and no mailbox password is stored anywhere (reading it over IMAP would need one on a server) |
+| The form's confirmation | Resend | Free plan: 3,000 a month, 100 a day | One API call, signed with our own domain (DKIM). Sending through IONOS would need the mailbox password on the server |
+| Bookings | Cal.com, by signed webhook | Free plan | The booking lands in the Inbox as a hot lead, checked by signature |
+| WhatsApp | A wa.me link in the confirmation that the person opens | Free | A chat they start is their choice. Messages we start would mean the WhatsApp Business Platform (approved templates, charged per message) and, for anything promotional, the person's consent under PECR |
+| Sorting what arrives | Fixed rules in `qualify.mjs` | Free | Runs on every message, so it must be instant and free; rules can be read and argued with |
+| LinkedIn messages to people | Drafted in the CRM, recorded through the send gate, sent by hand | Free | LinkedIn's User Agreement forbids automating a member's account and scraping. The ICO counts these messages as electronic mail, so each person's own OK comes first |
 
 ## Design and video tools
 
@@ -89,5 +107,10 @@ earns its cost.
 - YouTube audits: https://developers.google.com/youtube/v3/guides/quota_and_compliance_audits
 - X API pricing: https://docs.x.com/x-api/getting-started/pricing
 - Buffer API: https://developers.buffer.com/ and https://buffer.com/resources/buffer-api-is-here/
+- Bluesky posts: https://docs.bsky.app/docs/advanced-guides/posts
+- Facebook page posts: https://developers.facebook.com/docs/pages-api/posts
+- Cloudflare Email Workers: https://developers.cloudflare.com/email-routing/email-workers/
+- Resend pricing: https://resend.com/pricing
+- WhatsApp Business Platform pricing: https://developers.facebook.com/docs/whatsapp/pricing
 - Canva autofill: https://www.canva.dev/docs/connect/api-reference/autofills
 - Remotion licence: https://www.remotion.dev/docs/license/faq

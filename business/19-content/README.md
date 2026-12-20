@@ -325,9 +325,9 @@ functions are not callable by them either.
 | 1 | Brand memory, strategy (ideas, briefs, calendar balance), messaging (posts per platform, recording scripts), originality and claims checks, approvals, the Content view, cost per task | **Built; waits for the migration and the function to go live** |
 | 2 | Visual production: slide and graphic templates rendered from specs (PNG and PDF), carousel workflow, image generation for backgrounds, simple animated explainers | Next |
 | 3 | Video: upload, transcript, cuts, captions, reframing, platform exports, review | Needs the media worker |
-| 4 | Distribution: Buffer, then direct APIs, scheduling, status, retries | Needs Buffer or app approvals |
-| 5 | Analytics: UTMs, `/go` links, the funnel, platform metrics, bottlenecks | Partly exists |
-| 6 | Learning: findings into briefs, experiments on hooks, formats and calls to action | After phase 5 has data |
+| 4 | Distribution: Buffer, then direct APIs, scheduling, status, retries | **Built for text posts** (LinkedIn as Alex, Facebook page, Threads, Bluesky directly; X and the LinkedIn page through Buffer; the rest by hand); waits for the migration, the function and each account's token |
+| 5 | Analytics: UTMs, `/go` links, the funnel, platform metrics, bottlenecks | **Built**: `/go/` links, post numbers (read from Bluesky, Threads, Facebook and Buffer, typed in for the rest), outreach and engagement figures on Reports |
+| 6 | Learning: findings into briefs, experiments on hooks, formats and calls to action | **Started**: the test planner tries 15 styles on every platform and then makes more of what wins; findings into briefs comes once there is data |
 | 7 | Many brands: brand per customer, their own models and keys, their own accounts and analytics | Paths kept open from phase 1 |
 
 ### Phase 1, as built
@@ -365,6 +365,58 @@ Postgres: the approval gate, who can do what, the moves, the allowances),
 and the Content section of `npm run test:ui` (44 checks in a browser against
 `scripts/mock-content.mjs`, plus the phone layout).
 
+### Testing wide, posting and tracking, as built
+
+The aim is to find out which kinds of piece work on which network before
+settling on any, so the engine starts wide.
+
+- **Styles:** 15 kinds of piece (how-to, myth and fact, common mistake,
+  teardown, before and after, checklist, one quick tip, strong opinion,
+  story, behind the scenes, question to the audience, plain-English
+  explainer, a question we get, show it working, relatable moment), each
+  with the formats it suits. The list is in `styles.mjs` and the
+  `content_style` table, and a test checks the two match. The team can take
+  a style out of the test.
+- **The test planner** (`experiments.mjs`, plain arithmetic, no model):
+  until every style has had 3 posts on a platform, it fills the emptiest
+  cells first. After that it mostly makes more of what is winning, and
+  keeps one pick in four for the least-tested cells, so a style that had
+  bad luck early gets another go. Numbers are compared within a platform,
+  never across, and a post is judged once it is 3 days old.
+- **Tests page:** every style on every platform with a verdict in words
+  (untried, too early, double down, promising, average, weak), what was
+  posted, and a form to type in a post's numbers where the network doesn't
+  give them. Engagement weights a comment or share above a like, and a click
+  to the site above both; the weights are shown on the page.
+- **Posting:** a piece reaches a network only after a person approved and
+  scheduled it. The engine's five-minute run then sends what is due, one at
+  a time, and records the network's id and link, or why it failed. A post
+  left half-sent goes to a person rather than risk posting twice.
+  Carousels, videos, and anything for Instagram, TikTok or YouTube go out
+  by hand until phases 2 and 3 make the files.
+- **Accounts page:** for each platform, how it is posted (straight to the
+  network, through Buffer, or by hand) and the steps to connect it. A token
+  is stored in Vault, readable only by the engine; no table holds one and
+  no password is ever asked for. LinkedIn's tokens last 60 days; enter the
+  expiry date with the token and the page shows it.
+- **Tracked links:** each piece gets a short link per platform,
+  `nabl.agency/go/<slug>`, which the site's Worker sends on with the utm
+  tags added. A click is counted with its time, the site it came from and a
+  country; no IP address and no cookie (the privacy page says so). An
+  enquiry that arrives after the click is traced back to the piece.
+- **Reports:** outreach (messages sent by way, replies, meetings, stops)
+  and engagement (enquiries by tier and route, those from our own posts,
+  clicks and numbers per post), each against the 30 days before.
+
+**Where it lives:** `supabase/migrations/202612191300_content_distribution.sql`,
+the engine's `styles`, `experiments`, `publish` and `posting` modules,
+`worker/index.ts` (`/go/`), `src/lib/engagement.js` and
+`src/components/crm/Engagement.jsx` (Reports).
+
+**LinkedIn messages to people** are not content and are not automated:
+see `business/07-crm/linkedin-messaging-assessment-2026-12.md`. LinkedIn is
+never scraped.
+
 ### Acceptance tests from the brief
 
 | Test | Phase |
@@ -372,8 +424,8 @@ and the Content section of `npm run test:ui` (44 checks in a browser against
 | 1. Topic to brief, script or post, platform versions, visual concept, a fitting call to action | 1, built (the visual concept is part of the brief; the visual itself is phase 2). Proven with fake models and in the browser; not yet with a real model, as nothing is deployed |
 | 2. Carousel | 2 |
 | 3. Video | 3 |
-| 4. Publishing | 4 |
-| 5. Analytics | 5 |
+| 4. Publishing | 4, built for text posts (proven with fake networks; no real account is connected yet) |
+| 5. Analytics | 5, built (proven with test data) |
 | 6. End to end | 6 |
 
 ---
@@ -382,18 +434,32 @@ and the Content section of `npm run test:ui` (44 checks in a browser against
 
 Nothing below has been done. Each step needs Alex's go-ahead.
 
-1. **Apply the two migrations** to `rrkcoqopcqtowbyismcq`, in order:
-   `202612161200_content_engine.sql`, then
-   `202612162208_content_brand_21ef1348.sql`. The first creates the
+1. **Apply the migrations** to `rrkcoqopcqtowbyismcq`, in order:
+   `202612152000_team_only.sql` (the content tables use its `is_team()`),
+   `202612161200_content_engine.sql`,
+   `202612162208_content_brand_21ef1348.sql`, then
+   `202612191300_content_distribution.sql`. The second creates the
    `content_` tables and functions, a Vault secret for the scheduled run,
    and a `pg_cron` job that calls the function every five minutes only
-   when a step is due. It touches nothing outside `content_`, apart from
-   reading outreach's model registry and ledger.
+   when a step is due. The fourth adds styles, accounts, posts, numbers and
+   links. They touch nothing outside `content_`, apart from reading
+   outreach's model registry and ledger.
 2. **Deploy the function** `content-engine` with JWT verification off (it
    checks the caller itself: a signed-in team member, or the scheduled run's
    secret): `node scripts/bundle-edge.mjs content-engine`, then deploy the
-   bundle. It uses `GEMINI_API_KEY`, which outreach already has; no new
-   secret is needed for phase 1.
-3. **Try it:** in `/crm`, Content, New ideas, add one idea with a source page
+   bundle. It uses `GEMINI_API_KEY`, which outreach already has. For X and
+   the LinkedIn page through Buffer it also needs `BUFFER_API_KEY` (a
+   personal key from Buffer's settings); `META_GRAPH_VERSION` is optional.
+3. **Deploy the Worker** for the `/go/` links (`wrangler deploy`).
+4. **Try it:** in `/crm`, Content, New ideas, add one idea with a source page
    and "Develop it straight away". The piece should reach Waiting for you
    within a few minutes. Models and cost shows each call.
+5. **Connect the accounts** on Content, Accounts, one at a time, following
+   the steps the page gives for each network: LinkedIn (an app with "Share
+   on LinkedIn", a 60-day token), the Facebook page and Threads (a Meta
+   app; our own accounts work before app review), Bluesky (an app password
+   from Bluesky's settings, never the account password), and Buffer for X
+   and the LinkedIn page. Until an account is connected, its posts go out by
+   hand.
+6. **Start the test:** approve and schedule the first round the planner
+   suggests. Verdicts appear once posts are three days old.
