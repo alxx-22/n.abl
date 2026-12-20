@@ -23,6 +23,8 @@ import {
 import { afterCheck, afterCritique, freshIdeas, pillarGaps, suggestSlots, taskApplies } from './orchestrator.mjs'
 import { FORMATS } from './lifecycle.mjs'
 import { PLATFORM_IDS } from './platforms.mjs'
+import { plan, countCells, compare, gather, PER_CELL } from './experiments.mjs'
+import { STYLE_IDS } from './styles.mjs'
 
 /* What a person approves and a network publishes: the platform versions, and
    the master itself when it is the thing Alex records (a script) or the
@@ -222,4 +224,57 @@ export async function suggestIdeas({ brandId, count = 5, pillar = null, seed = '
     why: idea.why, hook_options: idea.hook_options ?? [], suggested_for: slots[i] ?? null,
   })))
   return { created, focus, dropped: out.ideas.length - ideas.length }
+}
+
+/** Plan the next pieces of the test of styles across platforms, and write
+    the ideas for them. plan() picks each slot's style, format and platforms
+    (plain arithmetic over what has run and how it did); the strategist only
+    writes ideas to fit them, and the slot wins wherever the two disagree.
+    As with suggestIdeas, nothing is developed until a person picks it. */
+export async function planTests({ brandId, count = 4, seed = null }, deps) {
+  const { db } = deps
+  const now = deps.now()
+  const { brand, facts, pillars } = await db.brand(brandId)
+  const settings = await db.settings()
+  const exp = settings.experiment ?? {}
+  const platforms = (Array.isArray(exp.platforms) ? exp.platforms : PLATFORM_IDS).filter((p) => PLATFORM_IDS.includes(p))
+  const formats = (settings.formats ?? FORMATS).filter((f) => FORMATS.includes(f))
+  const styles = (await db.styles()).filter((id) => STYLE_IDS.includes(id))
+  const raw = await db.testData(brandId)
+  const items = raw.items ?? []
+  const results = compare({ ...gather(raw), lens: 'style', now })
+  const n = Math.max(1, Math.min(8, Number(count) || 4))
+  const recent = items.filter((i) => i.style).sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at)).map((i) => i.style).slice(0, 4)
+  const slots = plan({
+    styles, platforms, formats, counts: countCells(items, now),
+    // The exploit phase needs numbers that can be compared; until then the
+    // plan keeps exploring.
+    results: Object.values(results.platforms).some((p) => p.comparable) ? results : null,
+    count: n, perCell: Math.max(1, Math.min(10, Number(exp.per_cell) || PER_CELL)),
+    scripts: Math.max(0, Math.min(10, Number(exp.scripts ?? 1))), recent,
+    seed: seed ?? Math.floor(now / 3_600_000),
+  })
+  if (!slots.length) return { created: [], slots: [], note: 'Every style is out of the test, or none fits the platforms in it.' }
+
+  const recentItems = await db.recentItems(brandId, 60)
+  const gaps = pillarGaps(pillars, recentItems, now)
+  const c = contextFor(facts, 'ideas', slots.map((sl) => sl.style.replace('_', ' ')).join(' '))
+  const out = await asking(deps, ideasPrompt({
+    brand, context: c.text, pillars: Object.assign([...pillars], { text: pillarText(pillars, gaps) }), count: slots.length,
+    focus: gaps.filter((g) => g.gap > 0).slice(0, 2).map((g) => g.code),
+    recentTitles: recentItems.map((i) => i.title), seed: '', today: new Date(now).toISOString().slice(0, 10),
+    formats, platforms, slots,
+  }), { brand_id: brandId, context_keys: c.keys })
+  const fresh = new Set(freshIdeas(out.ideas, recentItems.map((i) => i.title)))
+  const ideas = out.ideas.filter((idea) => fresh.has(idea) && slots[idea.slot - 1])
+  const dates = suggestSlots({ cadence: settings.cadence, taken: recentItems.map((i) => i.suggested_for).filter(Boolean), from: now, count: ideas.length })
+  const created = await db.createIdeas(brandId, ideas.map((idea, i) => {
+    const slot = slots[idea.slot - 1]
+    return {
+      title: idea.title, angle: idea.angle, pillar_code: idea.pillar, objective: idea.objective, audience: idea.audience ?? null,
+      style: slot.style, format: slot.format, platforms: slot.platforms,
+      why: `${slot.why} ${idea.why ?? ''}`.trim(), hook_options: idea.hook_options ?? [], suggested_for: dates[i] ?? null,
+    }
+  }))
+  return { created, slots, phase: slots[0].phase, dropped: out.ideas.length - ideas.length }
 }

@@ -11,6 +11,7 @@
 import { FORMATS, OBJECTIVES } from './lifecycle.mjs'
 import { PLATFORMS, PLATFORM_IDS } from './platforms.mjs'
 import { METHOD_BY_ID } from './methods.mjs'
+import { STYLE_BY_ID } from './styles.mjs'
 import { describeShape, conform } from './schema.mjs'
 
 export const HOOK_TYPES = ['question', 'statement', 'number', 'story', 'contrarian', 'how_to', 'mistake', 'list', 'scene']
@@ -47,15 +48,23 @@ export function systemFor(agent, brand) {
 
 const shape = (schema) => `Answer in this shape:\n${describeShape(schema)}`
 
+/** The style a piece is testing, said to every agent that shapes or judges
+    it: a test only means something if the piece really is that style. */
+export function styleLine(item) {
+  const s = STYLE_BY_ID[item?.style]
+  return s ? `This piece is in a test of styles against each other, so it must plainly be a ${s.label.toLowerCase()} piece: ${s.guide}` : ''
+}
+
 /* ---------- ideas (strategy) ---------- */
 
-export function ideasSchema(pillarCodes) {
+export function ideasSchema(pillarCodes, slots = 0) {
   return {
     type: 'object', required: ['ideas'],
     properties: {
       ideas: list({
-        type: 'object', required: ['title', 'angle', 'pillar', 'format', 'objective', 'why'],
+        type: 'object', required: [...(slots ? ['slot'] : []), 'title', 'angle', 'pillar', 'format', 'objective', 'why'],
         properties: {
+          ...(slots ? { slot: { type: 'integer', minimum: 1, maximum: slots, description: 'which numbered slot this idea fills' } } : {}),
           title: str('working title, under 80 characters', { minLength: 3 }),
           angle: str('what this piece says that most posts on the topic do not, in one or two sentences'),
           pillar: { type: 'string', enum: pillarCodes },
@@ -71,10 +80,16 @@ export function ideasSchema(pillarCodes) {
   }
 }
 
-export function ideasPrompt({ brand, context, pillars, count, focus, recentTitles, seed, today, formats, platforms }) {
-  const schema = ideasSchema(pillars.map((p) => p.code))
+export function ideasPrompt({ brand, context, pillars, count, focus, recentTitles, seed, today, formats, platforms, slots = null }) {
+  const planned = Array.isArray(slots) && slots.length ? slots : null
+  const schema = ideasSchema(pillars.map((p) => p.code), planned?.length ?? 0)
   const user = [
-    `Today is ${today}. Suggest ${count} content ideas for ${brand.name}.`,
+    planned
+      ? `Today is ${today}. Suggest ${planned.length} content ideas for ${brand.name}, one for each numbered slot below. Each slot is part of a test of which style of piece works on which platform: the style and format are fixed, so the idea must suit them.\n${planned.map((sl, i) => {
+          const st = STYLE_BY_ID[sl.style]
+          return `${i + 1}. A ${st?.label.toLowerCase() ?? sl.style} ${sl.format} for ${sl.platforms.map((p) => PLATFORMS[p]?.label ?? p).join(', ')}. ${st?.guide ?? ''}`
+        }).join('\n')}`
+      : `Today is ${today}. Suggest ${count} content ideas for ${brand.name}.`,
     focus?.length ? `Give priority to these pillars, which are furthest behind their share: ${focus.join(', ')}.` : '',
     `Pillars:\n${pillars.text}`,
     `What we know about the business:\n${context}`,
@@ -84,7 +99,15 @@ export function ideasPrompt({ brand, context, pillars, count, focus, recentTitle
     'Each idea must be something only a business like this could say, grounded in the facts above. Specific beats general: one problem, one scene, one fix.',
     shape(schema),
   ].filter(Boolean).join('\n\n')
-  return { agent: 'ideas', role: ROLE_OF.ideas, system: systemFor('ideas', brand), user, schema, temperature: 0.9, maxTokens: 4096, validate: (v) => conform(schema, v) }
+  const validate = (v) => {
+    const r = conform(schema, v)
+    if (!r.ok || !planned) return r
+    // One idea per slot; a slot the model skipped is simply not made.
+    const seen = new Set()
+    const ideas = r.value.ideas.filter((idea) => !seen.has(idea.slot) && seen.add(idea.slot))
+    return ideas.length ? { ok: true, value: { ...r.value, ideas } } : { ok: false, error: 'no idea filled a slot' }
+  }
+  return { agent: 'ideas', role: ROLE_OF.ideas, system: systemFor('ideas', brand), user, schema, temperature: 0.9, maxTokens: 4096, validate }
 }
 
 /* ---------- research ---------- */
@@ -173,6 +196,7 @@ export function briefPrompt({ brand, context, item, research, methods, recentHoo
   const user = [
     `Write the brief for "${item.title}" (${item.format} for ${item.platforms.join(', ')}). Objective: ${item.objective}.`,
     item.angle ? `Angle: ${item.angle}` : '',
+    styleLine(item),
     research?.summary ? `Research summary: ${research.summary}` : '',
     verified.length ? `Verified facts you may use (with their source):\n${verified.map((f) => `- ${f.statement} (source ${f.source})`).join('\n')}` : 'There are no verified research facts: the only figures available are the approved claims.',
     research?.risks?.length ? `Risks the researcher raised:\n${research.risks.map((r) => `- ${r}`).join('\n')}` : '',
@@ -220,6 +244,7 @@ export function draftPrompt({ brand, context, item }) {
   const b = item.brief ?? {}
   const user = [
     `Write "${item.title}". ${FORMAT_RULES[item.format] ?? FORMAT_RULES.post}`,
+    styleLine(item),
     b.seconds && item.format === 'script' ? `It should run about ${b.seconds} seconds spoken (about ${Math.round(b.seconds * 2.5)} words).` : '',
     `The brief:\n${JSON.stringify(b, null, 1)}`,
     b.methodology?.id && METHOD_BY_ID[b.methodology.id] ? `Follow the method's moves: ${METHOD_BY_ID[b.methodology.id].moves.join('; ')}.` : '',
@@ -283,6 +308,7 @@ export function adaptPrompt({ brand, context, item, master }) {
   const user = [
     `Make the version of "${item.title}" for each platform below, from the master. Keep the substance and the voice; change length, opening and layout to suit each one. Do not add claims or figures the master does not have.`,
     item.format === 'script' ? 'The master is a video script Alex records: write the caption for the video on each platform, not the script again.' : '',
+    styleLine(item),
     `Platforms:\n${platformRules(item.platforms, item.format)}`,
     `Master:\n${master.text}`,
     item.brief?.cta?.text ? `Call to action: ${item.brief.cta.text} (${item.brief.cta.type})` : 'No call to action.',
@@ -321,6 +347,7 @@ export function critiquePrompt({ brand, context, item, versions, findings }) {
   const user = [
     `Edit "${item.title}" as a demanding editor would, against the brief and the brand. Score each version from 1 (poor) to 5 (could not be better) for the hook, clarity, specificity, voice and fit to its platform. "must_fix" is only for problems a reader would notice: a weak or generic opening, a vague claim, a muddled point, a voice that is not ours, a call to action that does not fit. Do not ask for figures we do not have.`,
     `The brief:\n${JSON.stringify(item.brief ?? {}, null, 1)}`,
+    item.style && STYLE_BY_ID[item.style] ? `${styleLine(item)} If a version is not plainly that style, score its fit lower and say so in must_fix.` : '',
     `Versions:\n${versions.map((v) => `[${v.platform}]\n${v.text}`).join('\n\n')}`,
     findings.length ? `The automatic checks already found:\n${findings.map((f) => `- [${f.platform}] ${f.message}`).join('\n')}` : '',
     `Brand memory:\n${context}`,
@@ -340,6 +367,7 @@ export function revisePrompt({ brand, context, item, versions, problems, note })
   }
   const user = [
     `Revise "${item.title}". Fix every problem listed; change nothing else that works.`,
+    styleLine(item),
     note ? `Alex asked for this:\n${note}` : '',
     `Problems:\n${problems.map((p) => `- [${p.platform}] ${p.message}`).join('\n') || '- none listed: apply Alex\'s note'}`,
     'Where a figure is not supported, take it out or use an approved claim with its source. Never replace one invented figure with another.',

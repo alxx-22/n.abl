@@ -39,6 +39,13 @@ export const PLATFORMS = {
     label: 'YouTube Shorts', max: 5000, visible: 100, title_max: 100, hashtags: { max: 15, advise: 3 },
     links: 'ok', needs_video: true, video_max_s: 180,
   },
+  /* Bluesky counts graphemes; without emojis that is the code points
+     charCount counts. Its API is open and free (an app password, which
+     can be revoked, never the account's own password). */
+  bluesky: {
+    label: 'Bluesky', max: 300, visible: 300, hashtags: { max: null, advise: 2 },
+    links: 'ok', thread: true, video_max_s: 180,
+  },
 }
 
 export const PLATFORM_IDS = Object.keys(PLATFORMS)

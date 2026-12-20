@@ -12,6 +12,8 @@
      - by a signed-in person from the CRM's Content view:
          { action: 'run', item_id }   run that piece's due steps now
          { action: 'ideas', count?, pillar?, seed? }
+         { action: 'plan_tests', count? }  ideas for the next slots of the
+                                      test of styles across platforms
          { action: 'status' }         which keys are set, what is left today
 
    What it will not do: approve, schedule or publish. Those are a person's,
@@ -26,7 +28,7 @@
    ============================================================ */
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
-import { runTask, suggestIdeas } from './runner.mjs'
+import { runTask, suggestIdeas, planTests } from './runner.mjs'
 import { callChain, KEY_RULE, REFUSED_KEYS, PROVIDER_IDS, DEFAULT_BASE } from './providers.mjs'
 import { retryAfter } from './orchestrator.mjs'
 import { readPage } from './page.mjs'
@@ -123,6 +125,33 @@ function store(brandSlug = 'nabl') {
         .eq('brand_id', brandId).gte('created_at', since).order('created_at', { ascending: false }).limit(200), 'reading recent pieces') as Record<string, any>[]
       return (rows ?? []).map((r) => ({ ...r, pillar_code: r.pillar?.code ?? null }))
     },
+    async styles(): Promise<string[]> {
+      const rows = must(await admin.from('content_style').select('id').eq('active', true).order('sort'), 'reading the styles') as { id: string }[]
+      return (rows ?? []).map((r) => r.id)
+    },
+    // What the test has made and how it did: the pieces of the last six
+    // months, their published posts, the posts' newest numbers, clicks on
+    // their tracked links and the enquiries those links brought in.
+    async testData(brandId: string) {
+      const since = new Date(Date.now() - 180 * 86_400_000).toISOString()
+      const items = must(await admin.from('content_item').select('id, code, style, format, platforms, state, created_at, brief')
+        .eq('brand_id', brandId).gte('created_at', since).order('created_at', { ascending: false }).limit(500), 'reading the test pieces') as Record<string, any>[]
+      const posts = must(await admin.from('content_post').select('id, item_id, platform, status, published_at, link_slug')
+        .eq('brand_id', brandId).eq('status', 'published').gte('published_at', since).limit(1000), 'reading the posts') as Record<string, any>[]
+      const chunks = <T>(xs: T[], n = 100) => Array.from({ length: Math.ceil(xs.length / n) }, (_, i) => xs.slice(i * n, i * n + n))
+      const numbers: Record<string, any>[] = []
+      for (const ids of chunks((posts ?? []).map((p) => p.id))) {
+        numbers.push(...(must(await admin.from('content_post_numbers').select('*').in('post_id', ids), 'reading the numbers') as Record<string, any>[] ?? []))
+      }
+      const stats: Record<string, any>[] = []
+      for (const slugs of chunks((posts ?? []).map((p) => p.link_slug).filter(Boolean))) {
+        stats.push(...(must(await admin.from('content_link_stats').select('slug, clicks').in('slug', slugs), 'reading the clicks') as Record<string, any>[] ?? []))
+      }
+      // The inbox may not be switched on yet; the test runs without it.
+      const asks = await admin.from('inbound_message').select('tier, meta').eq('channel', 'form').gte('received_at', since)
+        .not('meta->utm->>utm_campaign', 'is', null).limit(1000)
+      return { items: items ?? [], posts: posts ?? [], numbers, stats, messages: asks.error ? [] : asks.data ?? [] }
+    },
     async createIdeas(brandId: string, ideas: Record<string, any>[]) {
       const pillars = must(await admin.from('content_pillar').select('id, code').eq('brand_id', brandId), 'reading the pillars') as { id: string; code: string }[]
       const byCode = new Map(pillars.map((p) => [p.code, p.id]))
@@ -130,9 +159,9 @@ function store(brandSlug = 'nabl') {
         brand_id: brandId, title: String(i.title).slice(0, 200), angle: i.angle?.slice(0, 1000) ?? null, audience: i.audience?.slice(0, 500) ?? null,
         pillar_id: byCode.get(i.pillar_code) ?? null, format: i.format, objective: i.objective ?? null,
         platforms: i.platforms?.length ? i.platforms : ['linkedin'], why: i.why ?? null, hook_options: (i.hook_options ?? []).slice(0, 5),
-        suggested_for: i.suggested_for ?? null, origin: 'agent',
+        suggested_for: i.suggested_for ?? null, origin: 'agent', style: i.style ?? null,
       }))
-      return must(await admin.from('content_item').insert(rows).select('id, code, title, format, platforms, suggested_for, pillar_id'), 'saving the ideas') ?? []
+      return must(await admin.from('content_item').insert(rows).select('id, code, title, format, platforms, style, suggested_for, pillar_id'), 'saving the ideas') ?? []
     },
     async history(brandId: string, except: string) {
       // The newest pieces that got as far as a brief, with the fingerprint of
@@ -316,6 +345,13 @@ Deno.serve(async (req) => {
         seed: String(body.seed ?? '').slice(0, 500),
       }, deps)
       return json(result, 200, origin)
+    }
+
+    if (action === 'plan_tests') {
+      const db = store()
+      const brandId = await db.brandId()
+      const deps = { db, ask: asker(started + 100_000), fetchPage: readPage, now: () => Date.now() }
+      return json(await planTests({ brandId, count: Number(body.count) || 4 }, deps), 200, origin)
     }
 
     if (action === 'status') {

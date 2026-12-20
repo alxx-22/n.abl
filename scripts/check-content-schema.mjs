@@ -31,6 +31,7 @@ import { tmpdir } from 'node:os'
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { MOVES } from '../supabase/functions/content-engine/lifecycle.mjs'
+import { STYLES } from '../supabase/functions/content-engine/styles.mjs'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 const MIGRATIONS = join(ROOT, 'supabase', 'migrations')
@@ -139,6 +140,11 @@ create or replace view vault.decrypted_secrets as select id, name, secret as dec
 create or replace function vault.create_secret(new_secret text, new_name text default null, new_description text default '')
 returns uuid language sql as $$
   insert into vault.secrets (name, secret, description) values (new_name, new_secret, new_description) returning id $$;
+create or replace function vault.update_secret(secret_id uuid, new_secret text default null, new_name text default null,
+  new_description text default null, new_key_id uuid default null)
+returns void language sql as $$
+  update vault.secrets set secret = coalesce(new_secret, secret), name = coalesce(new_name, name),
+         description = coalesce(new_description, description) where id = secret_id $$;
 
 -- The outreach ledger, as the latest migrations leave it.
 create table if not exists public.outreach_model (
@@ -192,6 +198,7 @@ on conflict do nothing;
 const ENGINE = readdirSync(MIGRATIONS).find((f) => /_content_engine\.sql$/.test(f))
 const TEAM = readdirSync(MIGRATIONS).find((f) => /_team_only\.sql$/.test(f))
 const SEEDS = readdirSync(MIGRATIONS).filter((f) => /_content_brand_[0-9a-f]{8}\.sql$/.test(f)).sort()
+const DIST = readdirSync(MIGRATIONS).find((f) => /_content_distribution\.sql$/.test(f))
 const memory = JSON.parse(readFileSync(join(ROOT, 'business', '19-content', 'brand-memory.json'), 'utf8'))
 
 try {
@@ -205,12 +212,13 @@ try {
 
   section('Applying')
   allows('the stand-ins for Supabase and the outreach ledger', BOOTSTRAP)
-  if (!ENGINE || !SEEDS.length || !TEAM) throw new Error('the content migrations are missing')
-  for (const f of [TEAM, ENGINE, ...SEEDS]) copyFileSync(join(MIGRATIONS, f), join(DIR, f))
+  if (!ENGINE || !SEEDS.length || !TEAM || !DIST) throw new Error('the content migrations are missing')
+  for (const f of [TEAM, ENGINE, ...SEEDS, DIST]) copyFileSync(join(MIGRATIONS, f), join(DIR, f))
   allows(`${TEAM} applies (the team check)`, `\\i ${join(DIR, TEAM)}`)
   allows(`${ENGINE} applies`, `\\i ${join(DIR, ENGINE)}`)
   for (const f of SEEDS) allows(`${f} applies`, `\\i ${join(DIR, f)}`)
-  allows('both apply again over themselves (a replay changes nothing it should not)', [ENGINE, ...SEEDS].map((f) => `\\i ${join(DIR, f)}`).join('\n'))
+  allows(`${DIST} applies`, `\\i ${join(DIR, DIST)}`)
+  allows('they apply again over themselves (a replay changes nothing it should not)', [ENGINE, ...SEEDS, DIST].map((f) => `\\i ${join(DIR, f)}`).join('\n'))
 
   section('Brand memory')
   equals('the brand is there', `select name from content_brand where slug = 'nabl'`, 'n.abl')
@@ -448,6 +456,176 @@ try {
     select 1 from content_approval union all select 1 from content_model union all select 1 from content_model_usage union all
     select 1 from content_setting union all select 1 from content_source union all select 1 from content_agent_run union all
     select 1 from content_move union all select 1 from content_campaign union all select 1 from content_brand_fact) x`), 'true')
+  section('Styles and platforms')
+  equals('the database has exactly the styles styles.mjs does, with the same formats',
+    `select string_agg(id || ':' || array_to_string(formats, '/'), ',' order by sort) from content_style`,
+    STYLES.map((x) => `${x.id}:${x.formats.join('/')}`).join(','))
+  equals('ideas may now be planned for every platform, Bluesky included', `select value::text from content_setting where key = 'platforms'`,
+    '["linkedin", "linkedin_page", "facebook", "threads", "x", "bluesky", "instagram", "tiktok", "youtube"]')
+  allows('a person adds a styled idea for Bluesky and X', asPerson(`
+    insert into content_item (brand_id, title, format, platforms, style)
+    select id, 'Five tools a small team already pays for', 'post', '{linkedin,x,bluesky}', 'checklist' from content_brand`))
+  const P3 = val(`select id from content_item where title = 'Five tools a small team already pays for'`)
+  refuses('a style must be one of the list', asPerson(`update content_item set style = 'clickbait' where id = '${P3}'`), /foreign key/)
+  refuses('a platform must be one of the list', asPerson(`update content_item set platforms = '{myspace}' where id = '${P3}'`), /check constraint/)
+  allows('the style can change while it is an idea', asPerson(`update content_item set style = 'how_to' where id = '${P3}'`))
+  allows('(developed)', asPerson(`select content_develop('${P3}')`))
+  refuses('but not once it is being made: the test stays fair', asPerson(`update content_item set style = 'myth' where id = '${P3}'`), /while it is still an idea/)
+  allows('the team takes a style out of the test', asPerson(`update content_style set active = false where id = 'relatable'`))
+  refuses('but cannot rewrite its guide', asPerson(`update content_style set guide = 'Anything goes.' where id = 'myth'`), /permission denied/)
+  allows('(and puts it back)', asPerson(`update content_style set active = true where id = 'relatable'`))
+  allows('a replay of the styles leaves the team\'s choice alone', `update content_style set active = false where id = 'faq'; \\i ${join(DIR, DIST)}`)
+  equals('(still out)', `select active::text from content_style where id = 'faq'`, 'false')
+  refuses('the test\'s settings are checked', asPerson(`update content_setting set value = '{"per_cell": 50, "scripts": 1, "platforms": []}' where key = 'experiment'`), /per_cell/)
+  refuses('and links only ever point at our own site', asPerson(`update content_setting set value = '"https://evil.example/"' where key = 'link_target'`), /nabl\.agency/)
+
+  /* A piece made, checked and approved, as the engine and a person would. */
+  const approved = (name, id, platforms) => {
+    try {
+      psql(asEngine(`
+      update content_task set status = 'done' where item_id = '${id}' and status in ('queued', 'running');
+      select content_transition('${id}', 'brief'); select content_transition('${id}', 'draft');
+      select content_transition('${id}', 'generation'); select content_transition('${id}', 'quality_check');
+      select content_transition('${id}', 'awaiting_approval');
+      insert into content_version (item_id, brand_id, platform, text, title, hashtags, author, checked_at, issues)
+      select id, brand_id, p, 'Text for ' || p, case when p = 'x' then 'X title' end, '{smallbusiness}', 'agent:draft', now(), '[]'::jsonb
+        from content_item, unnest(array['master', ${platforms.map((x) => `'${x}'`).join(', ')}]) as p where id = '${id}'`))
+      psql(asPerson(`select content_approve('${id}')`))
+      ok(name)
+    } catch (e) { bad(name, errText(e).slice(0, 300)) }
+  }
+  // As the database owner: only the clock moves, nobody decides anything.
+  const due = (id) => `reset role;\nupdate content_item set scheduled_for = now() - interval '1 minute' where id = '${id}'`
+
+  section('Accounts and tokens')
+  const BR = val(`select id from content_brand where slug = 'nabl'`)
+  allows('a person adds our LinkedIn, posted to directly', asPerson(`
+    insert into content_account (brand_id, platform, label, handle, route, external_id)
+    values ('${BR}', 'linkedin', 'Alex on LinkedIn', 'alex', 'direct', 'urn:li:person:abc')`))
+  const LIA = val(`select id from content_account where platform = 'linkedin'`)
+  equals('it is not connected until it has a token', `select status from content_account where id = '${LIA}'`, 'not_connected')
+  refuses('a person cannot mark it connected themselves', asPerson(`update content_account set status = 'connected' where id = '${LIA}'`), /permission denied/)
+  refuses('nor point it at a token', asPerson(`update content_account set token_secret = gen_random_uuid() where id = '${LIA}'`), /permission denied/)
+  refuses('a token with spaces in it is refused', asPerson(`select content_account_set_token('${LIA}', 'not a token at all')`), /does not look like a token/)
+  refuses('as is one that has already expired', asPerson(`select content_account_set_token('${LIA}', 'tok-123456789', now() - interval '1 day')`), /already expired/)
+  allows('a person hands over a token', asPerson(`select content_account_set_token('${LIA}', 'tok-LINKEDIN-123456789', now() + interval '60 days')`))
+  equals('it is connected, and the token is in Vault, not in the table',
+    `select a.status || ':' || (a.token_secret is not null) || ':' || (row_to_json(a)::text like '%tok-LINKEDIN%') || ':' || (select count(*) from vault.secrets where secret = 'tok-LINKEDIN-123456789') from content_account a where id = '${LIA}'`,
+    'connected:true:false:1')
+  refuses('a person cannot read it back', asPerson(`select content_account_token('${LIA}')`), /permission denied/)
+  refuses('nor read Vault', asPerson(`select count(*) from vault.decrypted_secrets`), /permission denied/)
+  equals('the engine can', asEngine(`select content_account_token('${LIA}')`), 'tok-LINKEDIN-123456789')
+  allows('a new token replaces the old one in place', asPerson(`select content_account_set_token('${LIA}', 'tok-LINKEDIN-renewed-1')`))
+  equals('(still one secret)', `select count(*) from vault.secrets where name = 'content_account_${LIA}'`, 1)
+  equals('(holding the new value)', asEngine(`select content_account_token('${LIA}')`), 'tok-LINKEDIN-renewed-1')
+  refuses('an account posted to by hand takes no token', asPerson(`
+    insert into content_account (brand_id, platform, label, route) values ('${BR}', 'facebook', 'Our page', 'by_hand');
+    select content_account_set_token(id, 'tok-123456789') from content_account where platform = 'facebook'`), /Only an account posted to directly/)
+  allows('a person adds X through Buffer, with its channel id', asPerson(`
+    insert into content_account (brand_id, platform, label, route, external_id) values ('${BR}', 'x', 'n.abl on X', 'buffer', 'buf-channel-1')`))
+  equals('it counts as connected (the Buffer key is a function secret)', `select status from content_account where platform = 'x'`, 'connected')
+  refuses('a second active account for the same platform is refused', asPerson(`
+    insert into content_account (brand_id, platform, label, route, external_id) values ('${BR}', 'x', 'Another X', 'buffer', 'buf-channel-2')`), /content_account_one_active/)
+  refuses('a person cannot delete an account', asPerson(`delete from content_account where platform = 'x' returning id`), /permission denied/)
+  refuses('nor report on its health', asPerson(`select content_account_result('${LIA}', true)`), /permission denied/)
+
+  section('Posting')
+  approved('(the piece for LinkedIn, X and Bluesky is made and approved)', P3, ['linkedin', 'x', 'bluesky'])
+  allows('a person schedules it', asPerson(`select content_schedule('${P3}', now() + interval '1 hour')`))
+  equals('nothing is posted before its time', asEngine(`select count(*) from content_due_posts(5)`), 0)
+  allows('(its time comes)', due(P3))
+  refuses('a person cannot send posts', asPerson(`select count(*) from content_due_posts(5)`), /permission denied/)
+  equals('the engine is handed LinkedIn and X, each with its own version and tracked link', asEngine(`
+    create temp table sent on commit drop as select * from content_due_posts(5);
+    select string_agg(platform || '/' || route || '/' || text || '/' || coalesce(external_account, '-') || '/' || (link_slug ~ '^[a-z0-9]{8}$'), ',' order by platform) from sent`),
+    'linkedin/direct/Text for linkedin/urn:li:person:abc/true,x/buffer/Text for x/buf-channel-1/true')
+  equals('Bluesky has no account, so it waits for a person', `select string_agg(platform || '/' || status, ',' order by platform) from content_post where item_id = '${P3}'`,
+    'bluesky/by_hand,linkedin/sending,x/sending')
+  equals('the posts are made once', asEngine(`select count(*) from content_due_posts(5)`), 0)
+  const POST = (pl, id = P3) => val(`select id from content_post where item_id = '${id}' and platform = '${pl}'`)
+  allows('LinkedIn takes it', asEngine(`select content_post_result('${POST('linkedin')}', true, 'urn:li:share:1', 'https://www.linkedin.com/feed/update/urn:li:share:1')`))
+  equals('the post and the piece are published, with the link', `select p.status || ':' || i.state || ':' || i.published_url from content_post p join content_item i on i.id = p.item_id where p.id = '${POST('linkedin')}'`,
+    'published:published:https://www.linkedin.com/feed/update/urn:li:share:1')
+  allows('X is down: it is tried again later', asEngine(`select content_post_result('${POST('x')}', false, null, null, 'Buffer answered 503', true)`))
+  equals('(queued again, in 15 minutes)', `select status || ':' || attempts || ':' || (run_after > now() + interval '14 minutes') from content_post where id = '${POST('x')}'`, 'queued:1:true')
+  allows('and fails twice more', asEngine(`
+    update content_post set run_after = now() where id = '${POST('x')}';
+    select count(*) from content_due_posts(5);
+    select content_post_result('${POST('x')}', false, null, null, 'Buffer answered 503', true);
+    update content_post set run_after = now() where id = '${POST('x')}';
+    select count(*) from content_due_posts(5);
+    select content_post_result('${POST('x')}', false, null, null, 'Buffer answered 503', true)`))
+  equals('after three tries it stops, with the reason; the piece stays published', `select p.status || ':' || p.attempts || ':' || p.error || ':' || i.state from content_post p join content_item i on i.id = p.item_id where p.id = '${POST('x')}'`,
+    'failed:3:Buffer answered 503:published')
+  allows('a person tries it again', asPerson(`select content_post_retry('${POST('x')}')`))
+  equals('(queued, its tries counted afresh)', `select status || ':' || attempts from content_post where id = '${POST('x')}'`, 'queued:0')
+  refuses('a post that has not failed is not tried again', asPerson(`select content_post_retry('${POST('linkedin')}')`), /Only a failed post/)
+  refuses('a person records the Bluesky post only with its https link', asPerson(`select content_record_post('${P3}', 'bluesky', 'http://bsky.app/x')`), /link to the published post/)
+  refuses('nor for a platform the piece was not made for', asPerson(`select content_record_post('${P3}', 'tiktok', 'https://www.tiktok.com/@nabl/video/1')`), /not made for tiktok/)
+  refuses('nor in the future', asPerson(`select content_record_post('${P3}', 'bluesky', 'https://bsky.app/profile/nabl/post/1', now() + interval '1 day')`), /in the future/)
+  allows('a person posts it on Bluesky by hand and records it', asPerson(`select content_record_post('${P3}', 'bluesky', 'https://bsky.app/profile/nabl/post/1')`))
+  equals('(published, by hand)', `select status || ':' || route || ':' || url from content_post where id = '${POST('bluesky')}'`, 'published:by_hand:https://bsky.app/profile/nabl/post/1')
+
+  allows('a second piece, for Threads only, is approved, scheduled and due', asPerson(`
+    insert into content_account (brand_id, platform, label, route, external_id) values ('${BR}', 'threads', 'n.abl on Threads', 'direct', '1789');
+    select content_account_set_token(id, 'tok-THREADS-123456') from content_account where platform = 'threads';
+    insert into content_item (brand_id, title, format, platforms, style) select id, 'A question for owners of small teams', 'post', '{threads}', 'question' from content_brand;
+    select content_develop(id) from content_item where title = 'A question for owners of small teams'`))
+  const P4 = val(`select id from content_item where title = 'A question for owners of small teams'`)
+  approved('(made and approved)', P4, ['threads'])
+  allows('(scheduled and due)', asPerson(`select content_schedule('${P4}', now() + interval '1 hour')`) + `;\n` + due(P4))
+  allows('(its post is sent)', asEngine(`select count(*) from content_due_posts(5)`))
+  allows('Threads refuses the token', asEngine(`
+    select content_post_result('${POST('threads', P4)}', false, null, null, 'the token has expired', false);
+    select content_account_result(account_id, false, 'the token has expired', true) from content_post where id = '${POST('threads', P4)}'`))
+  equals('with nothing out, the piece fails with the reason, and the account shows it has expired',
+    `select i.state || ':' || i.failure || ':' || a.status from content_item i join content_post p on p.item_id = i.id join content_account a on a.id = p.account_id where i.id = '${P4}'`,
+    'failed:no post got out: the token has expired:expired')
+  equals('an expired account is not handed its token', asEngine(`select coalesce(content_account_token(account_id), 'none') from content_post where id = '${POST('threads', P4)}'`), 'none')
+
+  allows('a third piece, for Facebook (posted by hand), is due', asPerson(`
+    insert into content_item (brand_id, title, format, platforms, style) select id, 'What a tidy CRM looks like on a Monday', 'post', '{facebook}', 'before_after' from content_brand;
+    select content_develop(id) from content_item where title = 'What a tidy CRM looks like on a Monday'`))
+  const P5 = val(`select id from content_item where title = 'What a tidy CRM looks like on a Monday'`)
+  approved('(made and approved)', P5, ['facebook'])
+  allows('(scheduled and due, and its post is made)', asPerson(`select content_schedule('${P5}', now() + interval '1 hour')`) + `;\n` + due(P5) + `;\n` + asEngine(`select count(*) from content_due_posts(5)`))
+  equals('(waiting for a person)', `select string_agg(status, ',') from content_post where item_id = '${P5}'`, 'by_hand')
+  allows('a person takes it off the schedule', asPerson(`select content_unschedule('${P5}')`))
+  equals('its waiting post goes with it, ready to be made again', `select (select count(*) from content_post where item_id = '${P5}') || ':' || (posts_made_at is null) from content_item where id = '${P5}'`, '0:true')
+
+  section('Numbers')
+  const LIP = POST('linkedin')
+  refuses('numbers must be whole and 0 or more', asPerson(`select content_record_metrics('${LIP}', '{"impressions": -5}')`), /whole number/)
+  refuses('and ones we keep', asPerson(`select content_record_metrics('${LIP}', '{"vibes": 10}')`), /Not a number we keep/)
+  refuses('a person\'s numbers are typed in, not claimed to be from the network', asPerson(`select content_record_metrics('${LIP}', '{"impressions": 10}', 'network')`), /typed in/)
+  refuses('a post that is not out has no numbers', asPerson(`select content_record_metrics('${POST('x')}', '{"impressions": 10}')`), /Only a published post/)
+  allows('a person types in the LinkedIn numbers', asPerson(`select content_record_metrics('${LIP}', '{"impressions": 800, "reactions": 24, "comments": 3, "clicks": 9}')`))
+  equals('the piece is being measured', `select state from content_item where id = '${P3}'`, 'analytics')
+  allows('the engine reads newer numbers from the network', asEngine(`select content_record_metrics('${LIP}', '{"impressions": 1200, "reactions": 30, "comments": 5, "shares": 2, "clicks": 12}', 'network')`))
+  equals('the newest numbers are the ones that count', asPerson(`select impressions || ':' || reactions || ':' || source from content_post_numbers where post_id = '${LIP}'`), '1200:30:network')
+  refuses('a person cannot write numbers directly', asPerson(`insert into content_metric (post_id, source, impressions) values ('${LIP}', 'by_hand', 99999)`), /permission denied/)
+  allows('(a day passes)', `update content_post set metrics_at = now() - interval '2 days' where id = '${LIP}'`)
+  equals('the engine is told which posts are due a read (not the ones posted by hand)', asEngine(`select string_agg(platform, ',') from content_metrics_due(10)`), 'linkedin')
+
+  section('Tracked links')
+  const SLUG = val(`select link_slug from content_post where id = '${LIP}'`)
+  equals('a piece keeps one link per platform', asPerson(`select content_link_for('${P3}', 'linkedin')`), SLUG)
+  refuses('a link only ever goes to our own site', asPerson(`select content_link_for('${ITEM}', 'instagram', 'https://evil.example/')`), /only goes to a page on https:\/\/nabl\.agency/)
+  refuses('and only for a platform the piece is made for', asPerson(`select content_link_for('${P3}', 'tiktok')`), /No such piece for that platform/)
+  refuses('anonymous visitors cannot make links', asAnon(`select content_link_for('${P3}', 'linkedin')`), /permission denied/)
+  const CODE = val(`select code from content_item where id = '${P3}'`)
+  equals('a click is sent on with the tags that trace it back to the piece', asAnon(`select content_go('${SLUG}', 'https://www.linkedin.com/feed/', 'gb', false)`),
+    `https://nabl.agency/?utm_source=linkedin&utm_medium=social&utm_campaign=${CODE}&utm_content=how_to`)
+  equals('the click keeps the site it came from and a country, nothing about the person', `select referrer || ':' || country || ':' || bot from content_link_click where slug = '${SLUG}'`, 'www.linkedin.com:GB:false')
+  allows('a link checker\'s click is kept apart', asAnon(`select content_go('${SLUG}', null, null, true)`))
+  equals('and not counted', asPerson(`select clicks from content_link_stats where slug = '${SLUG}'`), 1)
+  equals('an unknown link goes nowhere', asAnon(`select coalesce(content_go('zzzzzzzz'), 'nothing')`), 'nothing')
+  equals('nor does anything that is not a link', asAnon(`select coalesce(content_go('../../etc'), 'nothing')`), 'nothing')
+  refuses('anonymous visitors cannot read the clicks', asAnon(`select count(*) from content_link_click`), /permission denied/)
+  allows('(a flood of clicks on one link)', `insert into content_link_click (slug) select '${SLUG}' from generate_series(1, 299)`)
+  allows('the 301st click in an hour still goes through', asAnon(`select content_go('${SLUG}')`))
+  equals('but is not counted', `select count(*) from content_link_click where slug = '${SLUG}'`, 301)
+
   section('Signed in, not on the team')
   equals('(the team sees its pieces)', asPerson(`select (count(*) > 0)::text from content_item`), 'true')
   equals('an account that is not on the team reads no pieces', asPerson(`select count(*) from content_item`, OLLY), 0)
@@ -457,6 +635,11 @@ try {
   refuses('nor adds an idea', asPerson(`insert into content_item (brand_id, title) values ('${BRAND}', 'Not ours')`, OLLY), /row-level security/)
   equals('nor changes a setting', asPerson(`update content_setting set value = '0.1' where key = 'outreach_reserve' returning key`, OLLY), '')
   refuses('nor calls a person\'s actions', asPerson(`select content_develop(gen_random_uuid())`, OLLY), /not on the n\.abl team/)
+  equals('nor the posting accounts', asPerson(`select count(*) from content_account`, OLLY), 0)
+  equals('nor the posts, numbers or clicks', asPerson(`select (select count(*) from content_post) + (select count(*) from content_metric) + (select count(*) from content_link_click)`, OLLY), 0)
+  refuses('nor hands over a token', asPerson(`select content_account_set_token('${LIA}', 'tok-123456789')`, OLLY), /not on the n\.abl team/)
+  refuses('nor records a post', asPerson(`select content_record_post(gen_random_uuid(), 'x', 'https://x.com/1')`, OLLY), /not on the n\.abl team/)
+  refuses('signed out, the accounts are out of reach', asAnon(`select count(*) from content_account`), /permission denied/)
 } catch (e) {
   bad('the check could not run', errText(e).slice(0, 400))
 } finally {

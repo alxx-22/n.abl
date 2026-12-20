@@ -19,9 +19,10 @@ const { shortlist, METHODS } = await E('methods.mjs')
 const { MOVES, STATES, canMove, TASK_KINDS } = await E('lifecycle.mjs')
 const { callChain, parseJson, quotaScope, buildRequest, readAnswer, costOf, KEY_RULE, REFUSED_KEYS } = await E('providers.mjs')
 const { conform, describeShape } = await E('schema.mjs')
-const { verifyResearch, ideasSchema, draftPrompt } = await E('agents.mjs')
+const { verifyResearch, ideasSchema, draftPrompt, briefPrompt, adaptPrompt, critiquePrompt, revisePrompt, styleLine } = await E('agents.mjs')
+const { STYLE_BY_ID } = await E('styles.mjs')
 const { pillarGaps, suggestSlots, freshIdeas, afterCheck, afterCritique, taskApplies } = await E('orchestrator.mjs')
-const { runTask, suggestIdeas, deliverables } = await E('runner.mjs')
+const { runTask, suggestIdeas, planTests, deliverables } = await E('runner.mjs')
 const { privateHost, checkUrl, htmlToText, readPage, MAX_CHARS } = await E('page.mjs')
 
 let pass = 0, fail = 0
@@ -334,6 +335,64 @@ section('End to end: a topic becomes a brief, a script, platform versions, check
   ok('no model was asked to rewrite a person\'s words', model.prompts.length === calls)
   const good = await runEdit('Most follow-ups slip between the call and the CRM. Here is the habit that stops it.')
   ok('a clean edit comes back ready to approve', good.out.join(' ') === 'check→awaiting_approval' && !good.now.issues.some((i) => i.severity === 'block'), JSON.stringify(good.now.issues))
+}
+
+section('Testing styles across platforms: a plan becomes ideas in their slots')
+{
+  const db = fakeDb()
+  db.styles = async () => ['how_to', 'myth', 'story', 'question', 'checklist']
+  db.testData = async () => ({ items: [...db.items.values()], posts: [], numbers: [], stats: [], messages: [] })
+  db.settings = async () => ({
+    formats: ['post', 'script', 'carousel', 'thread'], cadence: { days: [2, 3, 4] },
+    experiment: { per_cell: 3, scripts: 1, platforms: ['linkedin', 'x', 'bluesky', 'instagram', 'tiktok'] },
+  })
+  const TITLES = ['Why month-end takes three days', 'The shared inbox nobody owns', 'Spreadsheets that email themselves',
+    'What a CRM should do on a Monday', 'The quote that never got sent', 'Five fields nobody fills in',
+    'When automation is the wrong answer', 'A follow-up that writes itself']
+  let run = 0
+  const prompts = []
+  const ask = async (prompt) => {
+    prompts.push(prompt.user)
+    const n = (prompt.user.match(/^\d+\. A /gm) ?? []).length
+    // The model answers out of order, in the wrong format and for a
+    // platform outside the test, and fills slot 1 twice: the plan wins.
+    const ideas = Array.from({ length: n }, (_, i) => ({
+      slot: n - i, title: TITLES[(run * 4 + i) % TITLES.length], angle: 'One problem and its fix.', pillar: 'B',
+      format: 'article', objective: 'education', why: 'svc.agentic_crm', platforms: ['youtube'],
+    }))
+    ideas.push({ slot: 1, title: 'A second idea for the first slot', angle: 'x', pillar: 'B', format: 'post', objective: 'education', why: 'x' })
+    run++
+    const checked = prompt.validate({ ideas })
+    if (!checked.ok) throw new Error(checked.error)
+    return { value: checked.value, runs: [] }
+  }
+  const deps = { db, ask, fetchPage: async () => null, now: () => Date.parse('2026-12-20T09:00:00Z') }
+  const first = await planTests({ brandId: 'brand-1', count: 4, seed: 7 }, deps)
+  ok('four slots are planned, exploring while nothing has run', first.slots.length === 4 && first.slots.every((x) => x.phase === 'explore'), JSON.stringify(first.slots.map((x) => x.style + '/' + x.format)))
+  ok('one idea is written for each slot; a second for the same slot is dropped', first.created.length === 4, String(first.created.length))
+  const pairs = (r) => r.slots.map((x) => `${x.style}/${x.format}/${x.platforms.join('+')}`).sort().join(',')
+  ok('the plan decides each idea\'s style, format and platforms, whatever the model said',
+    first.created.map((c) => `${c.style}/${c.format}/${c.platforms.join('+')}`).sort().join(',') === pairs(first), first.created.map((c) => c.format).join(','))
+  ok('no idea goes to a platform outside the test', first.created.every((c) => c.platforms.every((p) => ['linkedin', 'x', 'bluesky', 'instagram', 'tiktok'].includes(p))))
+  ok('at most one recorded video per plan', first.slots.filter((x) => x.format === 'script').length <= 1)
+  ok('no style twice in a row', first.slots.every((x, i) => i === 0 || x.style !== first.slots[i - 1].style))
+  ok('the plan\'s reason stays with the idea', first.created.every((c) => /^Tests /.test(c.why)), first.created[0]?.why)
+  ok('the strategist is told each slot\'s style and its guide', first.slots.every((x) => prompts[0].includes(STYLE_BY_ID[x.style].guide)))
+  const second = await planTests({ brandId: 'brand-1', count: 4, seed: 7 }, deps)
+  ok('the next plan goes first to the style the first left untested', !first.slots.some((x) => x.style === second.slots[0].style), `${first.slots.map((x) => x.style)} then ${second.slots[0].style}`)
+
+  const item = { title: 'Five fields nobody fills in', format: 'post', platforms: ['linkedin', 'x'], style: 'myth', objective: 'education', brief: { hook: 'h' } }
+  const brand = { name: 'n.abl', profile: memory.brand.profile }
+  const guide = STYLE_BY_ID.myth.guide
+  const asked = [
+    briefPrompt({ brand, context: '', item, research: null, methods: METHODS.slice(0, 2), recentHooks: [], recentCtas: [] }),
+    draftPrompt({ brand, context: '', item }),
+    adaptPrompt({ brand, context: '', item, master: { text: 'Master.' } }),
+    critiquePrompt({ brand, context: '', item, versions: [{ platform: 'linkedin', text: 'x' }], findings: [] }),
+    revisePrompt({ brand, context: '', item, versions: [{ platform: 'linkedin', text: 'x' }], problems: [], note: '' }),
+  ]
+  ok('the style reaches the brief, the draft, the versions, the editor and the reviser', asked.every((a) => a.user.includes(guide)), asked.filter((a) => !a.user.includes(guide)).map((a) => a.agent).join(','))
+  ok('a piece outside the test is written as before', styleLine({ style: null }) === '' && !draftPrompt({ brand, context: '', item: { ...item, style: null } }).user.includes('test of styles'))
 }
 
 console.log(`\n${pass} passed, ${fail} failed`)

@@ -30,7 +30,7 @@
     "sourcing:pull:dry": "node --env-file-if-exists=.env.local scripts/sourcing/pull.mjs --dry-run",
     "test:emails": "node scripts/check-email-contrast.mjs",
     "test:compliance": "node scripts/check-compliance-schema.mjs",
-    "test:content": "node scripts/check-content-engine.mjs && node scripts/build-content-brand.mjs --check",
+    "test:content": "node scripts/check-content-engine.mjs && node scripts/check-content-experiments.mjs && node scripts/build-content-brand.mjs --check",
     "test:content-schema": "node scripts/check-content-schema.mjs",
     "test:team-only": "node scripts/check-team-only.mjs",
     "test:summarise": "node scripts/check-crm-summarise.mjs",
