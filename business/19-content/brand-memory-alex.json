@@ -1,0 +1,61 @@
+{
+  "about": "Alex's own accounts: Alex's face, voice and week, sending people to n.abl without being an advert for it. scripts/build-content-brand.mjs turns this into a migration. The brand inherits n.abl's memory (what n.abl does and does not do, its approved claims, its rules and words), except n.abl's visual facts; a fact here with the same key as one of n.abl's replaces it for this brand. Facts here come from Alex's instruction of 20 December 2026: one face-showing, organic account with slideshows, and the faceless n.abl account.",
+  "brand": {
+    "slug": "alex",
+    "name": "Alex",
+    "profile": {
+      "inherits": "nabl",
+      "descriptor": "the founder of n.abl, building AI into small sales teams and sharing the lessons along the way",
+      "voice": "Alex's own voice: first person, conversational and honest about what is hard. As plain and direct as n.abl, but warmer and looser: how Alex would say it across a table.",
+      "camera": "face",
+      "person": "I"
+    }
+  },
+  "pillars": [
+    {
+      "code": "A", "name": "Building in public", "target_share": 0.25,
+      "purpose": "What Alex is building this week, what broke, and what changed along the way. Real work, shown as it happens.",
+      "topics": ["what I built this week", "something that broke and how I fixed it", "a decision I made and why", "a tool I stopped using", "what a first client call is like"]
+    },
+    {
+      "code": "B", "name": "Lessons from the job", "target_share": 0.2,
+      "purpose": "Practical lessons from Alex's own work, including at HPE (approved claims only), told as lessons learned rather than achievements.",
+      "topics": ["what enterprise sales teams taught me about small ones", "the report nobody read", "the follow-up that never got sent", "why I check the data before the AI"]
+    },
+    {
+      "code": "C", "name": "Opinions", "target_share": 0.15,
+      "purpose": "A view Alex holds about AI, sales teams and small businesses, with the reasoning shown and the other side said fairly.",
+      "topics": ["where AI is the wrong answer", "why most CRMs are filled in for managers", "keeping a person in the loop", "buying tools before fixing the process"]
+    },
+    {
+      "code": "D", "name": "A day in the work", "target_share": 0.15,
+      "purpose": "What running a small AI business looks like from the inside: the desk, the calls, the admin, the wins and the dull bits.",
+      "topics": ["my week in five photos", "the admin I automate first", "a call that went badly", "where I work and why"]
+    },
+    {
+      "code": "E", "name": "One useful thing", "target_share": 0.15,
+      "purpose": "One quick thing the viewer can do this week, shown from Alex's own desk.",
+      "topics": ["a spreadsheet fix", "a prompt I actually use", "one setting worth changing in your CRM", "a two-minute follow-up habit"]
+    },
+    {
+      "code": "F", "name": "Ask and invite", "target_share": 0.1,
+      "purpose": "Questions to the audience, and an invitation to talk when a piece has earned it.",
+      "topics": ["what is the most annoying admin in your week", "what would you never hand to AI", "a free call if this is your week too"]
+    }
+  ],
+  "facts": [
+    { "key": "pos.alex", "kind": "positioning", "title": "Whose account this is", "body": "This is Alex's own account. Alex is the founder of n.abl. It shows Alex, the work and the opinions behind it, and sends people to n.abl without being an advert for it.", "tags": ["core"], "source": "Alex, 20 December 2026" },
+    { "key": "tone.voice", "kind": "tone", "title": "The voice", "body": "First person, conversational and honest about what is hard. As plain and direct as n.abl, but warmer and looser. Read it aloud: it should sound like Alex talking, not like a company.", "tags": ["core"], "source": "Alex, 20 December 2026" },
+    { "key": "tone.person", "kind": "tone", "title": "I, me, my", "body": "First person singular: I, me, my. n.abl is \"my business\" or n.abl by name. Second person for the reader, active voice.", "tags": ["core"], "source": "Alex, 20 December 2026" },
+    { "key": "tone.alex", "kind": "tone", "title": "Writing as Alex", "body": "Write as Alex, never about Alex in the third person. Alex is the one in the photos and on camera.", "tags": ["core", "founder"], "source": "Alex, 20 December 2026" },
+    { "key": "tone.organic", "kind": "tone", "title": "Organic, not polished", "body": "It should look and sound like a person, not an advert: no corporate phrases, no hard sell, one idea a post. A rough edge is fine; a made-up story is not.", "tags": ["core"], "source": "Alex, 20 December 2026" },
+    { "key": "rule.real", "kind": "rule", "title": "Real photos and real events", "body": "Only real photos and video of Alex, and only things that happened. Never an AI-made or AI-altered picture of Alex or anyone else presented as real, and never an invented anecdote.", "tags": ["core"], "source": "Alex, 20 December 2026" },
+    { "key": "rule.others", "kind": "rule", "title": "Other people", "body": "Anyone else in a photo or video has said yes first. No client, prospect or colleague is shown, named or quoted without their OK, and a screen in shot shows no one's data.", "tags": ["core"], "source": "Alex, 20 December 2026" },
+    { "key": "vis.photos", "kind": "visual", "title": "Photos of Alex", "body": "Real photos of Alex: at the desk, on a call, at a whiteboard, out and about. Natural light; a phone camera is fine. Never stock. Each slide says which photo to take.", "tags": ["core", "camera"], "source": "Alex, 20 December 2026" },
+    { "key": "vis.slides", "kind": "visual", "title": "Slideshows", "body": "Five to ten portrait photos (4:5 for Instagram, 9:16 for TikTok), each with one short line of large text, readable on a phone in a second. The first slide is the hook; the last lands the point.", "tags": ["core", "carousel"], "source": "Alex, 20 December 2026" },
+    { "key": "vis.video", "kind": "visual", "title": "Talking to camera", "body": "Phone at eye level, one take is fine, captions on screen. Under a minute unless the story needs more. Start talking on the first frame.", "tags": ["core", "video"], "source": "Alex, 20 December 2026" },
+    { "key": "cta.question", "kind": "cta", "title": "Ask me in the comments", "body": "Ask me about your own process in the comments and I'll answer it.", "tags": ["soft", "engagement"], "source": "Alex, 20 December 2026" },
+    { "key": "cta.follow", "kind": "cta", "title": "Follow along", "body": "Follow along: I post what I am building each week.", "tags": ["soft"], "source": "Alex, 20 December 2026" },
+    { "key": "cta.call", "kind": "cta", "title": "A free call", "body": "If this sounds like your week, book a free call on nabl.agency. Thirty minutes, no pitch.", "tags": ["commercial"], "source": "Alex, 20 December 2026" }
+  ]
+}

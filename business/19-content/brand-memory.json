@@ -10,6 +10,8 @@
       "promise": "We make your business work smarter.",
       "framing": "Innovation. Automation. Optimisation.",
       "voice": "Plain, direct and confident. Say what a thing does, what it costs and what it will not do. Numbers where we have them; say so where we do not.",
+      "camera": "faceless",
+      "person": "we",
       "look": {
         "ground": "#0E0C0A",
         "ground_alt": "#13100E",
@@ -107,7 +109,7 @@
     { "key": "tone.person", "kind": "tone", "title": "You and we, active voice", "body": "Second person for the reader, first person plural for us, active voice: \"we removed the manual step\".", "tags": ["core"], "source": "business/02-brand/voice-and-tone.md" },
     { "key": "tone.punctuation", "kind": "tone", "title": "Punctuation", "body": "At most one em dash in a piece, and usually none. No exclamation marks in a row, few or no emojis, sentence case for headings, bold sparingly.", "tags": ["core", "format"], "source": "business/02-brand/voice-and-tone.md" },
     { "key": "tone.name", "kind": "tone", "title": "Writing the name", "body": "n.abl is always lowercase, always with the full stop, even at the start of a sentence. Do not end a sentence on the name: rewrite so it is not the last word.", "tags": ["core", "naming"], "source": "business/02-brand/voice-and-tone.md" },
-    { "key": "tone.alex", "kind": "tone", "title": "The founder", "body": "Refer to the founder as Alex, by name, not with pronouns. Posts written in the first person are in Alex's voice.", "tags": ["core", "founder"], "source": "business/03-website/assistant-knowledge.md" },
+    { "key": "tone.alex", "kind": "tone", "title": "The founder", "body": "Refer to the founder as Alex, by name, not with pronouns. n.abl's own accounts speak as we; posts in the first person belong on Alex's own accounts, which have a brand memory of their own.", "tags": ["core", "founder"], "source": "business/03-website/assistant-knowledge.md" },
     { "key": "tone.money", "kind": "tone", "title": "Money and time", "body": "Money as £1,200 or £2,400 a year, never p.a. or /mo. Time saved in hours and minutes, never as a percentage alone: \"twelve hours a month down to two\".", "tags": ["format", "numbers"], "source": "business/02-brand/voice-and-tone.md" },
     { "key": "tone.listen", "kind": "tone", "title": "Listen first", "body": "Never grade a reader's problem before hearing it. The feeling is: tell us what is getting in the way, we are listening. Advice with the arithmetic shown is fine; a gate is not.", "tags": ["cta", "discovery"], "source": "business/02-brand/voice-and-tone.md" },
 
@@ -154,6 +156,7 @@
     { "key": "vis.colours", "kind": "visual", "title": "Colours and what they mean", "body": "Espresso ground #0E0C0A, cream type #FBF6EC. Three colours carry meaning and nothing else: ember #FF5A36 is the problem, amber #E9AC57 is n.abl (the full stop, the one call to action), ice #3AA8FF is the AI at work. In a before and after the rows are problem, fix, result in ember, amber, ice.", "tags": ["core", "colour"], "source": "business/02-brand/brand-guidelines.md" },
     { "key": "vis.type", "kind": "visual", "title": "Type", "body": "Manjari for everything; JetBrains Mono only for keys and codes. Sentence case. A square full stop in amber may end a key headline; it is not decoration.", "tags": ["core", "type"], "source": "business/02-brand/brand-guidelines.md" },
     { "key": "vis.light", "kind": "visual", "title": "On a light ground", "body": "Body text is ink #14110E; amber, ember and ice appear only in their deep steps (#B87718, #C9381A, #3E8FCC) as marks, rules and large text. No gradients on light grounds.", "tags": ["colour", "print"], "source": "business/02-brand/brand-guidelines.md" },
+    {"key": "vis.faceless", "kind": "visual", "title": "Faceless on n.abl's accounts", "body": "Nobody appears on camera on n.abl's own accounts. Videos are screen recordings, text on screen or simple motion graphics with a voiceover; carousels and posts use graphics, screenshots and diagrams in the brand colours. Alex's face belongs on Alex's own accounts.", "tags": ["core", "camera"], "source": "Alex, 20 December 2026: one face-showing personal account and one faceless n.abl account"},
     { "key": "vis.retired", "kind": "visual", "title": "The retired look", "body": "Do not bring back electric lime #B8FF00, pure black #0A0A0A or Arial Black: the guidelines retired them on 25 November 2026. The content brief asked for them; changing the look back is Alex's decision.", "tags": ["colour", "retired"], "source": "business/02-brand/brand-guidelines.md" }
   ]
 }

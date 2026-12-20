@@ -88,6 +88,30 @@ Researched on 19 and 20 December 2026. Details in
   run.** The brief asks for them to be treated as untrusted; any one proposed
   later is read in full before it is used.
 
+### Signing in with each network (OAuth), as built (20 December)
+
+The Connect buttons (`supabase/functions/content-connect/`) use each
+network's own sign-in, from the official pages listed under Sources.
+
+| Network | Sign-in page | Token | Scopes asked for |
+|---|---|---|---|
+| LinkedIn | `linkedin.com/oauth/v2/authorization` | 60 days; no refresh token for self-serve apps (refresh tokens are for approved partners) | `openid profile w_member_social` (space-separated); the member id comes from `/v2/userinfo` (`sub`) |
+| Instagram (Instagram Login) | `instagram.com/oauth/authorize` | The sign-in's token lasts an hour and is swapped at once for a 60-day one; refreshed once it is a day old | `instagram_business_basic`, `instagram_business_content_publish`, `instagram_business_manage_insights` (comma-separated) |
+| Facebook page | `facebook.com/v27.0/dialog/oauth` | Code, then a long-lived user token, then the page's token from `/me/accounts`, which does not expire | `pages_show_list`, `pages_manage_posts`, `pages_read_engagement`; or a Facebook Login for Business configuration (`config_id`) |
+| Threads | `threads.com/oauth/authorize` | Swapped for a 60-day token, refreshed with `th_refresh_token` | `threads_basic`, `threads_content_publish`, `threads_manage_insights` |
+| TikTok | `tiktok.com/v2/auth/authorize/` (`client_key`) | 24 hours; the refresh token lasts a year and changes on each refresh; errors come back as 200 with an `error` | `user.info.basic`, `video.upload`, `video.publish`, `video.list` |
+| YouTube | `accounts.google.com/o/oauth2/v2/auth`, offline, with consent | An hour, refreshed; in Testing a refresh token lasts 7 days (`refresh_token_expires_in`) | `youtube.upload`, `youtube.readonly` |
+
+- **Graph version:** Meta apps can only call Graph versions current when
+  the app was made, or later, so the default is `v27.0`
+  (`META_GRAPH_VERSION` changes it).
+- **Threads host:** Threads moved to `graph.threads.com`.
+- **One Meta name differs:** the Pages getting-started page lists a
+  permission `pages_manage_read_engagement`. The permissions reference has
+  `pages_read_engagement`, which is what the button asks for.
+- **No sign-in button:** Bluesky (app passwords), X (paid API, so Buffer)
+  and the LinkedIn company page (needs LinkedIn's approval, so Buffer).
+
 ## Sources
 
 - Gemini API terms (effective 23 March 2026): https://ai.google.dev/gemini-api/terms
@@ -109,6 +133,23 @@ Researched on 19 and 20 December 2026. Details in
 - Buffer API: https://developers.buffer.com/ and https://buffer.com/resources/buffer-api-is-here/
 - Bluesky posts: https://docs.bsky.app/docs/advanced-guides/posts
 - Facebook page posts: https://developers.facebook.com/docs/pages-api/posts
+- LinkedIn sign-in (authorization code flow): https://learn.microsoft.com/en-us/linkedin/shared/authentication/authorization-code-flow
+- LinkedIn OpenID Connect sign-in: https://learn.microsoft.com/en-us/linkedin/consumer/integrations/self-serve/sign-in-with-linkedin-v2
+- Share on LinkedIn: https://learn.microsoft.com/en-us/linkedin/consumer/integrations/self-serve/share-on-linkedin
+- LinkedIn refresh tokens: https://learn.microsoft.com/en-us/linkedin/shared/authentication/programmatic-refresh-tokens
+- Instagram business login: https://developers.facebook.com/docs/instagram-platform/instagram-api-with-instagram-login/business-login
+- Instagram token refresh: https://developers.facebook.com/docs/instagram-platform/reference/refresh_access_token
+- Facebook Login, manual flow: https://developers.facebook.com/docs/facebook-login/guides/advanced/manual-flow
+- Long-lived Facebook tokens: https://developers.facebook.com/docs/facebook-login/guides/access-tokens/get-long-lived
+- Pages API getting started: https://developers.facebook.com/docs/pages-api/getting-started
+- Facebook permissions reference: https://developers.facebook.com/docs/permissions
+- Threads tokens: https://developers.facebook.com/docs/threads/get-started/get-access-tokens-and-permissions and https://developers.facebook.com/docs/threads/get-started/long-lived-tokens
+- TikTok Login Kit for the web: https://developers.tiktok.com/doc/login-kit-web
+- TikTok token management: https://developers.tiktok.com/doc/oauth-user-access-token-management
+- TikTok Content Posting API: https://developers.tiktok.com/doc/content-posting-api-get-started
+- Google OAuth for web servers: https://developers.google.com/identity/protocols/oauth2/web-server
+- Google refresh token expiry: https://developers.google.com/identity/protocols/oauth2#expiration
+- YouTube sign-in: https://developers.google.com/youtube/v3/guides/auth/server-side-web-apps
 - Cloudflare Email Workers: https://developers.cloudflare.com/email-routing/email-workers/
 - Resend pricing: https://resend.com/pricing
 - WhatsApp Business Platform pricing: https://developers.facebook.com/docs/whatsapp/pricing

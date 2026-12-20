@@ -44,17 +44,21 @@ function labelOf(lens, key) {
   return String(key).replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase())
 }
 
-async function loadTests() {
+/* One brand's test: Alex's pieces are measured against Alex's, n.abl's
+   against n.abl's. */
+async function loadTests(brandId) {
   const sb = teamClient()
   const since = new Date(Date.now() - 180 * DAY).toISOString()
   const [styles, items, posts, stats] = await Promise.all([
     sb.from('content_style').select('id, label, summary, formats, sort, active').order('sort'),
-    sb.from('content_item').select('id, code, title, style, format, platforms, state, created_at, brief').gte('created_at', since).order('created_at', { ascending: false }).limit(500),
-    sb.from('content_post').select('id, item_id, platform, route, status, url, published_at, metrics_at, link_slug').gte('created_at', since).limit(1000),
+    sb.from('content_item').select('id, code, title, style, format, platforms, state, created_at, brief').eq('brand_id', brandId).gte('created_at', since).order('created_at', { ascending: false }).limit(500),
+    sb.from('content_post').select('id, item_id, platform, route, status, url, published_at, metrics_at, link_slug').eq('brand_id', brandId).gte('created_at', since).limit(1000),
     sb.from('content_link_stats').select('slug, item_id, platform, clicks, last_click_at'),
   ])
   const failed = [styles, items, posts, stats].find((r) => r.error)
   if (failed) throw failed.error
+  const mine = new Set((items.data || []).map((i) => i.id))
+  stats.data = (stats.data || []).filter((s) => mine.has(s.item_id))
   const published = (posts.data || []).filter((p) => p.status === 'published')
   const numbers = []
   for (const ids of chunks(published.map((p) => p.id))) {
@@ -116,10 +120,10 @@ export default function Tests({ data, busy, tick, onPlan, onSaveSetting, onToggl
 
   useEffect(() => {
     let alive = true
-    loadTests().then((x) => { if (alive) { setD(x); setError('') } })
+    loadTests(data.brand.id).then((x) => { if (alive) { setD(x); setError('') } })
       .catch((err) => { if (alive) setError(String(err?.message || 'Could not read the test.')) })
     return () => { alive = false }
-  }, [tick])
+  }, [tick, data.brand.id])
 
   const now = Date.now()
   const g = useMemo(() => (d ? gather(d) : null), [d])

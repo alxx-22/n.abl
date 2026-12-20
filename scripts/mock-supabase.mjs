@@ -11,7 +11,7 @@
 /* The CRM's own reading of a profile address: the stand-in gate has to match
    addresses exactly as the CRM and the database do. */
 import { linkedinProfile } from '../src/lib/linkedin.js'
-import { contentFixtures, contentInsertDefaults, contentRpc, contentEngine, contentView, contentReadRefusal, contentWriteRefusal, contentUpdate } from './mock-content.mjs'
+import { contentFixtures, contentInsertDefaults, contentRpc, contentEngine, contentConnect, contentView, contentReadRefusal, contentWriteRefusal, contentUpdate } from './mock-content.mjs'
 
 export function makeDb() {
   return {
@@ -175,6 +175,13 @@ const session = () => ({
   access_token: 'mock-access-token', refresh_token: 'mock-refresh-token',
   token_type: 'bearer', expires_in: 3600,
   expires_at: Math.floor(Date.now() / 1000) + 3600, user: TEAM_USER,
+})
+
+/* A page that sends the browser on to `to`, in place of a 302: Playwright
+   routes the next request then, which it does not do for a redirect. */
+export const handOn = (to) => ({
+  status: 200, contentType: 'text/html', headers: { 'cache-control': 'no-store', 'referrer-policy': 'no-referrer' },
+  body: `<!doctype html><meta name="referrer" content="no-referrer"><script>location.replace(${JSON.stringify(to)})</script>`,
 })
 
 const CORS = {
@@ -600,6 +607,24 @@ export async function installMock(page, opts = {}) {
     try { body = JSON.parse(req.postData() || '{}') } catch {}
     const r = contentEngine(db, body, log)
     return route.fulfill({ status: r.status, headers: CORS, contentType: 'application/json', body: JSON.stringify(r.body) })
+  })
+
+  // ---------- Edge function: content-connect ----------
+  /* The real routes (supabase/functions/content-connect/handler.mjs) over
+     the stand-in's tables: see contentConnect in mock-content.mjs. The
+     callback is a page the browser is sent to. The function answers it
+     with a 302; here it is a page that moves the browser on, because
+     Playwright does not route the target of a redirect it fulfilled, and
+     that target must not reach the real site. */
+  await page.route('**/functions/v1/content-connect**', async (route) => {
+    const req = route.request()
+    if (req.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: CORS, body: '' })
+    let body = {}
+    try { body = JSON.parse(req.postData() || '{}') } catch {}
+    const r = await contentConnect(db, { method: req.method(), url: req.url(), headers: req.headers(), body }, log)
+    if (r.location) return route.fulfill(handOn(r.location))
+    if (r.text) return route.fulfill({ status: r.status, headers: CORS, contentType: 'text/plain', body: r.text })
+    return route.fulfill({ status: r.status, headers: CORS, contentType: 'application/json', body: JSON.stringify(r.json) })
   })
 
   // ---------- Edge function: crm-summarise ----------

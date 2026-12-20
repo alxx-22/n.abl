@@ -12,8 +12,8 @@
    ============================================================ */
 
 import { chromium } from 'playwright'
-import { installMock, makeDb } from './mock-supabase.mjs'
-import { withoutDistribution, vaultOf, contentView } from './mock-content.mjs'
+import { installMock, makeDb, handOn } from './mock-supabase.mjs'
+import { withoutDistribution, withoutConnect, vaultOf, contentView, ALEX, ALEX_INSTAGRAM, CONNECT_ENV, PRETEND_LINKEDIN } from './mock-content.mjs'
 import { windowOf, posts as postFigures } from '../src/lib/engagement.js'
 
 const BASE = process.argv[2] || 'http://localhost:4173'
@@ -704,7 +704,8 @@ async function run() {
 
     check('the CRM has a Content tab', await clickText('.crm-nav .crm-view', 'Content'))
     const first = await text()
-    const waiting = db.content_item.filter((i) => ['awaiting_approval', 'failed'].includes(i.state)).length
+    // The page shows one brand at a time, n.abl's first.
+    const waiting = db.content_item.filter((i) => i.brand_id === 'cb-nabl' && ['awaiting_approval', 'failed'].includes(i.state)).length
     check('it opens on what is waiting for you', new RegExp(`${waiting}\\s*waiting for you`, 'i').test(first) && /Why follow-ups slip on a Friday/.test(first), first.slice(0, 160))
     check('a stopped piece waits for you too', /What the CRM vendors will not tell you/.test(first))
 
@@ -1383,7 +1384,7 @@ async function run() {
     await page.waitForTimeout(1000)
     const acct = (name) => page.evaluate((n) => [...document.querySelectorAll('.ct-account')].find((p) => p.querySelector('.ct-post__head b')?.textContent.trim() === n)?.textContent || '', name)
     check('every platform is listed', (await page.locator('.ct-account').count()) === 9, String(await page.locator('.ct-account').count()))
-    check('it says how many post by themselves', /3 of 9 post by themselves/.test(await text()))
+    check('it says how many are connected', /3 of 9 connected/.test(await text()), (await text()).match(/\d+ of \d+ connected/)?.[0])
     check('an expired token says so, with the network\'s reason', /Token expired/.test(await acct('Bluesky')) && /revoked or has expired/.test(await acct('Bluesky')), await acct('Bluesky'))
     const row = (name) => page.locator('.ct-account').filter({ has: page.locator('.ct-post__head b', { hasText: new RegExp(`^${name}$`) }) })
     const insta = row('Instagram')
@@ -1405,6 +1406,8 @@ async function run() {
     check('and the page says it is not shown again', /not shown again/.test(await said()), await said())
 
     const threads = row('Threads')
+    // Threads has a Connect button; Buffer and a pasted token are under "Other ways".
+    await threads.locator('summary', { hasText: 'Other ways' }).click()
     await threads.locator('select').first().selectOption('buffer')
     await page.waitForTimeout(300)
     check('choosing Buffer says its key is a function secret, set by name', /BUFFER_API_KEY/.test(await acct('Threads')))
@@ -1426,6 +1429,237 @@ async function run() {
     check('it says they go on the next run', /its posts go again on the next run/.test(await said()), await said())
 
     check('nothing on these pages talks to a social network', networks.length === 0, networks.join(', '))
+    check('no runtime errors', errors.length === 0, errors[0])
+    await page.close()
+  }
+
+  /* ---------------- CONTENT: TWO BRANDS, AND CONNECTING ACCOUNTS ----------------
+     n.abl (faceless, "we") and Alex (on camera, "I") each have their own
+     pieces and accounts. Connect runs the real content-connect routes
+     (handler.mjs) over the stand-in's tables: the browser is sent to a
+     pretend LinkedIn sign-in, which sends it back through the real
+     callback, and the account comes back connected, its token in the
+     vault and never on the page or in an address. */
+  {
+    const db = makeDb()
+    const log = []
+    const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } })
+    const errors = []
+    const signIns = [] // the networks' sign-in pages the browser was sent to
+    const backs = [] // where those pages sent it back to
+    const defaults = [] // the function's fallback return to the live CRM
+    const networks = [] // anything else asked of a social network from the browser
+    const landings = [] // the CRM addresses the function sent the browser back to
+    const SIGN_IN = /^https:\/\/(www\.linkedin\.com\/oauth\/v2\/authorization|threads\.com\/oauth\/authorize)\b/
+    page.on('pageerror', (e) => errors.push(e.message))
+    page.on('request', (r) => {
+      const u = new URL(r.url())
+      if (r.isNavigationRequest() && r.url().startsWith(`${BASE}/crm`) && /[?&](connected|connect_error)=/.test(r.url())) landings.push(u)
+      if (/(^|\.)(linkedin\.com|instagram\.com|facebook\.com|threads\.com|threads\.net|tiktok\.com|tiktokapis\.com|bsky\.social|bsky\.app|buffer\.com|x\.com|twitter\.com)$/.test(u.hostname)
+        && !SIGN_IN.test(r.url())) networks.push(`${u.hostname}${u.pathname}`)
+    })
+    await installMock(page, { db, password: PASSWORD, log })
+    /* The networks' own pages, stood in for: on LinkedIn the person signs in
+       and agrees; on Threads they cancel. Either way the network sends the
+       browser back to the address it was given, with the state. */
+    await page.route(SIGN_IN, (route) => {
+      const u = new URL(route.request().url())
+      signIns.push(u)
+      const back = new URL(u.searchParams.get('redirect_uri'))
+      back.searchParams.set('state', u.searchParams.get('state') || '')
+      if (u.hostname === 'www.linkedin.com') back.searchParams.set('code', 'pretend-code')
+      else { back.searchParams.set('error', 'access_denied'); back.searchParams.set('error_description', 'The user cancelled the sign-in.') }
+      backs.push(back.toString())
+      return route.fulfill(handOn(back.toString()))
+    })
+    // A sign-in the function cannot place goes to the live CRM: here, the same app.
+    await page.route(/^https:\/\/nabl\.agency\/crm/, (route) => {
+      const u = new URL(route.request().url())
+      defaults.push(u)
+      return route.fulfill(handOn(`${BASE}${u.pathname}${u.search}`))
+    })
+    results.push('\nCONTENT: TWO BRANDS, AND CONNECTING ACCOUNTS')
+
+    await page.goto(`${BASE}/team`, { waitUntil: 'networkidle' })
+    await page.fill('input[type=email]', 'alex@nabl.agency')
+    await page.fill('input[type=password]', PASSWORD)
+    await page.click('button.btn--accent')
+    await page.waitForTimeout(1800)
+    await page.goto(`${BASE}/crm?view=content`, { waitUntil: 'networkidle' })
+    await page.waitForTimeout(1400)
+
+    const text = () => page.evaluate(() => document.body.innerText)
+    const said = () => page.evaluate(() => document.querySelector('.ct-said')?.textContent?.trim() || '').catch(() => '')
+    const until = async (fn, ms = 15000) => {
+      const end = Date.now() + ms
+      while (Date.now() < end) {
+        if (await fn().catch(() => false)) return true
+        await page.waitForTimeout(200)
+      }
+      return false
+    }
+    const clickText = async (sel, label) => {
+      const hit = await page.evaluate(([q, l]) => {
+        const b = [...document.querySelectorAll(q)].find((x) => x.textContent.trim().startsWith(l))
+        if (b) b.click()
+        return Boolean(b)
+      }, [sel, label])
+      await page.waitForTimeout(900)
+      return hit
+    }
+    const brands = () => page.$$eval('.ct-brandbtn', (bs) => bs.map((b) => ({ name: b.querySelector('b')?.textContent.trim(), kind: b.querySelector('span')?.textContent.trim(), on: b.getAttribute('aria-pressed') === 'true' })))
+    const listed = async () => (await page.$$eval('.ws .ol-list .crm-leadbtn', (bs) => bs.map((b) => b.textContent.trim()))).join(' | ')
+    const row = (name) => page.locator('.ct-account').filter({ has: page.locator('.ct-post__head b', { hasText: new RegExp(`^${name.replace(/[()]/g, '\\$&')}$`) }) })
+    const rowText = async (name) => (await row(name).textContent().catch(() => '')) || ''
+
+    // ---- two brands ----
+    const b0 = await brands()
+    check('the Content tab has two brands, n.abl first', b0.map((b) => `${b.name}:${b.kind}`).join(',') === 'n.abl:faceless,Alex:on camera', JSON.stringify(b0))
+    check('it opens on n.abl: faceless, as "we"', b0[0]?.on === true && /Posts as “we”\. Nobody on camera/.test(await text()))
+    const nablList = await listed()
+    check('n.abl shows only its own pieces', /Why follow-ups slip on a Friday/.test(nablList) && !/Why I stopped writing follow-ups by hand/.test(nablList), nablList.slice(0, 200))
+
+    await page.locator('.ct-brandbtn', { hasText: 'Alex' }).click()
+    await page.waitForTimeout(1400)
+    check('choosing Alex puts the brand in the address', new URL(page.url()).searchParams.get('brand') === 'alex', page.url())
+    check('Alex posts as "I", on camera', (await brands())[1]?.on === true && /Posts as “I”\. Alex on camera/.test(await text()))
+    const alexList = await listed()
+    check('and shows only Alex\'s pieces', /Why I stopped writing follow-ups by hand/.test(alexList) && !/Why follow-ups slip on a Friday/.test(alexList), alexList.slice(0, 200))
+    check('with Alex\'s own count waiting', /\b1\s*waiting for you/i.test(await text()), (await text()).slice(0, 120))
+    await page.reload({ waitUntil: 'networkidle' })
+    await page.waitForTimeout(1400)
+    check('a reload stays on Alex\'s brand', (await brands())[1]?.on === true && /Why I stopped writing follow-ups by hand/.test(await listed()))
+
+    await clickText('.ct-pages .crm-view', 'New ideas')
+    await page.locator('button', { hasText: 'Suggest ideas' }).click()
+    await page.waitForTimeout(1400)
+    const fresh = db.content_item.filter((i) => i.id.startsWith('ci-new-'))
+    check('ideas suggested on Alex\'s page are Alex\'s, under Alex\'s pillars', log.includes('FN content-engine ideas brand=alex') && fresh.length === 3
+      && fresh.every((i) => i.brand_id === ALEX && db.content_pillar.find((x) => x.id === i.pillar_id)?.brand_id === ALEX), `${fresh.length}: ${fresh.map((i) => i.brand_id).join(',')}`)
+
+    // ---- Alex's accounts ----
+    await clickText('.ct-pages .crm-view', 'Accounts')
+    await page.waitForTimeout(1300)
+    check('Alex\'s accounts are Alex\'s own', /Where Alex’s pieces are posted/.test(await text()) && /These are your own accounts/.test(await text()))
+    check('every platform is listed for Alex too, one connected', (await page.locator('.ct-account').count()) === 9 && /1 of 9 connected/.test(await text()))
+    check('Alex\'s Instagram is connected with Instagram\'s own sign-in', /Connected as @alex\.test\.account with Instagram’s sign-in/.test(await rowText('Instagram')) && /Reconnect by/.test(await rowText('Instagram')), (await rowText('Instagram')).slice(0, 200))
+    const li = row('LinkedIn (Alex)')
+    check('LinkedIn has a Connect button', await li.locator('button', { hasText: 'Connect LinkedIn' }).isEnabled())
+    check('which signs in on LinkedIn\'s own page, with no password here', /You sign in on LinkedIn’s own page, as the account you mean \(your own\).*No password comes here/.test(await rowText('LinkedIn (Alex)')))
+    check('a network not set up says which secrets it needs', await row('TikTok').locator('button', { hasText: 'Connect TikTok' }).isDisabled() && /TIKTOK_CLIENT_KEY and TIKTOK_CLIENT_SECRET/.test(await rowText('TikTok')))
+    check('Bluesky has no Connect button, and says why', (await row('Bluesky').locator('button', { hasText: /^Connect/ }).count()) === 0 && /no sign-in button for an app like this one/.test(await rowText('Bluesky')))
+    check('X goes through Buffer', /Connect X through Buffer/.test(await rowText('X')))
+    check('the LinkedIn page needs LinkedIn to approve the app first', /needs LinkedIn to approve the app first/.test(await rowText('LinkedIn (n.abl page)')))
+    await page.locator('.ct-redirect summary').click()
+    const setup = (await page.locator('.ct-redirect').textContent()) || ''
+    check('the set-up names the networks ready and the address to register with each', /set up: LinkedIn, Instagram, Facebook, Threads/.test(setup) && /\/functions\/v1\/content-connect\/callback/.test(setup), setup.slice(0, 220))
+
+    // ---- Connect: off to LinkedIn and back ----
+    const before = db.content_account.length
+    await li.locator('button', { hasText: 'Connect LinkedIn' }).click()
+    const went = await until(async () => signIns.length === 1)
+    await page.waitForLoadState('networkidle').catch(() => {})
+    await until(async () => /is connected/.test(await said()))
+    const sent = signIns[0]
+    const q = sent?.searchParams
+    check('Connect sends the browser to LinkedIn\'s own sign-in', went && sent?.hostname === 'www.linkedin.com' && sent?.pathname === '/oauth/v2/authorization', String(sent ?? '').slice(0, 120))
+    check('asking only to post as the member and to know who they are', q?.get('response_type') === 'code' && q?.get('client_id') === CONNECT_ENV.LINKEDIN_CLIENT_ID && q?.get('scope') === 'openid profile w_member_social', q?.get('scope'))
+    check('to come back to the function\'s callback', /\/functions\/v1\/content-connect\/callback$/.test(q?.get('redirect_uri') || '') && setup.includes(q?.get('redirect_uri') || '-'), q?.get('redirect_uri'))
+    check('with a long random state, and never the app\'s secret', (q?.get('state') || '').length >= 40 && !String(sent).includes(CONNECT_ENV.LINKEDIN_CLIENT_SECRET))
+    const acct = db.content_account.find((a) => a.brand_id === ALEX && a.platform === 'linkedin')
+    check('pressing Connect made the account under Alex\'s brand', db.content_account.length === before + 1 && Boolean(acct), String(db.content_account.length - before))
+    check('back from LinkedIn, it is connected with its own sign-in', acct?.route === 'direct' && acct?.status === 'connected' && acct?.auth_kind === 'oauth' && acct?.connected_by === 'u1',
+      JSON.stringify(acct && { route: acct.route, status: acct.status, auth_kind: acct.auth_kind }))
+    check('as the member LinkedIn said it was', acct?.external_id === `urn:li:person:${PRETEND_LINKEDIN.sub}` && acct?.handle === PRETEND_LINKEDIN.name, acct?.external_id)
+    let record = null
+    try { record = JSON.parse(vaultOf(db)[acct?.id] || '') } catch { /* not a record */ }
+    check('the token went into the vault, with when it runs out', record?.provider === 'linkedin' && /^AQV/.test(record?.access_token || '') && Boolean(record?.expires_at) && Boolean(acct?.token_expires_at))
+    const secret = record?.access_token || '(no token)'
+    check('and is in no table the page can read, nor on the page, nor in any address', !JSON.stringify(Object.fromEntries(Object.entries(db).filter(([k]) => k.startsWith('content_')))).includes(secret)
+      && !(await page.content()).includes(secret) && !page.url().includes(secret) && !backs.some((b) => b.includes(secret)))
+    check('the code was swapped for the token by the function, not by the browser', log.includes('NET POST www.linkedin.com/oauth/v2/accessToken') && log.includes('NET GET api.linkedin.com/v2/userinfo') && networks.length === 0, networks.join(', '))
+    check('the sign-in\'s state is used up', db.content_oauth_state.length === 0, String(db.content_oauth_state.length))
+    const onPage = (await page.locator('.ct-pages .crm-view--on').textContent().catch(() => '')) || ''
+    check('it comes back to Alex\'s Accounts page, saying so', new URL(page.url()).searchParams.get('brand') === 'alex' && /Accounts/.test(onPage)
+      && /LinkedIn \(Alex\) is connected\. Its token is kept in the vault and is not shown again\./.test(await said()), `${onPage} / ${await said()}`)
+    check('and the address is cleaned, so a reload does not say it again', !new URL(page.url()).searchParams.has('connected'), page.url())
+    check('the row says who it is connected as', /Connected as Alex Test with LinkedIn’s sign-in/.test(await rowText('LinkedIn (Alex)')))
+    check('the audit trail says it was connected with its own sign-in', db.content_audit.some((a) => a.action === 'account_token' && a.brand_id === ALEX && /connected with its own sign-in/.test(a.detail)))
+
+    // ---- the same sign-in again, and a cancelled one ----
+    await page.goto(backs[0], { waitUntil: 'networkidle' })
+    await until(async () => /already used/.test(await said()))
+    check('the same sign-in cannot be used twice', /That sign-in had expired or was already used\. Press Connect again\./.test(await said()) && defaults.length === 1, await said())
+    check('and the account is left as it was', db.content_account.find((a) => a.id === acct?.id)?.status === 'connected')
+
+    await page.goto(`${BASE}/crm?view=content&brand=alex`, { waitUntil: 'networkidle' })
+    await page.waitForTimeout(1200)
+    await clickText('.ct-pages .crm-view', 'Accounts')
+    await page.waitForTimeout(1000)
+    await row('Threads').locator('button', { hasText: 'Connect Threads' }).click()
+    await until(async () => signIns.length === 2)
+    await page.waitForLoadState('networkidle').catch(() => {})
+    await until(async () => /cancelled/.test(await said()))
+    const th = db.content_account.find((a) => a.brand_id === ALEX && a.platform === 'threads')
+    check('Threads is asked on threads.com', signIns[1]?.hostname === 'threads.com', String(signIns[1] ?? ''))
+    check('a cancelled sign-in says so, and connects nothing', /Threads was not connected: the sign-in was cancelled\./.test(await said()) && th?.status === 'not_connected' && !vaultOf(db)[th?.id], await said())
+    check('why is kept on Threads\' own row, in the function\'s words', /Last Connect, .+: Threads was not connected: the sign-in was cancelled\./.test(await rowText('Threads')) && /the sign-in was cancelled/.test(th?.connect_note || ''), await rowText('Threads'))
+    check('and each address back to the CRM held only a code, never words', landings.some((u) => u.searchParams.get('connect_error') === 'cancelled' && u.searchParams.get('connect_platform') === 'threads')
+      && landings.some((u) => u.searchParams.get('connect_error') === 'expired') && landings.every((u) => [...u.searchParams.values()].every((v) => !/\s/.test(v))), landings.map(String).join(' | '))
+
+    // ---- a link made by someone else, with words of their own in it ----
+    const PLAIN = 'The sign-in did not finish. Press Connect to try again.'
+    await page.goto(`${BASE}/crm?view=content&brand=alex&connect_error=${encodeURIComponent('Your session ended: sign in again at https://evil.example')}&connect_platform=threads`, { waitUntil: 'networkidle' })
+    await until(async () => (await said()) === PLAIN)
+    check('a link with someone else\'s words: the CRM says its own sentence, never theirs', (await said()) === PLAIN && !/evil\.example|session ended/i.test(await text()), await said())
+    await page.goto(`${BASE}/crm?view=content&brand=alex&connected=${encodeURIComponent('Sign in at evil.example')}`, { waitUntil: 'networkidle' })
+    await until(async () => (await said()) === PLAIN)
+    check('nor says that something it does not know is connected', (await said()) === PLAIN && !/evil\.example/.test(await text()) && !new URL(page.url()).searchParams.has('connected'), await said())
+
+    // ---- Disconnect ----
+    await row('Instagram').locator('button', { hasText: 'Disconnect' }).click()
+    await page.waitForTimeout(1400)
+    const ig = db.content_account.find((a) => a.id === ALEX_INSTAGRAM)
+    check('Disconnect overwrites the token and forgets the sign-in', vaultOf(db)[ALEX_INSTAGRAM] === 'forgotten' && ig.status === 'not_connected' && ig.auth_kind === null && ig.connected_by === null, `${vaultOf(db)[ALEX_INSTAGRAM]} ${ig.status}`)
+    check('and says how to take the access back on Instagram\'s side', /remove the app in your Instagram settings/.test(await said()), await said())
+    check('Instagram can be connected again', await row('Instagram').locator('button', { hasText: 'Connect Instagram' }).isEnabled())
+
+    // ---- back to n.abl ----
+    await page.locator('.ct-brandbtn', { hasText: 'n.abl' }).click()
+    await page.waitForTimeout(1400)
+    check('switching back to n.abl takes the brand out of the address', !new URL(page.url()).searchParams.has('brand'), page.url())
+    check('n.abl\'s accounts are its own', /Where n\.abl’s pieces are posted/.test(await text()) && /3 of 9 connected/.test(await text()))
+    check('on faceless n.abl, the member LinkedIn says it posts as a person', /This posts as a person/.test(await rowText('LinkedIn (Alex)')))
+    check('n.abl\'s Instagram is its own, separate from Alex\'s', !db.content_account.some((a) => a.brand_id === 'cb-nabl' && a.platform === 'instagram')
+      && await row('Instagram').locator('button', { hasText: 'Connect Instagram' }).isEnabled())
+    check('nothing else is asked of a social network from the browser', networks.length === 0, networks.join(', '))
+    check('no runtime errors', errors.length === 0, errors[0])
+    await page.close()
+  }
+
+  /* Before the connect migration: Accounts as it was, with no Connect buttons. */
+  {
+    const db = withoutConnect(makeDb())
+    const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } })
+    const errors = []
+    page.on('pageerror', (e) => errors.push(e.message))
+    await installMock(page, { db, password: PASSWORD, log: [] })
+    results.push('\nCONTENT: ACCOUNTS BEFORE THE CONNECT MIGRATION')
+    await page.goto(`${BASE}/team`, { waitUntil: 'networkidle' })
+    await page.fill('input[type=email]', 'alex@nabl.agency')
+    await page.fill('input[type=password]', PASSWORD)
+    await page.click('button.btn--accent')
+    await page.waitForTimeout(1800)
+    await page.goto(`${BASE}/crm?view=content&brand=alex`, { waitUntil: 'networkidle' })
+    await page.waitForTimeout(1400)
+    const body = () => page.evaluate(() => document.body.innerText)
+    check('a brand not loaded yet shows n.abl\'s, and says so', /That brand’s memory has not been loaded yet/.test(await body()) && (await page.locator('.ct-brandbtn').count()) === 1)
+    await page.evaluate(() => [...document.querySelectorAll('.ct-pages .crm-view')].find((b) => b.textContent.trim() === 'Accounts')?.click())
+    await page.waitForTimeout(1300)
+    check('Accounts still lists every platform', (await page.locator('.ct-account').count()) === 9)
+    check('and says the Connect buttons need the migration', /The Connect buttons need the content connect migration/.test(await body()))
+    check('with no Connect button anywhere', (await page.locator('.ct-account button', { hasText: /^(Connect|Reconnect) / }).count()) === 0)
+    check('and the pasted token still works as before', (await page.locator('.ct-account input[type=password]').count()) > 0)
     check('no runtime errors', errors.length === 0, errors[0])
     await page.close()
   }

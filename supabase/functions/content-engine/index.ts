@@ -13,9 +13,12 @@
        queued steps.
      - by a signed-in person from the CRM's Content view:
          { action: 'run', item_id }   run that piece's due steps now
-         { action: 'ideas', count?, pillar?, seed? }
-         { action: 'plan_tests', count? }  ideas for the next slots of the
-                                      test of styles across platforms
+         { action: 'ideas', count?, pillar?, seed?, brand? }
+         { action: 'plan_tests', count?, brand? }  ideas for the next slots
+                                      of the test of styles across platforms
+       brand is the brand's slug: 'nabl' (the default; faceless, "we") or
+       'alex' (Alex's own accounts; on camera, "I"). A piece already made
+       carries its brand, so 'run' needs none.
          { action: 'status' }         which keys are set, what is left today,
                                       and whether the Buffer key is set
 
@@ -38,6 +41,7 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import { runTask, suggestIdeas, planTests } from './runner.mjs'
 import { runPosting } from './posting.mjs'
+import { inheritFacts } from './brand.mjs'
 import { callChain, KEY_RULE, REFUSED_KEYS, PROVIDER_IDS, DEFAULT_BASE } from './providers.mjs'
 import { retryAfter } from './orchestrator.mjs'
 import { readPage } from './page.mjs'
@@ -104,11 +108,20 @@ async function chains(): Promise<Record<string, Spec[]>> {
 }
 
 /* ---------- the database, as runner.mjs asks for it ---------- */
+const FACT_COLUMNS = 'id, key, kind, title, body, tags, evidence, attribution, status, weight'
+
+/* Which brand a request is for: its slug, or n.abl's when it names none. */
+const BRAND_SLUG = /^[a-z0-9][a-z0-9-]{1,39}$/
+function brandOf(body: Record<string, any>): string | null {
+  if (body.brand === undefined || body.brand === null || body.brand === '') return 'nabl'
+  return typeof body.brand === 'string' && BRAND_SLUG.test(body.brand) ? body.brand : null
+}
+
 function store(brandSlug = 'nabl') {
   return {
     async brandId(): Promise<string> {
       const row = must(await admin.from('content_brand').select('id').eq('slug', brandSlug).maybeSingle(), 'reading the brand') as { id: string } | null
-      if (!row) throw new Error('The brand memory has not been loaded yet (run the content_brand migration).')
+      if (!row) throw new Error(`The brand memory for "${brandSlug}" has not been loaded yet (run its content_brand migration).`)
       return row.id
     },
     async item(id: string) {
@@ -119,10 +132,26 @@ function store(brandSlug = 'nabl') {
     async brand(brandId: string) {
       const [b, f, p] = await Promise.all([
         admin.from('content_brand').select('id, slug, name, profile').eq('id', brandId).single(),
-        admin.from('content_brand_fact').select('id, key, kind, title, body, tags, evidence, attribution, status, weight').eq('brand_id', brandId).eq('status', 'approved'),
+        admin.from('content_brand_fact').select(FACT_COLUMNS).eq('brand_id', brandId).eq('status', 'approved'),
         admin.from('content_pillar').select('id, code, name, purpose, topics, target_share, active').eq('brand_id', brandId).eq('active', true).order('code'),
       ])
-      return { brand: must(b, 'reading the brand'), facts: must(f, 'reading the brand memory') ?? [], pillars: must(p, 'reading the pillars') ?? [] }
+      const brand = must(b, 'reading the brand') as Record<string, any>
+      const facts = (must(f, 'reading the brand memory') ?? []) as Record<string, any>[]
+      const pillars = must(p, 'reading the pillars') ?? []
+      // A brand that builds on another (Alex's on n.abl's) takes the
+      // parent's approved facts too, its own winning where both have a key.
+      const parentSlug = brand?.profile?.inherits
+      if (typeof parentSlug !== 'string' || !parentSlug || parentSlug === brand.slug) return { brand, facts, pillars }
+      const parent = must(await admin.from('content_brand').select('id').eq('slug', parentSlug).maybeSingle(), 'reading the brand it builds on') as { id: string } | null
+      if (!parent) throw new Error(`This brand builds on "${parentSlug}", whose memory has not been loaded.`)
+      const inherited = must(await admin.from('content_brand_fact').select(FACT_COLUMNS).eq('brand_id', parent.id).eq('status', 'approved'), 'reading the memory it builds on') ?? []
+      return { brand, facts: inheritFacts(facts, inherited as Record<string, any>[]), pillars }
+    },
+    // The platforms this brand has an account on, posted to directly,
+    // through Buffer or by hand: where its test of styles runs.
+    async brandPlatforms(brandId: string): Promise<string[]> {
+      const rows = must(await admin.from('content_account').select('platform').eq('brand_id', brandId).eq('active', true), 'reading the accounts') as { platform: string }[]
+      return (rows ?? []).map((r) => r.platform)
     },
     async settings() {
       const rows = must(await admin.from('content_setting').select('key, value'), 'reading the settings') as { key: string; value: unknown }[]
@@ -380,8 +409,10 @@ Deno.serve(async (req) => {
       return json(await work, 200, origin)
     }
 
+    if ((action === 'ideas' || action === 'plan_tests') && !brandOf(body)) return json({ error: 'Which brand?' }, 400, origin)
+
     if (action === 'ideas') {
-      const db = store()
+      const db = store(brandOf(body)!)
       const brandId = await db.brandId()
       const deps = { db, ask: asker(started + 100_000), fetchPage: readPage, now: () => Date.now() }
       const result = await suggestIdeas({
@@ -393,7 +424,7 @@ Deno.serve(async (req) => {
     }
 
     if (action === 'plan_tests') {
-      const db = store()
+      const db = store(brandOf(body)!)
       const brandId = await db.brandId()
       const deps = { db, ask: asker(started + 100_000), fetchPage: readPage, now: () => Date.now() }
       return json(await planTests({ brandId, count: Number(body.count) || 4 }, deps), 200, origin)
@@ -421,6 +452,6 @@ Deno.serve(async (req) => {
     console.error('content-engine', action, message)
     // A ChainError's message names the models and why each could not help;
     // nothing in it is secret.
-    return json({ error: /No model could do this|No models are registered/.test(message) ? message : 'Something went wrong in the content engine. Try again in a minute.' }, 500, origin)
+    return json({ error: /No model could do this|No models are registered|has not been loaded/.test(message) ? message : 'Something went wrong in the content engine. Try again in a minute.' }, 500, origin)
   }
 })

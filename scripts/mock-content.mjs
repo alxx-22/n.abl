@@ -19,6 +19,9 @@
 import { canMove } from '../supabase/functions/content-engine/lifecycle.mjs'
 import { STYLES, STYLE_BY_ID } from '../supabase/functions/content-engine/styles.mjs'
 import { needsMedia } from '../supabase/functions/content-engine/publish.mjs'
+import { handle as connectHandle } from '../supabase/functions/content-connect/handler.mjs'
+import { createHash, randomBytes, randomUUID } from 'node:crypto'
+import { readFileSync } from 'node:fs'
 
 const DAY = 86_400_000
 const at = (days, hour = 9) => { const d = new Date(Date.now() + days * DAY); d.setHours(hour, 0, 0, 0); return d.toISOString() }
@@ -33,6 +36,12 @@ function nextCadenceDay(from, days = [2, 3, 4]) {
 
 const BRAND = 'cb-nabl'
 const P = { A: 'cp-a', B: 'cp-b', C: 'cp-c', D: 'cp-d', E: 'cp-e', F: 'cp-f' }
+/* Alex's own brand (brand-memory-alex.json): on camera, in the first
+   person, building on n.abl's memory. Its accounts have real UUIDs, as
+   content-connect refuses any other kind of account id. */
+export const ALEX = 'cb-alex'
+const ALEX_MEMORY = JSON.parse(readFileSync(new URL('../business/19-content/brand-memory-alex.json', import.meta.url), 'utf8'))
+export const ALEX_INSTAGRAM = '7d2f6a40-3c1e-4b8a-9f61-2a5c0e4d8b17'
 
 const FRIDAY_POST = `Friday, twenty to five. The call went well, and you said you would send the proposal on Monday.
 
@@ -56,7 +65,7 @@ export function contentFixtures() {
   })
   const account = (o) => ({
     brand_id: BRAND, handle: null, external_id: null, token_secret: null, token_set_at: null, token_expires_at: null,
-    last_error: null, last_ok_at: null, active: true, created_at: at(-40), updated_at: at(-1), ...o,
+    last_error: null, last_ok_at: null, active: true, auth_kind: null, connected_by: null, connect_note: null, connect_note_at: null, created_at: at(-40), updated_at: at(-1), ...o,
   })
   const post = (o) => ({
     brand_id: BRAND, account_id: null, external_id: null, url: null, link_slug: null, attempts: 0, run_after: at(-1), claimed_at: null,
@@ -73,8 +82,11 @@ export function contentFixtures() {
   })
 
   return {
-    content_brand: [{ id: BRAND, slug: 'nabl', name: 'n.abl', profile: {}, created_at: at(-30), updated_at: at(-30) }],
-    content_pillar: [
+    content_brand: [
+      { id: BRAND, slug: 'nabl', name: 'n.abl', profile: { camera: 'faceless', person: 'we' }, created_at: at(-30), updated_at: at(-30) },
+      { id: ALEX, slug: 'alex', name: ALEX_MEMORY.brand.name, profile: { ...ALEX_MEMORY.brand.profile }, created_at: at(-1), updated_at: at(-1) },
+    ],
+    content_pillar: [...[
       ['A', 'Education', 0.25, 'Teach one useful thing about AI, automation or data in a sales team, so the reader can act on it.'],
       ['B', 'Problem identification', 0.2, 'Name a cost the reader recognises in their own week: the admin, the follow-ups, the report.'],
       ['C', 'Solutions and demonstrations', 0.2, 'Show the thing working: a demo, a walk-through, a before and after labelled as illustrative.'],
@@ -82,6 +94,7 @@ export function contentFixtures() {
       ['E', 'Brand and authority', 0.1, 'Why n.abl can be trusted with the work, from approved claims only.'],
       ['F', 'Commercial', 0.1, 'Ask for the conversation: the free discovery call and what happens on it.'],
     ].map(([code, name, share, purpose]) => ({ id: P[code], brand_id: BRAND, code, name, purpose, topics: [], target_share: share, active: true })),
+    ...ALEX_MEMORY.pillars.map((x) => ({ id: `cp-alex-${x.code.toLowerCase()}`, brand_id: ALEX, code: x.code, name: x.name, purpose: x.purpose, topics: x.topics ?? [], target_share: x.target_share, active: true }))],
 
     content_item: [
       item({
@@ -128,6 +141,15 @@ export function contentFixtures() {
       item({ id: 'ci-12', style: 'tip', code: 'c0012', title: 'One field to delete from your CRM today', format: 'post', platforms: ['bluesky', 'linkedin'], pillar_id: P.A,
         state: 'failed', failed_step: 'scheduled', failure: 'no post got out: Bluesky refused the app password: it has been revoked or has expired.',
         scheduled_for: at(-1, 8), posts_made_at: at(-1, 8), created_at: at(-4), state_changed_at: at(-1, 9) }),
+      /* Alex's own, in the first person: a slideshow idea and a script waiting for approval. */
+      item({ id: 'ci-a1', brand_id: ALEX, style: 'story', code: 'c0013', title: 'My Monday, in five screenshots', format: 'carousel', platforms: ['instagram', 'tiktok'],
+        pillar_id: 'cp-alex-d', state: 'idea', origin: 'agent', why: 'A day in the work is furthest behind its share.', suggested_for: nextCadenceDay(2),
+        hook_options: ['This is what my Monday looks like now.'] }),
+      item({ id: 'ci-a2', brand_id: ALEX, style: 'opinion', code: 'c0014', title: 'Why I stopped writing follow-ups by hand', format: 'script', platforms: ['tiktok', 'instagram'],
+        pillar_id: 'cp-alex-c', objective: 'engagement', state: 'awaiting_approval', state_changed_at: at(0, 8),
+        brief: { key_message: 'The follow-up is drafted before I am back at my desk.', audience: 'Founders who still sell', problem: 'Follow-ups wait for an evening that never comes.',
+          methodology: { id: 'story', why: 'My own week is the proof.' }, hook: 'I stopped writing follow-ups by hand.', hook_type: 'confession',
+          cta: { type: 'soft', text: 'Ask me how it works.' }, visual: { type: 'talking_head', description: 'Me at the desk, phone camera, one take.' }, seconds: 40 } }),
     ],
 
     content_version: [
@@ -168,17 +190,31 @@ export function contentFixtures() {
       version({ id: 'cv-12l', item_id: 'ci-12', platform: 'linkedin', text: 'One field to delete from your CRM today.\n\n"Lead source (other)". Nobody reads it, and every seller types something different in it.' }),
       version({ id: 'cv-10l', item_id: 'ci-10', platform: 'linkedin', text: 'The follow-up nobody sends is the one after "let me think about it".' }),
       version({ id: 'cv-10x', item_id: 'ci-10', platform: 'x', text: 'The follow-up nobody sends is the one after "let me think about it".' }),
+      version({ id: 'cv-a2m', item_id: 'ci-a2', brand_id: ALEX, platform: 'master', author: 'agent:draft',
+        text: 'I stopped writing follow-ups by hand.\n\nNot because I stopped caring about them: because they kept waiting for an evening that never came.\n\nNow the CRM drafts each one from my notes before I am back at my desk. I read it, change a word, and send it.\n\nAsk me how it works.',
+        structure: { sections: [
+          { part: 'Hook', seconds: 3, say: 'I stopped writing follow-ups by hand.', on_screen: 'No more Friday follow-ups' },
+          { part: 'Story', seconds: 25, say: 'They kept waiting for an evening that never came. Now the CRM drafts each one from my notes before I am back at my desk.', b_roll: 'The draft on screen, then me reading it' },
+          { part: 'Close', seconds: 8, say: 'I read it, change a word, and send it. Ask me how it works.' },
+        ] } }),
+      version({ id: 'cv-a2t', item_id: 'ci-a2', brand_id: ALEX, platform: 'tiktok', text: 'I stopped writing follow-ups by hand. Ask me how it works.', hashtags: ['#founder'] }),
+      version({ id: 'cv-a2i', item_id: 'ci-a2', brand_id: ALEX, platform: 'instagram', text: 'I stopped writing follow-ups by hand, and nothing broke.', hashtags: ['#founder', '#sales'] }),
     ],
 
     /* ---- distribution: the styles in the test, where pieces are posted, the posts, their numbers and links ---- */
     content_style: STYLES.map((x, k) => ({ id: x.id, label: x.label, summary: x.summary, guide: x.guide, formats: x.formats, sort: k + 1, active: true })),
     content_account: [
-      account({ id: 'cac-li', platform: 'linkedin', label: 'Alex on LinkedIn', route: 'direct', status: 'connected', token_set_at: at(-20), token_expires_at: at(40), last_ok_at: at(-4, 8) }),
-      account({ id: 'cac-th', platform: 'threads', label: 'n.abl on Threads', handle: '@nabl', route: 'direct', external_id: '17841400000000001', status: 'connected', token_set_at: at(-30), token_expires_at: at(30), last_ok_at: at(-7, 9) }),
-      account({ id: 'cac-bs', platform: 'bluesky', label: 'n.abl on Bluesky', handle: 'nabl.bsky.social', route: 'direct', external_id: 'nabl.bsky.social', status: 'expired', token_set_at: at(-40),
+      account({ id: 'cac-li', platform: 'linkedin', label: 'Alex on LinkedIn', route: 'direct', status: 'connected', auth_kind: 'pasted', token_set_at: at(-20), token_expires_at: at(40), last_ok_at: at(-4, 8) }),
+      account({ id: 'cac-th', platform: 'threads', label: 'n.abl on Threads', handle: '@nabl', route: 'direct', external_id: '17841400000000001', status: 'connected', auth_kind: 'pasted', token_set_at: at(-30), token_expires_at: at(30), last_ok_at: at(-7, 9) }),
+      account({ id: 'cac-bs', platform: 'bluesky', label: 'n.abl on Bluesky', handle: 'nabl.bsky.social', route: 'direct', external_id: 'nabl.bsky.social', status: 'expired', auth_kind: 'pasted', token_set_at: at(-40),
         last_error: 'Bluesky refused the app password: it has been revoked or has expired. Hand over a new one.', last_ok_at: at(-7, 9) }),
       account({ id: 'cac-x', platform: 'x', label: 'n.abl on X', handle: '@nabl', route: 'buffer', external_id: '64f0c0ffee00000000000a01', status: 'connected', last_ok_at: at(-7, 9) }),
+      /* Alex's own Instagram, connected with Instagram's sign-in (its record is in the stand-in's vault). */
+      account({ id: ALEX_INSTAGRAM, brand_id: ALEX, platform: 'instagram', label: 'Alex on Instagram', handle: '@alex.test.account', route: 'direct', external_id: '17841400000000777',
+        status: 'connected', auth_kind: 'oauth', connected_by: 'u1', token_secret: `vault-${ALEX_INSTAGRAM}`, token_set_at: at(-12), token_expires_at: at(48) }),
     ],
+    /* The sign-ins under way (content_oauth_begin): only content-connect reads them. */
+    content_oauth_state: [],
     content_post: [
       post({ id: 'cpo-2l', item_id: 'ci-2', platform: 'linkedin', account_id: 'cac-li', route: 'direct', status: 'published', external_id: 'urn:li:share:7000000000000000002',
         url: 'https://www.linkedin.com/feed/update/urn:li:activity:0000000000000000001/', link_slug: 'k3m9qa2b', published_at: at(-4, 8) }),
@@ -273,8 +309,9 @@ export function contentInsertDefaults(table, row) {
   }
   if (table === 'content_brand_fact') return { tags: [], attribution: [], status: 'approved', seeded: false, edited_at: null, ...row }
   if (table === 'content_account') {
-    const fresh = { handle: null, external_id: null, token_secret: null, token_set_at: null, token_expires_at: null, last_error: null, last_ok_at: null,
-      active: true, route: 'by_hand', updated_at: new Date().toISOString(), ...row }
+    // A uuid, as the database gives: content-connect refuses any other id.
+    const fresh = { id: randomUUID(), handle: null, external_id: null, token_secret: null, token_set_at: null, token_expires_at: null, last_error: null, last_ok_at: null,
+      active: true, route: 'by_hand', auth_kind: null, connected_by: null, connect_note: null, connect_note_at: null, updated_at: new Date().toISOString(), ...row }
     return { ...fresh, status: accountStatus(fresh, null) }
   }
   return row
@@ -302,6 +339,7 @@ const denied = (table) => ({ status: 401, body: { code: '42501', message: `permi
 
 /** A refusal for a write the grants do not allow, or null. */
 export function contentWriteRefusal(table, kind, rows) {
+  if (table === 'content_oauth_state') return denied(table)
   if (table !== 'content_account') return null
   return rows.some((r) => Object.keys(r).some((k) => !ACCOUNT_COLUMNS[kind].includes(k))) ? denied(table) : null
 }
@@ -337,6 +375,13 @@ export function contentView(db, table) {
    PostgREST refuses a select that names it, which is how the Content tab
    tells the migration is missing. */
 export function contentReadRefusal(db, table, url) {
+  // The sign-ins under way are content-connect's alone (no grant to the team).
+  if (table === 'content_oauth_state') return denied(table)
+  // Before the connect migration content_account has no auth_kind column.
+  if (table === 'content_account' && db.content_account && !db.content_oauth_state) {
+    const cols = new URL(url).searchParams.get('select') || ''
+    if (/\bauth_kind\b|connected_by|connect_note/.test(cols)) return { status: 400, body: { code: '42703', message: 'column content_account.auth_kind does not exist', details: null, hint: null } }
+  }
   if (table !== 'content_item' || db.content_style) return null
   const cols = new URL(url).searchParams.get('select') || ''
   if (!/\bstyle\b|posts_made_at/.test(cols)) return null
@@ -346,7 +391,11 @@ export function contentReadRefusal(db, table, url) {
 /** The database as it is with the engine's migrations but not the distribution one. */
 export function withoutDistribution(db) {
   const later = new Set(['ci-9', 'ci-10', 'ci-11', 'ci-12'])
-  for (const t of ['content_style', 'content_account', 'content_post', 'content_metric', 'content_link', 'content_link_click']) delete db[t]
+  for (const t of ['content_style', 'content_account', 'content_post', 'content_metric', 'content_link', 'content_link_click', 'content_oauth_state']) delete db[t]
+  // Alex's brand came after the distribution migration too.
+  db.content_brand = db.content_brand.filter((b) => b.id !== ALEX)
+  db.content_pillar = db.content_pillar.filter((x) => x.brand_id !== ALEX)
+  db.content_item = db.content_item.filter((i) => i.brand_id !== ALEX)
   db.content_item = db.content_item.filter((i) => !later.has(i.id)).map(({ style, posts_made_at, ...i }) => i)
   db.content_version = db.content_version.filter((v) => !later.has(v.item_id))
   db.content_setting = db.content_setting.filter((x) => !['experiment', 'link_target'].includes(x.key))
@@ -354,10 +403,27 @@ export function withoutDistribution(db) {
   return db
 }
 
+/** The database as it is with distribution but not the connect migration: no Connect buttons. */
+export function withoutConnect(db) {
+  delete db.content_oauth_state
+  db.content_account = db.content_account.filter((a) => a.brand_id !== ALEX).map(({ auth_kind, connected_by, connect_note, connect_note_at, ...a }) => a)
+  db.content_brand = db.content_brand.filter((b) => b.id !== ALEX)
+  db.content_pillar = db.content_pillar.filter((x) => x.brand_id !== ALEX)
+  db.content_item = db.content_item.filter((i) => i.brand_id !== ALEX)
+  return db
+}
+
 /* The stand-in's Vault: a token handed over goes here, never into a table
-   the page can read, so a test can check both. */
+   the page can read, so a test can check both. An account the fixtures
+   connected with a sign-in starts with its record there. */
 const VAULTS = new WeakMap()
-export const vaultOf = (db) => { if (!VAULTS.has(db)) VAULTS.set(db, {}); return VAULTS.get(db) }
+export const vaultOf = (db) => {
+  if (!VAULTS.has(db)) {
+    VAULTS.set(db, Object.fromEntries((db.content_account ?? []).filter((a) => a.auth_kind === 'oauth' && a.token_secret)
+      .map((a) => [a.id, JSON.stringify({ v: 1, provider: a.platform, access_token: `fixture-${a.id}`, expires_at: a.token_expires_at })])))
+  }
+  return VAULTS.get(db)
+}
 
 /* PostgREST shapes a raised exception like this; supabase-js surfaces code and message. */
 const refuse = (message, code = '23514') => ({ status: 400, body: { code, message, details: null, hint: null } })
@@ -473,17 +539,21 @@ export function contentRpc(db, name, body, { signedIn = true, log } = {}) {
     if (!account) return refuse('No such account.', 'P0002')
     if (name === 'content_account_forget_token') {
       if (vaultOf(db)[account.id]) vaultOf(db)[account.id] = 'forgotten'
-      Object.assign(account, { status: 'not_connected', token_set_at: null, token_expires_at: null, last_error: null, updated_at: now })
+      Object.assign(account, { status: 'not_connected', token_set_at: null, token_expires_at: null, last_error: null, updated_at: now,
+        ...('auth_kind' in account ? { auth_kind: null, connected_by: null, connect_note: null, connect_note_at: null } : {}) })
+      // A sign-in under way for it is dropped too.
+      if (db.content_oauth_state) db.content_oauth_state = db.content_oauth_state.filter((x) => x.account_id !== account.id)
       log?.push(`VAULT forgot ${account.platform}`)
       return ok(account)
     }
     if (account.route !== 'direct') return refuse('Only an account posted to directly needs a token here.')
     const token = String(body.p_token ?? '')
-    if (token.trim().length < 8 || token.length > 4000 || /\s/.test(token.trim())) return refuse('That does not look like a token.')
+    // A record that starts with "{" is the shape content-connect keeps: never pasted.
+    if (token.trim().length < 8 || token.length > 4000 || /\s/.test(token.trim()) || token.trim().startsWith('{')) return refuse('That does not look like a token.')
     if (body.p_expires_at && Date.parse(body.p_expires_at) <= Date.now()) return refuse('That token has already expired.')
     vaultOf(db)[account.id] = token.trim()
     Object.assign(account, { token_secret: account.token_secret ?? `vault-${account.id}`, token_set_at: now, token_expires_at: body.p_expires_at ?? null,
-      status: 'connected', last_error: null, updated_at: now })
+      status: 'connected', last_error: null, updated_at: now, ...('auth_kind' in account ? { auth_kind: 'pasted', connected_by: null, connect_note: null, connect_note_at: null } : {}) })
     log?.push(`VAULT saved ${account.platform}`)
     return ok(account)
   }
@@ -568,12 +638,23 @@ export function contentRpc(db, name, body, { signedIn = true, log } = {}) {
 /** The content-engine edge function: run, ideas and status. */
 export function contentEngine(db, body, log) {
   log?.push(`FN content-engine ${body.action}`)
+  if (body.brand) log?.push(`FN content-engine ${body.action} brand=${body.brand}`)
   if (body.action === 'run' || body.action === 'tick') return { status: 202, body: { started: true } }
+  // As index.ts: no brand is n.abl; a slug that is not one is refused.
+  const brand = ['ideas', 'plan_tests'].includes(body.action)
+    ? db.content_brand.find((b) => b.slug === (body.brand ?? 'nabl')) ?? null : null
+  if (['ideas', 'plan_tests'].includes(body.action) && !brand) {
+    return { status: 400, body: { error: /^[a-z][a-z0-9-]{1,30}$/.test(String(body.brand)) ? `The brand memory for "${body.brand}" has not been loaded yet (run its content_brand migration).` : 'Which brand?' } }
+  }
+  const pillars = brand ? db.content_pillar.filter((x) => x.brand_id === brand.id) : []
   if (body.action === 'ideas') {
-    const pillar = db.content_pillar.find((p) => p.code === body.pillar) || db.content_pillar.find((p) => p.code === 'F')
+    const pillar = pillars.find((x) => x.code === body.pillar) || pillars.find((x) => x.code === 'F')
+    const titles = brand.profile?.camera === 'face'
+      ? ['What I changed in my CRM this week', 'The call I nearly did not make', 'One thing I would tell a new seller']
+      : [`A question a client asked this week, answered`, `The first hour of a seller's Monday`, `What a follow-up draft should never say`]
     const created = Array.from({ length: Math.min(3, Number(body.count) || 3) }, (_, k) => {
       const row = contentInsertDefaults('content_item', {
-        id: `ci-new-${seq++}`, brand_id: BRAND, title: [`A question a client asked this week, answered`, `The first hour of a seller's Monday`, `What a follow-up draft should never say`][k],
+        id: `ci-new-${seq++}`, brand_id: brand.id, title: titles[k],
         format: 'post', platforms: ['linkedin'], pillar_id: pillar.id, origin: 'agent', why: `${pillar.name} is furthest behind its share.`,
         hook_options: [], suggested_for: nextCadenceDay(2 + k), created_at: new Date().toISOString(),
       })
@@ -590,8 +671,8 @@ export function contentEngine(db, body, log) {
     const created = styles.slice(0, n).map((x, k) => {
       const format = x.formats.includes('post') ? 'post' : x.formats[0]
       const row = contentInsertDefaults('content_item', {
-        id: `ci-plan-${seq++}`, brand_id: BRAND, title: `${STYLE_BY_ID[x.id].label}: ${['the report nobody reads', 'the Monday inbox', 'the CRM field nobody fills in', 'the hand-off after a call'][k % 4]}`,
-        format, platforms: format === 'script' ? ['tiktok', 'youtube'] : ['linkedin', 'threads', 'bluesky'], style: x.id, pillar_id: P.A, origin: 'agent',
+        id: `ci-plan-${seq++}`, brand_id: brand.id, title: `${STYLE_BY_ID[x.id].label}: ${['the report nobody reads', 'the Monday inbox', 'the CRM field nobody fills in', 'the hand-off after a call'][k % 4]}`,
+        format, platforms: format === 'script' ? ['tiktok', 'youtube'] : ['linkedin', 'threads', 'bluesky'], style: x.id, pillar_id: (pillars.find((p) => p.code === 'A') ?? pillars[0])?.id ?? null, origin: 'agent',
         why: `${STYLE_BY_ID[x.id].label} is untried: the test needs its first posts.`, suggested_for: nextCadenceDay(2 + k), created_at: new Date().toISOString(),
       })
       db.content_item.unshift(row)
@@ -611,4 +692,117 @@ export function contentEngine(db, body, log) {
     } }
   }
   return { status: 400, body: { error: 'Unknown action.' } }
+}
+
+/* ---------- content-connect ----------
+   The real routes (supabase/functions/content-connect/handler.mjs) over
+   this stand-in's tables, with a pretend network behind them where the
+   real function talks to LinkedIn. So the walkthrough presses Connect,
+   is sent to a pretend sign-in page, and comes back through the real
+   callback: the state, the swap for a token and the redirect are the
+   function's own code. The SQL the functions stand in for is proved by
+   check-content-schema.mjs. */
+
+/* The function's secrets as set for the walkthrough. TikTok and Google
+   are left unset, so the page shows what a network not set up looks like. */
+export const CONNECT_ENV = {
+  LINKEDIN_CLIENT_ID: '86testlinkedin0', LINKEDIN_CLIENT_SECRET: 'test-linkedin-client-secret-not-real',
+  INSTAGRAM_APP_ID: '1000000000000001', INSTAGRAM_APP_SECRET: 'test-instagram-app-secret-not-real',
+  META_APP_ID: '1000000000000002', META_APP_SECRET: 'test-meta-app-secret-not-real',
+  THREADS_APP_ID: '1000000000000003', THREADS_APP_SECRET: 'test-threads-app-secret-not-real',
+}
+export const PRETEND_LINKEDIN = { sub: 'aLeXtEsT01', name: 'Alex Test' }
+
+/* LinkedIn's token and userinfo answers, as the real function would get them. */
+function pretendNetwork(log) {
+  return async (url, init = {}) => {
+    const u = new URL(url)
+    log?.push(`NET ${init.method ?? 'GET'} ${u.host}${u.pathname}`)
+    const json = (status, body) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } })
+    if (u.host === 'www.linkedin.com' && u.pathname === '/oauth/v2/accessToken') {
+      const form = new URLSearchParams(String(init.body ?? ''))
+      if (form.get('client_secret') !== CONNECT_ENV.LINKEDIN_CLIENT_SECRET) return json(401, { error: 'invalid_client', error_description: 'Client authentication failed' })
+      if (form.get('code') !== 'pretend-code') return json(400, { error: 'invalid_grant', error_description: 'The authorization code is invalid or has expired.' })
+      return json(200, { access_token: `AQV${randomBytes(30).toString('base64url')}`, expires_in: 5_184_000, scope: 'openid,profile,w_member_social' })
+    }
+    if (u.host === 'api.linkedin.com' && u.pathname === '/v2/userinfo') return json(200, PRETEND_LINKEDIN)
+    return json(404, { error: 'not_found' })
+  }
+}
+
+/* The service role's functions (content_connect migration), as index.ts calls them. */
+function connectDb(db, log) {
+  const acct = (id) => db.content_account.find((a) => a.id === id) ?? null
+  return {
+    account: async (id) => acct(id),
+    async begin({ accountId, personId, provider, stateHash, returnTo }) {
+      const now = Date.now()
+      db.content_oauth_state = db.content_oauth_state.filter((x) => Date.parse(x.expires_at) > now)
+      const a = acct(accountId)
+      if (!a || !a.active) throw new Error('content_oauth_begin: No such account.')
+      if (a.platform !== provider) throw new Error('content_oauth_begin: That sign-in is not for this account.')
+      if (db.content_oauth_state.filter((x) => x.person_id === personId).length >= 10) throw new Error('content_oauth_begin: Too many sign-ins under way.')
+      db.content_oauth_state.push({ state_hash: stateHash, account_id: accountId, provider, person_id: personId, return_to: returnTo,
+        created_at: new Date(now).toISOString(), expires_at: new Date(now + 15 * 60_000).toISOString() })
+      log?.push(`OAUTH begin ${provider}`)
+    },
+    async take(stateHash) {
+      const k = db.content_oauth_state.findIndex((x) => x.state_hash === stateHash)
+      if (k < 0) return null
+      const [x] = db.content_oauth_state.splice(k, 1)
+      const a = acct(x.account_id)
+      if (Date.parse(x.expires_at) <= Date.now() || !a?.active) return null
+      return { account_id: x.account_id, provider: x.provider, person_id: x.person_id, return_to: x.return_to, platform: a.platform, brand_id: a.brand_id, external_id: a.external_id, label: a.label }
+    },
+    async store({ accountId, personId, secret, expiresAt, externalId, handle }) {
+      const a = acct(accountId)
+      if (!a?.active) throw new Error('content_account_connect: No such account.')
+      if (!secret || !secret.startsWith('{') || secret.length > 8000) throw new Error('content_account_connect: That is not a connection record.')
+      if (!externalId?.trim() || externalId.length > 200) throw new Error('content_account_connect: The network did not say whose account it is.')
+      const now = new Date().toISOString()
+      vaultOf(db)[accountId] = secret
+      Object.assign(a, { route: 'direct', token_secret: a.token_secret ?? `vault-${accountId}`, token_set_at: now, token_expires_at: expiresAt,
+        external_id: externalId.trim(), handle: (handle ?? '').trim().slice(0, 120) || a.handle, status: 'connected', last_error: null,
+        auth_kind: 'oauth', connected_by: personId, connect_note: null, connect_note_at: null, updated_at: now })
+      db.content_audit.push({ id: seq++, item_id: null, brand_id: a.brand_id, actor: `person:${personId}`, action: 'account_token', from_state: null, to_state: null, detail: `${a.label}: connected with its own sign-in`, at: now })
+      log?.push(`VAULT saved ${a.platform} (sign-in)`)
+    },
+    // content_account_connect_failed: why, on the account; nothing else changes.
+    async failed({ accountId, personId, note }) {
+      const a = acct(accountId)
+      if (!a) return
+      const now = new Date().toISOString()
+      Object.assign(a, { connect_note: (String(note ?? '').trim() || 'The sign-in did not finish.').slice(0, 500), connect_note_at: now, updated_at: now })
+      db.content_audit.push({ id: seq++, item_id: null, brand_id: a.brand_id, actor: `person:${personId}`, action: 'account_token', from_state: null, to_state: null, detail: `${a.label}: Connect did not connect`, at: now })
+      log?.push(`OAUTH failed ${a.platform}`)
+    },
+    toRefresh: async () => [],
+    token: async (id) => vaultOf(db)[id] ?? null,
+    refreshed: async () => {},
+    result: async () => {},
+    verifyCron: async () => false,
+  }
+}
+
+/**
+ * One request to the content-connect function: { method, url, headers, body }.
+ * Returns { status, json }, { status, location } (the callback's redirect),
+ * or { status: 404, text } when the function is not deployed (no connect migration).
+ */
+export async function contentConnect(db, { method, url, headers = {}, body = {} }, log) {
+  if (!db.content_oauth_state) return { status: 404, text: 'Function not found' }
+  const u = new URL(url)
+  log?.push(`FN content-connect ${method === 'GET' ? u.pathname.split('/').pop() : body?.action ?? '?'}`)
+  return connectHandle({ method, path: u.pathname, query: u.searchParams, header: (n) => headers[n.toLowerCase()] ?? null, body }, {
+    env: CONNECT_ENV,
+    db: connectDb(db, log),
+    redirectUri: `${u.origin}/functions/v1/content-connect/callback`,
+    now: () => Date.now(),
+    fetch: pretendNetwork(log),
+    signal: (ms) => AbortSignal.timeout(ms),
+    random: (n) => randomBytes(n).toString('base64url'),
+    sha256: async (text) => createHash('sha256').update(text).digest('hex'),
+    // A team member's session in this stand-in carries mock-access-token.
+    who: async (auth) => (String(auth).includes('mock-access-token') ? { kind: 'person', id: 'u1' } : String(auth).startsWith('Bearer ') ? { kind: 'outsider' } : null),
+  })
 }

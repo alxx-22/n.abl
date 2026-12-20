@@ -277,8 +277,10 @@ async function linkedin({ platform, account, token, composed, deps }) {
 /* ---------- Meta: Facebook page and Threads ---------- */
 
 /* Meta's Graph API version, which can be moved on with a function secret
-   rather than a code change; anything not shaped like one is ignored. */
-const graphVersion = (deps) => (/^v\d{1,3}\.\d{1,2}$/.test(String(deps.env?.META_GRAPH_VERSION || '')) ? deps.env.META_GRAPH_VERSION : 'v23.0')
+   rather than a code change; anything not shaped like one is ignored. A
+   Meta app can call only the versions current when it was made and later,
+   so the default is recent (content-connect uses the same). */
+const graphVersion = (deps) => (/^v\d{1,3}\.\d{1,2}$/.test(String(deps.env?.META_GRAPH_VERSION || '')) ? deps.env.META_GRAPH_VERSION : 'v27.0')
 
 async function facebook({ account, token, composed, deps }) {
   const v = graphVersion(deps)
@@ -302,7 +304,8 @@ async function facebookNumbers({ post, token, deps }) {
   return { ok: true, numbers: { reactions: b.reactions?.summary?.total_count ?? 0, comments: b.comments?.summary?.total_count ?? 0, shares: b.shares?.count ?? 0 } }
 }
 
-const THREADS = 'https://graph.threads.net/v1.0'
+// Threads' API host, as its documentation now gives it.
+const THREADS = 'https://graph.threads.com/v1.0'
 async function threads({ account, token, composed, deps }) {
   const user = encodeURIComponent(account.external_id)
   const posting = { 'content-type': 'application/x-www-form-urlencoded' }

@@ -237,7 +237,11 @@ export async function planTests({ brandId, count = 4, seed = null }, deps) {
   const { brand, facts, pillars } = await db.brand(brandId)
   const settings = await db.settings()
   const exp = settings.experiment ?? {}
-  const platforms = (Array.isArray(exp.platforms) ? exp.platforms : PLATFORM_IDS).filter((p) => PLATFORM_IDS.includes(p))
+  // A brand with accounts of its own is tested where it has them (Alex's
+  // face-on-camera accounts are not n.abl's); one with none yet, on the
+  // platforms the settings name.
+  const own = ((await db.brandPlatforms?.(brandId)) ?? []).filter((p) => PLATFORM_IDS.includes(p))
+  const platforms = own.length ? [...new Set(own)] : (Array.isArray(exp.platforms) ? exp.platforms : PLATFORM_IDS).filter((p) => PLATFORM_IDS.includes(p))
   const formats = (settings.formats ?? FORMATS).filter((f) => FORMATS.includes(f))
   const styles = (await db.styles()).filter((id) => STYLE_IDS.includes(id))
   const raw = await db.testData(brandId)

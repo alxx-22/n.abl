@@ -14,12 +14,12 @@ import { fileURLToPath } from 'node:url'
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 const E = (f) => import(join(ROOT, 'supabase/functions/content-engine', f))
 const { figuresIn, claimIssues, voiceIssues, platformIssues, fingerprint, likeness, originalityIssues, checkVersion } = await E('checks.mjs')
-const { contextFor, rulesFrom, tokens } = await E('brand.mjs')
+const { contextFor, rulesFrom, tokens, inheritFacts, NOT_INHERITED } = await E('brand.mjs')
 const { shortlist, METHODS } = await E('methods.mjs')
 const { MOVES, STATES, canMove, TASK_KINDS } = await E('lifecycle.mjs')
 const { callChain, parseJson, quotaScope, buildRequest, readAnswer, costOf, KEY_RULE, REFUSED_KEYS } = await E('providers.mjs')
 const { conform, describeShape } = await E('schema.mjs')
-const { verifyResearch, ideasSchema, draftPrompt, briefPrompt, adaptPrompt, critiquePrompt, revisePrompt, styleLine } = await E('agents.mjs')
+const { verifyResearch, ideasSchema, draftPrompt, briefPrompt, adaptPrompt, critiquePrompt, revisePrompt, styleLine, systemFor, cameraLine, formatRule, visualTypesFor } = await E('agents.mjs')
 const { STYLE_BY_ID } = await E('styles.mjs')
 const { pillarGaps, suggestSlots, freshIdeas, afterCheck, afterCritique, taskApplies } = await E('orchestrator.mjs')
 const { runTask, suggestIdeas, planTests, deliverables } = await E('runner.mjs')
@@ -381,6 +381,10 @@ section('Testing styles across platforms: a plan becomes ideas in their slots')
   ok('the strategist is told each slot\'s style and its guide', first.slots.every((x) => prompts[0].includes(STYLE_BY_ID[x.style].guide)))
   const second = await planTests({ brandId: 'brand-1', count: 4, seed: 7 }, deps)
   ok('the next plan goes first to the style the first left untested', !first.slots.some((x) => x.style === second.slots[0].style), `${first.slots.map((x) => x.style)} then ${second.slots[0].style}`)
+  db.brandPlatforms = async () => ['instagram', 'linkedin', 'instagram', 'myspace']
+  const own = await planTests({ brandId: 'brand-1', count: 4, seed: 7 }, deps)
+  ok('a brand with accounts of its own is tested only where it has them', own.slots.length === 4 && own.slots.every((x) => x.platforms.every((p) => ['instagram', 'linkedin'].includes(p))), JSON.stringify(own.slots.map((x) => x.platforms)))
+  delete db.brandPlatforms
 
   const item = { title: 'Five fields nobody fills in', format: 'post', platforms: ['linkedin', 'x'], style: 'myth', objective: 'education', brief: { hook: 'h' } }
   const brand = { name: 'n.abl', profile: memory.brand.profile }
@@ -394,6 +398,37 @@ section('Testing styles across platforms: a plan becomes ideas in their slots')
   ]
   ok('the style reaches the brief, the draft, the versions, the editor and the reviser', asked.every((a) => a.user.includes(guide)), asked.filter((a) => !a.user.includes(guide)).map((a) => a.agent).join(','))
   ok('a piece outside the test is written as before', styleLine({ style: null }) === '' && !draftPrompt({ brand, context: '', item: { ...item, style: null } }).user.includes('test of styles'))
+}
+
+section('Two brands: n.abl faceless, Alex on camera')
+{
+  const alexMemory = JSON.parse(readFileSync(join(ROOT, 'business/19-content/brand-memory-alex.json'), 'utf8'))
+  const nabl = { name: 'n.abl', profile: memory.brand.profile }
+  const alex = { name: alexMemory.brand.name, profile: alexMemory.brand.profile }
+  ok('n.abl\'s own accounts are faceless and speak as we', nabl.profile.camera === 'faceless' && nabl.profile.person === 'we')
+  ok('Alex\'s accounts show Alex and speak as I, building on n.abl\'s memory', alex.profile.camera === 'face' && alex.profile.person === 'I' && alex.profile.inherits === 'nabl')
+  ok('every agent is told who is on camera', systemFor('draft', nabl).includes('nobody appears on camera') && systemFor('draft', alex).includes('first person (I, me, my)'))
+  ok('a brand with no camera set is told nothing about one', cameraLine({}) === '')
+  ok('a script is a voiceover on n.abl and Alex to camera on Alex\'s', /voiceover/.test(formatRule('script', nabl.profile)) && /to camera/.test(formatRule('script', alex.profile)))
+  ok('a carousel is graphics on n.abl and a slideshow of Alex\'s photos on Alex\'s', /graphics/.test(formatRule('carousel', nabl.profile)) && /photo slideshow/.test(formatRule('carousel', alex.profile)))
+  ok('a post reads the same on both', formatRule('post', nabl.profile) === formatRule('post', alex.profile))
+  ok('a faceless brief cannot ask for a talking head; Alex\'s can', !visualTypesFor(nabl.profile).includes('talking_head') && visualTypesFor(alex.profile).includes('talking_head'))
+  const brief = { audience: 'a', problem: 'p', key_message: 'k', methodology: { id: METHODS[0].id, why: 'w' }, hook_type: 'question', hook: 'h', outline: ['o1', 'o2'], cta: { type: 'none', text: '' } }
+  const asked = (b, visual) => briefPrompt({ brand: b, context: '', item: { title: 't', format: 'script', platforms: ['tiktok'] }, research: null, methods: METHODS.slice(0, 2), recentHooks: [], recentCtas: [] }).validate({ ...brief, visual })
+  ok('so the check refuses one on n.abl and takes one on Alex\'s', !asked(nabl, { type: 'talking_head', description: 'd' }).ok && asked(alex, { type: 'talking_head', description: 'd' }).ok)
+  const slides = draftPrompt({ brand: alex, context: '', item: { title: 't', format: 'carousel', platforms: ['instagram'], brief: {} } })
+    .validate({ text: 'caption', slides: [1, 2, 3].map((n) => ({ heading: `h${n}`, body: 'b', visual: 'Alex at the desk, looking at the camera' })) })
+  ok('each slide says which photo to take', slides.ok && slides.value.slides[0].visual === 'Alex at the desk, looking at the camera', slides.error)
+
+  const parent = facts
+  const merged = inheritFacts(alexMemory.facts.map((f) => ({ ...f, status: 'approved' })), parent)
+  const byKey = Object.fromEntries(merged.map((f) => [f.key, f]))
+  ok('Alex\'s memory carries n.abl\'s claims, worked example and rules, so Alex\'s posts are checked against the same evidence',
+    rulesFrom(merged).claims.length === rulesFrom(parent).claims.length && byKey['example.arithmetic']?.inherited === true
+    && byKey['rule.hpe']?.inherited === true && byKey['rule.no_results']?.inherited === true && byKey['no.custom_software']?.inherited === true)
+  ok('Alex\'s own "I, me, my" replaces n.abl\'s "we"', !byKey['tone.person'].inherited && /I, me, my/.test(byKey['tone.person'].body))
+  ok('n.abl\'s colours and graphics do not follow Alex', merged.every((f) => !(f.inherited && NOT_INHERITED.has(f.kind))) && !byKey['vis.colours'] && Boolean(byKey['vis.photos']))
+  ok('Alex\'s pillars add up to the whole', Math.abs(alexMemory.pillars.reduce((n, p) => n + p.target_share, 0) - 1) < 1e-9)
 }
 
 console.log(`\n${pass} passed, ${fail} failed`)
@@ -473,7 +508,7 @@ function fakeModel() {
       { statement: '41% of firms used AI in 2026', kind: 'fact', source: 1, quote: '41% of firms used AI in 2026' },
       { statement: 'Most reps hate admin', kind: 'fact', source: 1, quote: 'most reps hate admin, the survey said' },
     ], risks: ['Do not claim time saved.'] }),
-    brief: () => ({ audience: 'Founders selling', problem: 'Follow-ups slip', key_message: 'The follow-up should write itself.', methodology: { id: 'pas', why: 'A cost they feel.' }, hook_type: 'scene', hook: 'It is Friday at four and three follow-ups are still in your head.', outline: ['the scene', 'the cost', 'the fix'], cta: { type: 'soft', text: 'See how it works on nabl.agency.' }, seconds: 45, visual: { type: 'talking_head', description: 'Alex at a desk, one cut to a CRM screen.' } }),
+    brief: () => ({ audience: 'Founders selling', problem: 'Follow-ups slip', key_message: 'The follow-up should write itself.', methodology: { id: 'pas', why: 'A cost they feel.' }, hook_type: 'scene', hook: 'It is Friday at four and three follow-ups are still in your head.', outline: ['the scene', 'the cost', 'the fix'], cta: { type: 'soft', text: 'See how it works on nabl.agency.' }, seconds: 45, visual: { type: 'screen_recording', description: 'A voiceover over the CRM screen, one cut to the follow-up being drafted.' } }),
     draft: () => {
       drafts++
       const say = 'It is Friday at four. Three follow-ups are still in your head. Our clients saved 12 hours a week by fixing this. [cut to screen] The agent logs the call against the deal and drafts the follow-up. It asks before it sends. See how it works on nabl.agency.'

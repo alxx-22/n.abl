@@ -165,7 +165,7 @@ Seven kinds of business are live in the catalogue, on `voice-agent-DEV`:
 ### Hosting: going on the Oracle server
 
 Alex has now asked for the demo to go on the Oracle server. That replaces
-his earlier decision to keep it offline until the whole demo was built.
+Alex's earlier decision to keep it offline until the whole demo was built.
 
 Checked on 24 October (the kit is in `voice-agent/deploy/oracle/`):
 
@@ -216,12 +216,12 @@ tier, and billing goes on the key when a client signs and pays
 
 ## How to work (Alex's request)
 
-Alex hit his usage limit many times in earlier sessions. Work directly, in
+Alex hit the usage limit many times in earlier sessions. Work directly, in
 small steps: read only the files a step needs, run `npm run check` before
 each commit, commit and push after each finished step. Tell Alex in plain
-words what was done after each step. Earlier he asked for no multi-agent
-workflows and no subagents; he has since allowed helpers and workflows
-when he asks for them. Without his asking, work directly.
+words what was done after each step. Earlier Alex asked for no multi-agent
+workflows and no subagents; Alex has since allowed helpers and workflows
+when asked for by name. Unless Alex asks, work directly.
 
 ## History: 7 to 17 October, the sessions split by preset
 
@@ -1212,7 +1212,7 @@ new guidance goes in tool answers.
   letting agent, gym, dog grooming, garage. The salon's spec still waits on
   Alex's decisions; the café and the pub were built meanwhile.
 - **Online**: Alex first said not until the whole demo was built. On
-  24 October he asked for it to go on the Oracle server now
+  24 October Alex asked for it to go on the Oracle server now
   (`voice-agent/deploy/oracle/`): see "Where things stand" at the top.
 
 ## Live calls (property maintenance M3, 8 October)

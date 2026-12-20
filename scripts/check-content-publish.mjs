@@ -16,7 +16,7 @@ import {
   needsMedia, routesFor, LINK_BASE, ACCOUNT_HELP, DIRECT_PLATFORMS, READABLE,
 } from '../supabase/functions/content-engine/publish.mjs'
 import { PLATFORM_IDS, charCount } from '../supabase/functions/content-engine/platforms.mjs'
-import { runPosting } from '../supabase/functions/content-engine/posting.mjs'
+import { runPosting, tokenFrom } from '../supabase/functions/content-engine/posting.mjs'
 
 let pass = 0, fail = 0
 const ok = (name, cond, detail = '') => {
@@ -26,7 +26,7 @@ const section = (s) => console.log(`\n${s}`)
 
 const NOW = Date.parse('2026-12-20T09:30:00Z')
 const L = `${LINK_BASE}ab12cd34`
-const TOKENS = { bsky: 'app-pass-SECRET-1', jwt: 'jwt-SECRET-1', li: 'li-TOKEN-SECRET-9', fb: 'fb-TOKEN-SECRET-9', th: 'th-TOKEN-SECRET-9', buffer: 'buffer-KEY-SECRET-9' }
+const TOKENS = { bsky: 'app-pass-SECRET-1', jwt: 'jwt-SECRET-1', li: 'li-TOKEN-SECRET-9', fb: 'fb-TOKEN-SECRET-9', th: 'th-TOKEN-SECRET-9', buffer: 'buffer-KEY-SECRET-9', connected: 'li-CONNECTED-SECRET-7', refresh: 'refresh-SECRET-7' }
 const ALL_CALLS = []
 const ALL_RESULTS = []
 
@@ -224,7 +224,7 @@ section('LinkedIn')
 
 section('Facebook page')
 {
-  const fb = net([[/^https:\/\/graph\.facebook\.com\/v23\.0\/12345\/feed$/, { body: { id: '12345_678' } }]])
+  const fb = net([[/^https:\/\/graph\.facebook\.com\/v27\.0\/12345\/feed$/, { body: { id: '12345_678' } }]])
   const r = await send({ post: post({ platform: 'facebook', external_account: '12345', text: 'On our page.' }), token: TOKENS.fb, deps: depsFor(fb) })
   const f = formOf(fb.calls[0])
   ok('posts to the page, with the link as its card', r.ok && r.id === '12345_678' && r.url === 'https://www.facebook.com/12345_678' && f.message === 'On our page.' && f.link === L)
@@ -238,7 +238,7 @@ section('Facebook page')
   const e = await send({ post: post({ platform: 'facebook', external_account: '12345', text: 'Hi' }), token: TOKENS.fb, deps: depsFor(echo) })
   ok('a network that repeats the token back has it cut from the error', !e.ok && !e.error.includes(TOKENS.fb) && /cannot post to this page/.test(e.error))
 
-  const read = net([[/graph\.facebook\.com\/v23\.0\/12345_678\?fields=/, { body: { shares: { count: 2 }, reactions: { summary: { total_count: 7 } }, comments: { summary: { total_count: 3 } } } }]])
+  const read = net([[/graph\.facebook\.com\/v27\.0\/12345_678\?fields=/, { body: { shares: { count: 2 }, reactions: { summary: { total_count: 7 } }, comments: { summary: { total_count: 3 } } } }]])
   const nums = await numbers({ post: { platform: 'facebook', route: 'direct', external_id: '12345_678' }, token: TOKENS.fb, deps: depsFor(read) })
   ok('its reactions, comments and shares are read, the token in a header', nums.ok && nums.numbers.reactions === 7 && nums.numbers.comments === 3 && nums.numbers.shares === 2
     && read.calls[0].headers.authorization === `Bearer ${TOKENS.fb}` && !read.calls[0].url.includes(TOKENS.fb))
@@ -248,9 +248,9 @@ section('Threads')
 {
   slept.length = 0
   const th = net([
-    [/graph\.threads\.net\/v1\.0\/1789\/threads$/, { body: { id: 'container-1' } }],
-    [/graph\.threads\.net\/v1\.0\/1789\/threads_publish$/, { body: { id: 'thread-1' } }],
-    [/graph\.threads\.net\/v1\.0\/thread-1\?fields=permalink/, { body: { permalink: 'https://www.threads.net/@nabl/post/abc' } }],
+    [/graph\.threads\.com\/v1\.0\/1789\/threads$/, { body: { id: 'container-1' } }],
+    [/graph\.threads\.com\/v1\.0\/1789\/threads_publish$/, { body: { id: 'thread-1' } }],
+    [/graph\.threads\.com\/v1\.0\/thread-1\?fields=permalink/, { body: { permalink: 'https://www.threads.net/@nabl/post/abc' } }],
   ])
   const r = await send({ post: post({ platform: 'threads', external_account: '1789', text: 'A question for owners of small teams.' }), token: TOKENS.th, deps: depsFor(th) })
   const made = formOf(th.calls[0])
@@ -258,7 +258,7 @@ section('Threads')
   ok('a text post, with the link, and the token in the form', made.media_type === 'TEXT' && made.text === `A question for owners of small teams.\n\n${L}` && made.access_token === TOKENS.th && !made.reply_to_id
     && formOf(th.calls[1]).creation_id === 'container-1' && th.calls.every((c) => !c.url.includes(TOKENS.th)))
 
-  const insights = net([[/graph\.threads\.net\/v1\.0\/thread-1\/insights/, { body: { data: [
+  const insights = net([[/graph\.threads\.com\/v1\.0\/thread-1\/insights/, { body: { data: [
     { name: 'views', values: [{ value: 140 }] }, { name: 'likes', total_value: { value: 9 } }, { name: 'replies', total_value: { value: 2 } },
     { name: 'reposts', total_value: { value: 1 } }, { name: 'quotes', total_value: { value: 1 } }, { name: 'shares', total_value: { value: 0 } },
   ] } }]])
@@ -399,6 +399,30 @@ section('The scheduled run')
   const quiet = fakeDb({})
   await runPosting({ deadline: NOW + 130_000 }, { db: quiet, deps: depsFor(net([])) })
   ok('with nothing due, the run asks the database three questions and calls no network', quiet.calls.map((c) => c[0]).join() === 'duePosts,postsToConfirm,metricsDue')
+}
+
+section('Accounts connected with the network\'s own sign-in')
+{
+  const record = JSON.stringify({ v: 1, access_token: TOKENS.connected, refresh_token: TOKENS.refresh, expires_at: '2027-02-18T09:00:00Z', scopes: ['w_member_social'] })
+  ok('a connected account\'s record gives up its access token and nothing else', tokenFrom(record) === TOKENS.connected)
+  ok('a pasted token or a Bluesky app password is used as it is', tokenFrom(TOKENS.bsky) === TOKENS.bsky)
+  ok('a broken record, or one with no access token, gives nothing rather than the record', tokenFrom('{"access_token":') === null && tokenFrom(JSON.stringify({ refresh_token: TOKENS.refresh })) === null && tokenFrom('') === null && tokenFrom(null) === null)
+  const li = net([
+    ['https://api.linkedin.com/v2/userinfo', { body: { sub: 'abc123' } }],
+    ['https://api.linkedin.com/rest/posts', { status: 201, body: '', headers: { 'x-restli-id': 'urn:li:share:7001' } }],
+  ])
+  const calls = []
+  const db = {
+    duePosts: async () => (calls.push('due') === 1 ? [{ post_id: 'c1', platform: 'linkedin', route: 'direct', account_id: 'acct-c', external_account: 'urn:li:person:abc123', attempts: 1, format: 'post', title: null, hashtags: [], first_comment: null, structure: null, code: 'c0043', link_slug: null, text: 'Hi' }] : []),
+    accountToken: async () => record,
+    postResult: async (...a) => { calls.push(['postResult', ...a]) }, accountResult: async (...a) => { calls.push(['accountResult', ...a]) },
+    postHanded: async () => {}, postToPerson: async () => {}, postsToConfirm: async () => [], metricsDue: async () => [], recordMetrics: async () => {}, metricsTried: async () => {},
+  }
+  const out = await runPosting({ deadline: NOW + 130_000 }, { db, deps: depsFor(li) })
+  ALL_RESULTS.push(out, calls)
+  const sent = li.calls.find((c) => c.url === 'https://api.linkedin.com/rest/posts')
+  ok('a post from a connected account goes out with the access token alone', out.sent[0]?.outcome === 'published' && sent?.headers.authorization === `Bearer ${TOKENS.connected}`
+    && li.calls.every((c) => !JSON.stringify(c).includes(TOKENS.refresh)), JSON.stringify(out))
 }
 
 section('Tokens stay secret')

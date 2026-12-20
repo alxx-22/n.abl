@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { teamClient, friendlyError } from '../lib/supabase.js'
 import { Loading, Empty, Arrow } from './ui/index.jsx'
 import { SplitView, RecordBar, SectionTabs, SectionPanel, Sheet, usePickScroll } from './ui/Workspace.jsx'
@@ -9,6 +10,7 @@ import { PLATFORMS, PLATFORM_IDS, charCount, spokenSeconds } from '../../supabas
 import { METHOD_BY_ID } from '../../supabase/functions/content-engine/methods.mjs'
 import { pillarGaps } from '../../supabase/functions/content-engine/orchestrator.mjs'
 import { STYLES, STYLE_BY_ID } from '../../supabase/functions/content-engine/styles.mjs'
+import { PROVIDERS, providerFor } from '../../supabase/functions/content-connect/oauth.mjs'
 import Tests from './content/Tests.jsx'
 import Posting from './content/Posting.jsx'
 import Accounts from './content/Accounts.jsx'
@@ -35,7 +37,44 @@ import '../styles/content.css'
    no connected account is the person's to post, from the Posting tab.
    ============================================================ */
 
-const BRAND = 'nabl'
+/* Two brands (business/19-content/README.md, "Two brands"): n.abl's own
+   accounts, faceless and speaking as "we", and Alex's, with Alex on camera
+   speaking as "I". Each has its own pieces, pillars, brand memory and
+   accounts; Alex's memory builds on n.abl's. The address says which one is
+   showing (&brand=alex), so a Connect comes back to the same one. */
+const DEFAULT_BRAND = 'nabl'
+const BRAND_SLUG = /^[a-z0-9][a-z0-9-]{1,39}$/
+const VOICE = {
+  faceless: 'Posts as “we”. Nobody on camera: screen recordings, graphics, text on screen and voiceover.',
+  face: 'Posts as “I”. Alex on camera: talking to camera, real photos and slideshows.',
+}
+
+/* What a sign-in sent back in the address, said in the CRM's own words.
+   content-connect sends only a code and the platform (handler.mjs,
+   CONNECT_ERRORS): anyone can send a link to nabl.agency/crm with words of
+   their own in it, so nothing in the address is ever repeated. Why a
+   sign-in failed is kept on the account and shown there (Accounts.jsx). */
+const ON_ACCOUNT = 'The reason is shown on the account below.'
+const CONNECT_SAYS = {
+  not_ours: () => 'That sign-in did not come from this CRM. Press Connect again.',
+  expired: () => 'That sign-in had expired or was already used. Press Connect again.',
+  cancelled: (name) => `${name} was not connected: the sign-in was cancelled.`,
+  refused: (name) => `${name} was not connected. ${ON_ACCOUNT}`,
+  no_code: (name) => `${name} sent no code back. Press Connect again.`,
+  failed: (name) => `${name} was not connected. ${ON_ACCOUNT}`,
+  broken: () => 'Something went wrong while connecting. Try again.',
+}
+export function connectSaid(params) {
+  const connected = params.get('connected')
+  if (connected && PLATFORMS[connected] && providerFor(connected)) {
+    return `${PLATFORMS[connected].label} is connected. Its token is kept in the vault and is not shown again.`
+  }
+  const code = params.get('connect_error')
+  const platform = params.get('connect_platform')
+  const name = (platform && PLATFORMS[platform] && PROVIDERS[providerFor(platform)]?.name) || 'The network'
+  return Object.prototype.hasOwnProperty.call(CONNECT_SAYS, code ?? '') ? CONNECT_SAYS[code](name) : 'The sign-in did not finish. Press Connect to try again.'
+}
+
 const PAGES = [
   { id: 'pipeline', label: 'Pipeline' },
   { id: 'ideas', label: 'New ideas' },
@@ -51,7 +90,7 @@ const FILTERS = [
   { id: 'closed', label: 'Rejected and archived', states: ['rejected', 'archived'] },
   { id: 'all', label: 'All', states: null },
 ]
-const ITEM_COLUMNS = 'id, code, title, angle, audience, pillar_id, format, platforms, objective, state, origin, why, failure, failed_step, auto_revisions, suggested_for, scheduled_for, published_url, published_at, created_at, state_changed_at'
+const ITEM_COLUMNS = 'id, brand_id, code, title, angle, audience, pillar_id, format, platforms, objective, state, origin, why, failure, failed_step, auto_revisions, suggested_for, scheduled_for, published_url, published_at, created_at, state_changed_at'
 /* Posting and the test of styles came with a later migration: until it is
    applied the view works as it did, without them. */
 const DIST_COLUMNS = `${ITEM_COLUMNS}, style, posts_made_at`
@@ -574,11 +613,12 @@ function BrandMemory({ data, busy, onSaveFact, onSavePillar }) {
   const [q, setQ] = useState('')
   const [kind, setKind] = useState('')
   const [form, setForm] = useState(null)
+  const brandId = data.brand.id
   const read = useCallback(async () => {
-    const { data: rows, error: err } = await teamClient().from('content_brand_fact').select('id, key, kind, title, body, tags, evidence, attribution, source, status, seeded, edited_at').order('key')
+    const { data: rows, error: err } = await teamClient().from('content_brand_fact').select('id, key, kind, title, body, tags, evidence, attribution, source, status, seeded, edited_at').eq('brand_id', brandId).order('key')
     if (err) setError(sentence(err, 'Could not read the brand memory.'))
     else setFacts(rows || [])
-  }, [])
+  }, [brandId])
   useEffect(() => { read() }, [read])
   const shown = useMemo(() => {
     const words = q.toLowerCase().split(/\s+/).filter(Boolean)
@@ -608,6 +648,10 @@ function BrandMemory({ data, busy, onSaveFact, onSavePillar }) {
           ))}
         </div>
       </section>
+
+      {data.brand.profile?.inherits && (
+        <p className="lg-note">{data.brand.name}&rsquo;s memory builds on {data.brands.find((b) => b.slug === data.brand.profile.inherits)?.name ?? data.brand.profile.inherits}&rsquo;s: its services, approved claims, rules and words to avoid apply here too; its look does not. A fact here with the same key replaces the one it builds on.</p>
+      )}
 
       <div className="ct-row ct-brand__tools">
         <input className="input ct-grow" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search the brand memory" aria-label="Search the brand memory" />
@@ -788,6 +832,9 @@ function Usage({ data, busy, onSaveSetting }) {
 
 /* ============================================================ */
 export default function ContentView() {
+  const [params, setParams] = useSearchParams()
+  const asked = params.get('brand')
+  const brandSlug = asked && BRAND_SLUG.test(asked) ? asked : DEFAULT_BRAND
   const [page, setPage] = useState('pipeline')
   const [data, setData] = useState(null)
   const [error, setError] = useState('')
@@ -804,20 +851,28 @@ export default function ContentView() {
   const load = useCallback(async () => {
     const sb = teamClient()
     try {
-      const itemsWith = (cols) => sb.from('content_item').select(cols).order('created_at', { ascending: false }).limit(300)
-      let [brand, pillars, items, tasks, settings] = await Promise.all([
-        sb.from('content_brand').select('id, slug, name').eq('slug', BRAND).maybeSingle(),
-        sb.from('content_pillar').select('id, code, name, purpose, topics, target_share, active').order('code'),
+      const brands = await sb.from('content_brand').select('id, slug, name, profile').order('slug')
+      if (brands.error) throw brands.error
+      // n.abl first, then the others by name.
+      const list = [...(brands.data || [])].sort((a, b) => Number(b.slug === DEFAULT_BRAND) - Number(a.slug === DEFAULT_BRAND) || a.name.localeCompare(b.name))
+      // A brand asked for that is not loaded yet shows n.abl's.
+      const brand = list.find((b) => b.slug === brandSlug) ?? list.find((b) => b.slug === DEFAULT_BRAND) ?? null
+      if (!brand) { setData({ brand: null, brands: [] }); setError(''); return }
+      const itemsWith = (cols) => sb.from('content_item').select(cols).eq('brand_id', brand.id).order('created_at', { ascending: false }).limit(300)
+      let [pillars, items, tasks, settings] = await Promise.all([
+        sb.from('content_pillar').select('id, code, name, purpose, topics, target_share, active').eq('brand_id', brand.id).order('code'),
         itemsWith(DIST_COLUMNS),
         sb.from('content_task').select('id, item_id, kind, status, attempts, run_after, error').in('status', ['queued', 'running']),
         sb.from('content_setting').select('key, value'),
       ])
       const distribution = !missingColumn(items.error)
       if (!distribution) items = await itemsWith(ITEM_COLUMNS)
-      const failed = [brand, pillars, items, tasks, settings].find((r) => r.error)
+      const failed = [pillars, items, tasks, settings].find((r) => r.error)
       if (failed) throw failed.error
+      // Only this brand's pieces are on the page, so only their steps count.
+      const mine = new Set((items.data || []).map((i) => i.id))
       setData({
-        brand: brand.data, pillars: pillars.data || [], items: items.data || [], tasks: tasks.data || [],
+        brand, brands: list, pillars: pillars.data || [], items: items.data || [], tasks: (tasks.data || []).filter((t) => mine.has(t.item_id)),
         settings: Object.fromEntries((settings.data || []).map((r) => [r.key, r.value])),
         distribution,
       })
@@ -828,8 +883,34 @@ export default function ContentView() {
     } finally {
       setLoading(false)
     }
-  }, [])
+  }, [brandSlug])
   useEffect(() => { load() }, [load])
+
+  /* Back from a network's sign-in: the Accounts page, saying how it went
+     in the CRM's own words (connectSaid). The address is cleaned so a
+     reload does not say it again. */
+  useEffect(() => {
+    if (!params.has('connected') && !params.has('connect_error')) return
+    setPage('accounts')
+    setSaid(connectSaid(params))
+    setParams((was) => {
+      const next = new URLSearchParams(was)
+      for (const k of ['connected', 'connect_error', 'connect_platform']) next.delete(k)
+      return next
+    }, { replace: true })
+  }, [params, setParams])
+
+  const setBrand = useCallback((slug) => {
+    setSelected(null)
+    setFilter('review')
+    setSaid('')
+    setParams((was) => {
+      const next = new URLSearchParams(was)
+      if (slug === DEFAULT_BRAND) next.delete('brand')
+      else next.set('brand', slug)
+      return next
+    }, { replace: true })
+  }, [setParams])
 
   /* The record's own rows, read again whenever the list is. */
   useEffect(() => {
@@ -938,14 +1019,14 @@ export default function ContentView() {
   const onSuggest = useCallback(async (ask) => {
     setBusy('Asking the strategist')
     setSaid('')
-    const r = await engine('ideas', { count: ask.count, pillar: ask.pillar || undefined, seed: ask.seed || undefined })
+    const r = await engine('ideas', { brand: data?.brand?.slug, count: ask.count, pillar: ask.pillar || undefined, seed: ask.seed || undefined })
     setBusy('')
     if (!r.ok) { setSaid(r.message); return }
     setSaid(`${r.data.created.length} new idea${r.data.created.length === 1 ? '' : 's'} in the Ideas lane${r.data.dropped ? ` (${r.data.dropped} too close to recent pieces were dropped)` : ''}.`)
     setFilter('ideas')
     setPage('pipeline')
     await load()
-  }, [load])
+  }, [load, data])
 
   const onAdd = useCallback(async (idea) => {
     const sb = teamClient()
@@ -971,7 +1052,7 @@ export default function ContentView() {
   const onPlan = useCallback(async (count) => {
     setBusy('Planning the next pieces')
     setSaid('')
-    const r = await engine('plan_tests', { count })
+    const r = await engine('plan_tests', { brand: data?.brand?.slug, count })
     setBusy('')
     if (!r.ok) { setSaid(r.message); return }
     const n = r.data?.created?.length ?? 0
@@ -979,7 +1060,7 @@ export default function ContentView() {
       ? `${n} idea${n === 1 ? '' : 's'} for the test in the Ideas lane${r.data.dropped ? ` (${r.data.dropped} too close to recent pieces were dropped)` : ''}. Nothing is made until you pick one.`
       : 'Nothing was added: the strategist\'s ideas were too close to recent pieces, or every style in the test has its posts. Try again, or change the test\'s settings.')
     await load()
-  }, [load])
+  }, [load, data])
   const onToggleStyle = useCallback((id, active) => run('Saving', () => teamClient().from('content_style').update({ active }).eq('id', id),
     active ? `${STYLE_BY_ID[id]?.label ?? id} is back in the test.` : `${STYLE_BY_ID[id]?.label ?? id} is out of the test: the planner leaves it alone.`), [run])
   const onSaveNumbers = useCallback((post, numbers) => run('Saving', () => teamClient().rpc('content_record_metrics', { p_post: post.id, p_numbers: numbers }), 'Numbers saved.'), [run])
@@ -994,6 +1075,16 @@ export default function ContentView() {
 
   return (
     <section className={`ol ct ws-page ${page === 'pipeline' ? '' : 'ct-long'}`} aria-label="Content">
+      <div className="ct-brands" role="group" aria-label="Whose content">
+        {data.brands.map((b) => (
+          <button key={b.id} type="button" className={`ct-brandbtn ${b.id === data.brand.id ? 'ct-brandbtn--on' : ''}`} aria-pressed={b.id === data.brand.id} onClick={() => setBrand(b.slug)}>
+            <b>{b.name}</b>
+            <span>{b.profile?.camera === 'face' ? 'on camera' : b.profile?.camera === 'faceless' ? 'faceless' : 'brand'}</span>
+          </button>
+        ))}
+        {VOICE[data.brand.profile?.camera] && <p className="ct-dim ct-brands__voice">{VOICE[data.brand.profile.camera]}</p>}
+        {brandSlug !== data.brand.slug && <p className="lg-note lg-note--caution">That brand&rsquo;s memory has not been loaded yet (its content_brand migration): showing {data.brand.name}&rsquo;s.</p>}
+      </div>
       <div className="ol-counts">
         {[['waiting for you', counts.review], ['being made', counts.working], ['ideas', counts.ideas], ['approved', counts.ready], ['published', counts.out]].map(([label, n]) => (
           <div className="ol-count" key={label}><b>{num(n)}</b><span>{label}</span></div>
@@ -1074,7 +1165,7 @@ export default function ContentView() {
       {page === 'tests' && data.distribution && (
         <Tests data={data} busy={busy} tick={tick} onPlan={onPlan} onSaveSetting={onSaveSetting} onToggleStyle={onToggleStyle} onSaveNumbers={onSaveNumbers} onPick={onPickPosted} />
       )}
-      {page === 'accounts' && data.distribution && <Accounts data={data} tick={tick} busy={busy} run={run} />}
+      {page === 'accounts' && data.distribution && <Accounts data={data} tick={tick} busy={busy} run={run} onSaid={setSaid} />}
       {page === 'calendar' && <Calendar data={data} onPick={(i) => { setPage('pipeline'); setFilter('all'); nav.pick(i.id) }} />}
       {page === 'brand' && <BrandMemory data={data} busy={busy} onSaveFact={onSaveFact} onSavePillar={onSavePillar} />}
       {page === 'usage' && <Usage data={data} busy={busy} onSaveSetting={onSaveSetting} />}

@@ -140,7 +140,9 @@ export default function Posting({ item, versions, tick, busy, run }) {
     Promise.all([
       sb.from('content_post').select('*').eq('item_id', item.id),
       sb.from('content_link').select('slug, platform').eq('item_id', item.id),
-      sb.from('content_account').select('id, platform, label, route, status, last_error, active').eq('active', true),
+      // The piece's own brand's accounts: Alex's pieces go out on Alex's.
+      (item.brand_id ? sb.from('content_account').select('id, platform, label, route, status, last_error, active').eq('active', true).eq('brand_id', item.brand_id)
+        : sb.from('content_account').select('id, platform, label, route, status, last_error, active').eq('active', true)),
     ]).then(async ([posts, links, accounts]) => {
       const failed = [posts, links, accounts].find((r) => r.error)
       if (failed) throw failed.error

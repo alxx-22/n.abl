@@ -34,6 +34,7 @@ export function systemFor(agent, brand) {
   return [
     `You are ${who} in ${brand?.name ?? 'n.abl'}'s content team. ${brand?.name ?? 'n.abl'} is ${p.descriptor ?? 'an AI implementation business'}.`,
     p.voice ? `The voice: ${p.voice}` : '',
+    cameraLine(p),
     'Rules you never break:',
     '- British English.',
     '- Never invent a number, statistic, client, quote, testimonial, case study, award, price, discount or timescale. A figure may appear only if it is in the approved claims or examples you are given, and then say where it comes from, or in a numbered source you are given, and then name the source.',
@@ -45,6 +46,23 @@ export function systemFor(agent, brand) {
     '- Answer with JSON only, in exactly the shape asked for. No commentary outside it.',
   ].filter(Boolean).join('\n')
 }
+
+/* Who is on camera. Alex's own accounts show Alex (camera: face); n.abl's
+   are faceless (camera: faceless). The same idea becomes a different piece
+   on each, so every agent is told which it is writing for. */
+export function cameraLine(profile = {}) {
+  if (profile.camera === 'face') {
+    return 'This is Alex\'s own account, with Alex on camera: write as Alex, in the first person (I, me, my). Scripts are Alex talking to camera; slideshows are real photos of Alex with a short line of text on each.'
+  }
+  if (profile.camera === 'faceless') {
+    return 'This account is faceless: nobody appears on camera. Write as the company (we), never as one person. Scripts are a voiceover over screen recordings, text on screen or simple motion graphics; never ask anyone to film themselves. Carousels use graphics, screenshots and diagrams.'
+  }
+  return ''
+}
+
+/* The visuals a brief may ask for: a faceless brand never asks for a
+   talking head. */
+export const visualTypesFor = (profile = {}) => (profile.camera === 'faceless' ? VISUAL_TYPES.filter((t) => t !== 'talking_head') : VISUAL_TYPES)
 
 const shape = (schema) => `Answer in this shape:\n${describeShape(schema)}`
 
@@ -164,7 +182,7 @@ export function verifyResearch(research, sources) {
 
 /* ---------- brief (strategy) ---------- */
 
-export function briefSchema(methodIds) {
+export function briefSchema(methodIds, visualTypes = VISUAL_TYPES) {
   return {
     type: 'object', required: ['audience', 'problem', 'key_message', 'methodology', 'hook_type', 'hook', 'outline', 'cta', 'visual'],
     properties: {
@@ -184,14 +202,14 @@ export function briefSchema(methodIds) {
       outline: list(str(''), 'the method\'s moves, filled in for this piece', 8, 2),
       cta: { type: 'object', required: ['type'], properties: { type: { type: 'string', enum: ['none', 'soft', 'direct'] }, text: str('the call to action, from the ones given, or empty') } },
       seconds: { type: 'integer', minimum: 15, maximum: 120, description: 'for a script: how long it should run' },
-      visual: { type: 'object', required: ['type', 'description'], properties: { type: { type: 'string', enum: VISUAL_TYPES }, description: str('the visual concept'), on_image_text: str('any words on the image') } },
+      visual: { type: 'object', required: ['type', 'description'], properties: { type: { type: 'string', enum: visualTypes }, description: str('the visual concept'), on_image_text: str('any words on the image') } },
       success: str('what would show it worked'),
     },
   }
 }
 
 export function briefPrompt({ brand, context, item, research, methods, recentHooks, recentCtas }) {
-  const schema = briefSchema(methods.map((m) => m.id))
+  const schema = briefSchema(methods.map((m) => m.id), visualTypesFor(brand?.profile))
   const verified = (research?.facts ?? []).filter((f) => f.verified)
   const user = [
     `Write the brief for "${item.title}" (${item.format} for ${item.platforms.join(', ')}). Objective: ${item.objective}.`,
@@ -227,7 +245,10 @@ export const DRAFT_SCHEMA = {
         seconds: { type: 'integer', minimum: 1, maximum: 120 },
       },
     }, 'for a script: its parts in order', 10),
-    slides: list({ type: 'object', required: ['heading'], properties: { heading: str('the slide heading'), body: str('the slide text, under 40 words') } }, 'for a carousel: the slides in order', 12),
+    slides: list({ type: 'object', required: ['heading'], properties: {
+      heading: str('the slide heading'), body: str('the slide text, under 40 words'),
+      visual: str('what goes behind the text: the photo of Alex to take on a face-showing account, or the graphic, screenshot or diagram on a faceless one'),
+    } }, 'for a carousel: the slides in order', 12),
     notes: str('delivery or design notes for Alex'),
   },
 }
@@ -240,10 +261,25 @@ const FORMAT_RULES = {
   thread: 'A thread for X: 4 to 8 parts, each under 270 characters, separated by a line holding only ---.',
 }
 
+/* The format rule, told for the camera: a script is Alex to camera on Alex's
+   own account and a voiceover on n.abl's; a carousel is a slideshow of
+   Alex's photos on Alex's, and graphics on n.abl's. */
+const CAMERA_RULES = {
+  face: {
+    script: 'A script Alex says to camera on Alex\'s own account, in the first person. Hook in the first three seconds, spoken on the first frame. Spoken English: short sentences, contractions, no lists read aloud. Give the parts in sections with any on-screen text and what to cut to.',
+    carousel: 'A photo slideshow: 5 to 10 slides, each a real photo of Alex with one short line of large text, readable in a second. Slide 1 is the hook, the last slide lands the point. Say in each slide\'s "visual" which photo to take. "text" is the caption that goes with it.',
+  },
+  faceless: {
+    script: 'A voiceover script with nobody on camera: the voice runs over screen recordings, text on screen or simple motion graphics, and each section says what is on screen. Hook in the first three seconds. Spoken English: short sentences, contractions, no lists read aloud.',
+    carousel: 'A carousel of graphics: 5 to 10 slides. Slide 1 is the hook, the last slide lands the point. Each slide one idea, under 40 words, and its "visual" names the graphic, screenshot or diagram behind it; no people. "text" is the caption that goes with it.',
+  },
+}
+export const formatRule = (format, profile = {}) => CAMERA_RULES[profile.camera]?.[format] ?? FORMAT_RULES[format] ?? FORMAT_RULES.post
+
 export function draftPrompt({ brand, context, item }) {
   const b = item.brief ?? {}
   const user = [
-    `Write "${item.title}". ${FORMAT_RULES[item.format] ?? FORMAT_RULES.post}`,
+    `Write "${item.title}". ${formatRule(item.format, brand?.profile)}`,
     styleLine(item),
     b.seconds && item.format === 'script' ? `It should run about ${b.seconds} seconds spoken (about ${Math.round(b.seconds * 2.5)} words).` : '',
     `The brief:\n${JSON.stringify(b, null, 1)}`,

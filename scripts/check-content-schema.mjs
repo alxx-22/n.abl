@@ -201,7 +201,12 @@ const ENGINE = readdirSync(MIGRATIONS).find((f) => /_content_engine\.sql$/.test(
 const TEAM = readdirSync(MIGRATIONS).find((f) => /_team_only\.sql$/.test(f))
 const SEEDS = readdirSync(MIGRATIONS).filter((f) => /_content_brand_[0-9a-f]{8}\.sql$/.test(f)).sort()
 const DIST = readdirSync(MIGRATIONS).find((f) => /_content_distribution\.sql$/.test(f))
+const CONNECT = readdirSync(MIGRATIONS).find((f) => /_content_connect\.sql$/.test(f))
+/* Other brands' seeds (Alex's own accounts) come last, after every check
+   written for one brand. */
+const BRAND_SEEDS = readdirSync(MIGRATIONS).filter((f) => /_content_brand_[a-z][a-z0-9-]*_[0-9a-f]{8}\.sql$/.test(f)).sort()
 const memory = JSON.parse(readFileSync(join(ROOT, 'business', '19-content', 'brand-memory.json'), 'utf8'))
+const alexMemory = JSON.parse(readFileSync(join(ROOT, 'business', '19-content', 'brand-memory-alex.json'), 'utf8'))
 
 try {
   if (AS_POSTGRES) {
@@ -214,13 +219,14 @@ try {
 
   section('Applying')
   allows('the stand-ins for Supabase and the outreach ledger', BOOTSTRAP)
-  if (!ENGINE || !SEEDS.length || !TEAM || !DIST) throw new Error('the content migrations are missing')
-  for (const f of [TEAM, ENGINE, ...SEEDS, DIST]) copyFileSync(join(MIGRATIONS, f), join(DIR, f))
+  if (!ENGINE || !SEEDS.length || !TEAM || !DIST || !CONNECT || !BRAND_SEEDS.length) throw new Error('the content migrations are missing')
+  for (const f of [TEAM, ENGINE, ...SEEDS, DIST, CONNECT, ...BRAND_SEEDS]) copyFileSync(join(MIGRATIONS, f), join(DIR, f))
   allows(`${TEAM} applies (the team check)`, `\\i ${join(DIR, TEAM)}`)
   allows(`${ENGINE} applies`, `\\i ${join(DIR, ENGINE)}`)
   for (const f of SEEDS) allows(`${f} applies`, `\\i ${join(DIR, f)}`)
   allows(`${DIST} applies`, `\\i ${join(DIR, DIST)}`)
-  allows('they apply again over themselves (a replay changes nothing it should not)', [ENGINE, ...SEEDS, DIST].map((f) => `\\i ${join(DIR, f)}`).join('\n'))
+  allows(`${CONNECT} applies`, `\\i ${join(DIR, CONNECT)}`)
+  allows('they apply again over themselves (a replay changes nothing it should not)', [ENGINE, ...SEEDS, DIST, CONNECT].map((f) => `\\i ${join(DIR, f)}`).join('\n'))
 
   section('Brand memory')
   equals('the brand is there', `select name from content_brand where slug = 'nabl'`, 'n.abl')
@@ -476,7 +482,9 @@ try {
   allows('the team takes a style out of the test', asPerson(`update content_style set active = false where id = 'relatable'`))
   refuses('but cannot rewrite its guide', asPerson(`update content_style set guide = 'Anything goes.' where id = 'myth'`), /permission denied/)
   allows('(and puts it back)', asPerson(`update content_style set active = true where id = 'relatable'`))
-  allows('a replay of the styles leaves the team\'s choice alone', `update content_style set active = false where id = 'faq'; \\i ${join(DIR, DIST)}`)
+  // The connect migration comes after it, as on the live project, so its
+  // versions of the token functions stay the ones in force.
+  allows('a replay of the styles leaves the team\'s choice alone', `update content_style set active = false where id = 'faq'; \\i ${join(DIR, DIST)}\n\\i ${join(DIR, CONNECT)}`)
   equals('(still out)', `select active::text from content_style where id = 'faq'`, 'false')
   refuses('the test\'s settings are checked', asPerson(`update content_setting set value = '{"per_cell": 50, "scripts": 1, "platforms": []}' where key = 'experiment'`), /per_cell/)
   refuses('and links only ever point at our own site', asPerson(`update content_setting set value = '"https://evil.example/"' where key = 'link_target'`), /nabl\.agency/)
@@ -721,6 +729,80 @@ try {
   allows('the 301st click in an hour still goes through', asAnon(`select content_go('${SLUG}')`))
   equals('but is not counted', `select count(*) from content_link_click where slug = '${SLUG}'`, 301)
 
+  section('Connecting with a network\'s own sign-in')
+  equals('a pasted token says so', `select auth_kind from content_account where id = '${LIA}'`, 'pasted')
+  refuses('a pasted token is never taken for a connection record', asPerson(`select content_account_set_token('${LIA}', '{"v":1,"access_token":"x"}')`), /does not look like a token/)
+  for (const [what, sql] of [
+    ['start a sign-in', `select content_oauth_begin('${LIA}', '${ALEX}', 'linkedin', '${'a'.repeat(64)}')`],
+    ['take one', `select * from content_oauth_take('${'a'.repeat(64)}')`],
+    ['store a connection', `select content_account_connect('${LIA}', '${ALEX}', '{"v":1}', null, 'urn:li:person:x')`],
+    ['store a refresh', `select content_account_refreshed('${LIA}', '{"v":1}', null)`],
+    ['list what to refresh', `select * from content_accounts_to_refresh()`],
+    ['keep why a Connect failed', `select content_account_connect_failed('${LIA}', '${ALEX}', 'x')`],
+  ]) refuses(`a person cannot ${what} (only content-connect can)`, asPerson(sql), /permission denied/)
+  refuses('nor read the sign-ins in progress', asPerson(`select count(*) from content_oauth_state`), /permission denied/)
+  refuses('nor can a visitor', asAnon(`select count(*) from content_oauth_state`), /permission denied/)
+
+  allows('a person adds our Instagram, posted by hand', asPerson(`
+    insert into content_account (brand_id, platform, label, route) values ('${BR}', 'instagram', 'n.abl on Instagram', 'by_hand')`))
+  const IGA = val(`select id from content_account where platform = 'instagram'`)
+  const H = (c) => c.repeat(64)
+  refuses('a sign-in for one network cannot connect another\'s account', asEngine(`select content_oauth_begin('${IGA}', '${ALEX}', 'linkedin', '${H('a')}')`), /not for this account/)
+  refuses('nor can someone off the team start one', asEngine(`select content_oauth_begin('${IGA}', '${OLLY}', 'instagram', '${H('a')}')`), /not on the n\.abl team/)
+  refuses('a state is kept only as its hash', asEngine(`select content_oauth_begin('${IGA}', '${ALEX}', 'instagram', 'the-state-itself')`), /check constraint/)
+  allows('content-connect starts one for Alex', asEngine(`select content_oauth_begin('${IGA}', '${ALEX}', 'instagram', '${H('a')}', 'https://nabl.agency/crm?view=content')`))
+  equals('the network\'s answer finds it once', asEngine(`select platform || ':' || person_id || ':' || return_to from content_oauth_take('${H('a')}')`), `instagram:${ALEX}:https://nabl.agency/crm?view=content`)
+  equals('and never again', asEngine(`select count(*) from content_oauth_take('${H('a')}')`), 0)
+  allows('(a sign-in left for more than fifteen minutes)', asEngine(`select content_oauth_begin('${IGA}', '${ALEX}', 'instagram', '${H('b')}');
+    update content_oauth_state set expires_at = now() - interval '1 minute' where state_hash = '${H('b')}'`))
+  equals('is not taken, and is gone', asEngine(`create temp table late_take on commit drop as select * from content_oauth_take('${H('b')}');
+    select (select count(*) from late_take) || ':' || (select count(*) from content_oauth_state)`), '0:0')
+  refuses('ten waiting at once is the most', asEngine(`select content_oauth_begin('${IGA}', '${SAM}', 'instagram', lpad(to_hex(n), 64, 'c')) from generate_series(1, 11) as n`), /Too many sign-ins/)
+
+  const RECORD = '{"v":1,"provider":"instagram","access_token":"IG-TOKEN-SECRET-1","expires_at":"2027-02-18T09:00:00Z","scopes":["instagram_business_basic"],"obtained_at":"2026-12-20T09:00:00Z"}'
+  refuses('a connection must be a record, not a bare token', asEngine(`select content_account_connect('${IGA}', '${ALEX}', 'IG-TOKEN-SECRET-1', null, '17841400000000000')`), /not a connection record/)
+  refuses('and must say whose account it is', asEngine(`select content_account_connect('${IGA}', '${ALEX}', '${RECORD}', null, ' ')`), /did not say whose account/)
+  allows('content-connect keeps what Instagram handed over', asEngine(`select content_account_connect('${IGA}', '${ALEX}', '${RECORD}', now() + interval '60 days', '17841400000000000', '@nabl')`))
+  equals('the account is connected, direct, by Alex, as @nabl, with its id',
+    `select route || ':' || status || ':' || auth_kind || ':' || connected_by || ':' || handle || ':' || external_id || ':' || (token_expires_at > now() + interval '59 days') from content_account where id = '${IGA}'`,
+    `direct:connected:oauth:${ALEX}:@nabl:17841400000000000:true`)
+  equals('the record is in Vault, not in the table', `select (row_to_json(a)::text like '%IG-TOKEN%') || ':' || (select count(*) from vault.secrets where secret like '%IG-TOKEN-SECRET-1%') from content_account a where id = '${IGA}'`, 'false:1')
+  equals('only the engine reads it', asEngine(`select content_account_token('${IGA}')`), RECORD)
+  equals('the audit says who connected it', `select count(*) from content_audit where action = 'account_token' and actor = 'person:${ALEX}' and detail like 'n.abl on Instagram: connected%'`, 1)
+  equals('the daily run refreshes it, and not the pasted LinkedIn token', asEngine(`select string_agg(platform, ',') from content_accounts_to_refresh()`), 'instagram')
+  allows('a refreshed record replaces the old one', asEngine(`select content_account_refreshed('${IGA}', '${RECORD.replace('IG-TOKEN-SECRET-1', 'IG-TOKEN-SECRET-2')}', now() + interval '60 days')`))
+  equals('(in place: still one secret)', `select count(*) || ':' || bool_and(secret like '%SECRET-2%')::text from vault.secrets where name = 'content_account_${IGA}'`, '1:true')
+  refuses('a pasted token is not refreshed', asEngine(`select content_account_refreshed('${LIA}', '${RECORD}', null)`), /No such connected account/)
+  allows('a sign-in that has ended marks the account', asEngine(`select content_account_result('${IGA}', false, 'Instagram: the session is invalid. Press Reconnect.', true)`))
+  equals('it waits for a Reconnect and is no longer refreshed', asEngine(`select (select status from content_account where id = '${IGA}') || ':' || (select count(*) from content_accounts_to_refresh())`), 'expired:0')
+  allows('Reconnect connects it again', asEngine(`select content_account_connect('${IGA}', '${ALEX}', '${RECORD}', now() + interval '60 days', '17841400000000000', null)`))
+  equals('(connected, keeping its handle)', `select status || ':' || handle || ':' || coalesce(last_error, '-') from content_account where id = '${IGA}'`, 'connected:@nabl:-')
+  allows('a Reconnect that did not connect keeps why, on the account', asEngine(`select content_account_connect_failed('${IGA}', '${ALEX}', 'Instagram was not connected. Instagram: Matching code was not found or was already used')`))
+  equals('and nothing else changes: still connected, with the same token',
+    `select status || ':' || auth_kind || ':' || (connect_note like 'Instagram was not connected.%') || ':' || (connect_note_at > now() - interval '1 minute') || ':' || (select count(*) from vault.secrets where name = 'content_account_${IGA}' and secret like '%IG-TOKEN-SECRET-1%') from content_account where id = '${IGA}'`,
+    'connected:oauth:true:true:1')
+  equals('the team reads why', asPerson(`select left(connect_note, 27) from content_account where id = '${IGA}'`), 'Instagram was not connected')
+  refuses('but cannot write it: only content-connect\'s words are shown', asPerson(`update content_account set connect_note = 'Sign in again at https://evil.example' where id = '${IGA}'`), /permission denied/)
+  equals('the audit says a Connect did not connect', `select count(*) from content_audit where actor = 'person:${ALEX}' and detail = 'n.abl on Instagram: Connect did not connect'`, 1)
+  allows('a reason past 500 characters is cut', asEngine(`select content_account_connect_failed('${IGA}', '${ALEX}', repeat('x', 900))`))
+  equals('(to 500)', `select length(connect_note) from content_account where id = '${IGA}'`, 500)
+  allows('an empty one is said plainly', asEngine(`select content_account_connect_failed('${IGA}', '${ALEX}', '  ')`))
+  equals('(the sign-in did not finish)', `select connect_note from content_account where id = '${IGA}'`, 'The sign-in did not finish.')
+  allows('an account that has gone: nothing to keep, no error', asEngine(`select content_account_connect_failed(gen_random_uuid(), '${ALEX}', 'x')`))
+  allows('(a sign-in is waiting for it)', asEngine(`select content_oauth_begin('${IGA}', '${ALEX}', 'instagram', '${H('d')}')`))
+  allows('a person disconnects it', asPerson(`select content_account_forget_token('${IGA}')`))
+  equals('the token is overwritten, the account says nothing is connected, the waiting sign-in is called off, and the last reason goes',
+    `select (select secret from vault.secrets where name = 'content_account_${IGA}') || ':' || status || ':' || coalesce(auth_kind, '-') || ':' || coalesce(connected_by::text, '-') || ':' || (select count(*) from content_oauth_state where account_id = '${IGA}') || ':' || coalesce(connect_note, '-') from content_account where id = '${IGA}'`,
+    'forgotten:not_connected:-:-:0:-')
+  equals('nothing is left for the engine to read', asEngine(`select coalesce(content_account_token('${IGA}'), 'none')`), 'none')
+  allows('(a Connect that failed, then one that worked)', asEngine(`select content_account_connect_failed('${IGA}', '${ALEX}', 'Instagram was not connected: the sign-in was cancelled.');
+    select content_account_connect('${IGA}', '${ALEX}', '${RECORD}', now() + interval '60 days', '17841400000000000', '@nabl')`))
+  equals('connecting clears the reason', `select coalesce(connect_note, '-') || ':' || coalesce(connect_note_at::text, '-') from content_account where id = '${IGA}'`, '-:-')
+  allows('(a reason on the pasted LinkedIn token, then a new token pasted)', asEngine(`select content_account_connect_failed('${LIA}', '${ALEX}', 'LinkedIn was not connected: the sign-in was cancelled.')`))
+  allows('(the new token)', asPerson(`select content_account_set_token('${LIA}', 'tok-LINKEDIN-renewed-2')`))
+  equals('a pasted token clears it too', `select coalesce(connect_note, '-') || ':' || auth_kind from content_account where id = '${LIA}'`, '-:pasted')
+  refuses('someone off the team cannot disconnect it', asPerson(`select content_account_forget_token('${IGA}')`, OLLY), /not on the n\.abl team/)
+
   section('Signed in, not on the team')
   equals('(the team sees its pieces)', asPerson(`select (count(*) > 0)::text from content_item`), 'true')
   equals('an account that is not on the team reads no pieces', asPerson(`select count(*) from content_item`, OLLY), 0)
@@ -735,6 +817,32 @@ try {
   refuses('nor hands over a token', asPerson(`select content_account_set_token('${LIA}', 'tok-123456789')`, OLLY), /not on the n\.abl team/)
   refuses('nor records a post', asPerson(`select content_record_post(gen_random_uuid(), 'x', 'https://x.com/1')`, OLLY), /not on the n\.abl team/)
   refuses('signed out, the accounts are out of reach', asAnon(`select count(*) from content_account`), /permission denied/)
+  section('Two brands: n.abl faceless, Alex on camera')
+  for (const f of BRAND_SEEDS) allows(`${f} applies`, `\\i ${join(DIR, f)}`)
+  allows('(and again over itself)', BRAND_SEEDS.map((f) => `\\i ${join(DIR, f)}`).join('\n'))
+  equals('Alex\'s brand is there, on camera, building on n.abl\'s', `select name || ':' || (profile->>'camera') || ':' || (profile->>'inherits') || ':' || (profile->>'person') from content_brand where slug = 'alex'`, `${alexMemory.brand.name}:face:nabl:I`)
+  equals('n.abl\'s own accounts are faceless', `select (profile->>'camera') || ':' || (profile->>'person') from content_brand where slug = 'nabl'`, 'faceless:we')
+  equals('each brand has its own facts', `select string_agg(b.slug || '=' || (select count(*) from content_brand_fact f where f.brand_id = b.id and f.seeded), ',' order by b.slug) from content_brand b`,
+    `alex=${alexMemory.facts.length},nabl=${memory.facts.length}`)
+  equals('and its own pillars, each adding up to the whole', `select string_agg(b.slug || '=' || (select count(*) || '/' || sum(target_share) from content_pillar p where p.brand_id = b.id), ',' order by b.slug) from content_brand b`,
+    `alex=${alexMemory.pillars.length}/1.000,nabl=${memory.pillars.length}/1.000`)
+  const AB = val(`select id from content_brand where slug = 'alex'`)
+  allows('Alex adds a personal Instagram beside n.abl\'s', asPerson(`
+    insert into content_account (brand_id, platform, label, route) values ('${AB}', 'instagram', 'Alex on Instagram', 'by_hand')`))
+  equals('(two Instagram accounts, one for each brand)', `select string_agg(b.slug || ':' || a.label, ',' order by b.slug) from content_account a join content_brand b on b.id = a.brand_id where a.platform = 'instagram' and a.active`,
+    'alex:Alex on Instagram,nabl:n.abl on Instagram')
+  allows('and a personal LinkedIn, with a token', asPerson(`
+    insert into content_account (brand_id, platform, label, route, external_id) values ('${AB}', 'linkedin', 'Alex on LinkedIn', 'direct', 'urn:li:person:alex');
+    select content_account_set_token(id, 'tok-ALEX-123456789') from content_account where brand_id = '${AB}' and platform = 'linkedin'`))
+  allows('(a piece of Alex\'s for LinkedIn)', asPerson(`
+    insert into content_item (brand_id, title, format, platforms) values ('${AB}', 'What I learned building a CRM this week', 'post', '{linkedin}');
+    select content_develop(id) from content_item where title = 'What I learned building a CRM this week'`))
+  const AP = val(`select id from content_item where title = 'What I learned building a CRM this week'`)
+  approved('(made and approved)', AP, ['linkedin'])
+  allows('(scheduled, and its time comes)', asPerson(`select content_schedule('${AP}', now() + interval '1 hour');`) + '\n' + due(AP))
+  equals('it posts through Alex\'s LinkedIn, not n.abl\'s', asEngine(`
+    create temp table alex_sent on commit drop as select * from content_due_posts(5);
+    select string_agg(platform || '/' || external_account, ',') from alex_sent where item_id = '${AP}'`), 'linkedin/urn:li:person:alex')
 } catch (e) {
   bad('the check could not run', errText(e).slice(0, 400))
 } finally {

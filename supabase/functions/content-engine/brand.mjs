@@ -122,3 +122,23 @@ export function rulesFrom(facts) {
     notOffered: approved.filter((f) => f.kind === 'not_offered'),
   }
 }
+
+/* ---------- a brand that builds on another ----------
+   Alex's own accounts (slug alex) inherit n.abl's memory: what n.abl does
+   and does not do, its approved claims, its rules and words. So the claims
+   check holds Alex's posts to the same evidence, and nothing has to be kept in
+   step by hand. The worked example comes too: its figures are the only
+   ones a post may use besides the claims, and they are as true on Alex's
+   account as on n.abl's. Two kinds stay with their own brand: n.abl's visual
+   facts (its faceless graphics) and its campaigns. A fact with the same key
+   in the child replaces the parent's, which is how Alex's "I, me, my"
+   replaces n.abl's "we". */
+export const NOT_INHERITED = new Set(['visual', 'campaign'])
+
+export function inheritFacts(own = [], parent = []) {
+  const mine = new Set(own.map((f) => f.key))
+  const borrowed = parent
+    .filter((f) => !NOT_INHERITED.has(f.kind) && !mine.has(f.key))
+    .map((f) => ({ ...f, inherited: true }))
+  return [...own, ...borrowed]
+}

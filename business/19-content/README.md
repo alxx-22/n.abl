@@ -398,7 +398,9 @@ settling on any, so the engine starts wide.
   network, through Buffer, or by hand) and the steps to connect it. A token
   is stored in Vault, readable only by the engine; no table holds one and
   no password is ever asked for. LinkedIn's tokens last 60 days; enter the
-  expiry date with the token and the page shows it.
+  expiry date with the token and the page shows it. Since 20 December most
+  networks connect with their own sign-in instead (see "Connecting
+  accounts", below); a pasted token is still offered under "Other ways".
 - **Tracked links:** each piece gets a short link per platform,
   `nabl.agency/go/<slug>`, which the site's Worker sends on with the utm
   tags added. A click is counted with its time, the site it came from and a
@@ -416,6 +418,104 @@ the engine's `styles`, `experiments`, `publish` and `posting` modules,
 **LinkedIn messages to people** are not content and are not automated:
 see `business/07-crm/linkedin-messaging-assessment-2026-12.md`. LinkedIn is
 never scraped.
+
+### Two brands, as built (20 December)
+
+Alex asked for two sets of accounts: n.abl's own, faceless, and Alex's own,
+on camera.
+
+- **n.abl** (`brand-memory.json`): posts as "we", and nobody appears on
+  camera. Videos are screen recordings, text on screen or motion graphics
+  with a voiceover; carousels and posts use graphics and screenshots.
+- **Alex** (`brand-memory-alex.json`): Alex's own accounts. Posts as "I",
+  organic, with Alex on camera, real photos and photo slideshows. It builds
+  on n.abl's memory: what n.abl does and does not do, the approved claims,
+  the rules and the words. So a post on Alex's account is held to the same
+  evidence. n.abl's visual facts and campaigns stay with n.abl. It has six
+  pillars of its own.
+- **The switch** at the top of the Content tab: each brand has its own
+  pieces, pillars, ideas, test and accounts. The address carries
+  `?brand=alex`, so a reload stays on the same brand.
+- **Every agent is told who is on camera.** A brief for n.abl cannot ask
+  for a talking head. A carousel is graphics on n.abl and a photo slideshow
+  on Alex's, with each slide saying which photo to take.
+- **The test planner** uses the platforms a brand has accounts on, once it
+  has any.
+
+### Connecting accounts, as built (20 December)
+
+Each account connects with its network's own sign-in. Press **Connect** on
+Content, Accounts, sign in on the network's own page as the account you
+mean, agree, and you come back to the CRM connected. No password comes to
+the CRM. The token goes straight into Vault, and the page never sees it.
+**Disconnect** overwrites it. The `content-connect` function does this
+(`supabase/functions/content-connect/`):
+
+- **Sign-in check:** each sign-in carries a random state. Only its hash is
+  kept, it can be used once, and it lasts fifteen minutes.
+- **Token swap:** the network's code is swapped for tokens on the server.
+  The app's secret never reaches the browser.
+- **Refresh:** a daily run at 04:17 UTC refreshes the tokens that need it.
+  A token that won't refresh shows **Reconnect** on its account.
+- **When a sign-in fails:** the address the CRM comes back to carries only
+  a code (`connect_error=cancelled`, `failed` and so on) and the platform.
+  The CRM says each code in its own words, because anyone can send a link
+  to the CRM with words of their own in it. The reason, which can hold the
+  network's own words, is kept on the account (`connect_note`) and shown on
+  its card as "Last Connect, …". Only `content-connect` can write it, and
+  the next successful Connect or a Disconnect clears it.
+
+| Network | Connect button | How long it lasts | Notes |
+|---|---|---|---|
+| LinkedIn (your profile) | Yes | 60 days, then press Reconnect: self-serve apps get no refresh | Needs the products "Sign In with LinkedIn using OpenID Connect" and "Share on LinkedIn" |
+| Instagram | Yes | 60 days, refreshed by the daily run | A professional (creator or business) account. Each Connect signs in one account, so n.abl's and yours are separate |
+| Facebook page | Yes | A page token doesn't expire | Tick the page when Facebook asks. With several pages, put the page's id in first |
+| Threads | Yes | 60 days, refreshed | |
+| TikTok | Yes | Refreshed; the refresh token lasts a year | Posts privately until TikTok audits the app |
+| YouTube | Yes | Refreshed | Uploads privately until Google audits the project. While Google's consent screen is in Testing, a refresh token lasts 7 days |
+| Bluesky | No: an app password | Until revoked | Bluesky has no sign-in for apps like this one |
+| X | No: through Buffer | | X charges for its API |
+| LinkedIn page | No: through Buffer | | Posting as a page needs LinkedIn's approval |
+
+**Once per network:** make a developer app, register this redirect address
+with it, and put its id and secret in as function secrets:
+
+    https://rrkcoqopcqtowbyismcq.supabase.co/functions/v1/content-connect/callback
+
+| Network | Function secrets | Where the app is made |
+|---|---|---|
+| LinkedIn | `LINKEDIN_CLIENT_ID`, `LINKEDIN_CLIENT_SECRET` | linkedin.com/developers |
+| Instagram | `INSTAGRAM_APP_ID`, `INSTAGRAM_APP_SECRET` | A Meta app with "Instagram API with Instagram Login" (the Instagram app id and secret, not the Meta app's) |
+| Facebook page | `META_APP_ID`, `META_APP_SECRET` | The same Meta app, with Facebook Login |
+| Threads | `THREADS_APP_ID`, `THREADS_APP_SECRET` | The Meta app's Threads use case (its own id and secret) |
+| TikTok | `TIKTOK_CLIENT_KEY`, `TIKTOK_CLIENT_SECRET` | developers.tiktok.com, Login Kit and Content Posting API |
+| YouTube | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Google Cloud: a web OAuth client, with the YouTube Data API on |
+
+Two secrets are optional:
+
+- **`META_GRAPH_VERSION`:** the default is `v27.0`. A Meta app can only call
+  versions current when it was made, or later.
+- **`META_LOGIN_CONFIG_ID`:** a "Facebook Login for Business" configuration,
+  used in place of the scope list. Use it if Facebook's dialog refuses the
+  scopes. Meta's Pages getting-started page names a
+  `pages_manage_read_engagement` that its permissions reference does not
+  list. The button asks for `pages_show_list`, `pages_manage_posts` and
+  `pages_read_engagement`, as the reference has them.
+
+A network without its pair shows "not set up yet" and names the two
+secrets.
+
+**One app serves both brands.** An app is per network, not per account:
+connecting n.abl's Instagram and then yours is two Connects on the same
+app, each signed in as a different account. If the network signs you in as
+the wrong one, switch account on its page first.
+
+**Development mode:** while an app is in development or testing mode, only
+accounts with a role on it can connect. Add your own accounts as testers:
+Meta's app roles, TikTok's sandbox, Google's test users.
+`CONNECT-APPS-PROMPT.md` is a prompt for Claude in Chrome that makes the apps
+with you. It never reads or types a secret: you copy each one into Supabase
+yourself.
 
 ### Acceptance tests from the brief
 
@@ -437,31 +537,47 @@ Nothing below has been done. Each step needs Alex's go-ahead.
 1. **Apply the migrations** to `rrkcoqopcqtowbyismcq`, in order:
    `202612152000_team_only.sql` (the content tables use its `is_team()`),
    `202612161200_content_engine.sql`,
-   `202612162208_content_brand_21ef1348.sql`, then
-   `202612191300_content_distribution.sql`. The second creates the
-   `content_` tables and functions, a Vault secret for the scheduled run,
-   and a `pg_cron` job that calls the function every five minutes only
-   when a step is due. The fourth adds styles, accounts, posts, numbers and
-   links. They touch nothing outside `content_`, apart from reading
-   outreach's model registry and ledger.
+   `202612162208_content_brand_21ef1348.sql`,
+   `202612191300_content_distribution.sql`,
+   `202612201830_content_connect.sql`,
+   `202612201853_content_brand_alex_27c4d8bd.sql`, then
+   `202612201854_content_brand_29da01cd.sql`. What each one does:
+   - **content_engine:** creates the `content_` tables and functions, a
+     Vault secret for the scheduled run, and a `pg_cron` job that calls the
+     function every five minutes, only when a step is due.
+   - **content_distribution:** adds styles, accounts, posts, numbers and
+     links.
+   - **content_connect:** adds the sign-ins under way and the daily token
+     refresh.
+   - **The last two:** load Alex's brand, and n.abl's faceless rules.
+
+   They touch nothing outside `content_`, apart from reading outreach's
+   model registry and ledger.
 2. **Deploy the function** `content-engine` with JWT verification off (it
    checks the caller itself: a signed-in team member, or the scheduled run's
    secret): `node scripts/bundle-edge.mjs content-engine`, then deploy the
    bundle. It uses `GEMINI_API_KEY`, which outreach already has. For X and
    the LinkedIn page through Buffer it also needs `BUFFER_API_KEY` (a
    personal key from Buffer's settings); `META_GRAPH_VERSION` is optional.
+   Then deploy `content-connect` the same way, also with JWT verification
+   off: `supabase functions deploy content-connect --no-verify-jwt`. The
+   network's sign-in sends the person's browser back to it with no session,
+   so it checks every caller itself: a team member's session to start a
+   sign-in, the one-use state on the way back, and the scheduled run's
+   secret to refresh.
 3. **The `/go/` links** go live with the Worker, which Cloudflare deploys
    when the branch is merged into `main`. Until the fourth migration is
    applied, a `/go/` link lands on the home page.
 4. **Try it:** in `/crm`, Content, New ideas, add one idea with a source page
    and "Develop it straight away". The piece should reach Waiting for you
    within a few minutes. Models and cost shows each call.
-5. **Connect the accounts** on Content, Accounts, one at a time, following
-   the steps the page gives for each network: LinkedIn (an app with "Share
-   on LinkedIn", a 60-day token), the Facebook page and Threads (a Meta
-   app; our own accounts work before app review), Bluesky (an app password
-   from Bluesky's settings, never the account password), and Buffer for X
-   and the LinkedIn page. Until an account is connected, its posts go out by
+5. **Make the developer apps** (once per network; see "Connecting
+   accounts" above, or hand `CONNECT-APPS-PROMPT.md` to Claude in Chrome)
+   and put their ids and secrets in as function secrets.
+6. **Connect the accounts:** on Content, Accounts, choose n.abl or Alex at
+   the top, then press Connect on each network and sign in as that brand's
+   account. Bluesky takes an app password, and X and the LinkedIn page go
+   through Buffer. Until an account is connected, its posts go out by
    hand.
-6. **Start the test:** approve and schedule the first round the planner
-   suggests. Verdicts appear once posts are three days old.
+7. **Start the test:** approve and schedule the first round the planner
+   suggests, on each brand. Verdicts appear once posts are three days old.

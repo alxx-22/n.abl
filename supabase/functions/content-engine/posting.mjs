@@ -54,7 +54,7 @@ export async function runPosting({ deadline }, { db, deps }) {
   if (left() > ASK_MS) {
     for (const p of (await db.metricsDue(10)) ?? []) {
       if (left() < ASK_MS) break
-      const token = p.route === 'direct' && p.account_id ? await db.accountToken(p.account_id) : null
+      const token = p.route === 'direct' && p.account_id ? tokenFrom(await db.accountToken(p.account_id)) : null
       const r = await readNumbers({ post: p, token, deps })
       if (r.ok) {
         await db.recordMetrics(p.post_id, r.numbers, p.route === 'buffer' ? 'buffer' : 'network')
@@ -67,8 +67,24 @@ export async function runPosting({ deadline }, { db, deps }) {
   return out
 }
 
+/* A direct account's secret in Vault is the token itself (a Bluesky app
+   password, or a token pasted on the Accounts page) or, for an account
+   connected with the network's own sign-in (content-connect), a JSON record
+   holding the access token beside its refresh token and expiry. Only the
+   access token goes on to the network. */
+export function tokenFrom(raw) {
+  if (typeof raw !== 'string' || !raw) return null
+  if (!raw.startsWith('{')) return raw
+  try {
+    const v = JSON.parse(raw)
+    return typeof v?.access_token === 'string' && v.access_token ? v.access_token : null
+  } catch {
+    return null
+  }
+}
+
 async function sendOne(post, { db, deps }) {
-  const token = post.route === 'direct' && post.account_id ? await db.accountToken(post.account_id) : null
+  const token = post.route === 'direct' && post.account_id ? tokenFrom(await db.accountToken(post.account_id)) : null
   const link = post.link_slug ? `${LINK_BASE}${post.link_slug}` : null
   const r = await publish({ post: { ...post, link }, token, deps })
   const said = { post: post.post_id, platform: post.platform, route: post.route }
