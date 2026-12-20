@@ -103,8 +103,9 @@ is the only WhatsApp in it.
 3. Function secrets: `INTAKE_SECRET` (make up 32+ random characters),
    `BOOKING_SECRET` (the one you set in Cal.com), and for confirmations
    `MAIL_API_KEY`, `MAIL_FROM`, `BOOKING_URL`, `WHATSAPP_NUMBER`.
-4. The Worker: `wrangler secret put INTAKE_SECRET` with the same value, then
-   deploy.
+4. The Worker: `wrangler secret put INTAKE_SECRET` with the same value (or
+   add it in Cloudflare's dashboard). The Worker's code deploys when the
+   branch is merged into `main`.
 5. Cloudflare: turn on Email Routing for a subdomain (for example
    `in.nabl.agency`) and send one address on it to the Worker. IONOS: forward
    a copy of hello@ to that address, keeping the original.

@@ -450,7 +450,9 @@ Nothing below has been done. Each step needs Alex's go-ahead.
    bundle. It uses `GEMINI_API_KEY`, which outreach already has. For X and
    the LinkedIn page through Buffer it also needs `BUFFER_API_KEY` (a
    personal key from Buffer's settings); `META_GRAPH_VERSION` is optional.
-3. **Deploy the Worker** for the `/go/` links (`wrangler deploy`).
+3. **The `/go/` links** go live with the Worker, which Cloudflare deploys
+   when the branch is merged into `main`. Until the fourth migration is
+   applied, a `/go/` link lands on the home page.
 4. **Try it:** in `/crm`, Content, New ideas, add one idea with a source page
    and "Develop it straight away". The piece should reach Waiting for you
    within a few minutes. Models and cost shows each call.
