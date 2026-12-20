@@ -34,6 +34,7 @@
     "test:content-schema": "node scripts/check-content-schema.mjs",
     "test:team-only": "node scripts/check-team-only.mjs",
     "test:summarise": "node scripts/check-crm-summarise.mjs",
+    "test:engagement": "node scripts/check-engagement.mjs",
     "test:inbound": "node scripts/check-inbound.mjs && node scripts/check-inbox-view.mjs && node scripts/check-worker-email.mjs",
     "test:inbound-schema": "node scripts/check-inbound-schema.mjs",
     "content:brand": "node scripts/build-content-brand.mjs",

@@ -13,7 +13,8 @@
 
 import { chromium } from 'playwright'
 import { installMock, makeDb } from './mock-supabase.mjs'
-import { withoutDistribution, vaultOf } from './mock-content.mjs'
+import { withoutDistribution, vaultOf, contentView } from './mock-content.mjs'
+import { windowOf, posts as postFigures } from '../src/lib/engagement.js'
 
 const BASE = process.argv[2] || 'http://localhost:4173'
 const PASSWORD = 'correct-horse'
@@ -854,6 +855,167 @@ async function run() {
       JSON.stringify(db.content_setting.find((r) => r.key === 'outreach_reserve')))
 
     check('nothing on the Content tab publishes', !log.some((l) => /publish|post_to|linkedin\.com\/v2|graph\.facebook/i.test(l) && !/content_mark_published/.test(l)))
+    check('no runtime errors', errors.length === 0, errors[0])
+    await page.close()
+  }
+
+  /* ---------------- REPORTS: OUTREACH AND ENGAGEMENT ----------------
+     The figures at the top of Reports, from the send log, the stage
+     history, the suppression list, the inbox and the content tables. What
+     matters: each counts what it says over the window it says; a click lands
+     on exactly the leads it counted; and a source that is not there yet
+     (the inbox, the content tables) hides its own figures and says so,
+     rather than showing noughts that look like a bad month. */
+  {
+    const DAY = 86_400_000
+    const ago = (d) => new Date(Date.now() - d * DAY).toISOString()
+    const db = makeDb()
+    const lead = (id, company, status) => ({ ...db.sales_leads[0], id, company, website: `${id}.example`, status })
+    db.sales_leads.push(lead('lead-2', 'Shah & Co Accountants', 'Contacted'), lead('lead-3', 'Ortiz Lettings', 'Meeting Scheduled'),
+      lead('lead-4', 'Kestrel Print', 'Replied'), lead('lead-5', 'Harbour Dental', 'Contacted'))
+    const send = (id, lead_id, channel, days) => ({ id, lead_id, contact_id: null, channel, recipient: `${id}@example.com`, subject: null, body_hash: null,
+      opt_out_included: true, sender_identity: 'n.abl <hello@nabl.agency>', approved_by: null, approved_at: ago(days), sent_at: ago(days),
+      send_provider: 'mail client', outcome: 'sent' })
+    db.marketing_sends.push(
+      send('s1', 'lead-1', 'email', 12), send('s2', 'lead-1', 'email', 5), send('s3', 'lead-2', 'email', 9),
+      send('s4', 'lead-3', 'phone', 6), send('s5', 'lead-4', 'post', 20), send('s6', 'lead-5', 'email', 3),
+      send('s0', 'lead-2', 'email', 40))
+    const event = (id, lead_id, to_status, days) => ({ id, lead_id, actor_id: null, from_status: 'Contacted', to_status, created_at: ago(days) })
+    db.sales_pipeline_events.push(event('e1', 'lead-1', 'Meeting Scheduled', 1), event('e2', 'lead-4', 'Replied', 15), event('e3', 'lead-3', 'Meeting Scheduled', 2))
+    const stop = (id, reason, source_lead_id, days) => ({ id, channel: 'email', identifier: `${id}@example.com`, scope: 'address', reason, source_lead_id,
+      source_company: null, evidence: null, suppressed_at: ago(days), suppressed_by: null })
+    db.marketing_suppression.push(stop('x1', 'opt_out_link', 'lead-2', 4), stop('x2', 'hard_bounce', null, 10), stop('x3', 'tps_ctps', 'lead-5', 3))
+    const base = db.inbound_message[0]
+    db.inbound_message.push(
+      { ...base, id: 'in-r3', channel: 'email', external_id: '<r3@ortiz.example>', received_at: ago(5), kind: 'reply', tier: 'warm', lead_id: 'lead-3', status: 'done', meta: {} },
+      { ...base, id: 'in-a5', channel: 'email', external_id: '<a5@harbour.example>', received_at: ago(2.5), kind: 'auto_reply', tier: 'not_a_lead', lead_id: 'lead-5', status: 'ignored', meta: {} },
+      { ...base, id: 'in-b1', channel: 'booking', external_id: 'cal:b1', received_at: ago(2), kind: 'booking', tier: 'hot', lead_id: null, status: 'done', meta: {} },
+      { ...base, id: 'in-o3', channel: 'form', external_id: 'form:o3', received_at: ago(4), kind: 'enquiry', tier: 'warm', lead_id: 'lead-3', status: 'done',
+        meta: { page: '/', utm: { utm_source: 'linkedin', utm_medium: 'social', utm_campaign: 'c0010', utm_content: 'story' } } })
+
+    const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } })
+    const errors = []
+    page.on('pageerror', (e) => errors.push(e.message))
+    await installMock(page, { db, password: PASSWORD })
+    results.push('\nREPORTS: OUTREACH AND ENGAGEMENT')
+    await page.goto(`${BASE}/team`, { waitUntil: 'networkidle' })
+    await page.fill('input[type=email]', 'alex@nabl.agency')
+    await page.fill('input[type=password]', PASSWORD)
+    await page.click('button.btn--accent')
+    await page.waitForTimeout(1800)
+    await page.goto(`${BASE}/crm`, { waitUntil: 'networkidle' })
+    await page.waitForTimeout(1200)
+
+    const toView = async (name) => {
+      await page.evaluate((n) => [...document.querySelectorAll('.crm-nav .crm-view')].find((x) => x.textContent.trim().startsWith(n))?.click(), name)
+      await page.waitForTimeout(900)
+    }
+    const tiles = () => page.$$eval('.crm-eng .crm-kpi', (ts) => Object.fromEntries(ts.map((t) => [
+      t.querySelector('.crm-kpi__label')?.textContent.trim(),
+      { n: t.querySelector('.crm-kpi__n')?.textContent.trim(), note: t.querySelector('.crm-kpi__note')?.textContent.trim(),
+        vs: t.querySelector('.crm-kpi__vs')?.textContent.trim() || '', on: !t.disabled, tone: t.className }])))
+    const part = (label) => page.evaluate((l) => document.querySelector(`.crm-eng__part[aria-label="${l}"]`)?.innerText || '', label)
+
+    await toView('Reports')
+    let t = await tiles()
+    check('Reports opens on outreach and engagement, five figures across', Object.keys(t).length === 5, Object.keys(t).join(', '))
+    check('messages sent in 30 days, follow-ups included, split by channel',
+      t['Messages sent']?.n === '6' && t['Messages sent'].note === 'to 5 leads: 4 by email, 1 by phone, 1 by post', JSON.stringify(t['Messages sent']))
+    check('against the 30 days before', t['Messages sent']?.vs === '5 more than the 30 days before', t['Messages sent']?.vs)
+    check('replies: three of the five written to, not an out-of-office', t.Replied?.n === '3' && t.Replied.note === 'of the 5 leads written to', JSON.stringify(t.Replied))
+    check('and no rate over five leads', !/%/.test(t.Replied?.n || ''))
+    check('meetings, a booking from someone new among them', t['Meetings booked']?.n === '3' && t['Meetings booked'].note === '2 with a lead, 1 from someone new',
+      JSON.stringify(t['Meetings booked']))
+    check('enquiries by how warm, and the one still waiting, marked as needing you',
+      t.Enquiries?.n === '4' && t.Enquiries.note === '2 hot, 1 warm, 1 cold; 1 waiting' && /crm-kpi--ember/.test(t.Enquiries.tone), JSON.stringify(t.Enquiries))
+    check('stops by reason, with TPS screening left out', t['Asked to stop']?.n === '2' && t['Asked to stop'].note === '1 asked, 1 bounced, 0 complained',
+      JSON.stringify(t['Asked to stop']))
+
+    const ways = await part('Which way works')
+    check('which way works: of those first written to each way, how many answered',
+      /1\s*Email\s*of 3 leads first written to this way/.test(ways) && /1\s*Phone\s*of 1 lead first/.test(ways) && /1\s*Post\s*of 1 lead first/.test(ways), ways)
+    const came = await part('Where enquiries came from')
+    check('where enquiries came from, by route', /3\s*The website form/.test(came) && /1\s*The booking page/.test(came), came)
+    check('the ones that came through our posts, by platform', /From our posts: 2 \(LinkedIn \(Alex\) 2\)/.test(came), came)
+    check('and what the sorting set aside so nobody read it first', /3 messages set aside by the sorting as not leads, 1 of them spam/.test(came), came)
+
+    const expected = postFigures({
+      items: db.content_item, posts: db.content_post, numbers: contentView(db, 'content_post_numbers'),
+      clicks: db.content_link_click, inbound: db.inbound_message, events: db.sales_pipeline_events,
+    }, windowOf(30))
+    const path = await page.$$eval('.crm-steps li', (ls) => ls.map((l) => Number(l.querySelector('.crm-steps__n')?.textContent)))
+    check('the posts, from going out to meetings, as the arithmetic has it',
+      JSON.stringify(path) === JSON.stringify([expected.path.posts, expected.path.clicks, expected.path.enquiries, expected.path.meetings]),
+      `${path.join(' > ')} against ${JSON.stringify(expected.path)}`)
+    check('with an enquiry and a meeting from a post among them', expected.path.enquiries === 2 && expected.path.meetings === 1, JSON.stringify(expected.path))
+    const tops = await page.$$eval('.crm-steps li', (ls) => ls.map((l) => Math.round(l.getBoundingClientRect().top)))
+    check('in one row, left to right', tops.length === 4 && tops.every((y) => Math.abs(y - tops[0]) < 2), tops.join(', '))
+    check('one meeting is "1 meeting", not "1 meetings"',
+      await page.evaluate(() => [...document.querySelectorAll('.crm-steps__label')].map((l) => l.textContent).at(-1)) === 'meeting')
+    const posted = await part('What the posts did')
+    check('the best post is named, with its clicks through', expected.best && posted.includes(`Best: ${expected.best.title}`), posted.slice(0, 300))
+    check('the reactions on them, without the noughts', !/\b0 (saves|shares|comments)\b/.test(posted) && new RegExp(`${expected.totals.reactions} reactions`).test(posted), posted.slice(0, 300))
+    check('link previews and checkers are left out, and it says so', /from link previews and checkers left out/.test(posted) === expected.clicks.checkers > 0)
+
+    // A count lands on exactly the leads it counted.
+    await page.locator('.crm-eng .crm-kpi', { hasText: 'Replied' }).click()
+    await page.waitForTimeout(900)
+    const rows = await page.$$eval('table.crm-tbl tbody tr.lead-row', (rs) => rs.map((r) => r.innerText))
+    const names = ['Wayne Logistics', 'Ortiz Lettings', 'Kestrel Print']
+    check('clicking Replied opens exactly the three who replied',
+      rows.length === 3 && names.every((n) => rows.some((r) => r.includes(n))), `${rows.length}: ${rows.map((r) => r.split('\n')[0]).join(', ')}`)
+    const chip = await page.evaluate(() => document.querySelector('.crm-focus')?.textContent || '')
+    check('under a chip naming the window', /Replied in the last 30 days/.test(chip), chip)
+
+    await toView('Reports')
+    await page.locator('.crm-eng__window .ol-chip', { hasText: '7 days' }).click()
+    await page.waitForTimeout(1200)
+    t = await tiles()
+    check('7 days counts the last 7 days, against the 7 before',
+      t['Messages sent']?.n === '3' && t['Messages sent'].vs === '1 more than the 7 days before', JSON.stringify(t['Messages sent']))
+    check('and the picked window says it is picked',
+      await page.evaluate(() => [...document.querySelectorAll('.crm-eng__window .ol-chip')].find((b) => b.textContent.trim() === '7 days')?.getAttribute('aria-pressed')) === 'true')
+
+    await page.locator('.crm-eng .crm-kpi', { hasText: 'Enquiries' }).click()
+    await page.waitForTimeout(900)
+    const on = await page.evaluate(() => document.querySelector('.crm-view--on')?.textContent?.trim() || '')
+    check('clicking Enquiries opens the inbox, where they are handled', /^Inbox/.test(on), on)
+    check('no runtime errors', errors.length === 0, errors[0])
+    await page.close()
+  }
+
+  /* The same figures on a database without the inbox or the posting tables,
+     as the live one is until their migrations are applied, and with more
+     sends than one answer from the database holds. */
+  {
+    const db = withoutDistribution(makeDb())
+    delete db.inbound_message
+    const when = new Date(Date.now() - 86_400_000).toISOString()
+    for (let k = 0; k < 1205; k++) {
+      db.marketing_sends.push({ id: `bulk-${String(k).padStart(5, '0')}`, lead_id: null, contact_id: null, channel: 'email', recipient: `r${k}@example.com`,
+        subject: null, body_hash: null, opt_out_included: true, sender_identity: 'n.abl <hello@nabl.agency>', approved_by: null,
+        approved_at: when, sent_at: when, send_provider: 'mail client', outcome: 'sent' })
+    }
+    const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } })
+    const errors = []
+    page.on('pageerror', (e) => errors.push(e.message))
+    await installMock(page, { db, password: PASSWORD })
+    await page.goto(`${BASE}/team`, { waitUntil: 'networkidle' })
+    await page.fill('input[type=email]', 'alex@nabl.agency')
+    await page.fill('input[type=password]', PASSWORD)
+    await page.click('button.btn--accent')
+    await page.waitForTimeout(1800)
+    await page.goto(`${BASE}/crm`, { waitUntil: 'networkidle' })
+    await page.waitForTimeout(1200)
+    await page.evaluate(() => [...document.querySelectorAll('.crm-nav .crm-view')].find((x) => x.textContent.trim().startsWith('Reports'))?.click())
+    await page.waitForTimeout(1500)
+    const sent = await page.evaluate(() => [...document.querySelectorAll('.crm-eng .crm-kpi')].find((x) => x.textContent.includes('Messages sent'))?.querySelector('.crm-kpi__n')?.textContent.trim())
+    check('every send is counted, past the 1,000 one answer holds', sent === '1205', sent)
+    const text = await page.evaluate(() => document.querySelector('.crm-eng')?.innerText || '')
+    check('without the inbox, enquiries say it is off rather than nought', /Enquiries\s*Off\s*the inbox is not switched on yet/.test(text), text.slice(0, 400))
+    check('and replies say they come from the stage history', /replies come from moves to Replied alone/.test(text))
+    check('without the posting tables, the posts say when they will appear', /Post figures appear once the content tables are switched on/.test(text))
+    check('neither shows as an error', !/could not be loaded|Some figures are missing/.test(text), text.slice(-300))
     check('no runtime errors', errors.length === 0, errors[0])
     await page.close()
   }

@@ -356,6 +356,41 @@
 }
 .crm-insights > .crm-ins__block .crm-hint { margin: var(--s-3) 0 0; }
 
+/* ---------- Reports: outreach and engagement ----------
+   The tiles sit on the page, as Home's do, rather than on a card of their
+   own; the three parts under them are the cards. */
+.crm-insights > .crm-eng { padding: 0; background: none; border: 0; border-radius: 0; display: grid; gap: var(--s-4); }
+.crm-eng__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s-3); }
+.crm-eng__head .crm-ins__h { margin: 0; }
+.crm-eng__body { display: grid; gap: var(--s-4); transition: opacity .2s ease; }
+.crm-eng__body.is-loading { opacity: .55; }
+/* Five tiles: as many to a row as fit, rather than four and one left over. */
+.crm-kpis--fit { grid-template-columns: repeat(auto-fit, minmax(min(100%, 10.5rem), 1fr)); }
+@media (min-width: 900px) { .crm-kpis--fit { grid-template-columns: repeat(auto-fit, minmax(10.5rem, 1fr)); } }
+.crm-kpi__vs { font-size: var(--t-xs); color: var(--cream-600); }
+.crm-eng__grid { display: grid; gap: var(--s-4); grid-template-columns: minmax(0, 1fr); align-items: start; }
+@media (min-width: 1100px) { .crm-eng__grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.crm-eng__part {
+  min-width: 0;
+  padding: var(--s-4) var(--s-5) var(--s-5);
+  background: var(--crm-surface-fill);
+  border: 1px solid var(--crm-edge);
+  border-radius: 16px;
+}
+.crm-eng__h { margin: 0 0 var(--s-3); font-size: var(--t-sm); font-weight: 500; color: var(--cream-200); }
+.crm-eng__line { margin: var(--s-3) 0 0; font-size: var(--t-sm); color: var(--cream-300); }
+.crm-eng__line b { font-weight: 500; color: var(--cream-100); }
+.crm-eng__line.dim { color: var(--cream-600); }
+.crm-eng__actions { display: flex; flex-wrap: wrap; gap: var(--s-2); margin-top: var(--s-4); }
+/* Posts to meetings, left to right, each step after a drawn arrow. Not
+   .crm-path: that is the lead record's stage path. */
+.crm-steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--s-2); }
+.crm-steps li { position: relative; display: grid; gap: 2px; align-content: start; padding-left: var(--s-5); }
+.crm-steps li:first-child { padding-left: 0; }
+.crm-steps__to { position: absolute; left: 0; top: .6rem; display: flex; color: var(--cream-600); }
+.crm-steps__n { font-size: 1.6rem; font-weight: 100; line-height: 1.1; font-variant-numeric: tabular-nums; color: var(--cream-100); }
+.crm-steps__label { font-size: var(--t-xs); color: var(--cream-400); }
+
 /* ---------- summaries: a model's reading, marked in ice ---------- */
 .crm-sum {
   border-color: rgba(var(--ice-rgb), 0.3);

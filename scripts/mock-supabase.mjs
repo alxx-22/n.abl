@@ -242,6 +242,20 @@ function applyFilters(rows, url) {
   return out
 }
 
+/* A read's page, as Supabase serves it. .range() and .limit() arrive as
+   offset and limit, and no answer is ever longer than max_rows (1,000 by
+   default), asked for or not. Serving the whole table instead let code that
+   never pages pass here and undercount on the real database, and code that
+   does page could not be shown to fetch its second page. Reads only: a
+   PATCH or DELETE matches every row its filters name. */
+const MAX_ROWS = 1000
+function pageOf(rows, url) {
+  const qs = new URL(url).searchParams
+  const offset = Number(qs.get('offset') || 0)
+  const limit = qs.has('limit') ? Number(qs.get('limit')) : MAX_ROWS
+  return rows.slice(offset, offset + Math.min(limit, MAX_ROWS))
+}
+
 /**
  * Install the mock onto a Playwright page.
  * @param {import('playwright').Page} page
@@ -370,11 +384,20 @@ export async function installMock(page, opts = {}) {
        refusal a missing migration gives (see mock-content.mjs). */
     const view = method === 'GET' ? contentView(db, table) : null
     if (view) {
-      return route.fulfill({ status: 200, headers: CORS, contentType: 'application/json', body: JSON.stringify(shape(applyFilters(view, url))) })
+      return route.fulfill({ status: 200, headers: CORS, contentType: 'application/json', body: JSON.stringify(shape(pageOf(applyFilters(view, url), url))) })
     }
     const unread = method === 'GET' ? contentReadRefusal(db, table, url) : null
     if (unread) return route.fulfill({ status: unread.status, headers: CORS, contentType: 'application/json', body: JSON.stringify(unread.body) })
 
+    /* The inbox and the content tables arrive with their own migrations, and
+       a database without them answers as PostgREST does: 404, PGRST205.
+       An empty list instead would pass for "nothing there yet" and hide the
+       pages' handling of a migration that is not applied. Other unknown
+       names keep the old lenient answer. */
+    if (table && !db[table] && /^(content_|inbound_)/.test(table)) {
+      return route.fulfill({ status: 404, headers: CORS, contentType: 'application/json',
+        body: JSON.stringify({ code: 'PGRST205', details: null, hint: null, message: `Could not find the table 'public.${table}' in the schema cache` }) })
+    }
     if (!table || !db[table]) {
       return route.fulfill({ status: 200, headers: CORS, contentType: 'application/json',
         body: JSON.stringify(wantsObject ? null : []) })
@@ -388,7 +411,7 @@ export async function installMock(page, opts = {}) {
     }
 
     if (method === 'GET') {
-      const rows = applyFilters(db[table], url)
+      const rows = pageOf(applyFilters(db[table], url), url)
       return route.fulfill({ status: 200, headers: CORS, contentType: 'application/json',
         body: JSON.stringify(shape(rows)) })
     }

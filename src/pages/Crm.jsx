@@ -15,6 +15,7 @@ import SendDemo from '../components/SendDemo.jsx'
 import ContentView from '../components/ContentView.jsx'
 import DemosView from '../components/DemosView.jsx'
 import Inbox from '../components/crm/Inbox.jsx'
+import Engagement from '../components/crm/Engagement.jsx'
 import { SignIn, Dashboard as TeamSpace } from './Team.jsx'
 import {
   Logo, Field, Badge, EdgeCard, Reveal, ConfirmModal, useToast, Loading, Empty, Arrow,
@@ -953,7 +954,7 @@ function Workspace({ sb, user, onSignedOut }) {
             />
           )}
 
-          {view === 'insights' && <Insights leads={leads} onJump={jump} />}
+          {view === 'insights' && <Insights leads={leads} onJump={jump} onView={setView} />}
 
           {view === 'contacts' && <ContactsIndex leads={leads} loading={loading} onOpen={openLead} />}
 
@@ -1831,6 +1832,8 @@ function Board({ leads, onMove, onSelect }) {
    is on Home now, so this page answers the slower questions, each one
    clickable through to the leads it counted:
 
+     Is the outreach working?  sent, replied, meetings, enquiries, stops,
+                               and what the posts brought (Engagement.jsx)
      Can I actually reach it?  the split by channel, which decides the day
      Where is everything?      the funnel, and where it stops
      What is in there?         the sectors
@@ -1840,7 +1843,7 @@ function Board({ leads, onMove, onSelect }) {
    every pipeline. Advice that does not change is documentation, and it
    lives in the business pack. Nothing here is a target or a projection:
    every figure is a count of rows that exist. */
-function Insights({ leads, onJump }) {
+function Insights({ leads, onJump, onView }) {
   const m = useMemo(() => {
     const at = (...stages) => leads.filter((l) => stages.includes(l.status))
     const total = leads.length
@@ -1890,7 +1893,7 @@ function Insights({ leads, onJump }) {
     <header className="crm-head">
       <div className="crm-head__text">
         <h1 className="crm-head__title">Reports</h1>
-        <p className="crm-head__sub">Counts of the leads that exist, each one a click through to the leads it counted.</p>
+        <p className="crm-head__sub">Counts of what exists, nothing estimated. Each one is a click through to what it counted.</p>
       </div>
     </header>
   )
@@ -1899,6 +1902,7 @@ function Insights({ leads, onJump }) {
     return (
       <>
         {head}
+        <div className="crm-insights"><Engagement onJump={onJump} onView={onView} /></div>
         <Empty>
           Nothing in the pipeline yet. Add a lead with New lead, or load a sourced
           batch: see <code>business/10-lead-sourcing</code>.
@@ -1911,6 +1915,8 @@ function Insights({ leads, onJump }) {
     <>
     {head}
     <div className="crm-insights">
+      <Engagement onJump={onJump} onView={onView} />
+
       <section className="crm-ins__block" aria-label="How you can reach them">
         <h2 className="crm-ins__h">How you can reach them</h2>
         <ul className="crm-reach">
