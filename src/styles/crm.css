@@ -207,6 +207,26 @@
 .crm-phone__form legend { padding: 0; margin-bottom: var(--s-1); }
 .crm-phone__wide { grid-column: 1 / -1; }
 
+/* LinkedIn on the Outreach tab: the phone line's shape, because it answers the
+   same question about one person (may we, and has it been recorded). Amber
+   edge once their OK is on file, red once they have asked us to stop. */
+.crm-linkedin { margin-top: var(--s-6); padding-left: var(--s-3); border-left: 2px solid var(--line-strong); display: grid; gap: var(--s-3); }
+.crm-linkedin.is-clear { border-left-color: var(--accent-400); }
+.crm-linkedin.is-blocked { border-left-color: var(--danger); }
+.crm-linkedin__h { margin: 0; font-size: var(--t-lg); font-weight: 500; color: var(--cream-100); }
+.crm-linkedin__why, .crm-linkedin__said { margin: 0; font-size: var(--t-xs); color: var(--cream-400); line-height: 1.55; max-width: 62ch; }
+.crm-linkedin__said { color: var(--cream-200); }
+.crm-linkedin__state { margin: 0; font-size: var(--t-sm); color: var(--cream-300); line-height: 1.5; overflow-wrap: anywhere; }
+.crm-linkedin__state strong { color: var(--cream-100); font-weight: 500; }
+.crm-linkedin__state span { color: var(--cream-400); font-size: var(--t-xs); }
+.crm-linkedin__find, .crm-linkedin__form { display: grid; gap: var(--s-2) var(--s-3); grid-template-columns: repeat(auto-fill, minmax(min(13rem, 100%), 1fr)); align-items: end; }
+.crm-linkedin__find label, .crm-linkedin__form label { display: grid; gap: var(--s-1); min-width: 0; font-size: var(--t-xs); color: var(--cream-400); }
+.crm-linkedin__wide { grid-column: 1 / -1; }
+.crm-linkedin__kinds { display: flex; gap: var(--s-2); flex-wrap: wrap; }
+.crm-linkedin__draft { display: grid; }
+.crm-linkedin__count { margin: 0; font-size: var(--t-xs); color: var(--cream-400); font-variant-numeric: tabular-nums; }
+.crm-linkedin__count.is-over { color: var(--ember-300); }
+
 /* ---------- Outreach ---------- */
 .crm-outreach { display: grid; gap: var(--s-4); grid-template-columns: 1fr; align-items: start; }
 @media (min-width: 940px) { .crm-outreach { grid-template-columns: minmax(0, 1fr) 17rem; } }

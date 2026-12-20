@@ -57,7 +57,7 @@ export const STOP_REASONS = {
   complaint: 'complained',
 }
 
-export const SEND_CHANNELS = ['email', 'phone', 'post', 'form']
+export const SEND_CHANNELS = ['email', 'phone', 'post', 'form', 'linkedin']
 
 /* Our own tracked links tag the visit utm_medium=social with the piece's
    code as the campaign (content_go). Someone else's tagged link is not one
@@ -129,7 +129,8 @@ export function outreach({ sends = [], inbound = null, events = [], suppression 
   }
 
   /* By the channel of the first message: of the leads first written to by
-     email, how many answered, and the same for a call, a letter or a form. */
+     email, how many answered, and the same for a call, a letter, a form or
+     a LinkedIn message. */
   const ways = Object.fromEntries(SEND_CHANNELS.map((c) => [c, { leads: 0, replied: 0, ids: [] }]))
   for (const [lead, channel] of firstBy) {
     if (!ways[channel]) continue

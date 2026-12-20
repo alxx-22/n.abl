@@ -94,7 +94,7 @@ async function load(sb, since) {
 }
 
 const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`
-const CHANNEL_LABEL = { email: 'Email', phone: 'Phone', post: 'Post', form: 'Their contact form' }
+const CHANNEL_LABEL = { email: 'Email', phone: 'Phone', post: 'Post', form: 'Their contact form', linkedin: 'LinkedIn' }
 const ROUTE_LABEL = { form: 'The website form', email: 'Email to hello@', booking: 'The booking page', whatsapp: 'WhatsApp' }
 const platformLabel = (id) => PLATFORMS[id]?.label || id
 
@@ -181,7 +181,7 @@ export default function Engagement({ onJump, onView }) {
 function Tiles({ fig, days, span, jumpTo, onView }) {
   const { o, e } = fig
   const reply = replyFigure(o.replied)
-  const ways = Object.entries(o.sent.byChannel).filter(([, n]) => n).map(([c, n]) => `${n} ${c === 'form' ? 'by form' : c === 'post' ? 'by post' : `by ${c}`}`)
+  const ways = Object.entries(o.sent.byChannel).filter(([, n]) => n).map(([c, n]) => `${n} ${c === 'form' ? 'by form' : c === 'post' ? 'by post' : c === 'linkedin' ? 'on LinkedIn' : `by ${c}`}`)
   const tiles = [
     {
       key: 'sent', label: 'Messages sent', n: o.sent.n,

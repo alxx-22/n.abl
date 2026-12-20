@@ -94,6 +94,23 @@ console.log('\nOUTREACH\n')
   const answered = many.slice(0, 10).map((s, k) => ({ id: `r${k}`, lead_id: s.lead_id, kind: 'reply', received_at: ago(9) }))
   const rated = outreach({ sends: many, inbound: answered, events: [], suppression: [] }, w)
   check(`a rate once there are ${RATE_FROM} leads or more`, rated.replied.rate === 25, rated.replied.rate)
+
+  // A LinkedIn message is one more way of writing, counted like the others.
+  const viaLinkedIn = outreach({
+    sends: [
+      { lead_id: 'k', channel: 'linkedin', sent_at: ago(6) },
+      { lead_id: 'k', channel: 'email', sent_at: ago(4) }, // a later email: k was still first reached on LinkedIn
+      { lead_id: 'm', channel: 'linkedin', sent_at: ago(3) },
+    ],
+    inbound: [{ id: 'r1', lead_id: 'k', kind: 'reply', received_at: ago(2) }],
+    events: [],
+    suppression: [],
+  }, w)
+  check('a LinkedIn message is counted on its own line', viaLinkedIn.sent.byChannel.linkedin === 2 && viaLinkedIn.sent.byChannel.email === 1,
+    JSON.stringify(viaLinkedIn.sent.byChannel))
+  check('a lead first reached on LinkedIn counts there, and so does its reply',
+    viaLinkedIn.sent.ways.linkedin.leads === 2 && viaLinkedIn.sent.ways.linkedin.replied === 1 && viaLinkedIn.sent.ways.email.leads === 0,
+    JSON.stringify(viaLinkedIn.sent.ways))
 }
 
 console.log('\nWHAT CAME IN\n')

@@ -11,6 +11,7 @@ import PipelineHandoff from '../components/PipelineHandoff.jsx'
 import OutreachLog, { ArgumentLog, ServiceFit, useOutreachLead } from '../components/OutreachLog.jsx'
 import LeadGen from '../components/LeadGen.jsx'
 import PhoneLine from '../components/PhoneLine.jsx'
+import LinkedInLine from '../components/crm/LinkedInLine.jsx'
 import SendDemo from '../components/SendDemo.jsx'
 import ContentView from '../components/ContentView.jsx'
 import DemosView from '../components/DemosView.jsx'
@@ -560,13 +561,18 @@ function Workspace({ sb, user, onSignedOut }) {
       subject: subject || null,
       /* A live call must say who is calling (PECR reg 24); the caller does,
          by name, and the record says who that was. */
-      sender_identity: channel === 'phone' ? `n.abl, called by ${user?.email || 'a named member of the team'}` : `n.abl <hello@nabl.agency>`,
+      sender_identity: channel === 'phone' ? `n.abl, called by ${user?.email || 'a named member of the team'}`
+        /* Sent by hand from a person's own account, which shows their name;
+           the message says it is from n.abl. */
+        : channel === 'linkedin' ? `n.abl, sent by ${user?.email || 'a named member of the team'} from their own LinkedIn`
+          : `n.abl <hello@nabl.agency>`,
       // The template carries an opt-out route in every channel; the column
       // exists so that claim is recorded rather than assumed.
       opt_out_included: true,
       approved_by: user?.id || null,
       approved_at: new Date().toISOString(),
-      send_provider: channel === 'post' ? 'royal mail, by hand' : channel === 'phone' ? 'live call, by a person' : 'mail client',
+      send_provider: channel === 'post' ? 'royal mail, by hand' : channel === 'phone' ? 'live call, by a person'
+        : channel === 'linkedin' ? 'linkedin, sent by hand' : 'mail client',
     })
     if (!error) return { ok: true }
     /* The gate raises check_violation with a sentence explaining itself.
@@ -1304,7 +1310,8 @@ function ContactsPanel({ lead, onSave, onRecordSend }) {
 
 /* ---------------- Outreach ----------------
    Compose -> approve -> hand off to the mail client. The page has no
-   send path of its own, by design. */
+   send path of its own, by design. LinkedIn (LinkedInLine) works the same
+   way: record through the gate, then a person sends it from their account. */
 function OutreachPanel({ lead, onSave, onRecordSend, onResearch }) {
   const [text, setText] = useState(lead.outreachDraft || emailDraft(lead))
   const [refusal, setRefusal] = useState('')
@@ -1456,6 +1463,15 @@ function OutreachPanel({ lead, onSave, onRecordSend, onResearch }) {
             )}
           </div>
         )}
+
+        <LinkedInLine
+          lead={lead}
+          onRecordSend={onRecordSend}
+          onLogged={(what, profile) => onSave(withActivity(
+            { ...lead, status: lead.status === 'New Lead' ? 'Contacted' : lead.status },
+            'LinkedIn', `LinkedIn ${what} recorded, copied and their profile opened — ${profile}`),
+          { pipelineFrom: lead.status, okMsg: 'Recorded' })}
+        />
       </div>
 
       <EdgeCard className="card-pad" lift={false} spotlight={false}>
@@ -1464,12 +1480,13 @@ function OutreachPanel({ lead, onSave, onRecordSend, onResearch }) {
           {approvedNow ? 'Approved' : lead.outreachApproved ? 'Edited since approval' : 'Not approved'}
         </h3>
         <p className="muted" style={{ fontSize: 'var(--t-sm)' }}>
-          The page never sends automatically. Both buttons write a
+          The page never sends automatically. Every send button writes a
           <code> marketing_sends </code> row first, which runs the compliance
           gate and the monthly ceiling in the database — a refused send opens
           nothing and records nothing. Post has no draft: the letter is printed
           and posted by hand, and the button records that it happened so the
-          suppression list and the count stay true.
+          suppression list and the count stay true. LinkedIn is the same: the
+          message is recorded, then you paste it and send it yourself.
         </p>
       </EdgeCard>
     </div>

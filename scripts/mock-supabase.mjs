@@ -8,6 +8,9 @@
    which silently breaks whenever the client's storage format moves.
    ============================================================ */
 
+/* The CRM's own reading of a profile address: the stand-in gate has to match
+   addresses exactly as the CRM and the database do. */
+import { linkedinProfile } from '../src/lib/linkedin.js'
 import { contentFixtures, contentInsertDefaults, contentRpc, contentEngine, contentView, contentReadRefusal, contentWriteRefusal, contentUpdate } from './mock-content.mjs'
 
 export function makeDb() {
@@ -73,6 +76,7 @@ export function makeDb() {
     }],
     marketing_sends: [],
     marketing_suppression: [],
+    marketing_consent: [],
     sales_contacts: [{
       id: 'lead-contact-1',
       lead_id: 'lead-1',
@@ -279,8 +283,38 @@ function gateRefusal(db, row) {
       && lead.lawful_basis !== 'consent'
       ? 'this is an individual subscriber and there is no consent'
     : row.channel === 'phone' ? 'phone needs TPS and CTPS screening'
+    : row.channel === 'linkedin' ? linkedinRefusal(db, lead, row)
     : !row.opt_out_included ? 'the message carries no opt-out route'
     : null
+}
+
+/* LinkedIn, as 202612201000_linkedin_channel.sql has it: a profile address,
+   never "no personal data", and a yes from that profile newer than any stop.
+   Before that migration the gate knows no such channel. */
+function linkedinRefusal(db, lead, row) {
+  if (db._noLinkedIn) return 'there is no such channel'
+  const profile = linkedinProfile(row.recipient)
+  if (!profile) return 'the recipient is not a LinkedIn profile'
+  if (lead.lawful_basis === 'not_personal_data') return 'a profile is a named person'
+  const newest = (rows, at) => rows.reduce((m, r) => Math.max(m, Date.parse(r[at]) || 0), 0)
+  const yes = newest((db.marketing_consent || []).filter((c) => c.channel === 'linkedin' && linkedinProfile(c.identifier) === profile), 'given_at')
+  const stop = newest((db.marketing_suppression || []).filter((x) => x.channel === 'linkedin' && linkedinProfile(x.identifier) === profile), 'suppressed_at')
+  if (!yes) return 'this profile has not said yes'
+  if (stop && stop >= yes) return 'this profile asked us to stop'
+  return row.opt_out_included ? null : 'the message carries no opt-out route'
+}
+
+/* The guard on marketing_consent for a LinkedIn row (same migration), with
+   the database's wording, since the CRM shows those sentences as they are. */
+function consentRefusal(db, row) {
+  if (row.channel !== 'linkedin') return null
+  if (db._noLinkedIn) {
+    return 'new row for relation "marketing_consent" violates check constraint "marketing_consent_channel_check"'
+  }
+  if (!linkedinProfile(row.identifier)) return `not a LinkedIn profile address: ${String(row.identifier || '').slice(0, 120)} (copy it from their profile, linkedin.com/in/...)`
+  if (String(row.evidence || '').trim().length < 8) return 'say how they agreed to hear from us on LinkedIn, in a few words'
+  if (Date.parse(row.given_at) > Date.now() + 5 * 60e3) return 'a consent cannot be dated in the future'
+  return null
 }
 
 export async function installMock(page, opts = {}) {
@@ -344,6 +378,26 @@ export async function installMock(page, opts = {}) {
           id: c.id, business_name: c.business_name, contact_name: c.contact_name,
           contact_email: c.contact_email, created_at: c.created_at,
         }))) })
+    }
+
+    /* apply_opt_out: a suppression row and the lead closed on every channel,
+       as the database's function does. */
+    if (/\/rest\/v1\/rpc\/apply_opt_out/.test(url)) {
+      let body = {}
+      try { body = JSON.parse(req.postData() || '{}') } catch {}
+      log.push(`RPC apply_opt_out ${body.p_channel} -> ${body.p_identifier}`)
+      if (body.p_channel === 'linkedin' && db._noLinkedIn) {
+        return route.fulfill({ status: 400, headers: CORS, contentType: 'application/json',
+          body: JSON.stringify({ code: '23514', message: 'new row for relation "marketing_suppression" violates check constraint "marketing_suppression_channel_check"', details: null, hint: null }) })
+      }
+      db.marketing_suppression.push({
+        id: `sup${idSeq++}`, channel: body.p_channel, identifier: String(body.p_identifier || '').trim().toLowerCase(),
+        scope: 'address', reason: body.p_reason, source_lead_id: body.p_lead_id, evidence: body.p_evidence,
+        suppressed_at: new Date().toISOString(),
+      })
+      const hit = db.sales_leads.find((l) => l.id === body.p_lead_id)
+      if (hit) Object.assign(hit, { opt_out: true, opt_out_at: new Date().toISOString(), opt_out_channel: body.p_channel, marketing_status: 'opted_out' })
+      return route.fulfill({ status: 204, headers: CORS, body: '' })
     }
 
     const irpc = url.match(/\/rest\/v1\/rpc\/(inbound_[a-z_]+)/)
@@ -443,6 +497,21 @@ export async function installMock(page, opts = {}) {
                 message: `blocked by compliance gate: ${row.recipient} on channel ${row.channel} is not permitted (${why})`,
                 details: null, hint: null,
               }) })
+          }
+        }
+      }
+
+      if (table === 'marketing_consent') {
+        for (const row of list) {
+          const why = consentRefusal(db, row)
+          if (why) {
+            log.push(`CONSENT refused ${row.channel} -> ${row.identifier}: ${why}`)
+            return route.fulfill({ status: 400, headers: CORS, contentType: 'application/json',
+              body: JSON.stringify({ code: '23514', message: why, details: null, hint: null }) })
+          }
+          if (row.channel === 'linkedin') {
+            row.identifier = linkedinProfile(row.identifier)
+            row.recorded_by = TEAM_USER.id
           }
         }
       }

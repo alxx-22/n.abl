@@ -198,6 +198,30 @@ may be `permitted` on legitimate interests. PECR regulation 22 still keeps email
 closed to them: that rule is in the email branch of the gate, which the
 compliance harness proves.
 
+### 2.4a LinkedIn
+
+Since `202612201000_linkedin_channel.sql` (assessed in
+`linkedin-messaging-assessment-2026-12.md`, a draft until the owner signs it),
+`linkedin` is a channel the gate knows. It is not applied yet.
+
+- The ICO counts a direct message on a social network as electronic mail, and its
+  B2B guidance says someone on a professional networking site is there in a
+  personal capacity. So the corporate-subscriber exemption that opens email to a
+  company's staff does not reach their LinkedIn account. A message needs that
+  person's own recorded yes, whatever the business is.
+- A yes is a `marketing_consent` row on the `linkedin` channel: the profile
+  address, when, how they gave it, and who heard it. A trigger refuses one that
+  names no member's profile, gives no account of how, is dated in the future, or
+  names nobody. It stamps the signed-in person's name over any name typed in.
+- The linkedin branch of `marketing_send_allowed` opens only for a profile with
+  such a yes, never on "no personal data", and not after a later stop.
+- A profile is compared as `linkedin.com/in/<name>` however it was copied
+  (`linkedin_profile()`, mirrored by `src/lib/linkedin.js`).
+- No monthly ceiling: each message needs a yes, as a consented email spends no
+  allowance.
+- Nothing reads or sends on LinkedIn. The CRM drafts and records; a person sends
+  by hand from their own account.
+
 ### 2.5 The suppression list, and why it is never deleted from
 
 This looks like a contradiction and is not, so it is worth stating clearly.

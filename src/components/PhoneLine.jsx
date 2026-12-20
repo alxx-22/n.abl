@@ -20,6 +20,10 @@ import { normalisePhone } from '../../supabase/functions/lead-prospector/local.m
    ============================================================ */
 
 const today = () => new Date().toISOString().slice(0, 10)
+/* Today means now, and an earlier day means noon on it. Noon on today is in
+   the future every morning, and the database refuses a check dated in the
+   future, so a check made by hand before midday could not be recorded. */
+const atDay = (on) => (on === today() ? new Date() : new Date(`${on}T12:00:00`)).toISOString()
 const day = (t) => (t ? new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '')
 
 export default function PhoneLine({ lead, raw, onRecordSend, onCalled }) {
@@ -59,7 +63,7 @@ export default function PhoneLine({ lead, raw, onRecordSend, onCalled }) {
     setBusy('Recording'); setSaid('')
     const { error } = await teamClient().rpc('phone_screening_record_by_hand', {
       p_phone: phone, p_tps: form.tps === 'yes', p_ctps: form.ctps === 'yes',
-      p_provider: form.provider.trim(), p_checked_at: new Date(`${form.on}T12:00:00`).toISOString(),
+      p_provider: form.provider.trim(), p_checked_at: atDay(form.on),
       p_evidence: form.note.trim() || null, p_lead_id: lead.dbId || null,
     })
     setBusy('')

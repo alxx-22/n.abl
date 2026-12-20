@@ -1020,6 +1020,184 @@ async function run() {
     await page.close()
   }
 
+  /* ---------------- LINKEDIN ON THE OUTREACH TAB ----------------
+     A LinkedIn message counts as electronic mail, and a person's LinkedIn is
+     their own, so the CRM records that person's yes before it drafts
+     anything; records each message through the gate before copying it and
+     opening their profile; and never itself talks to LinkedIn. */
+  {
+    const permit = (db, extra = {}) => Object.assign(db.sales_leads[0], {
+      subscriber_type: 'corporate', lawful_basis: 'legitimate_interests', lia_ref: 'LMA-2026-12', lia_completed_at: '2026-12-01T09:00:00.000Z',
+      privacy_notice_status: 'given_at_first_contact', marketing_status: 'permitted', ...extra })
+    const signedIn = async (db) => {
+      const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } })
+      const errors = [], toLinkedIn = []
+      page.on('pageerror', (e) => errors.push(e.message))
+      page.on('request', (r) => { if (/(^|\.)linkedin\.com$/.test(new URL(r.url()).hostname)) toLinkedIn.push(r.url()) })
+      await page.context().route(/linkedin\.com/, (r) => r.fulfill({ status: 200, contentType: 'text/html', body: '<p>stand-in</p>' }))
+      await page.context().grantPermissions(['clipboard-read', 'clipboard-write'], { origin: BASE })
+      await installMock(page, { db, password: PASSWORD })
+      await page.goto(`${BASE}/team`, { waitUntil: 'networkidle' })
+      await page.fill('input[type=email]', 'alex@nabl.agency')
+      await page.fill('input[type=password]', PASSWORD)
+      await page.click('button.btn--accent')
+      await page.waitForTimeout(1800)
+      await page.goto(`${BASE}/crm`, { waitUntil: 'networkidle' })
+      await page.waitForTimeout(1200)
+      await page.fill('.crm-ribbon__search', 'Wayne')
+      await page.waitForTimeout(300)
+      await page.keyboard.press('ArrowDown')
+      await page.keyboard.press('Enter')
+      await page.waitForTimeout(700)
+      await page.click('#crm-tab-outreach')
+      await page.waitForTimeout(500)
+      return { page, errors, toLinkedIn }
+    }
+    const look = (page) => page.evaluate(() => {
+      const box = document.querySelector('.crm-linkedin')
+      return {
+        there: Boolean(box), tone: box?.className || '',
+        state: box?.querySelector('.crm-linkedin__state')?.innerText.trim() || '',
+        form: Boolean(box?.querySelector('.crm-linkedin__form')),
+        draft: box?.querySelector('textarea')?.value ?? null,
+        count: box?.querySelector('.crm-linkedin__count')?.textContent.trim() || '',
+        said: box?.querySelector('.crm-linkedin__said')?.textContent.trim() || '',
+        open: box?.querySelector('a[href^="https://www.linkedin.com/in/"]')?.getAttribute('href') || '',
+      }
+    })
+    const press = (page, label) => page.evaluate((l) => [...document.querySelectorAll('.crm-linkedin button')].find((b) => b.textContent.trim() === l)?.click(), label)
+    const profileBox = '.crm-linkedin__find input[type=url]'
+    const howBox = '.crm-linkedin__form input[type=text]'
+
+    const db = makeDb()
+    permit(db)
+    const { page, errors, toLinkedIn } = await signedIn(db)
+    results.push('\nLINKEDIN ON THE OUTREACH TAB')
+
+    let v = await look(page)
+    check('the Outreach tab has a LinkedIn section', v.there)
+    const find = await page.evaluate(() => {
+      const a = [...document.querySelectorAll('.crm-linkedin a')].find((x) => /Find them on LinkedIn/.test(x.textContent))
+      return a ? { href: a.getAttribute('href'), target: a.target, rel: a.rel } : null
+    })
+    check('"Find them on LinkedIn" opens LinkedIn\'s own people search for the contact, in a new tab',
+      find?.href === 'https://www.linkedin.com/search/results/people/?keywords=Lucius%20Fox%20Wayne%20Logistics'
+        && find.target === '_blank' && /noopener/.test(find.rel), JSON.stringify(find))
+
+    await page.fill(profileBox, 'https://www.linkedin.com/company/wayne-logistics/')
+    await page.waitForTimeout(300)
+    v = await look(page)
+    check('a company page is not taken for a person', /^That is not a profile address/.test(v.state) && !v.form, v.state)
+
+    await page.fill(profileBox, 'https://uk.linkedin.com/in/Lucius-Fox-77/?trk=public_profile')
+    await page.waitForTimeout(700)
+    v = await look(page)
+    check('a profile with no yes on file: nothing to draft, and it says why',
+      /^No OK recorded: do not message them yet · linkedin\.com\/in\/lucius-fox-77$/.test(v.state) && v.draft === null && v.form, v.state)
+    await page.fill(howBox, 'yes')
+    const tooShort = await page.evaluate(() => document.querySelector('.crm-linkedin__form button[type=submit]')?.disabled)
+    check('"yes" is not an account of how they agreed', tooShort === true)
+    await page.fill(howBox, 'Asked me to send details here after our call')
+    await page.click('.crm-linkedin__form button[type=submit]')
+    await page.waitForTimeout(900)
+    const yes = db.marketing_consent.filter((c) => c.channel === 'linkedin')
+    check('their OK is recorded: one way of writing the address, how they gave it, under the signed-in name',
+      yes.length === 1 && yes[0].identifier === 'linkedin.com/in/lucius-fox-77' && yes[0].recorded_by === 'u1'
+        && yes[0].evidence === 'Asked me to send details here after our call', JSON.stringify(yes))
+    v = await look(page)
+    check('and the section says when and how', /^Said yes on .+ · linkedin\.com\/in\/lucius-fox-77 · “Asked me to send details here after our call”$/.test(v.state)
+      && /is-clear/.test(v.tone), v.state)
+
+    check('the connection note thanks them for the yes, says who it is from and how to stop',
+      /^Hi Lucius, thanks for saying I could message you here\./.test(v.draft || '') && /Alex at n\.abl/.test(v.draft) && /just say if you'd rather I didn't/.test(v.draft), v.draft)
+    check('and fits a free account\'s note, with the count shown', (v.draft || '').length <= 200 && v.count === `${(v.draft || '').length} of 200 characters`, v.count)
+    await page.fill('.crm-linkedin textarea', 'x'.repeat(240))
+    await page.waitForTimeout(200)
+    v = await look(page)
+    check('a note over 200 characters is flagged, not blocked', /^240 of 200 characters: too long for a free account \(Premium allows 300\)$/.test(v.count), v.count)
+
+    await page.evaluate(() => [...document.querySelectorAll('.crm-linkedin__kinds .ol-chip')].find((b) => b.textContent.trim() === 'Message')?.click())
+    await page.waitForTimeout(300)
+    v = await look(page)
+    check('the message ends with who it is from and how to say stop',
+      /^Hi Lucius,/.test(v.draft || '') && /Alex at n\.abl\nn\.abl · nabl\.agency/.test(v.draft) && /If you'd rather I didn't message you here, just reply and say so, and I won't again\.$/.test(v.draft), v.draft)
+    const message = v.draft
+
+    const opened = []
+    page.context().on('page', (p) => opened.push(p))
+    await press(page, 'Record, copy and open LinkedIn')
+    await page.waitForTimeout(1500)
+    const sent = db.marketing_sends.filter((x) => x.channel === 'linkedin')
+    check('the message is recorded through the gate first, as sent by hand from their own LinkedIn',
+      sent.length === 1 && sent[0].recipient === 'linkedin.com/in/lucius-fox-77' && sent[0].subject === 'LinkedIn message'
+        && /from their own LinkedIn$/.test(sent[0].sender_identity) && sent[0].send_provider === 'linkedin, sent by hand' && sent[0].opt_out_included === true,
+      JSON.stringify(sent))
+    const copied = await page.evaluate(() => navigator.clipboard.readText()).catch(() => null)
+    v = await look(page)
+    check('then the text is copied, ready to paste', copied === message && v.said === 'Recorded and copied. Paste it into LinkedIn and send it yourself.', `${v.said} / ${String(copied).slice(0, 40)}`)
+    check('and their profile opens in a new tab', opened.some((p) => p.url() === 'https://www.linkedin.com/in/lucius-fox-77'), opened.map((p) => p.url()).join(', '))
+    check('with a link to it kept on the page in case the tab was blocked', v.open === 'https://www.linkedin.com/in/lucius-fox-77', v.open)
+    for (const p of opened) await p.close().catch(() => {})
+    const acts = db.sales_activities.filter((x) => x.activity_type === 'LinkedIn').map((x) => x.description)
+    check('the lead\'s history says what was sent, and where',
+      acts.some((d) => d === 'LinkedIn message recorded, copied and their profile opened — linkedin.com/in/lucius-fox-77'), acts.join(' | '))
+    check('the CRM page itself never talked to LinkedIn', toLinkedIn.length === 0, toLinkedIn.join(', '))
+
+    page.once('dialog', (d) => d.accept())
+    await press(page, 'They asked not to be contacted')
+    await page.waitForTimeout(900)
+    v = await look(page)
+    const stop = db.marketing_suppression.filter((x) => x.channel === 'linkedin')
+    check('"They asked not to be contacted" suppresses the profile and closes the lead',
+      stop.length === 1 && stop[0].identifier === 'linkedin.com/in/lucius-fox-77' && stop[0].reason === 'reply_asking_to_stop' && db.sales_leads[0].opt_out === true,
+      JSON.stringify(stop))
+    check('and the drafts go, with the section marked closed', /^Asked not to be contacted/.test(v.state) && v.draft === null && /is-blocked/.test(v.tone), v.state)
+    check('no page errors in the LinkedIn section', errors.length === 0, errors.join(' | '))
+    await page.close()
+
+    /* A refusal opens nothing and copies nothing. The yes is on file, but the
+       lead says "no personal data", which a named profile cannot be. */
+    {
+      const db = makeDb()
+      permit(db, { lawful_basis: 'not_personal_data', lia_ref: null, lia_completed_at: null })
+      db.marketing_consent.push({ id: 'c1', channel: 'linkedin', identifier: 'linkedin.com/in/lucius-fox-77', given_at: '2026-12-10T12:00:00.000Z',
+        evidence: 'Asked me to message here at the meetup', recorded_by: 'u1', created_at: '2026-12-10T12:00:00.000Z' })
+      const { page } = await signedIn(db)
+      await page.fill(profileBox, 'linkedin.com/in/lucius-fox-77')
+      await page.waitForTimeout(700)
+      const opened = []
+      page.context().on('page', (p) => opened.push(p))
+      await page.evaluate(() => navigator.clipboard.writeText('nothing yet'))
+      await press(page, 'Record, copy and open LinkedIn')
+      await page.waitForTimeout(1200)
+      const v = await look(page)
+      check('a message the gate refuses says why, in the gate\'s words', /^blocked by compliance gate: .*on channel linkedin is not permitted \(a profile is a named person\)$/.test(v.said), v.said)
+      const clip = await page.evaluate(() => navigator.clipboard.readText()).catch(() => null)
+      check('and nothing is recorded, copied or opened', db.marketing_sends.length === 0 && clip === 'nothing yet' && opened.length === 0,
+        `${db.marketing_sends.length} sends, clip ${clip}, ${opened.length} tabs`)
+      await page.close()
+    }
+
+    /* Before the LinkedIn migration is applied, the database has no such
+       channel. The CRM says so rather than "that was not recorded". */
+    {
+      const db = makeDb()
+      permit(db)
+      db._noLinkedIn = true
+      const { page } = await signedIn(db)
+      await page.fill(profileBox, 'linkedin.com/in/lucius-fox-77')
+      await page.waitForTimeout(700)
+      await page.fill(howBox, 'Asked me to send details here after our call')
+      await page.click('.crm-linkedin__form button[type=submit]')
+      await page.waitForTimeout(900)
+      const v = await look(page)
+      check('without the migration it says LinkedIn is not switched on yet, and stores nothing',
+        v.said === 'LinkedIn is not switched on in the database yet: its migration (202612201000_linkedin_channel) has not been applied.'
+          && db.marketing_consent.length === 0, v.said)
+      await page.close()
+    }
+  }
+
   /* ---------------- CONTENT: THE TEST, POSTING AND ACCOUNTS ----------------
      With the distribution migration (the stand-in's tables in
      mock-content.mjs). What matters most: a piece posts by itself only

@@ -21,6 +21,7 @@
    The migration is restored on every path out, including a crash.
 
    Usage: node scripts/mutate-compliance-checks.mjs
+          MUTATION_ONLY='sole trader' node scripts/mutate-compliance-checks.mjs
    ============================================================ */
 
 import { execFileSync } from 'node:child_process'
@@ -32,10 +33,12 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 const MIGRATION = join(ROOT, 'supabase/migrations/202608210001_marketing_tier_ceilings.sql')
 const POSTAL = join(ROOT, 'supabase/migrations/202608210003_postal_channel.sql')
 const PHONE = join(ROOT, 'supabase/migrations/202609292100_calls_only_after_tps_and_ctps_screening.sql')
+const LINKEDIN = join(ROOT, 'supabase/migrations/202612201000_linkedin_channel.sql')
 const CHECKER = join(ROOT, 'scripts/check-compliance-schema.mjs')
 const ORIGINAL = readFileSync(MIGRATION, 'utf8')
 const POSTAL_ORIGINAL = readFileSync(POSTAL, 'utf8')
 const PHONE_ORIGINAL = readFileSync(PHONE, 'utf8')
+const LINKEDIN_ORIGINAL = readFileSync(LINKEDIN, 'utf8')
 
 /** Replace exactly once, and throw rather than no-op if the anchor moved. */
 const sub = (old, replacement) => (s) => {
@@ -60,18 +63,20 @@ const CEILING_TEST = 'if coalesce(v_spent, 0) >= coalesce(v_ceiling, 0) then'
    and prove nothing. Anything the postal migration redefines must be mutated
    there. */
 const MUTATIONS = [
-  /* marketing_send_allowed and marketing_ceiling_guard were redefined again by
-     the phone migration, so their mutations go there. */
+  /* marketing_ceiling_guard was redefined last by the phone migration, so its
+     mutations go there. marketing_send_allowed was redefined again by the
+     LinkedIn migration, so the gate's mutations go there: a bug written into
+     the phone migration's copy of the gate is overwritten and proves nothing. */
   [PHONE, 'the ceiling check removed entirely',
    'the 401st tier B first contact is refused',
    sub(`    ${CEILING_TEST}`, '    if false then')],
 
-  [PHONE, 'post treated as if PECR reached it',
+  [LINKEDIN, 'post treated as if PECR reached it',
    'but the same sole trader can be sent a letter',
    sub("            when 'post' then\n              l.lawful_basis in ('not_personal_data', 'legitimate_interests', 'consent', 'contract')",
        "            when 'post' then\n              l.subscriber_type = 'corporate'")],
 
-  [PHONE, 'not_personal_data trusted even with a person named',
+  [LINKEDIN, 'not_personal_data trusted even with a person named',
    'once a person is named, not_personal_data no longer opens the door',
    sub("        and not (l.lawful_basis = 'not_personal_data' and public.has_named_individual(l.id))",
        '        and true')],
@@ -81,7 +86,7 @@ const MUTATIONS = [
    sub("      and lower(btrim(c.name)) not in ('public contact route', 'general enquiries', 'enquiries', 'reception')",
        '')],
 
-  [PHONE, 'a postal objection no longer suppresses',
+  [LINKEDIN, 'a postal objection no longer suppresses',
    'a postal suppression stops a letter to a still-permitted lead',
    sub("      and ((s.scope = 'address'         and (lower(btrim(s.identifier)) = t.addr",
        "      and ((s.scope = 'address'         and s.channel = 'email' and (lower(btrim(s.identifier)) = t.addr")],
@@ -128,7 +133,7 @@ const MUTATIONS = [
    cut("  if v_basis = 'consent' then", '  -- Tier C on email without consent')],
 
   /* ---- the phone rules themselves ---- */
-  [PHONE, 'phone opened without checking the screening',
+  [LINKEDIN, 'phone opened without checking the screening',
    'a sole trader permitted on legitimate interests cannot be called unscreened',
    sub("              and public.phone_screen_clear(p_recipient)\n", '')],
 
@@ -144,7 +149,7 @@ const MUTATIONS = [
    'a number found on a register is written to the suppression list',
    sub('  if v_hit then', '  if false then')],
 
-  [PHONE, 'a sole trader treated as having no personal data',
+  [LINKEDIN, 'a sole trader treated as having no personal data',
    'a sole trader on "no personal data" cannot be called, screened or not',
    sub("or (l.lawful_basis = 'not_personal_data' and l.subscriber_type = 'corporate'))",
        "or l.lawful_basis = 'not_personal_data')")],
@@ -161,10 +166,41 @@ const MUTATIONS = [
    'a check cannot be edited afterwards',
    sub("before update or delete on public.phone_screening", "before delete on public.phone_screening")],
 
-  [PHONE, 'email opened to sole traders on legitimate interests',
+  [LINKEDIN, 'email opened to sole traders on legitimate interests',
    'but permitted on legitimate interests, a sole trader still cannot be emailed',
    sub("              and (l.subscriber_type = 'corporate' or l.lawful_basis = 'consent')",
        "              and (l.subscriber_type = 'corporate' or l.lawful_basis in ('consent', 'legitimate_interests'))")],
+
+  /* ---- the LinkedIn rules ---- */
+  [LINKEDIN, 'LinkedIn opened without a yes from the profile',
+   "a company's member of staff cannot be messaged there without their own yes",
+   sub("              and (select at from reconsent) is not null\n", '')],
+
+  [LINKEDIN, 'LinkedIn opened on "no personal data"',
+   'never on "no personal data": a profile is a named person',
+   sub("              and l.lawful_basis in ('legitimate_interests', 'consent', 'contract')\n              and (select at from reconsent)",
+       "              and (select at from reconsent)")],
+
+  [LINKEDIN, 'a LinkedIn stop matched only as it was typed',
+   'and the person stays suppressed wherever they work next, however the address is copied',
+   sub("                                             or (p_channel = 'linkedin' and public.linkedin_profile(s.identifier) = t.addr)))",
+       '))')],
+
+  [LINKEDIN, 'a company page accepted as a profile',
+   'a profile address reads the same however it is copied, and nothing else passes for one',
+   sub("linkedin\\.com/in/([a-z0-9%_-]{3,200})", "linkedin\\.com/(?:in|company)/([a-z0-9%_-]{3,200})")],
+
+  [LINKEDIN, 'a LinkedIn yes recorded with nobody named',
+   'nor by nobody: without a signed-in person it needs a name',
+   sub("  if new.recorded_by is null then\n", '  if false then\n')],
+
+  [LINKEDIN, 'a LinkedIn yes stored under the name typed in',
+   '...written one way, and under their own name, not the one they typed',
+   sub('  new.recorded_by := coalesce(auth.uid(), new.recorded_by);', '  new.recorded_by := coalesce(new.recorded_by, auth.uid());')],
+
+  [LINKEDIN, 'a LinkedIn yes with no account of how it was given',
+   'nor without saying how they gave it',
+   sub("  if length(btrim(coalesce(new.evidence, ''))) < 8 then", "  if length(btrim(coalesce(new.evidence, ''))) < 1 then")],
 ]
 
 const runChecker = () => {
@@ -180,16 +216,27 @@ console.log('\nMUTATION — each bug must turn its own assertion red\n')
 let missed = 0
 
 try {
-  for (const [file, name, expect, mutate] of MUTATIONS) {
-    const base = file === POSTAL ? POSTAL_ORIGINAL : file === PHONE ? PHONE_ORIGINAL : ORIGINAL
+  /* MUTATION_ONLY=<words> runs only the mutations whose name has them, to
+     recheck one after a change without the whole half-hour run. */
+  const only = process.env.MUTATION_ONLY || ''
+  for (const [file, name, expect, mutate] of MUTATIONS.filter((m) => m[1].includes(only))) {
+    const base = file === POSTAL ? POSTAL_ORIGINAL : file === PHONE ? PHONE_ORIGINAL
+      : file === LINKEDIN ? LINKEDIN_ORIGINAL : ORIGINAL
     let mutated
     try { mutated = mutate(base) } catch (e) {
       console.log(`  HARNESS  | ${name} — ${e.message}`)
       missed++
       continue
     }
+    /* A mutation is written to one file; the others must be their originals.
+       Every file is put back first: without that, the last mutation made to
+       another file stayed in place, so two bugs ran at once, and a leftover
+       one could turn this mutation's assertion red and pass it as caught. */
+    writeFileSync(MIGRATION, ORIGINAL)
+    writeFileSync(POSTAL, POSTAL_ORIGINAL)
+    writeFileSync(PHONE, PHONE_ORIGINAL)
+    writeFileSync(LINKEDIN, LINKEDIN_ORIGINAL)
     writeFileSync(file, mutated)
-    // A mutation is written to one file; the others must be their originals.
     const reds = runChecker().split('\n').map((l) => l.trim()).filter((l) => l.startsWith('✗'))
     if (reds.some((r) => r.includes(expect))) {
       console.log(`  caught   | ${name}`)
@@ -204,6 +251,7 @@ try {
   writeFileSync(MIGRATION, ORIGINAL)
   writeFileSync(POSTAL, POSTAL_ORIGINAL)
   writeFileSync(PHONE, PHONE_ORIGINAL)
+  writeFileSync(LINKEDIN, LINKEDIN_ORIGINAL)
 }
 
 const restored = runChecker().trim().split('\n').pop()
