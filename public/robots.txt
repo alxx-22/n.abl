@@ -20,7 +20,7 @@ Disallow: /portal
 # X-Robots-Tag: noindex on every response.
 Disallow: /demo
 
-# Everything else is public: /, /privacy, /terms, /cookies
+# Everything else is public: /, /services, /insights, /privacy, /terms, /cookies
 Allow: /
 
 # AI crawlers are deliberately welcome, and deliberately NOT given their own
@@ -49,3 +49,5 @@ Allow: /
 # One group, no exceptions, and the wildcard already covers them.
 
 Sitemap: https://nabl.agency/sitemap.xml
+# The articles, listed by the Worker as they are published (worker/index.ts).
+Sitemap: https://nabl.agency/insights/sitemap.xml

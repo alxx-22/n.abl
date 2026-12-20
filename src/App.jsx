@@ -10,6 +10,7 @@ const Portal = lazy(() => import('./pages/Portal.jsx'))
 const Crm = lazy(() => import('./pages/Crm.jsx'))
 const Legal = lazy(() => import('./pages/Legal.jsx'))
 const Services = lazy(() => import('./pages/Services.jsx'))
+const Insights = lazy(() => import('./pages/Insights.jsx'))
 
 /* A new page starts at the top, unless the link named a section of it:
    /#pricing from the services page lands on the pricing section. The
@@ -58,6 +59,8 @@ export default function App() {
           <Route path="/crm" element={<Crm />} />
           <Route path="/sales-intelligence" element={<Navigate to="/crm" replace />} />
           <Route path="/services" element={<Services />} />
+          <Route path="/insights" element={<Insights />} />
+          <Route path="/insights/:slug" element={<Insights />} />
           <Route path="/privacy" element={<Legal doc="privacy" />} />
           <Route path="/terms" element={<Legal doc="terms" />} />
           <Route path="/cookies" element={<Legal doc="cookies" />} />

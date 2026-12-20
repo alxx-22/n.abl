@@ -46,9 +46,34 @@ export const PLATFORMS = {
     label: 'Bluesky', max: 300, visible: 300, hashtags: { max: null, advise: 2 },
     links: 'ok', thread: true, video_max_s: 180,
   },
+  /* Our own site: an article in full, at nabl.agency/insights/<slug>. No
+     account and no network in between: the engine publishes it straight
+     into the site's database (content_publish_article), and the posts on
+     the networks are teasers that link to it. Only an article goes here. */
+  website: {
+    label: 'Website (nabl.agency)', max: 20000, visible: 300, hashtags: { max: null, advise: 0 },
+    links: 'ok', own: true,
+  },
 }
 
 export const PLATFORM_IDS = Object.keys(PLATFORMS)
+
+/* The networks: every platform but our own site, which needs no account,
+   no sign-in and no Connect button. */
+export const NETWORK_IDS = PLATFORM_IDS.filter((p) => !PLATFORMS[p].own)
+
+/* An article always has its page on our site, and nothing else goes there.
+   The database applies the same rule as a piece is saved
+   (content_item_website in 202612202000_content_articles.sql). */
+export function platformsFor(format, platforms = []) {
+  const rest = [...new Set(platforms)].filter((p) => PLATFORMS[p] && !PLATFORMS[p].own)
+  if (format === 'article') return ['website', ...rest]
+  return rest.length ? rest : ['linkedin']
+}
+
+/* A brand whose face is on camera (Alex's own) is a person, and a company
+   page is not theirs to post on. */
+export const brandFits = (brand, platform) => !(brand?.profile?.camera === 'face' && platform === 'linkedin_page')
 
 /* Spoken words a second, for timing a script read at a natural pace. */
 export const WORDS_PER_SECOND = 2.5

@@ -16,6 +16,7 @@
    model made up, and the brand's first rule is that we never invent one. */
 
 import { PLATFORMS, charCount, hashtagsIn, linksIn, spokenSeconds, threadParts } from './platforms.mjs'
+import { ARTICLE_LIMITS, articleWords, articleHeadings, strayMarkup } from './article.mjs'
 
 /* ---------- figures ---------- */
 
@@ -271,6 +272,7 @@ export function platformIssues(version, format, { targetSeconds = 45, platforms 
     return issues
   }
   if (!p) return [{ code: 'platform', severity: 'block', at: version.platform, message: `Unknown platform "${version.platform}".` }]
+  if (p.own) return articleIssues(version, format)
 
   const full = composed(version)
   if (p.thread && format === 'thread') {
@@ -289,13 +291,49 @@ export function platformIssues(version, format, { targetSeconds = 45, platforms 
   else if (tags.length > p.hashtags.advise) issues.push({ code: 'hashtags', severity: 'warn', at: String(tags.length), message: `${tags.length} hashtags: ${p.hashtags.advise} or fewer reads better on ${p.label}.` })
   const links = linksIn(text)
   if (links.length && p.links === 'warn') issues.push({ code: 'link', severity: 'warn', at: links[0], message: `Links in a ${p.label} caption cannot be clicked: point to the profile instead.` })
-  if (links.length && p.links === 'note') issues.push({ code: 'link', severity: 'note', at: links[0], message: 'A link in the post: some people put it in the first comment instead.' })
+  else if (links.length && format === 'article') issues.push({ code: 'link', severity: 'warn', at: links[0], message: 'Take the address out: the article\'s tracked link is added when it posts.' })
+  else if (links.length && p.links === 'note') issues.push({ code: 'link', severity: 'note', at: links[0], message: 'A link in the post: some people put it in the first comment instead.' })
+  /* A teaser has one job beyond being worth reading: sending people to the
+     article. Where a link cannot be clicked, the caption must say where it is. */
+  if (format === 'article' && p.links === 'warn' && !/link in (the )?bio|link on (my|our) profile/i.test(text)) {
+    issues.push({ code: 'teaser_link', severity: 'warn', at: '', message: `Say where the article is: end with "Full article: link in bio." (${p.label} captions cannot carry a link).` })
+  }
   if (version.platform === 'youtube') {
     const title = String(version.title ?? '').trim()
     if (!title) issues.push({ code: 'title', severity: 'block', at: '', message: 'A YouTube Short needs a title.' })
     else if (charCount(title) > p.title_max) issues.push({ code: 'title', severity: 'block', at: title.slice(0, 40), message: `The title is ${charCount(title)} characters: YouTube allows ${p.title_max}.` })
     if (/[<>]/.test(title)) issues.push({ code: 'title', severity: 'block', at: title.slice(0, 40), message: 'YouTube titles cannot contain < or >.' })
   }
+  return issues
+}
+
+/* ---------- an article on our own site ---------- */
+
+/** The checks for the article itself: long enough to be one, short enough
+    to finish, with the subheadings that let it be skimmed, a title, and a
+    standfirst for link previews. The site draws only paragraphs, ##
+    subheadings, lists and quotations, so other markup is reported. */
+export function articleIssues(version, format) {
+  const issues = []
+  const text = String(version.text ?? '')
+  if (format !== 'article') return [{ code: 'platform', severity: 'block', at: version.platform, message: 'Only an article goes on our website.' }]
+  const title = String(version.title ?? '').trim()
+  if (!title) issues.push({ code: 'title', severity: 'block', at: '', message: 'An article needs a title.' })
+  else if (charCount(title) > ARTICLE_LIMITS.title) issues.push({ code: 'title', severity: 'warn', at: title.slice(0, 40), message: `The title is ${charCount(title)} characters: under ${ARTICLE_LIMITS.title} fits a link preview.` })
+  const words = articleWords(text)
+  const [few, many] = ARTICLE_LIMITS.words
+  if (words < 300) issues.push({ code: 'length', severity: 'block', at: `${words} words`, message: `${words} words is a post, not an article: it needs ${few} or more.` })
+  else if (words < few) issues.push({ code: 'length', severity: 'warn', at: `${words} words`, message: `${words} words: short for an article. Ours run 700 to 1,100.` })
+  else if (words > many) issues.push({ code: 'length', severity: 'warn', at: `${words} words`, message: `${words} words: long for one sitting. Cut to the one argument, or split it in two.` })
+  const heads = articleHeadings(text).length
+  if (heads < ARTICLE_LIMITS.headings) issues.push({ code: 'headings', severity: 'warn', at: String(heads), message: `${heads === 0 ? 'No' : 'Only one'} subheading: give it ${ARTICLE_LIMITS.headings} or more, each a line starting "## ", so it can be skimmed.` })
+  const standfirst = String(version.structure?.standfirst ?? '').trim()
+  if (!standfirst) issues.push({ code: 'standfirst', severity: 'warn', at: '', message: 'No standfirst: link previews will show the first sentence instead.' })
+  else if (charCount(standfirst) > ARTICLE_LIMITS.standfirst) issues.push({ code: 'standfirst', severity: 'warn', at: standfirst.slice(0, 40), message: `The standfirst is ${charCount(standfirst)} characters: keep it under ${ARTICLE_LIMITS.standfirst}.` })
+  const stray = strayMarkup(text)
+  if (stray.length) issues.push({ code: 'markup', severity: 'warn', at: stray[0], message: `The site shows plain paragraphs, ## subheadings, lists and quotations only: ${stray.join(', ')} will show as plain words.` })
+  if (hashtagsIn(text).length) issues.push({ code: 'hashtags', severity: 'note', at: hashtagsIn(text)[0], message: 'Hashtags in an article read as clutter: they belong on the teasers.' })
+  if (charCount(text) > PLATFORMS[version.platform].max) issues.push({ code: 'too_long', severity: 'block', at: `${charCount(text)}`, message: `${charCount(text)} characters: the site takes ${PLATFORMS[version.platform].max}.` })
   return issues
 }
 
@@ -382,7 +420,7 @@ const RANK = { block: 0, warn: 1, note: 2 }
 
 /** Every check for one version. `history` must not include this item. */
 export function checkVersion({ version, item, rules, sources = [], history = [] }) {
-  const text = [version.title, version.text, version.first_comment,
+  const text = [version.title, version.structure?.standfirst, version.text, version.first_comment,
     ...(version.structure?.slides ?? []).map((s) => `${s.heading ?? ''}. ${s.body ?? ''}`),
     version.structure?.on_screen?.join?.('\n')].filter(Boolean).join('\n')
   const fp = fingerprint(version, {

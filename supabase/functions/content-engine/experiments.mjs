@@ -93,10 +93,15 @@ export function compare({ posts = [], items = {}, metrics = {}, clicks = {}, enq
     // A click counted by the platform and by our own link is one click.
     const clicked = Math.max(num(m?.clicks), num(clicks[post.id]))
     const p = (byPlatform[post.platform] ??= { rows: [] })
+    /* An article on our own site has no likes or shares: what it has is
+       people reading it (content_article_numbers puts the reads in
+       impressions), so reads are its number, compared per article. */
+    const site = PLATFORMS[post.platform]?.own === true
     p.rows.push({
       key, settled: Boolean(m) && old,
-      value: m ? engagement({ ...m, clicks: clicked }) : 0,
-      impressions: num(m?.impressions), clicks: clicked, enquiries: num(enquiries[post.id]),
+      value: m ? (site ? num(m.impressions) : engagement({ ...m, clicks: clicked })) : 0,
+      impressions: site ? 0 : num(m?.impressions), reads: site ? num(m?.impressions) : 0,
+      clicks: clicked, enquiries: num(enquiries[post.id]),
     })
   }
 
@@ -104,14 +109,16 @@ export function compare({ posts = [], items = {}, metrics = {}, clicks = {}, enq
   for (const [platform, { rows }] of Object.entries(byPlatform)) {
     const settled = rows.filter((r) => r.settled)
     // A rate where every post says how many saw it; otherwise per post.
-    const measure = settled.length && settled.every((r) => r.impressions > 0) ? 'rate' : 'per_post'
+    // Our own site's reads are already the number, so always per article.
+    const measure = !PLATFORMS[platform]?.own && settled.length && settled.every((r) => r.impressions > 0) ? 'rate' : 'per_post'
     const of = (r) => (measure === 'rate' ? r.value / r.impressions : r.value)
     const average = settled.length ? settled.reduce((s, r) => s + of(r), 0) / settled.length : null
 
     const cells = {}
     for (const r of rows) {
-      const c = (cells[r.key] ??= { posts: 0, n: 0, total: 0, impressions: 0, clicks: 0, enquiries: 0 })
+      const c = (cells[r.key] ??= { posts: 0, n: 0, total: 0, impressions: 0, reads: 0, clicks: 0, enquiries: 0 })
       c.posts++
+      c.reads += r.reads
       c.clicks += r.clicks
       c.enquiries += r.enquiries
       c.impressions += r.impressions
@@ -196,7 +203,7 @@ export function rng(seed = 1) {
 const normal = (rand) => Math.sqrt(-2 * Math.log(1 - rand())) * Math.cos(2 * Math.PI * rand())
 
 const cellId = (style, platform) => `${style}|${platform}`
-const TESTED_FORMATS = ['post', 'thread', 'carousel', 'script']
+const TESTED_FORMATS = ['post', 'thread', 'carousel', 'script', 'article']
 
 /**
  * What to make next.
@@ -204,6 +211,9 @@ const TESTED_FORMATS = ['post', 'thread', 'carousel', 'script']
  * counts:  { 'style|platform': pieces published or already planned }
  * results: compare(...) under the style lens, for the exploit phase
  * scripts: how many recorded videos Alex is up for in this plan
+ * articles: how many full articles in this plan. An article reaches more
+ *          platforms than anything else (our site and a teaser on each
+ *          network), so without a cap it would win every explore pick.
  * recent:  style ids of the last few pieces, newest first, so the plan
  *          does not run the same style twice in a row
  * formats: the formats the team allows (content_setting 'formats')
@@ -212,12 +222,13 @@ const TESTED_FORMATS = ['post', 'thread', 'carousel', 'script']
  */
 export function plan({
   styles = STYLES.map((s) => s.id), platforms = Object.keys(FORMAT_FITS), counts = {}, results = null,
-  count = 5, perCell = PER_CELL, scripts = 1, recent = [], seed = 1, formats = null,
+  count = 5, perCell = PER_CELL, scripts = 1, articles = 1, recent = [], seed = 1, formats = null,
 } = {}) {
   const rand = rng(seed)
   const have = { ...counts }
   const last = [...recent]
   let videos = Math.max(0, scripts)
+  let long = Math.max(0, articles)
   const out = []
   const active = styles.filter((s) => STYLE_BY_ID[s])
   const label = (ps) => ps.map((p) => PLATFORMS[p]?.label ?? p).join(', ')
@@ -229,6 +240,7 @@ export function plan({
         if (!TESTED_FORMATS.includes(format)) continue
         if (formats && !formats.includes(format)) continue
         if (format === 'script' && videos <= 0) continue
+        if (format === 'article' && long <= 0) continue
         const where = platforms.filter((p) => fits(style, format, p))
         if (!where.length) continue
         candidates.push({ style, format, where })
@@ -287,6 +299,7 @@ export function plan({
     const before = pick.to.map((p) => have[cellId(pick.style, p)] ?? 0)
     for (const p of pick.to) have[cellId(pick.style, p)] = (have[cellId(pick.style, p)] ?? 0) + 1
     if (pick.format === 'script') videos--
+    if (pick.format === 'article') long--
     last.unshift(pick.style)
     const s = STYLE_BY_ID[pick.style]
     out.push({

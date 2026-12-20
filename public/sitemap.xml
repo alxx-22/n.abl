@@ -1,11 +1,13 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
-  Five public URLs, written by hand. There is no generator because there is
-  nothing to generate from: the marketing site is one page plus three legal
-  documents, and a build step to produce four static lines would be more
+  The site's own pages, written by hand. There is no generator because there
+  is nothing to generate from: the marketing site is a few pages and three
+  legal documents, and a build step to produce these lines would be more
   moving parts than the thing it replaces.
 
-  If a page is ever added, add it here in the same commit.
+  If a page is ever added, add it here in the same commit. Articles are the
+  exception: they are published after the build, so the Worker lists them
+  at /insights/sitemap.xml, which robots.txt names beside this file.
 -->
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>

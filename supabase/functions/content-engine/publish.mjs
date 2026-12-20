@@ -40,9 +40,12 @@ export const MEDIA_PLATFORMS = ['instagram', 'tiktok', 'youtube']
 
 /* How each platform can be posted: by hand always; through Buffer or
    directly where that can post what we make today. */
-export const routesFor = (platform) => (MEDIA_PLATFORMS.includes(platform)
-  ? ['by_hand']
-  : ['by_hand', 'buffer', ...(DIRECT_PLATFORMS.includes(platform) ? ['direct'] : [])])
+export const routesFor = (platform) => (PLATFORMS[platform]?.own
+  // Our own site: the database publishes the article itself.
+  ? ['direct']
+  : MEDIA_PLATFORMS.includes(platform)
+    ? ['by_hand']
+    : ['by_hand', 'buffer', ...(DIRECT_PLATFORMS.includes(platform) ? ['direct'] : [])])
 export const needsMedia = (platform, format) => MEDIA_FORMATS.includes(format) || MEDIA_PLATFORMS.includes(platform)
 
 /* What the Accounts page says about each platform. */
@@ -450,4 +453,4 @@ export async function readNumbers({ post, token = null, deps }) {
 }
 
 /** The networks whose numbers the engine reads by itself (content_metrics_due holds the same list). */
-export const READABLE = { direct: ['bluesky', 'threads', 'facebook'], buffer: 'all' }
+export const READABLE = { direct: ['bluesky', 'threads', 'facebook', 'website'], buffer: 'all' }

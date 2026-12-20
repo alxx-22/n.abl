@@ -168,11 +168,14 @@ export default function Tests({ data, busy, tick, onPlan, onSaveSetting, onToggl
     .slice(0, 12)
   const changed = cfg && JSON.stringify(cfg) !== JSON.stringify({ per_cell: Number(exp.per_cell) || PER_CELL, scripts: Number(exp.scripts ?? 1), platforms: exp.platforms })
 
-  const cellText = (c) => {
+  const cellText = (c, platform) => {
     if (!c) return null
     const v = VERDICTS[c.verdict]
     const idx = c.shrunk != null && c.verdict !== 'too_early' ? ` · ${c.shrunk.toFixed(2)}×` : ''
-    return <><b>{v.label}</b><span>{c.posts} post{c.posts === 1 ? '' : 's'}{idx}</span></>
+    // An article on our site is judged by its reads, so they are shown.
+    const site = platform === 'website'
+    const reads = site ? ` · ${Number(c.reads || 0).toLocaleString('en-GB')} read${c.reads === 1 ? '' : 's'}` : ''
+    return <><b>{v.label}</b><span>{c.posts} {site ? 'article' : 'post'}{c.posts === 1 ? '' : 's'}{reads}{idx}</span></>
   }
 
   return (
@@ -249,7 +252,7 @@ export default function Tests({ data, busy, tick, onPlan, onSaveSetting, onToggl
                         const c = results.platforms[p]?.cells?.[key]
                         if (lens === 'style' && !fitsAny(key, p)) return <td key={p} className="ct-cell ct-cell--na"><span>does not fit</span></td>
                         if (!c) return <td key={p} className="ct-cell ct-cell--untried"><b>{VERDICTS.untried.label}</b></td>
-                        return <td key={p} className={`ct-cell ct-cell--${c.verdict}`} title={VERDICTS[c.verdict].help}>{cellText(c)}</td>
+                        return <td key={p} className={`ct-cell ct-cell--${c.verdict}`} title={VERDICTS[c.verdict].help}>{cellText(c, p)}</td>
                       })}
                       <td className={`ct-cell ct-cell--${overall?.verdict ?? 'untried'}`} title={overall ? VERDICTS[overall.verdict].help : VERDICTS.untried.help}>
                         {overall ? cellText(overall) : <b>{VERDICTS.untried.label}</b>}

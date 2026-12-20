@@ -97,6 +97,7 @@
 .ct-grid3 { display: grid; gap: var(--s-3); grid-template-columns: 1fr; }
 @media (min-width: 720px) { .ct-grid3 { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 .ct-picks { display: flex; flex-wrap: wrap; gap: 0 var(--s-4); border: 0; padding: 0; margin: 0; }
+.ct-picks__note { flex-basis: 100%; margin: 0 0 var(--s-2); }
 .ct-urls { display: grid; gap: var(--s-2); border: 0; padding: 0; margin: 0; }
 .ct-urls legend { padding: 0; margin-bottom: var(--s-1); font-size: var(--t-xs); color: var(--cream-600); }
 .ct-textarea { font-family: var(--font-sans); line-height: 1.6; resize: vertical; }

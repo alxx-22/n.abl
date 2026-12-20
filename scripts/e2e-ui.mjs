@@ -811,6 +811,15 @@ async function run() {
     check('it says how many arrived, and how many were too close to recent pieces', /3 new ideas.*1 too close/i.test(await said()), await said())
 
     await clickText('.ct-pages .crm-view', 'New ideas')
+    const formatPick = page.locator('.ct-ideas form label:has(> span:text-is("Format")) select')
+    await formatPick.selectOption('article')
+    const form = () => page.locator('.ct-ideas form').innerText()
+    check('an article\'s networks are its teasers, and it says the whole piece goes on nabl.agency',
+      /Teasers, each with a link to the article/.test(await form()) && /whole article goes up on nabl\.agency\/insights/.test(await form()))
+    check('our own site is never a box to tick: an article always has it, nothing else does',
+      (await page.locator('.ct-ideas form .ct-picks label', { hasText: 'Website' }).count()) === 0)
+    await formatPick.selectOption('post')
+    check('a post has no teasers', !/Teasers, each/.test(await form()))
     await page.fill('input[placeholder="Why follow-ups slip on a Friday"]', 'The CRM nobody updates')
     await page.fill('input[aria-label="Source 1"]', 'not a link')
     check('a source that is not a web address is refused before sending', /is not a web address/.test(await text()) && await page.locator('button', { hasText: 'Add the idea' }).isDisabled())

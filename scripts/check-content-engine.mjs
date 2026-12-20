@@ -13,16 +13,18 @@ import { fileURLToPath } from 'node:url'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 const E = (f) => import(join(ROOT, 'supabase/functions/content-engine', f))
-const { figuresIn, claimIssues, voiceIssues, platformIssues, fingerprint, likeness, originalityIssues, checkVersion } = await E('checks.mjs')
+const { figuresIn, claimIssues, voiceIssues, platformIssues, articleIssues, fingerprint, likeness, originalityIssues, checkVersion } = await E('checks.mjs')
 const { contextFor, rulesFrom, tokens, inheritFacts, NOT_INHERITED } = await E('brand.mjs')
 const { shortlist, METHODS } = await E('methods.mjs')
 const { MOVES, STATES, canMove, TASK_KINDS } = await E('lifecycle.mjs')
 const { callChain, parseJson, quotaScope, buildRequest, readAnswer, costOf, KEY_RULE, REFUSED_KEYS } = await E('providers.mjs')
 const { conform, describeShape } = await E('schema.mjs')
-const { verifyResearch, ideasSchema, draftPrompt, briefPrompt, adaptPrompt, critiquePrompt, revisePrompt, styleLine, systemFor, cameraLine, formatRule, visualTypesFor } = await E('agents.mjs')
+const { verifyResearch, ideasSchema, draftPrompt, briefPrompt, adaptPrompt, critiquePrompt, revisePrompt, styleLine, systemFor, cameraLine, formatRule, visualTypesFor, teaserPlatforms } = await E('agents.mjs')
 const { STYLE_BY_ID } = await E('styles.mjs')
 const { pillarGaps, suggestSlots, freshIdeas, afterCheck, afterCritique, taskApplies } = await E('orchestrator.mjs')
-const { runTask, suggestIdeas, planTests, deliverables } = await E('runner.mjs')
+const { runTask, suggestIdeas, planTests, planWhereDue, deliverables } = await E('runner.mjs')
+const { articleBlocks, articleWords, articleHtml, standfirstOf, strayMarkup, ARTICLE_BASE } = await E('article.mjs')
+const { platformsFor, brandFits, NETWORK_IDS, PLATFORM_IDS: ALL_PLATFORMS } = await E('platforms.mjs')
 const { privateHost, checkUrl, htmlToText, readPage, MAX_CHARS } = await E('page.mjs')
 
 let pass = 0, fail = 0
@@ -431,6 +433,121 @@ section('Two brands: n.abl faceless, Alex on camera')
   ok('Alex\'s pillars add up to the whole', Math.abs(alexMemory.pillars.reduce((n, p) => n + p.target_share, 0) - 1) < 1e-9)
 }
 
+section('Articles: the whole piece on our site, a teaser and its link on each network')
+{
+  /* An article of about 750 words in four parts, with no figures, so the
+     claims check has nothing to catch. */
+  const para = (topic) => `The follow-up after a call is where most small teams lose the thread on ${topic}. The notes sit in someone's head, the CRM waits for an update, and the customer waits for an answer. Nobody decided to let it slip; the work simply has no owner between the call ending and the next task starting. The fix is a habit before it is a tool, and the tool only helps once the habit exists.`
+  const part = (h, topic) => `## ${h}\n\n${para(topic)}\n\n${para(topic + ' again')}\n\n${para('the week ahead')}`
+  const body = [
+    'Every team we speak to has the same quiet gap between a good call and the next step. This is about closing it without adding another system to check.',
+    part('Where the follow-up goes missing', 'quotes'), part('Why the CRM is not the problem', 'updates'),
+    part('A habit that holds on a busy Friday', 'Friday afternoons'), part('Where an agent helps, and where it does not', 'drafting'),
+  ].join('\n\n')
+  const words = articleWords(body)
+  ok('the test article is article-length', words >= 700 && words <= 1100, String(words))
+
+  ok('an article\'s first platform is always our site; nothing else goes there',
+    platformsFor('article', ['linkedin', 'x']).join() === 'website,linkedin,x' && platformsFor('article', ['website', 'linkedin']).join() === 'website,linkedin'
+    && platformsFor('post', ['website', 'linkedin']).join() === 'linkedin' && platformsFor('post', ['website']).join() === 'linkedin')
+  ok('our site needs no account: it is a platform but not a network', ALL_PLATFORMS.includes('website') && !NETWORK_IDS.includes('website'))
+  ok('the company page is n.abl\'s, not Alex\'s', brandFits({ profile: { camera: 'faceless' } }, 'linkedin_page') && !brandFits({ profile: { camera: 'face' } }, 'linkedin_page') && brandFits({ profile: { camera: 'face' } }, 'website'))
+  ok('teasers are written for every platform but our site', teaserPlatforms({ format: 'article', platforms: ['website', 'linkedin', 'instagram'] }).join() === 'linkedin,instagram')
+
+  const blocks = articleBlocks(`# Quotes that wait\n\n${body}\n\n- one\n- two\n\n1. first\n2. second\n\n> A quote.`, 'Quotes that wait')
+  ok('the page reads the article as headings, paragraphs, lists and quotes, and drops a heading that repeats the title',
+    blocks[0].type === 'p' && blocks.filter((b) => b.type === 'h2').length === 4 && blocks.some((b) => b.type === 'ul' && b.items.join() === 'one,two')
+    && blocks.some((b) => b.type === 'ol' && b.items.join() === 'first,second') && blocks.at(-1).type === 'quote' && !blocks.some((b) => b.text === 'Quotes that wait'))
+  const html = articleHtml('## A <script>alert(1)</script> heading\n\nA [link](https://example.com) and **bold** & <b>more</b> 1 < 2.', 'T')
+  ok('the page\'s HTML keeps no tags, links or bold from the article, and escapes what is left', !html.includes('<script') && !html.includes('<b>') && !html.includes('href') && !html.includes('**') && html.includes('&amp; more') && html.includes('1 &lt; 2') && html.startsWith('<h2>'), html)
+  ok('stray markup is named so the writer can take it out', strayMarkup('A [link](https://x.y) and **bold** and <b>tag</b>').join() === 'a link,bold,HTML')
+  ok('a standfirst falls back to the first sentence', standfirstOf('', 'First sentence here. Second one.', 220) === 'First sentence here.')
+  ok('articles live under nabl.agency/insights/', ARTICLE_BASE === 'https://nabl.agency/insights/')
+
+  const page = (over) => articleIssues({ platform: 'website', text: body, title: 'Quotes that wait', structure: { standfirst: 'The gap between a good call and the next step, and how to close it.' }, ...over }, 'article')
+  ok('a whole article with a title, standfirst and subheadings passes', !page({}).some((i) => i.severity !== 'note'), JSON.stringify(page({})))
+  ok('no title, or a post\'s length, stops it', has(page({ title: '' }), 'title', 'block') && has(page({ text: para('short') }), 'length', 'block'))
+  ok('no standfirst, no subheadings, or stray markup is flagged', has(page({ structure: {} }), 'standfirst', 'warn') && has(page({ text: body.replaceAll('## ', '') }), 'headings', 'warn') && has(page({ text: `${body}\n\nSee **this**.` }), 'markup', 'warn'))
+  ok('only an article goes on our site', has(articleIssues({ platform: 'website', text: body, title: 't' }, 'post'), 'platform', 'block'))
+  ok('a teaser that pastes an address is told the link is added for it', has(platformIssues({ platform: 'linkedin', text: 'Most follow-ups slip. Read it at https://nabl.agency/insights/x' }, 'article'), 'link', 'warn'))
+  ok('an Instagram teaser says where the article is; one that does not is flagged',
+    !has(platformIssues({ platform: 'instagram', text: 'Most follow-ups slip after the call. Full article: link in bio.' }, 'article'), 'teaser_link')
+    && has(platformIssues({ platform: 'instagram', text: 'Most follow-ups slip after the call.' }, 'article'), 'teaser_link', 'warn'))
+
+  /* The steps, with a model that answers an article in shape. */
+  const db = fakeDb()
+  const model = fakeModel()
+  const teaser = (platform) => ({
+    platform,
+    text: platform === 'instagram'
+      ? 'The follow-up after a call has no owner, so it slips. One habit closes the gap before any tool does. Full article: link in bio.'
+      : 'The follow-up after a call has no owner, so it slips. Here is the habit that closes the gap, and where an agent helps.',
+    hashtags: platform === 'instagram' ? ['smallbusiness', 'sales'] : [],
+  })
+  const brief = model.answers.brief
+  model.answers.brief = (u) => ({ ...brief(u), methodology: { id: shortlist({ objective: 'education', format: 'article' })[0].id, why: 'It fits.' } })
+  model.answers.draft = () => ({ title: 'Quotes that wait: closing the gap after the call', standfirst: 'The gap between a good call and the next step, and the habit that closes it.', text: body, hook_type: 'scene' })
+  model.answers.adapt = (p) => ({ versions: ['linkedin', 'instagram', 'x'].filter((x) => p.includes(`- ${x}:`)).map(teaser) })
+  model.answers.critique = (p) => ({ overall: 'Clear.', versions: ['master', 'website', 'linkedin', 'instagram', 'x'].filter((x) => p.includes(`[${x}]`)).map((platform) => ({ platform, scores: { hook: 4, clarity: 4, specificity: 4, voice: 4, fit: 4 }, must_fix: [] })) })
+  const deps = { db, ask: model.ask, fetchPage: async () => null, now: () => Date.parse('2026-12-20T09:00:00Z') }
+  const [item] = await db.createIdeas('brand-1', [{ title: 'Quotes that wait', angle: 'The follow-up has no owner.', pillar_code: 'B', format: 'article', objective: 'education', platforms: platformsFor('article', ['linkedin', 'instagram', 'x']) }])
+  db.develop(item.id)
+  const steps = []
+  for (let i = 0; i < 12; i++) {
+    const task = db.nextTask()
+    if (!task) break
+    const r = await runTask(task, deps)
+    db.finish(task)
+    steps.push(`${task.kind}→${r.next}`)
+  }
+  ok('an article runs the same steps and stops for a person', item.state === 'awaiting_approval' && steps.join(' ').startsWith('research→brief brief→draft draft→adapt adapt→check'), steps.join(' '))
+  const current = [...db.versionRows.values()].filter((v) => v.item_id === item.id && v.is_current)
+  const v = Object.fromEntries(current.map((x) => [x.platform, x]))
+  ok('the draft keeps the article\'s title and standfirst', v.master?.title === 'Quotes that wait: closing the gap after the call' && /habit that closes it/.test(v.master?.structure?.standfirst ?? ''))
+  ok('the page on our site is the article word for word, with its title and standfirst', v.website?.text === v.master?.text && v.website?.title === v.master?.title && v.website?.structure?.standfirst === v.master?.structure?.standfirst)
+  const adaptAsked = model.prompts.find((x) => x.includes('- linkedin:') && x.includes('- instagram:'))
+  ok('the writer is asked for the teasers only, never the page', Boolean(adaptAsked) && !adaptAsked.includes('- website:') && ['linkedin', 'instagram', 'x'].every((p) => v[p]))
+  ok('the teasers are told where the rest is', /link in bio/i.test(adaptAsked) && /full article/i.test(adaptAsked))
+  ok('the editor judges teasers as teasers, with the page in front of it', model.prompts.some((x) => x.includes('[website] is the full article on our site')))
+  ok('nothing that goes out is blocked', deliverables(item, current).every((x) => x.checked && !x.issues.some((i) => i.severity === 'block')), JSON.stringify(deliverables(item, current).map((x) => [x.platform, x.issues.map((i) => i.code)])))
+  const tooShort = draftPrompt({ brand: { name: 'n.abl', profile: memory.brand.profile }, context: '', item: { ...item, brief: {} } }).validate({ title: 'T', text: para('short'), hook_type: 'scene' })
+  ok('a draft of a post\'s length is sent back as not an article', !tooShort.ok)
+
+  /* The scheduled run plans: a brand due a plan is marked before the
+     strategist is asked, and a failure says why and is tried again sooner. */
+  const marks = []
+  const planDb = fakeDb()
+  planDb.styles = async () => ['how_to', 'myth', 'story', 'checklist']
+  planDb.testData = async () => ({ items: [], posts: [], numbers: [], stats: [], messages: [] })
+  planDb.settings = async () => ({ platforms: ['linkedin', 'instagram'], formats: ['post', 'script', 'carousel', 'thread', 'article'], cadence: { days: [2, 3, 4] }, experiment: { per_cell: 3, scripts: 1, articles: 1, platforms: ['linkedin', 'instagram', 'x', 'website'] } })
+  planDb.plansDue = async () => [{ brand_id: 'brand-1', slug: 'nabl', count: 4 }, { brand_id: 'brand-2', slug: 'alex', count: 4 }]
+  planDb.markPlanned = async (b, note) => { marks.push([b, note]) }
+  const planAsk = async (prompt) => {
+    const n = (prompt.user.match(/^\d+\. A /gm) ?? []).length
+    const names = ['Why month-end takes three days', 'The shared inbox nobody owns', 'Spreadsheets that email themselves', 'The quote that never got sent', 'When automation is the wrong answer', 'A follow-up that writes itself']
+    const ideas = Array.from({ length: n }, (_, i) => ({ slot: i + 1, title: names[i % names.length], angle: 'One problem and its fix.', pillar: 'B', format: 'post', objective: 'education', why: 'svc.agentic_crm' }))
+    const checked = prompt.validate({ ideas })
+    if (!checked.ok) throw new Error(checked.error)
+    return { value: checked.value, runs: [] }
+  }
+  let planned
+  try {
+    planned = await planWhereDue({ db: planDb, ask: planAsk, now: () => Date.parse('2026-12-20T09:00:00Z') })
+  } catch (err) { planned = [{ error: String(err?.message ?? err) }] }
+  const made = [...planDb.items.values()]
+  ok('a plan with articles in it puts each article on our site as well as its networks, and at most one a plan',
+    made.filter((i) => i.format === 'article').length <= 1 && made.filter((i) => i.format === 'article').every((i) => i.platforms[0] === 'website')
+    && made.filter((i) => i.format !== 'article').every((i) => !i.platforms.includes('website')), JSON.stringify(made.map((i) => [i.format, i.platforms])))
+  ok('only one brand is planned in a run, and it is marked before the strategist is asked', planned.length === 1 && !planned[0].error && planned[0].created > 0 && marks.length === 1 && marks[0]?.[0] === 'brand-1' && marks[0]?.[1] === null, JSON.stringify({ planned, marks }))
+  const fails = fakeDb()
+  const failMarks = []
+  fails.plansDue = async () => [{ brand_id: 'brand-1', slug: 'nabl', count: 4 }]
+  fails.markPlanned = async (b, note) => { failMarks.push([b, note]) }
+  fails.styles = async () => { throw Object.assign(new Error('the models were all busy'), { busy: true }) }
+  const failed = await planWhereDue({ db: fails, ask: planAsk, now: () => Date.now() })
+  ok('a plan that did not finish is noted, so it is tried again sooner, and the run carries on', failed[0]?.busy === true && failMarks.length === 2 && failMarks[1][1] === 'the models were busy')
+}
+
 console.log(`\n${pass} passed, ${fail} failed`)
 process.exit(fail ? 1 : 0)
 
@@ -519,7 +636,7 @@ function fakeModel() {
     revise: (p) => ({ versions: ['master', 'linkedin', 'tiktok', 'youtube'].filter((x) => p.includes(`[${x}]`)).map((platform) => ({ platform, text: platform === 'master' ? 'It is Friday at four. Three follow-ups are still in your head. [cut to screen] The agent logs the call against the deal and drafts the follow-up. It asks before it sends. See how it works on nabl.agency.' : 'Friday at four: three follow-ups still in your head. The agent logs the call and drafts the next step, and asks before it sends.', title: platform === 'youtube' ? 'The follow-up that writes itself' : undefined })) }),
   }
   return {
-    prompts,
+    prompts, answers,
     async ask(prompt) {
       prompts.push(`${prompt.system}\n${prompt.user}`)
       const raw = answers[prompt.agent](prompt.user)

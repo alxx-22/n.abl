@@ -6,7 +6,7 @@ import { SplitView, RecordBar, SectionTabs, SectionPanel, Sheet, usePickScroll }
 /* The engine's own rules and words, so this view cannot disagree with what
    the agents and the database do. */
 import { STATE_LABEL, LANES, FORMATS, OBJECTIVES } from '../../supabase/functions/content-engine/lifecycle.mjs'
-import { PLATFORMS, PLATFORM_IDS, charCount, spokenSeconds } from '../../supabase/functions/content-engine/platforms.mjs'
+import { PLATFORMS, NETWORK_IDS, charCount, spokenSeconds } from '../../supabase/functions/content-engine/platforms.mjs'
 import { METHOD_BY_ID } from '../../supabase/functions/content-engine/methods.mjs'
 import { pillarGaps } from '../../supabase/functions/content-engine/orchestrator.mjs'
 import { STYLES, STYLE_BY_ID } from '../../supabase/functions/content-engine/styles.mjs'
@@ -478,7 +478,8 @@ const blankIdea = (platforms) => ({ title: '', angle: '', audience: '', format: 
 
 function NewIdeas({ data, busy, onSuggest, onAdd }) {
   const allowed = useMemo(() => {
-    const p = Array.isArray(data.settings.platforms) ? data.settings.platforms.filter((x) => PLATFORM_IDS.includes(x)) : []
+    // Our own site is never picked: an article always goes up on it, and nothing else does.
+    const p = Array.isArray(data.settings.platforms) ? data.settings.platforms.filter((x) => NETWORK_IDS.includes(x)) : []
     return p.length ? p : ['linkedin']
   }, [data.settings.platforms])
   const [idea, setIdea] = useState(() => blankIdea(allowed))
@@ -540,7 +541,8 @@ function NewIdeas({ data, busy, onSuggest, onAdd }) {
               </select></label>
           )}
           <fieldset className="lg-picks ct-picks">
-            <legend>Platforms</legend>
+            <legend>{idea.format === 'article' ? 'Teasers, each with a link to the article' : 'Platforms'}</legend>
+            {idea.format === 'article' && <p className="ct-dim ct-picks__note">The whole article goes up on nabl.agency/insights, with the latest three on the home page. A teaser on each network you pick links to it.</p>}
             {allowed.map((p) => (
               <label key={p}><input type="checkbox" checked={idea.platforms.includes(p)}
                 onChange={(e) => setIdea((d) => ({ ...d, platforms: e.target.checked ? [...d.platforms, p] : d.platforms.filter((x) => x !== p) }))} /><span>{PLATFORMS[p].label}</span></label>
@@ -557,7 +559,7 @@ function NewIdeas({ data, busy, onSuggest, onAdd }) {
           <label><span>Your notes (context for the agents, never a source for figures)</span><textarea className="input" rows={3} maxLength={4000} value={idea.notes} onChange={set('notes')} /></label>
           <label className="ct-check"><input type="checkbox" checked={idea.develop} onChange={set('develop')} /><span>Develop it straight away</span></label>
           {badUrl && <p className="lg-note lg-note--caution">&ldquo;{badUrl}&rdquo; is not a web address.</p>}
-          <div className="ct-row"><button type="submit" className="btn btn--accent btn--sm" disabled={Boolean(busy) || idea.title.trim().length < 3 || !idea.platforms.length || Boolean(badUrl)}>Add the idea</button></div>
+          <div className="ct-row"><button type="submit" className="btn btn--accent btn--sm" disabled={Boolean(busy) || idea.title.trim().length < 3 || (!idea.platforms.length && idea.format !== 'article') || Boolean(badUrl)}>Add the idea</button></div>
         </form>
       </section>
     </div>
@@ -817,12 +819,13 @@ function Usage({ data, busy, onSaveSetting }) {
           </fieldset>
           <fieldset className="lg-picks ct-picks">
             <legend>Platforms ideas are planned for</legend>
-            {PLATFORM_IDS.map((p) => {
+            {NETWORK_IDS.map((p) => {
               const list = Array.isArray(s.platforms) ? s.platforms : []
               return <label key={p}><input type="checkbox" disabled={Boolean(busy)} checked={list.includes(p)}
                 onChange={(e) => onSaveSetting('platforms', e.target.checked ? [...list, p] : list.filter((x) => x !== p))} /><span>{PLATFORMS[p].label}</span></label>
             })}
           </fieldset>
+          <p className="ct-dim">An article also goes up on nabl.agency/insights by itself, with no account to connect; these are where its teasers go.</p>
           <p className="ct-dim">Paid models stay off while the cap is $0. A key is set as a function secret, never here; a model is added as a row in content_model.</p>
         </div>
       </section>

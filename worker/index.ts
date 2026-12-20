@@ -24,10 +24,15 @@
    (the same key every page of the site already carries). That function
    counts the click and answers with where the link goes, a page on
    nabl.agency, and there is nothing else it can be asked for.
+
+   And the articles, /insights (serveInsights): published articles' words,
+   read with the same public key, which the database lets read those words
+   and nothing else, and one count per article per day.
 */
 
 import { KNOWLEDGE, KNOWLEDGE_SECTIONS } from './knowledge.generated'
 import { handleEmail } from './email.mjs'
+import { articleHtml, articleDate, escapeHtml, readingMinutes, standfirstOf } from '../supabase/functions/content-engine/article.mjs'
 
 interface Env {
   /* Gemini, the main path (2026-12). A plain Worker secret (Settings →
@@ -61,9 +66,11 @@ interface Env {
   INTAKE_URL?: string
   INTAKE_SECRET?: string | { get: () => Promise<string> }
 
-  /* For /go/<slug> (followLink): the site's Supabase project and its public
-     anon key, as vars in wrangler.jsonc. Either missing, a tracked link
-     still lands on the home page; only the click goes uncounted. */
+  /* For /go/<slug> (followLink) and /insights (serveInsights): the site's
+     Supabase project and its public anon key, as vars in wrangler.jsonc.
+     Either missing, a tracked link still lands on the home page (only the
+     click goes uncounted), and an article page is the site's own page,
+     which then reads the article itself. */
   SUPABASE_URL?: string
   SUPABASE_ANON_KEY?: string
 }
@@ -123,6 +130,185 @@ async function followLink(request: Request, url: URL, env: Env): Promise<Respons
     console.error('go link failure:', String((err as Error).message ?? err).slice(0, 200))
   }
   return go(home)
+}
+
+/* nabl.agency/insights and /insights/<slug>: our articles, written by the
+   content engine and approved by a person (content_article). They are
+   published after the site is built, so there is no file for them: this
+   serves the site's own page with the article put in it, in the head (the
+   title, the description, the card a shared link shows, the canonical
+   address) and in the body (the words), so a reader, a search engine, an
+   AI assistant and a link preview all get it without running a script.
+   React then draws the same article from the copy put beside it as data
+   (src/lib/articles.js), with no second request.
+
+   Every word is escaped (article.mjs): nothing in an article becomes
+   markup. The database lets the public key read a published article's
+   words and nothing else.
+
+   A read is counted, per article per day, after the page is sent
+   (content_article_seen): nothing about the reader, automated readers
+   apart, and nothing at all when the browser asks not to be tracked. */
+const ARTICLE_SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
+const ORIGIN = 'https://nabl.agency'
+const INSIGHTS = {
+  title: 'Articles — n.abl',
+  description: 'Notes from building AI into small sales teams: what works, what to leave alone, and how to tell the difference.',
+}
+type Article = { slug: string; title: string; standfirst: string | null; body?: string; byline: string; published_at: string; updated_at: string }
+type Page = { status: number; title: string; description: string; canonical: string; type: string; markup: string; data: unknown; ld?: unknown; noindex?: boolean }
+
+// As data in a page: nothing in it can close the script element or start markup.
+const asData = (v: unknown) => JSON.stringify(v)
+  .replace(/</g, '\\u003c').replace(/>/g, '\\u003e').replace(/&/g, '\\u0026').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029')
+
+async function readArticles(env: Env, query: string): Promise<Article[] | null> {
+  try {
+    const res = await fetch(`${env.SUPABASE_URL}/rest/v1/content_article?${query}`, {
+      headers: { apikey: env.SUPABASE_ANON_KEY!, authorization: `Bearer ${env.SUPABASE_ANON_KEY}`, accept: 'application/json' },
+      signal: AbortSignal.timeout(2500),
+    })
+    if (!res.ok) { console.error('insights: the database answered', res.status); return null }
+    const rows = await res.json()
+    return Array.isArray(rows) ? rows as Article[] : null
+  } catch (err) {
+    console.error('insights failure:', String((err as Error).message ?? err).slice(0, 200))
+    return null
+  }
+}
+
+function countRead(request: Request, env: Env, ctx: ExecutionContext | undefined, slug: string): void {
+  if (request.method !== 'GET' || !ctx) return
+  if (request.headers.get('dnt') === '1' || request.headers.get('sec-gpc') === '1') return
+  const agent = request.headers.get('user-agent') ?? ''
+  const ahead = /prefetch|prerender/i.test(`${request.headers.get('sec-purpose') ?? ''} ${request.headers.get('purpose') ?? ''}`)
+  ctx.waitUntil(fetch(`${env.SUPABASE_URL}/rest/v1/rpc/content_article_seen`, {
+    method: 'POST',
+    headers: { apikey: env.SUPABASE_ANON_KEY!, authorization: `Bearer ${env.SUPABASE_ANON_KEY}`, 'content-type': 'application/json' },
+    // A page fetched ahead of a click is not yet a read; a fetcher is not a reader.
+    body: JSON.stringify({ p_slug: slug, p_bot: ahead || !agent || BOTS.test(agent) }),
+    signal: AbortSignal.timeout(2500),
+  }).then((r) => { if (!r.ok) console.error('insights: the read was not counted', r.status) })
+    .catch((err) => console.error('insights count failure:', String((err as Error).message ?? err).slice(0, 200))))
+}
+
+const listMarkup = (rows: Article[]) => `<main class="shell insights"><header class="insights__head"><span class="eyebrow">Insights</span>`
+  + `<h1 class="insights__title">Articles<span class="dot"></span></h1><p class="insights__intro">${escapeHtml(INSIGHTS.description)}</p></header>`
+  + (rows.length
+    ? `<ol class="insights__list">${rows.map((a) => `<li><a class="insights__item" href="/insights/${a.slug}"><span class="insights__date">${escapeHtml(articleDate(a.published_at))}</span>`
+      + `<span class="insights__name">${escapeHtml(a.title)}</span>${a.standfirst ? `<span class="insights__sf">${escapeHtml(a.standfirst)}</span>` : ''}</a></li>`).join('')}</ol>`
+    : '<p class="insights__note">The first article is on its way.</p>')
+  + '</main>'
+
+const articleMarkup = (a: Article) => {
+  const lede = standfirstOf(a.standfirst, a.body)
+  return `<main class="shell insight"><article class="insight__article"><header class="insight__head">`
+    + `<a class="eyebrow insight__back" href="/insights">Insights</a><h1 class="insight__title">${escapeHtml(a.title)}</h1>`
+    + (lede ? `<p class="insight__standfirst">${escapeHtml(lede)}</p>` : '')
+    + `<p class="insight__meta"><span>By ${escapeHtml(a.byline)}</span> · <time datetime="${escapeHtml(a.published_at)}">${escapeHtml(articleDate(a.published_at))}</time> · <span>${readingMinutes(a.body)} min read</span></p>`
+    + `</header><div class="insight__body">${articleHtml(a.body, a.title)}</div></article></main>`
+}
+
+const missingMarkup = () => `<main class="shell insight"><header class="insight__head"><a class="eyebrow insight__back" href="/insights">Insights</a>`
+  + `<h1 class="insight__title">This article is not here<span class="dot"></span></h1>`
+  + `<p class="insight__standfirst">It may have been taken down, or the address may be wrong. <a href="/insights">See all the articles</a>.</p></header></main>`
+
+/* The site's page with this article in it. Attribute values and the title
+   are set as text (HTMLRewriter escapes them); the markup and the data are
+   built above from escaped words. The page around it changes with every
+   article, so a browser is never told it can reuse an older copy. */
+function insightsPage(shell: Response, p: Page): Response {
+  const headers = new Headers(shell.headers)
+  for (const h of ['etag', 'last-modified', 'content-length']) headers.delete(h)
+  headers.set('cache-control', 'no-cache')
+  if (p.noindex) headers.set('x-robots-tag', 'noindex')
+  /* setAttribute escapes a double quote and nothing else, so an ampersand
+     in a title would reach the page bare and "&copy " would read as ©.
+     The route checks pin this: were it ever escaped twice, they fail. */
+  const attr = (value: string) => value.replace(/&/g, '&amp;')
+  const meta = (value: string) => ({ element: (e: Element) => { e.setAttribute('content', attr(value)) } })
+  return new HTMLRewriter()
+    .on('title', { element: (e) => { e.setInnerContent(p.title) } })
+    .on('meta[name="description"]', meta(p.description))
+    .on('meta[property="og:title"]', meta(p.title))
+    .on('meta[property="og:description"]', meta(p.description))
+    .on('meta[property="og:url"]', meta(`${ORIGIN}${p.canonical}`))
+    .on('meta[property="og:type"]', meta(p.type))
+    .on('link[rel="canonical"]', { element: (e) => { e.setAttribute('href', attr(`${ORIGIN}${p.canonical}`)) } })
+    .on('head', { element: (e) => {
+      if (p.noindex) e.append('<meta name="robots" content="noindex" />', { html: true })
+      if (p.ld) e.append(`<script type="application/ld+json">${asData(p.ld)}</script>`, { html: true })
+    } })
+    .on('div#root', { element: (e) => { e.setInnerContent(p.markup, { html: true }) } })
+    .on('body', { element: (e) => {
+      if (p.data) e.append(`<script type="application/json" id="nabl-insights">${asData(p.data)}</script>`, { html: true })
+    } })
+    .transform(new Response(shell.body, { status: p.status, headers }))
+}
+
+async function serveInsights(request: Request, url: URL, env: Env, ctx?: ExecutionContext): Promise<Response> {
+  if (request.method !== 'GET' && request.method !== 'HEAD') return new Response('GET only', { status: 405, headers: { allow: 'GET, HEAD' } })
+  const rest = url.pathname.replace(/^\/insights\/?/, '').replace(/\/$/, '')
+  if (rest === 'sitemap.xml') return insightsSitemap(env)
+  /* The site's page, asked for afresh: a browser asking "has it changed?"
+     means this article, not the page it is set in. No file has this
+     address, so the assets answer with the site's own page. */
+  const shell = await env.ASSETS.fetch(new Request(new URL('/insights', url).href))
+  if (!shell.ok || !(shell.headers.get('content-type') ?? '').includes('text/html')) return shell
+  if (!env.SUPABASE_URL || !env.SUPABASE_ANON_KEY) return shell
+
+  if (rest === '') {
+    const rows = await readArticles(env, 'select=slug,title,standfirst,byline,published_at,updated_at&order=published_at.desc&limit=50')
+    return insightsPage(shell, {
+      status: 200, ...INSIGHTS, canonical: '/insights', type: 'website', markup: listMarkup(rows ?? []),
+      // Without the list, the page reads it itself.
+      data: rows ? { kind: 'list', articles: rows } : null,
+    })
+  }
+  const missing = (status: number) => insightsPage(shell, {
+    status, title: 'Article not found — n.abl', description: INSIGHTS.description, canonical: '/insights', type: 'website',
+    markup: missingMarkup(), data: status === 404 ? { kind: 'missing', slug: rest } : null, noindex: true,
+  })
+  if (rest.length > 80 || !ARTICLE_SLUG.test(rest)) return missing(404)
+  const rows = await readArticles(env, `select=slug,title,standfirst,body,byline,published_at,updated_at&slug=eq.${rest}&limit=1`)
+  // The database did not answer: the page tries again itself, and a crawler is told to come back.
+  if (rows === null) {
+    const headers = new Headers(shell.headers)
+    headers.set('cache-control', 'no-store')
+    headers.set('retry-after', '120')
+    return new Response(shell.body, { status: 503, headers })
+  }
+  const a = rows[0]
+  if (!a) return missing(404)
+  countRead(request, env, ctx, a.slug)
+  const canonical = `/insights/${a.slug}`
+  const description = standfirstOf(a.standfirst, a.body, 200)
+  return insightsPage(shell, {
+    status: 200, title: `${a.title} — n.abl`, description, canonical, type: 'article', markup: articleMarkup(a),
+    data: { kind: 'article', article: a },
+    ld: {
+      '@context': 'https://schema.org', '@type': 'Article', headline: a.title, description,
+      datePublished: a.published_at, dateModified: a.updated_at ?? a.published_at,
+      author: { '@type': 'Organization', name: a.byline, url: `${ORIGIN}/` },
+      publisher: { '@id': `${ORIGIN}/#business` },
+      mainEntityOfPage: `${ORIGIN}${canonical}`, url: `${ORIGIN}${canonical}`, inLanguage: 'en-GB',
+    },
+  })
+}
+
+/* The articles for search engines, named in robots.txt beside the site's
+   own sitemap.xml, which is a file written before any article exists. */
+async function insightsSitemap(env: Env): Promise<Response> {
+  const rows = env.SUPABASE_URL && env.SUPABASE_ANON_KEY
+    ? await readArticles(env, 'select=slug,published_at,updated_at&order=published_at.desc&limit=1000')
+    : []
+  if (rows === null) return new Response('The articles cannot be listed just now.', { status: 503, headers: { 'retry-after': '300', 'cache-control': 'no-store' } })
+  const day = (iso: string) => escapeHtml(String(iso).slice(0, 10))
+  const xml = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+    + `  <url><loc>${ORIGIN}/insights</loc>${rows[0] ? `<lastmod>${day(rows[0].updated_at ?? rows[0].published_at)}</lastmod>` : ''}</url>\n`
+    + rows.filter((a) => ARTICLE_SLUG.test(a.slug)).map((a) => `  <url><loc>${ORIGIN}/insights/${a.slug}</loc><lastmod>${day(a.updated_at ?? a.published_at)}</lastmod></url>\n`).join('')
+    + '</urlset>\n'
+  return new Response(xml, { headers: { 'content-type': 'application/xml; charset=utf-8', 'cache-control': 'public, max-age=3600' } })
 }
 
 /* nabl.agency/demo/* belongs to the demo server: the key entry, the builder,
@@ -573,7 +759,7 @@ async function answerOnGroq(apiKey: string, history: Turn[], message: string): P
 }
 
 export default {
-  async fetch(request: Request, env: Env): Promise<Response> {
+  async fetch(request: Request, env: Env, ctx?: ExecutionContext): Promise<Response> {
     const url = new URL(request.url)
     const origin = request.headers.get('origin')
 
@@ -593,6 +779,7 @@ export default {
        a mistake, and answering it with an HTML page hides that. */
     if (url.pathname === '/demo' || url.pathname.startsWith('/demo/')) return forwardToDemo(request, url, env)
     if (url.pathname.startsWith('/go/')) return followLink(request, url, env)
+    if (url.pathname === '/insights' || url.pathname.startsWith('/insights/')) return serveInsights(request, url, env, ctx)
 
     if (url.pathname.startsWith('/api/')) {
       if (url.pathname !== '/api/chat/public') return new Response('Not found', { status: 404 })

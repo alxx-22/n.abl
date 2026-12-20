@@ -10,6 +10,7 @@
 
 import { FORMATS, OBJECTIVES } from './lifecycle.mjs'
 import { PLATFORMS, PLATFORM_IDS } from './platforms.mjs'
+import { articleWords } from './article.mjs'
 import { METHOD_BY_ID } from './methods.mjs'
 import { STYLE_BY_ID } from './styles.mjs'
 import { describeShape, conform } from './schema.mjs'
@@ -113,7 +114,7 @@ export function ideasPrompt({ brand, context, pillars, count, focus, recentTitle
     `What we know about the business:\n${context}`,
     recentTitles.length ? `Already covered in the last 60 days (do not repeat these or their angles):\n${recentTitles.map((t) => `- ${t}`).join('\n')}` : '',
     seed ? `Start from this, given by Alex:\n${seed}` : '',
-    `Formats available: ${formats.join(', ')}. Platforms: ${platforms.join(', ')}. A "script" is a talking-head video Alex records; a "post" is written.`,
+    `Formats available: ${formats.join(', ')}. Platforms: ${platforms.join(', ')}. A "script" is a talking-head video Alex records; a "post" is written; an "article" is a full piece for our website, 700 to 1,100 words, with a short teaser and its link on each network.`,
     'Each idea must be something only a business like this could say, grounded in the facts above. Specific beats general: one problem, one scene, one fix.',
     shape(schema),
   ].filter(Boolean).join('\n\n')
@@ -250,12 +251,14 @@ export const DRAFT_SCHEMA = {
       visual: str('what goes behind the text: the photo of Alex to take on a face-showing account, or the graphic, screenshot or diagram on a faceless one'),
     } }, 'for a carousel: the slides in order', 12),
     notes: str('delivery or design notes for Alex'),
+    title: str('for an article: its title, in sentence case, under 90 characters'),
+    standfirst: str('for an article: one or two sentences, under 200 characters, under the title, saying what the reader will get from it'),
   },
 }
 
 const FORMAT_RULES = {
   post: 'A written post for LinkedIn first: a first line that earns the second, short paragraphs, one idea, 120 to 220 words.',
-  article: 'A short article: a title line, then 400 to 700 words in short paragraphs with sentence-case subheadings.',
+  article: 'A full article for our website, worth reading on its own and worth finding again: one argument, made with a scene or example, the reasoning, and what to do. Give the title in "title" (sentence case, under 90 characters) and a standfirst in "standfirst" (one or two sentences under 200 characters saying what the reader will get). Then "text" is the body: 700 to 1,100 words in short paragraphs, under three to six subheadings, each on its own line starting "## ". A list may use lines starting "- ". No other markup: no bold, no links, no images, no table, and no title line in "text".',
   script: 'A talking-head script Alex reads to camera. Hook in the first three seconds. Spoken English: short sentences, contractions, no lists read aloud. Give the parts in sections with any on-screen text and B-roll.',
   carousel: 'A carousel: 5 to 10 slides. Slide 1 is the hook, the last slide lands the point. Each slide one idea, under 40 words. "text" is the caption that goes with it.',
   thread: 'A thread for X: 4 to 8 parts, each under 270 characters, separated by a line holding only ---.',
@@ -292,9 +295,15 @@ export function draftPrompt({ brand, context, item }) {
     if (!r.ok) return r
     if (item.format === 'script' && !(r.value.sections?.length >= 2)) return { ok: false, error: 'a script needs its sections' }
     if (item.format === 'carousel' && !(r.value.slides?.length >= 3)) return { ok: false, error: 'a carousel needs at least three slides' }
+    if (item.format === 'article') {
+      if (!String(r.value.title ?? '').trim()) return { ok: false, error: 'an article needs its title' }
+      // Under 300 words is a post, not an article: ask again rather than
+      // hand the checks something they can only send back.
+      if (articleWords(r.value.text) < 300) return { ok: false, error: 'an article needs its full text, 700 words or more' }
+    }
     return r
   }
-  return { agent: 'draft', role: ROLE_OF.draft, system: systemFor('draft', brand), user, schema: DRAFT_SCHEMA, temperature: 0.8, maxTokens: 6144, validate }
+  return { agent: 'draft', role: ROLE_OF.draft, system: systemFor('draft', brand), user, schema: DRAFT_SCHEMA, temperature: 0.8, maxTokens: item.format === 'article' ? 8192 : 6144, validate }
 }
 
 /* ---------- platform versions (messaging) ---------- */
@@ -310,7 +319,8 @@ export function versionsSchema(platforms) {
           text: str('the post or caption as it will be published, without hashtags'),
           hashtags: list(str(''), 'hashtags, without the #, only if they help', 5),
           first_comment: str('a first comment, for example where a link goes'),
-          title: str('the title, for YouTube only'),
+          title: str('the title, for YouTube, or the article on our website'),
+          standfirst: str('for the article on our website only: the line under its title'),
         },
       }, 'one per platform', platforms.length, 1),
     },
@@ -320,7 +330,8 @@ export function versionsSchema(platforms) {
 const platformRules = (ids, format) => ids.map((id) => {
   const p = PLATFORMS[id]
   const bits = [`${p.label}: at most ${p.max} characters`, `the first ${p.visible} show before "more"`, `${p.hashtags.advise} hashtags or fewer`]
-  if (p.links === 'warn') bits.push('links are not clickable')
+  if (p.links === 'warn') bits.push(format === 'article' ? 'links are not clickable, so end with "Full article: link in bio."' : 'links are not clickable')
+  else if (format === 'article') bits.push('the link to the article is added after your text, so end on the line that sends them to it')
   if (p.title_max) bits.push(`a title of at most ${p.title_max} characters`)
   if (p.needs_video && format !== 'script') bits.push('needs a video: write it as the caption for one')
   if (p.thread && format === 'thread') bits.push('a thread: parts separated by a line holding only ---, each part at most 280 characters')
@@ -339,19 +350,30 @@ function matchPlatforms(platforms) {
   }
 }
 
+/* For an article, the teasers: everything but our own site, whose page is
+   the article itself (runner.mjs makes it from the master, unchanged). */
+export const teaserPlatforms = (item) => (item.platforms ?? []).filter((p) => !PLATFORMS[p]?.own)
+
 export function adaptPrompt({ brand, context, item, master }) {
-  const schema = versionsSchema(item.platforms)
+  const article = item.format === 'article'
+  const ids = article ? teaserPlatforms(item) : item.platforms
+  const schema = versionsSchema(ids)
+  const title = master.title ?? master.structure?.title ?? item.title
   const user = [
-    `Make the version of "${item.title}" for each platform below, from the master. Keep the substance and the voice; change length, opening and layout to suit each one. Do not add claims or figures the master does not have.`,
+    article
+      ? `"${title}" is a full article on our website. Write a teaser for it on each platform below. Open with the article's strongest idea, in a line that stands on its own; give one or two of its points, enough to be useful even to someone who never clicks; then one plain line sending them to the full article. Write it for the platform: a teaser is a post in its own right, not a summary or a table of contents. Keep the voice. Do not add claims or figures the article does not have. Never write a web address: the article's link is added to each post automatically.`
+      : `Make the version of "${item.title}" for each platform below, from the master. Keep the substance and the voice; change length, opening and layout to suit each one. Do not add claims or figures the master does not have.`,
     item.format === 'script' ? 'The master is a video script Alex records: write the caption for the video on each platform, not the script again.' : '',
     styleLine(item),
-    `Platforms:\n${platformRules(item.platforms, item.format)}`,
-    `Master:\n${master.text}`,
-    item.brief?.cta?.text ? `Call to action: ${item.brief.cta.text} (${item.brief.cta.type})` : 'No call to action.',
+    `Platforms:\n${platformRules(ids, item.format)}`,
+    article ? `The article:\n${title}\n${master.structure?.standfirst ?? ''}\n\n${master.text}` : `Master:\n${master.text}`,
+    article
+      ? 'Call to action: read the full article. The article makes its own ask at its end; a teaser does not repeat it.'
+      : item.brief?.cta?.text ? `Call to action: ${item.brief.cta.text} (${item.brief.cta.type})` : 'No call to action.',
     `Brand memory:\n${context}`,
     shape(schema),
   ].filter(Boolean).join('\n\n')
-  return { agent: 'adapt', role: ROLE_OF.adapt, system: systemFor('adapt', brand), user, schema, temperature: 0.6, maxTokens: 6144, validate: (v) => matchPlatforms(item.platforms)(conform(schema, v)) }
+  return { agent: 'adapt', role: ROLE_OF.adapt, system: systemFor('adapt', brand), user, schema, temperature: 0.6, maxTokens: 6144, validate: (v) => matchPlatforms(ids)(conform(schema, v)) }
 }
 
 /* ---------- critique (quality) ---------- */
@@ -384,7 +406,8 @@ export function critiquePrompt({ brand, context, item, versions, findings }) {
     `Edit "${item.title}" as a demanding editor would, against the brief and the brand. Score each version from 1 (poor) to 5 (could not be better) for the hook, clarity, specificity, voice and fit to its platform. "must_fix" is only for problems a reader would notice: a weak or generic opening, a vague claim, a muddled point, a voice that is not ours, a call to action that does not fit. Do not ask for figures we do not have.`,
     `The brief:\n${JSON.stringify(item.brief ?? {}, null, 1)}`,
     item.style && STYLE_BY_ID[item.style] ? `${styleLine(item)} If a version is not plainly that style, score its fit lower and say so in must_fix.` : '',
-    `Versions:\n${versions.map((v) => `[${v.platform}]\n${v.text}`).join('\n\n')}`,
+    item.format === 'article' ? '[website] is the full article on our site. Every other version is a teaser for it: judge a teaser on whether it gives a reader something useful and makes them want the rest, and its fit lower if it only summarises or never says where the full article is.' : '',
+    `Versions:\n${versions.map((v) => `[${v.platform}]\n${v.platform === 'website' && v.title ? `${v.title}\n${v.structure?.standfirst ?? ''}\n\n` : ''}${v.text}`).join('\n\n')}`,
     findings.length ? `The automatic checks already found:\n${findings.map((f) => `- [${f.platform}] ${f.message}`).join('\n')}` : '',
     `Brand memory:\n${context}`,
     shape(schema),

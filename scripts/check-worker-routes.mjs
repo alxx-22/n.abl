@@ -56,6 +56,13 @@ await new Promise((r) => demo.listen(DEMO_PORT, r))
    a link that does not exist. Three more slugs misbehave on purpose. */
 const DB_PORT = 8793
 const seenByDb = []
+const ARTICLES = [
+  { slug: 'quotes-that-wait', title: 'Say "no" to quotes that wait & win <more>', standfirst: 'The gap between a good call & the next step.',
+    body: '## Where it goes\n\nThe follow-up has no owner. <script>alert(1)</script> And **nobody** sees it.\n\n- one\n- two\n\n> A line to remember.',
+    byline: 'n.abl', published_at: '2026-12-20T10:00:00Z', updated_at: '2026-12-20T10:00:00Z' },
+  { slug: 'an-older-one', title: 'An older article', standfirst: null, body: 'Just one paragraph, and its first sentence. Then another.',
+    byline: 'Alex Cohen', published_at: '2026-12-10T10:00:00Z', updated_at: '2026-12-11T10:00:00Z' },
+]
 const TARGET = 'https://nabl.agency/?utm_source=linkedin&utm_medium=social&utm_campaign=c0101&utm_content=story'
 const db = createServer((req, res) => {
   let body = ''
@@ -65,6 +72,17 @@ const db = createServer((req, res) => {
     try { args = JSON.parse(body) } catch { /* recorded as it came */ }
     seenByDb.push({ method: req.method, url: req.url, headers: req.headers, args })
     const answer = (status, value) => { res.writeHead(status, { 'content-type': 'application/json' }); res.end(JSON.stringify(value)) }
+    /* The articles (/insights): the table as the anon key reads it, and the
+       read counter. One article's title and words carry everything that
+       must stay text: quotes, an ampersand, angle brackets, a script tag. */
+    if (req.method === 'GET' && req.url.startsWith('/rest/v1/content_article?')) {
+      const q = new URL(req.url, 'http://db').searchParams
+      if (q.get('slug') === 'eq.db-down') return answer(500, { message: 'down' })
+      const rows = ARTICLES.filter((a) => !q.get('slug') || q.get('slug') === `eq.${a.slug}`)
+      const cols = (q.get('select') ?? '').split(',')
+      return answer(200, rows.map((a) => Object.fromEntries(cols.filter((c) => c in a).map((c) => [c, a[c]]))))
+    }
+    if (req.method === 'POST' && req.url === '/rest/v1/rpc/content_article_seen') return answer(204, null)
     if (req.method !== 'POST' || req.url !== '/rest/v1/rpc/content_go') return answer(404, { message: 'not this' })
     if (args.p_slug === 'k3x9m2pq') return answer(200, TARGET)
     if (args.p_slug === 'offsite1') return answer(200, 'https://example.com/phish')
@@ -270,6 +288,70 @@ try {
 
   const goals = await nav('/goals')
   check('/goals is still the site (only /go/* is a tracked link)', /<div id="root">/.test(await goals.text()))
+
+  /* The articles: the site's own page, with the article put in it. */
+  console.log('\nARTICLES\n')
+  {
+  const from = seenByDb.length
+  const reads = () => seenByDb.slice(from).filter((c) => c.url === '/rest/v1/rpc/content_article_seen')
+  const settle = () => new Promise((r) => setTimeout(r, 400))
+  const art = await nav('/insights/quotes-that-wait')
+  const html = await art.text()
+  if (process.env.ROUTES_DUMP) (await import('node:fs')).writeFileSync(process.env.ROUTES_DUMP, html)
+  check('an article is the site\'s own page, with the article in it', art.status === 200 && /<div id="root">/.test(html) && /<h1 class="insight__title">/.test(html) && /class="insight__body"/.test(html), `got ${art.status}`)
+  /* The page as drawn, without the data React reads, which keeps the
+     article as written. */
+  const drawn = html.split('<script type="application/json" id="nabl-insights">')[0]
+  check('its words are text: the title escaped, the script and the bold gone', drawn.includes('Say &quot;no&quot; to quotes that wait &amp; win &lt;more&gt;') && !/<script>alert/.test(html) && !drawn.includes('alert(1)') && !drawn.includes('**nobody**') && drawn.includes('And nobody sees it.') && drawn.includes('<li>one</li>') && drawn.includes('<blockquote><p>A line to remember.</p></blockquote>'))
+  const titleTag = html.match(/<title>([^<]*)<\/title>/)?.[1] ?? ''
+  check('the tab and a shared link\'s card name the article', /^Say (&quot;|")no(&quot;|") to quotes that wait &amp; win &lt;more&gt; — n\.abl$/.test(titleTag) && /<meta property="og:title" content="Say &quot;no&quot;/.test(html) && /<meta property="og:type" content="article"/.test(html), titleTag)
+  check('its description is the standfirst, and its address the canonical one', /<meta name="description" content="The gap between a good call &amp; the next step\."/.test(html)
+    && html.includes('<link rel="canonical" href="https://nabl.agency/insights/quotes-that-wait"') && html.includes('<meta property="og:url" content="https://nabl.agency/insights/quotes-that-wait"'))
+  const ld = html.match(/<script type="application\/ld\+json">([^<]*"@type":"Article"[^<]*)<\/script>/)?.[1]
+  check('search engines are told it is an article, by whom and when', Boolean(ld) && JSON.parse(ld).headline === ARTICLES[0].title && JSON.parse(ld).datePublished === ARTICLES[0].published_at)
+  const data = html.match(/<script type="application\/json" id="nabl-insights">([^<]*)<\/script>/)?.[1]
+  check('the page carries the article as data, so React draws it without asking again', Boolean(data) && JSON.parse(data).kind === 'article' && JSON.parse(data).article.body === ARTICLES[0].body)
+  check('and nothing in that data can close its script or start markup', Boolean(data) && !/[<>]/.test(data) && data.includes('\\u003cscript'))
+  check('the site\'s security headers come with it', /default-src 'self'/.test(art.headers.get('content-security-policy') ?? '') && art.headers.get('x-frame-options') === 'DENY', art.headers.get('content-security-policy') ?? 'no CSP')
+  check('a browser is never told it may reuse an older copy', !art.headers.get('etag') && art.headers.get('cache-control') === 'no-cache', `${art.headers.get('etag')} ${art.headers.get('cache-control')}`)
+  await settle()
+  check('the read is counted, as a person\'s', reads().length === 1 && reads()[0].args.p_slug === 'quotes-that-wait' && reads()[0].args.p_bot === false, JSON.stringify(reads().map((r) => r.args)))
+  await (await fetch(`${BASE}/insights/quotes-that-wait`, { headers: { 'user-agent': 'facebookexternalhit/1.1', accept: 'text/html' } })).text()
+  await settle()
+  check('a link preview is counted apart', reads().length === 2 && reads()[1].args.p_bot === true)
+  await (await fetch(`${BASE}/insights/quotes-that-wait`, { headers: { dnt: '1', 'user-agent': PERSON } })).text()
+  await (await fetch(`${BASE}/insights/quotes-that-wait`, { headers: { 'sec-gpc': '1', 'user-agent': PERSON } })).text()
+  await (await fetch(`${BASE}/insights/quotes-that-wait`, { method: 'HEAD', headers: { 'user-agent': PERSON } })).text()
+  await settle()
+  check('not at all when the browser asks not to be tracked, nor for a HEAD', reads().length === 2, `${reads().length} reads`)
+  await (await fetch(`${BASE}/insights/quotes-that-wait`, { headers: { 'sec-purpose': 'prefetch', 'user-agent': PERSON } })).text()
+  await settle()
+  check('a page fetched ahead of a click is not counted as read', reads().length === 3 && reads()[2].args.p_bot === true)
+
+  const list = await nav('/insights')
+  const listHtml = await list.text()
+  check('/insights lists the articles, newest first, as links to them', list.status === 200 && listHtml.indexOf('/insights/quotes-that-wait') > 0 && listHtml.indexOf('/insights/quotes-that-wait') < listHtml.indexOf('/insights/an-older-one') && /<title>Articles — n\.abl<\/title>/.test(listHtml))
+  check('the list carries no article\'s words', !listHtml.includes('The follow-up has no owner'))
+  const slash = await nav('/insights/')
+  check('/insights/ is the same list', slash.status === 200 && (await slash.text()).includes('/insights/an-older-one'))
+
+  const gone = await nav('/insights/no-such-article')
+  const goneHtml = await gone.text()
+  check('an article that is not there is a 404, kept out of search, on the site\'s own page', gone.status === 404 && gone.headers.get('x-robots-tag') === 'noindex' && /<div id="root">/.test(goneHtml) && /This article is not here/.test(goneHtml))
+  const calls2 = seenByDb.length
+  for (const bad of ['/insights/Not_A_Slug', '/insights/a/b', `/insights/${'a'.repeat(81)}`, '/insights/-dash', '/insights/x%2F..%2Fcrm'])
+    check(`${bad.slice(0, 40)} is a 404 that never reaches the database`, (await (await nav(bad)).text(), true) && seenByDb.length === calls2)
+  const down = await nav('/insights/db-down')
+  check('a database that does not answer: the page tries itself, and crawlers are told to come back', down.status === 503 && down.headers.get('retry-after') === '120' && /<div id="root">/.test(await down.text()))
+  const post = await fetch(`${BASE}/insights/quotes-that-wait`, { method: 'POST', signal: AbortSignal.timeout(10_000) })
+  check('only GET and HEAD read an article', post.status === 405)
+  const map = await fetch(`${BASE}/insights/sitemap.xml`, { signal: AbortSignal.timeout(10_000) })
+  const xml = await map.text()
+  check('the articles\' sitemap lists the index and each article, with when it last changed', map.status === 200 && /xml/.test(map.headers.get('content-type') ?? '')
+    && xml.includes('<loc>https://nabl.agency/insights/quotes-that-wait</loc><lastmod>2026-12-20</lastmod>') && xml.includes('<loc>https://nabl.agency/insights/an-older-one</loc><lastmod>2026-12-11</lastmod>'))
+  check('only the published words were ever asked for, with the public key', seenByDb.slice(from).every((c) => (c.method === 'GET' && c.url.startsWith('/rest/v1/content_article?') && !/select=\*/.test(c.url) && !c.url.includes('item_id'))
+    || (c.method === 'POST' && c.url === '/rest/v1/rpc/content_article_seen')) && seenByDb.slice(from).every((c) => c.headers.apikey === 'route-check-anon'))
+  }
 } finally {
   stopDev()
   demo.close()

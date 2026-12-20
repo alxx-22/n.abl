@@ -2,7 +2,9 @@
    The scheduled run's posting step.
 
      1. Send the posts that are due, one at a time, each to its network
-        (publish.mjs), and tell the database how each went.
+        (publish.mjs), and tell the database how each went. An article's
+        page on our own site is published by the database itself
+        (content_publish_article), before any of its teasers go out.
      2. Ask Buffer about the posts it took.
      3. Read the numbers that are due, where the network gives them.
 
@@ -54,6 +56,12 @@ export async function runPosting({ deadline }, { db, deps }) {
   if (left() > ASK_MS) {
     for (const p of (await db.metricsDue(10)) ?? []) {
       if (left() < ASK_MS) break
+      // Our own site's numbers are already in the database: the reads.
+      if (p.platform === 'website') {
+        await db.articleNumbers(p.post_id)
+        out.read.push({ post: p.post_id, platform: p.platform })
+        continue
+      }
       const token = p.route === 'direct' && p.account_id ? tokenFrom(await db.accountToken(p.account_id)) : null
       const r = await readNumbers({ post: p, token, deps })
       if (r.ok) {
@@ -84,6 +92,7 @@ export function tokenFrom(raw) {
 }
 
 async function sendOne(post, { db, deps }) {
+  if (post.platform === 'website') return publishArticle(post, { db })
   const token = post.route === 'direct' && post.account_id ? tokenFrom(await db.accountToken(post.account_id)) : null
   const link = post.link_slug ? `${LINK_BASE}${post.link_slug}` : null
   const r = await publish({ post: { ...post, link }, token, deps })
@@ -103,4 +112,20 @@ async function sendOne(post, { db, deps }) {
   // A network that is down says nothing about the account; a refusal does.
   if (post.account_id && !r.retry) await db.accountResult(post.account_id, false, r.error, !!r.expired)
   return { ...said, outcome: r.retry ? 'again_later' : 'failed', error: r.error }
+}
+
+/* The article's page on nabl.agency. The database writes the page from
+   the approved version, settles the post and answers with its address;
+   the teasers waiting on it can go out from the next run. A failure is
+   the database's, not a network's, so it is tried again later. */
+async function publishArticle(post, { db }) {
+  const said = { post: post.post_id, platform: post.platform, route: post.route }
+  try {
+    const url = await db.publishArticle(post.post_id)
+    return { ...said, outcome: 'published', url }
+  } catch (err) {
+    const error = `The article did not publish: ${String(err?.message ?? err).slice(0, 300)}`
+    await db.postResult(post.post_id, false, null, null, error, true)
+    return { ...said, outcome: 'again_later', error }
+  }
 }

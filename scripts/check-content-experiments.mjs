@@ -158,5 +158,21 @@ ok(`a post is judged after ${SETTLE_DAYS} days`, SETTLE_DAYS === 3)
 ok('a fresh post nobody has measured yet is not judged', compare({ posts: [{ id: 'q', item_id: 'z', platform: 'x', published_at: ago(9), status: 'published' }], items: { z: { style: 'tip' } }, now: NOW }).platforms.x.cells.tip.n === 0)
 ok('a story post published a day ago is still unjudged', r.platforms.linkedin.cells.story.n === 0 && fresh === 'p9')
 
+section('Articles')
+{
+  const wide = plan({ count: 30, scripts: 0, seed: 5 })
+  const arts = wide.filter((p) => p.format === 'article')
+  ok('at most one article a plan unless the team asks for more', arts.length === 1, String(arts.length))
+  ok('an article is tested on our own site and on networks that take a teaser', arts.every((p) => p.platforms.includes('website') && p.platforms.some((x) => x !== 'website') && !p.platforms.includes('tiktok') && !p.platforms.includes('youtube')), JSON.stringify(arts.map((p) => p.platforms)))
+  ok('nothing but an article goes to our site', wide.filter((p) => p.format !== 'article').every((p) => !p.platforms.includes('website')))
+  ok('with no articles asked for, none is planned', plan({ count: 30, scripts: 0, articles: 0, seed: 5 }).every((p) => p.format !== 'article' && !p.platforms.includes('website')))
+  ok('more articles when the team asks', plan({ count: 30, scripts: 0, articles: 3, seed: 5 }).filter((p) => p.format === 'article').length === 3)
+  const posts = [1, 2, 3].map((n) => ({ id: `w${n}`, item_id: `a${n}`, platform: 'website', published_at: ago(10), status: 'published' }))
+  const items = { a1: { style: 'how_to' }, a2: { style: 'how_to' }, a3: { style: 'myth' } }
+  const reads = { w1: { impressions: 120 }, w2: { impressions: 80 }, w3: { impressions: 30 } }
+  const site = compare({ posts, items, metrics: reads, now: NOW }).platforms.website
+  ok('an article is judged on its reads, per article: our site has no reach to divide by', site && site.measure === 'per_post' && site.cells.how_to.n === 2 && site.cells.how_to.reads === 200 && site.cells.myth.reads === 30, JSON.stringify(site?.cells))
+}
+
 console.log(`\n${pass} passed, ${fail} failed`)
 process.exit(fail ? 1 : 0)

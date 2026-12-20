@@ -22,7 +22,8 @@ import {
 } from './agents.mjs'
 import { afterCheck, afterCritique, freshIdeas, pillarGaps, suggestSlots, taskApplies } from './orchestrator.mjs'
 import { FORMATS } from './lifecycle.mjs'
-import { PLATFORM_IDS } from './platforms.mjs'
+import { PLATFORM_IDS, platformsFor, brandFits } from './platforms.mjs'
+import { teaserPlatforms } from './agents.mjs'
 import { plan, countCells, compare, gather, PER_CELL } from './experiments.mjs'
 import { STYLE_IDS } from './styles.mjs'
 
@@ -101,9 +102,13 @@ export async function runTask(task, deps) {
     case 'draft': {
       const c = ctx('draft')
       const master = await asking(deps, draftPrompt({ brand, context: c.text, item }), { ...meta, context_keys: c.keys })
+      const article = item.format === 'article'
       await db.addVersions(item.id, [{
-        platform: 'master', text: master.text, author: 'agent:draft',
-        structure: { hook_type: master.hook_type ?? item.brief?.hook_type ?? null, sections: master.sections ?? null, slides: master.slides ?? null, notes: master.notes ?? null },
+        platform: 'master', text: master.text, author: 'agent:draft', title: article ? master.title ?? item.title : null,
+        structure: {
+          hook_type: master.hook_type ?? item.brief?.hook_type ?? null, sections: master.sections ?? null, slides: master.slides ?? null, notes: master.notes ?? null,
+          ...(article ? { title: master.title ?? item.title, standfirst: master.standfirst ?? null } : {}),
+        },
       }])
       await db.move(item.id, 'generation', 'master written', 'agent:draft')
       await db.queue(item.id, 'adapt')
@@ -114,11 +119,21 @@ export async function runTask(task, deps) {
       const versions = await db.versions(item.id)
       const master = versions.find((v) => v.platform === 'master')
       if (!master) throw new Error('There is no master version to adapt.')
-      const c = ctx('adapt')
-      const out = await asking(deps, adaptPrompt({ brand, context: c.text, item, master }), { ...meta, context_keys: c.keys })
-      await db.addVersions(item.id, out.versions.map((v) => ({
-        platform: v.platform, text: v.text, hashtags: v.hashtags ?? [], first_comment: v.first_comment ?? null, title: v.title ?? null, author: 'agent:adapt',
-      })))
+      /* An article's page on our site is the master itself, word for word:
+         only the teasers on the networks are written from it. */
+      const site = item.format === 'article' && (item.platforms ?? []).includes('website')
+        ? [{ platform: 'website', text: master.text, title: master.title ?? master.structure?.title ?? item.title, hashtags: [], first_comment: null, author: 'agent:adapt', structure: { standfirst: master.structure?.standfirst ?? null } }]
+        : []
+      const teasers = item.format === 'article' ? teaserPlatforms(item) : item.platforms
+      let written = []
+      if (teasers.length) {
+        const c = ctx('adapt')
+        const out = await asking(deps, adaptPrompt({ brand, context: c.text, item, master }), { ...meta, context_keys: c.keys })
+        written = out.versions.map((v) => ({
+          platform: v.platform, text: v.text, hashtags: v.hashtags ?? [], first_comment: v.first_comment ?? null, title: v.title ?? null, author: 'agent:adapt',
+        }))
+      }
+      await db.addVersions(item.id, [...site, ...written])
       await db.move(item.id, 'quality_check', 'platform versions written', 'agent:adapt')
       await db.queue(item.id, 'check')
       return { next: 'check' }
@@ -182,7 +197,9 @@ export async function runTask(task, deps) {
         return {
           platform: v.platform, text: v.text, author: 'agent:revise',
           hashtags: v.hashtags ?? old.hashtags ?? [], first_comment: v.first_comment ?? old.first_comment ?? null, title: v.title ?? old.title ?? null,
-          structure: v.platform === 'master' ? { ...(old.structure ?? {}), ...(v.slides ? { slides: v.slides } : {}), ...(v.sections ? { sections: v.sections } : {}) } : old.structure ?? null,
+          structure: v.platform === 'master'
+            ? { ...(old.structure ?? {}), ...(v.slides ? { slides: v.slides } : {}), ...(v.sections ? { sections: v.sections } : {}) }
+            : v.platform === 'website' && v.standfirst ? { ...(old.structure ?? {}), standfirst: v.standfirst } : old.structure ?? null,
         }
       }))
       if (!fromPerson) await db.saveItem(item.id, { auto_revisions: (item.auto_revisions ?? 0) + 1 })
@@ -220,7 +237,7 @@ export async function suggestIdeas({ brandId, count = 5, pillar = null, seed = '
   const created = await db.createIdeas(brandId, ideas.map((idea, i) => ({
     title: idea.title, angle: idea.angle, pillar_code: idea.pillar, format: idea.format, objective: idea.objective,
     audience: idea.audience ?? null,
-    platforms: (idea.platforms?.length ? idea.platforms : platforms).filter((p) => platforms.includes(p)).slice(0, 4),
+    platforms: platformsFor(idea.format, (idea.platforms?.length ? idea.platforms : platforms).filter((p) => platforms.includes(p) && brandFits(brand, p)).slice(0, 4)),
     why: idea.why, hook_options: idea.hook_options ?? [], suggested_for: slots[i] ?? null,
   })))
   return { created, focus, dropped: out.ideas.length - ideas.length }
@@ -241,8 +258,12 @@ export async function planTests({ brandId, count = 4, seed = null }, deps) {
   // face-on-camera accounts are not n.abl's); one with none yet, on the
   // platforms the settings name.
   const own = ((await db.brandPlatforms?.(brandId)) ?? []).filter((p) => PLATFORM_IDS.includes(p))
-  const platforms = own.length ? [...new Set(own)] : (Array.isArray(exp.platforms) ? exp.platforms : PLATFORM_IDS).filter((p) => PLATFORM_IDS.includes(p))
   const formats = (settings.formats ?? FORMATS).filter((f) => FORMATS.includes(f))
+  // Our own site needs no account: it is in the test whenever articles
+  // are, unless the team took it out of the test's platforms.
+  const site = formats.includes('article') && (!Array.isArray(exp.platforms) || exp.platforms.includes('website')) ? ['website'] : []
+  const platforms = [...new Set([...(own.length ? own : (Array.isArray(exp.platforms) ? exp.platforms : PLATFORM_IDS)), ...site])]
+    .filter((p) => PLATFORM_IDS.includes(p) && brandFits(brand, p))
   const styles = (await db.styles()).filter((id) => STYLE_IDS.includes(id))
   const raw = await db.testData(brandId)
   const items = raw.items ?? []
@@ -256,7 +277,8 @@ export async function planTests({ brandId, count = 4, seed = null }, deps) {
     // plan keeps exploring.
     results: Object.values(results.platforms).some((p) => p.comparable) ? results : null,
     count: n, perCell,
-    scripts: Math.max(0, Math.min(10, Number(exp.scripts ?? 1))), recent,
+    scripts: Math.max(0, Math.min(10, Number(exp.scripts ?? 1))),
+    articles: Math.max(0, Math.min(10, Number(exp.articles ?? 1))), recent,
     seed: seed ?? Math.floor(now / 3_600_000),
   })
   if (!slots.length) return { created: [], slots: [], note: 'Every style is out of the test, or none fits the platforms in it.' }
@@ -277,9 +299,34 @@ export async function planTests({ brandId, count = 4, seed = null }, deps) {
     const slot = slots[idea.slot - 1]
     return {
       title: idea.title, angle: idea.angle, pillar_code: idea.pillar, objective: idea.objective, audience: idea.audience ?? null,
-      style: slot.style, format: slot.format, platforms: slot.platforms,
+      style: slot.style, format: slot.format, platforms: platformsFor(slot.format, slot.platforms),
       why: `${slot.why} ${idea.why ?? ''}`.trim(), hook_options: idea.hook_options ?? [], suggested_for: dates[i] ?? null,
     }
   }))
   return { created, slots, phase: slots[0].phase, dropped: out.ideas.length - ideas.length }
+}
+
+/** The scheduled run's planning. A brand whose list of ideas has run low,
+    and that has not been planned for a while, gets the next pieces of its
+    test (planTests): the system thinks of what to make, a person still
+    picks what is made. content_plans_due() decides which brands are due
+    (content_setting 'auto_plan'); each is marked as planned before the
+    strategist is asked, so a failure never makes the next run ask again
+    straight away. */
+export async function planWhereDue(deps, { limit = 1 } = {}) {
+  const { db } = deps
+  const out = []
+  for (const due of ((await db.plansDue()) ?? []).slice(0, limit)) {
+    await db.markPlanned(due.brand_id, null)
+    try {
+      const r = await planTests({ brandId: due.brand_id, count: due.count }, deps)
+      out.push({ brand: due.slug, created: r.created?.length ?? 0, note: r.note ?? null })
+    } catch (err) {
+      const busy = !!err?.busy
+      const message = String(err?.message ?? err).slice(0, 300)
+      await db.markPlanned(due.brand_id, busy ? 'the models were busy' : message)
+      out.push({ brand: due.slug, error: message, busy })
+    }
+  }
+  return out
 }

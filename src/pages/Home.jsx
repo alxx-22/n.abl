@@ -17,9 +17,13 @@ import Pricing from '../components/sections/Pricing.jsx'
 import OtherServices from '../components/sections/OtherServices.jsx'
 import About from '../components/sections/About.jsx'
 import Contact from '../components/sections/Contact.jsx'
+import LatestArticles from '../components/sections/LatestArticles.jsx'
 
 import '../styles/home.css'
 import '../styles/products.css'
+/* the latest articles here, and the article pages the Worker serves
+   before any script runs: one stylesheet for both (insights.css) */
+import '../styles/insights.css'
 
 /* ============================================================
    INTRO — the blind lifts to reveal the page
@@ -97,6 +101,8 @@ export default function Home() {
         <Examples />
         <Pricing />
         <OtherServices />
+        {/* nothing until there is an article (LatestArticles.jsx) */}
+        <LatestArticles />
         <Contact onBook={() => book('cta_final')} />
       </main>
 

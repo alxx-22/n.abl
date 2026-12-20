@@ -30,6 +30,7 @@ export default function Footer({ home = true }) {
               <SectionLink id="what-we-do" home={home}>What We Do</SectionLink>
               <SectionLink id="pricing" home={home}>Pricing</SectionLink>
               <Link to="/services">Other Services</Link>
+              <Link to="/insights">Articles</Link>
               <SectionLink id="about" home={home}>About</SectionLink>
               <a href="mailto:hello@nabl.agency">hello@nabl.agency</a>
             </div>

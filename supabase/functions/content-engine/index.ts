@@ -21,6 +21,9 @@
        carries its brand, so 'run' needs none.
          { action: 'status' }         which keys are set, what is left today,
                                       and whether the Buffer key is set
+     The scheduled run also plans: a brand whose ideas have run low gets the
+     next ideas of its test (content_plans_due, setting 'auto_plan'). Ideas
+     only; a person still picks what is made.
 
    What it will not do: approve or schedule. Those are a person's, and the
    database refuses them to this function's service role. It posts only
@@ -39,7 +42,7 @@
    ============================================================ */
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
-import { runTask, suggestIdeas, planTests } from './runner.mjs'
+import { runTask, suggestIdeas, planTests, planWhereDue } from './runner.mjs'
 import { runPosting } from './posting.mjs'
 import { inheritFacts } from './brand.mjs'
 import { callChain, KEY_RULE, REFUSED_KEYS, PROVIDER_IDS, DEFAULT_BASE } from './providers.mjs'
@@ -163,6 +166,9 @@ function store(brandSlug = 'nabl') {
         .eq('brand_id', brandId).gte('created_at', since).order('created_at', { ascending: false }).limit(200), 'reading recent pieces') as Record<string, any>[]
       return (rows ?? []).map((r) => ({ ...r, pillar_code: r.pillar?.code ?? null }))
     },
+    // Brands whose ideas have run low (content_setting 'auto_plan').
+    plansDue: () => rpc<{ brand_id: string; slug: string; count: number }[]>('content_plans_due', {}),
+    markPlanned: (brandId: string, note: string | null) => rpc('content_mark_planned', { p_brand: brandId, p_note: note }),
     async styles(): Promise<string[]> {
       const rows = must(await admin.from('content_style').select('id').eq('active', true).order('sort'), 'reading the styles') as { id: string }[]
       return (rows ?? []).map((r) => r.id)
@@ -319,6 +325,9 @@ function postingStore() {
     recordMetrics: (id: string, numbers: Record<string, number>, source: string) =>
       rpc('content_record_metrics', { p_post: id, p_numbers: numbers, p_source: source }),
     metricsTried: (id: string) => rpc('content_metrics_tried', { p_post: id }),
+    // Our own site: the article's page, and its reads.
+    publishArticle: (id: string) => rpc<string>('content_publish_article', { p_post: id }),
+    articleNumbers: (id: string) => rpc('content_article_numbers', { p_post: id }),
   }
 }
 const postingDeps = () => ({
@@ -401,7 +410,14 @@ Deno.serve(async (req) => {
           ? await runPosting({ deadline: started + POSTING_MS }, { db: postingStore(), deps: postingDeps() })
             .catch((err) => { console.error('content-engine: posting stopped', String((err as Error)?.message ?? err)); return null })
           : null
-        return { posted, done: await runDue({ itemId: action === 'run' ? body.item_id : null, limit, started }) }
+        const done = await runDue({ itemId: action === 'run' ? body.item_id : null, limit, started })
+        // Planning last, and only with a minute in hand: a piece already
+        // being made matters more than the next idea.
+        const planned = action === 'tick' && started + BUDGET_MS - Date.now() > 60_000
+          ? await planWhereDue({ db: store(), ask: asker(started + BUDGET_MS), fetchPage: readPage, now: () => Date.now() })
+            .catch((err) => { console.error('content-engine: planning stopped', String((err as Error)?.message ?? err)); return null })
+          : null
+        return { posted, done, planned }
       })().catch((err) => console.error('content-engine: the run stopped', err))
       // The steps carry on after the answer: the Content view watches the
       // piece move rather than waiting on a request for two minutes.

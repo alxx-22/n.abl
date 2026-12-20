@@ -202,6 +202,7 @@ const TEAM = readdirSync(MIGRATIONS).find((f) => /_team_only\.sql$/.test(f))
 const SEEDS = readdirSync(MIGRATIONS).filter((f) => /_content_brand_[0-9a-f]{8}\.sql$/.test(f)).sort()
 const DIST = readdirSync(MIGRATIONS).find((f) => /_content_distribution\.sql$/.test(f))
 const CONNECT = readdirSync(MIGRATIONS).find((f) => /_content_connect\.sql$/.test(f))
+const ARTICLES = readdirSync(MIGRATIONS).find((f) => /_content_articles\.sql$/.test(f))
 /* Other brands' seeds (Alex's own accounts) come last, after every check
    written for one brand. */
 const BRAND_SEEDS = readdirSync(MIGRATIONS).filter((f) => /_content_brand_[a-z][a-z0-9-]*_[0-9a-f]{8}\.sql$/.test(f)).sort()
@@ -219,14 +220,15 @@ try {
 
   section('Applying')
   allows('the stand-ins for Supabase and the outreach ledger', BOOTSTRAP)
-  if (!ENGINE || !SEEDS.length || !TEAM || !DIST || !CONNECT || !BRAND_SEEDS.length) throw new Error('the content migrations are missing')
-  for (const f of [TEAM, ENGINE, ...SEEDS, DIST, CONNECT, ...BRAND_SEEDS]) copyFileSync(join(MIGRATIONS, f), join(DIR, f))
+  if (!ENGINE || !SEEDS.length || !TEAM || !DIST || !CONNECT || !ARTICLES || !BRAND_SEEDS.length) throw new Error('the content migrations are missing')
+  for (const f of [TEAM, ENGINE, ...SEEDS, DIST, CONNECT, ARTICLES, ...BRAND_SEEDS]) copyFileSync(join(MIGRATIONS, f), join(DIR, f))
   allows(`${TEAM} applies (the team check)`, `\\i ${join(DIR, TEAM)}`)
   allows(`${ENGINE} applies`, `\\i ${join(DIR, ENGINE)}`)
   for (const f of SEEDS) allows(`${f} applies`, `\\i ${join(DIR, f)}`)
   allows(`${DIST} applies`, `\\i ${join(DIR, DIST)}`)
   allows(`${CONNECT} applies`, `\\i ${join(DIR, CONNECT)}`)
-  allows('they apply again over themselves (a replay changes nothing it should not)', [ENGINE, ...SEEDS, DIST, CONNECT].map((f) => `\\i ${join(DIR, f)}`).join('\n'))
+  allows(`${ARTICLES} applies`, `\\i ${join(DIR, ARTICLES)}`)
+  allows('they apply again over themselves (a replay changes nothing it should not)', [ENGINE, ...SEEDS, DIST, CONNECT, ARTICLES].map((f) => `\\i ${join(DIR, f)}`).join('\n'))
 
   section('Brand memory')
   equals('the brand is there', `select name from content_brand where slug = 'nabl'`, 'n.abl')
@@ -484,7 +486,7 @@ try {
   allows('(and puts it back)', asPerson(`update content_style set active = true where id = 'relatable'`))
   // The connect migration comes after it, as on the live project, so its
   // versions of the token functions stay the ones in force.
-  allows('a replay of the styles leaves the team\'s choice alone', `update content_style set active = false where id = 'faq'; \\i ${join(DIR, DIST)}\n\\i ${join(DIR, CONNECT)}`)
+  allows('a replay of the styles leaves the team\'s choice alone', `update content_style set active = false where id = 'faq'; \\i ${join(DIR, DIST)}\n\\i ${join(DIR, CONNECT)}\n\\i ${join(DIR, ARTICLES)}`)
   equals('(still out)', `select active::text from content_style where id = 'faq'`, 'false')
   refuses('the test\'s settings are checked', asPerson(`update content_setting set value = '{"per_cell": 50, "scripts": 1, "platforms": []}' where key = 'experiment'`), /per_cell/)
   refuses('and links only ever point at our own site', asPerson(`update content_setting set value = '"https://evil.example/"' where key = 'link_target'`), /nabl\.agency/)
@@ -728,6 +730,111 @@ try {
   allows('(a flood of clicks on one link)', `insert into content_link_click (slug) select '${SLUG}' from generate_series(1, 299)`)
   allows('the 301st click in an hour still goes through', asAnon(`select content_go('${SLUG}')`))
   equals('but is not counted', `select count(*) from content_link_click where slug = '${SLUG}'`, 301)
+
+  section('Articles: the whole piece on our site, a teaser and its link on each network')
+  const TITLE = 'Quotes that wait: closing the gap after the call'
+  const PAGE = 'https://nabl.agency/insights/quotes-that-wait-closing-the-gap-after-the-call'
+  allows('a person adds an article for LinkedIn, X and Instagram', asPerson(`
+    insert into content_item (brand_id, title, format, platforms, style) values ('${BR}', '${TITLE}', 'article', '{linkedin,x,instagram}', 'how_to');
+    insert into content_item (brand_id, title, format, platforms, style) values ('${BR}', 'Not an article', 'post', '{website,x}', 'how_to')`))
+  const PA = val(`select id from content_item where title = '${TITLE}'`)
+  equals('an article\'s first platform is always our site', `select array_to_string(platforms, ',') from content_item where id = '${PA}'`, 'website,linkedin,x,instagram')
+  equals('and nothing else goes there', `select array_to_string(platforms, ',') from content_item where title = 'Not an article'`, 'x')
+  allows('(it is made)', asPerson(`select content_develop('${PA}')`))
+  approved('(made and approved, with the page and three teasers)', PA, ['website', 'linkedin', 'x', 'instagram'])
+  refuses('the page has no tracked link of its own: it is where the links go', asPerson(`select content_link_for('${PA}', 'website')`), /needs no tracked link/)
+  allows('a person asks for the Instagram teaser\'s link before the piece is due', asPerson(`select content_link_for('${PA}', 'instagram')`))
+  equals('it goes to the article\'s own address, fixed now', `select target from content_link where item_id = '${PA}' and platform = 'instagram'`, PAGE)
+  equals('the page is made but not public', `select (published_at is null)::text || ':' || slug from content_article where item_id = '${PA}'`, 'true:quotes-that-wait-closing-the-gap-after-the-call')
+  equals('(nobody outside reads it yet)', asAnon(`select count(*) from content_article`), 0)
+  allows('(scheduled and due)', asPerson(`select content_schedule('${PA}', now() + interval '1 hour')`) + `;\n` + due(PA))
+  equals('when it falls due, only the page goes first', asEngine(`
+    create temp table pages on commit drop as select * from content_due_posts(20) where item_id = '${PA}';
+    select string_agg(platform || '/' || route || '/' || coalesce(link_slug, '-'), ',') from pages`), 'website/direct/-')
+  const QUEUED = val(`select coalesce(string_agg(platform, ',' order by platform), '') from content_post where item_id = '${PA}' and status = 'queued'`)
+  equals('the teasers that can go by themselves wait for the page', `select (string_agg(platform, ',' order by platform) like '%x%')::text from content_post where item_id = '${PA}' and status = 'queued'`, 'true')
+  equals('(and are not handed out while it is not up)', asEngine(`select count(*) from content_due_posts(20) where item_id = '${PA}'`), 0)
+  equals('every teaser\'s link goes to the page', `select count(*) || ':' || bool_and(target = '${PAGE}') from content_link where item_id = '${PA}'`, '3:true')
+  const WP = val(`select id from content_post where item_id = '${PA}' and platform = 'website'`)
+  refuses('a person cannot put the page up as the engine', asPerson(`select content_publish_article('${WP}')`), /permission denied/)
+  refuses('nor make a page', asPerson(`select content_article_prepare('${PA}')`), /permission denied/)
+  equals('the engine puts the page up, and is given its address', asEngine(`select content_publish_article('${WP}')`), PAGE)
+  equals('the page\'s post and the piece are published, at the page', `select p.status || ':' || p.route || ':' || p.external_id || ':' || i.state || ':' || i.published_url from content_post p join content_item i on i.id = p.item_id where p.id = '${WP}'`,
+    `published:direct:article:quotes-that-wait-closing-the-gap-after-the-call:published:${PAGE}`)
+  refuses('it is not put up twice', asEngine(`select content_publish_article('${WP}')`), /not being published/)
+  equals('anyone reads it now: the words on the page', asAnon(`select slug || ':' || title || ':' || byline from content_article`), `quotes-that-wait-closing-the-gap-after-the-call:${TITLE}:n.abl`)
+  refuses('but not which piece or brand it came from', asAnon(`select item_id from content_article`), /permission denied/)
+  equals('the teasers go now', asEngine(`select coalesce(string_agg(platform, ',' order by platform), '') from content_due_posts(20) where item_id = '${PA}'`), QUEUED)
+  const XS = val(`select slug from content_link where item_id = '${PA}' and platform = 'x'`)
+  equals('a click on the teaser lands on the article, tagged', asAnon(`select content_go('${XS}')`),
+    `${PAGE}?utm_source=x&utm_medium=social&utm_campaign=${val(`select code from content_item where id = '${PA}'`)}&utm_content=how_to`)
+  allows('three people read it, and a link checker', asAnon(`
+    select content_article_seen('quotes-that-wait-closing-the-gap-after-the-call');
+    select content_article_seen('quotes-that-wait-closing-the-gap-after-the-call', false);
+    select content_article_seen('quotes-that-wait-closing-the-gap-after-the-call', null);
+    select content_article_seen('quotes-that-wait-closing-the-gap-after-the-call', true);
+    select content_article_seen('no-such-article');
+    select content_article_seen('../../etc/passwd');
+    select content_article_seen(null)`))
+  equals('the reads are counted by day, the checker apart, and nothing else is kept', `select string_agg(reads || '/' || bots, ',') from content_article_view`, '3/1')
+  refuses('nobody outside reads the counts', asAnon(`select count(*) from content_article_view`), /permission denied/)
+  allows('the engine reads them', asEngine(`select content_article_numbers('${WP}')`))
+  equals('the reads are the page\'s number in the test', `select impressions || ':' || source from content_metric where post_id = '${WP}' order by id desc limit 1`, '3:network')
+  allows('(a day of reads hits the cap)', `update content_article_view set reads = 4999`)
+  allows('(two more)', asAnon(`select content_article_seen('quotes-that-wait-closing-the-gap-after-the-call'); select content_article_seen('quotes-that-wait-closing-the-gap-after-the-call')`))
+  equals('a day stops counting at 5,000, so a script cannot make it look widely read', `select reads from content_article_view`, 5000)
+  refuses('only the team takes an article down', asPerson(`select content_article_withdraw('${PA}')`, OLLY), /not on the n\.abl team/)
+  allows('a person takes it down', asPerson(`select content_article_withdraw('${PA}')`))
+  equals('it is gone from the site', asAnon(`select count(*) from content_article`), 0)
+  equals('a teaser not yet out waits while it is down, so no link leads to a missing page', `select content_post_waits('${PA}', 'x')::text`, 'true')
+  allows('(a read of a page that is down)', asAnon(`select content_article_seen('quotes-that-wait-closing-the-gap-after-the-call')`))
+  equals('is not counted', `select reads from content_article_view`, 5000)
+  equals('the team still sees it, and that it was taken down', asPerson(`select (withdrawn_at is not null)::text from content_article where item_id = '${PA}'`), 'true')
+  allows('and puts it back', asPerson(`select content_article_withdraw('${PA}', false)`))
+  equals('(back on the site)', asAnon(`select count(*) from content_article`), 1)
+  equals('(and its teasers can go again)', `select content_post_waits('${PA}', 'x')::text`, 'false')
+  equals('both are on the record', `select string_agg(action, ',' order by id) from content_audit where item_id = '${PA}' and action like 'article_%'`, 'article_withdrawn,article_restored')
+  refuses('the page is never recorded as posted by hand', asPerson(`select content_record_post('${PA}', 'website', 'https://nabl.agency/insights/x')`), /goes up by itself/)
+  allows('(a page that failed for good)', `update content_post set status = 'failed', error = 'no page version' where id = '${WP}'`)
+  allows('is sent again by a person', asPerson(`select content_post_retry('${WP}')`))
+  equals('(to the engine, with no account)', `select status || ':' || route || ':' || coalesce(account_id::text, '-') || ':' || attempts from content_post where id = '${WP}'`, 'queued:direct:-:0')
+  allows('(the engine takes it and the run stops)', asEngine(`select count(*) from content_due_posts(20)`) + `;\nreset role;\nupdate content_post set claimed_at = now() - interval '20 minutes' where id = '${WP}'`)
+  allows('(the next run)', asEngine(`select count(*) from content_due_posts(1)`))
+  equals('a page left half-done is taken again by the engine, not left to a person: putting it up is one step', `select status || ':' || attempts from content_post where id = '${WP}'`, 'sending:2')
+  allows('(and it goes up)', asEngine(`select content_publish_article('${WP}')`))
+
+  const T2 = 'Quotes that wait: closing the gap after the call'
+  allows('an article posted by hand before it is due', asPerson(`
+    insert into content_item (brand_id, title, format, platforms, style) values ('${BR}', '${T2}', 'article', '{linkedin}', 'myth')`))
+  const PB = val(`select id from content_item where title = '${T2}' and id <> '${PA}'`)
+  allows('(made)', asPerson(`select content_develop('${PB}')`))
+  approved('(and approved)', PB, ['website', 'linkedin'])
+  allows('a person posts its LinkedIn teaser by hand', asPerson(`select content_record_post('${PB}', 'linkedin', 'https://www.linkedin.com/feed/update/urn:li:share:77')`))
+  equals('which puts its page up first, so the teaser\'s link works', `select p.status || ':' || a.slug || ':' || (a.published_at is not null) || ':' || i.published_url from content_post p join content_article a on a.item_id = p.item_id join content_item i on i.id = p.item_id where p.item_id = '${PB}' and p.platform = 'website'`,
+    `published:quotes-that-wait-closing-the-gap-after-the-call-2:true:${PAGE}-2`)
+  equals('a title already taken gets the next number, and the teaser\'s link goes there', `select target from content_link where item_id = '${PB}' and platform = 'linkedin'`, `${PAGE}-2`)
+  equals('an address is plain words, cut at a word', `select content_article_slug('n.abl''s Guide: Quotes & Invoices — Café edition!') || ' ' || content_article_slug('${'a'.repeat(30)} ${'b'.repeat(40)}') || ' ' || content_article_slug('!!!')`,
+    `nabls-guide-quotes-and-invoices-cafe-edition ${'a'.repeat(30)} article`)
+  refuses('an address must be plain words', `insert into content_article (item_id, brand_id, slug, title, body, byline) values ('${PA}', '${BR}', 'Bad Slug', 't', 'b', 'n.abl')`, /content_article_slug_check|duplicate key/)
+
+  section('The scheduled run plans')
+  equals('one article a plan, and our site in the test', `select (value ->> 'articles') || ':' || ((value -> 'platforms') ? 'website')::text from content_setting where key = 'experiment'`, '1:true')
+  refuses('a plan of nine at once is refused', asPerson(`update content_setting set value = '{"on": true, "below": 3, "count": 9, "every_hours": 24}' where key = 'auto_plan'`), /auto_plan needs/)
+  refuses('as are a dozen articles a plan', asPerson(`update content_setting set value = value || '{"articles": 12}' where key = 'experiment'`), /articles if given/)
+  allows('(a plan is due whenever fewer than twenty ideas wait)', asPerson(`update content_setting set value = '{"on": true, "below": 20, "count": 4, "every_hours": 24}' where key = 'auto_plan'`))
+  refuses('a person cannot ask which brands are due', asPerson(`select count(*) from content_plans_due()`), /permission denied/)
+  equals('n.abl is due a plan of four', asEngine(`select string_agg(slug || ':' || count, ',') from content_plans_due()`), 'nabl:4')
+  equals('and the run wakes for it', asEngine(`select content_needs_wake()::text`), 'true')
+  allows('the engine marks it planned', asEngine(`select content_mark_planned('${BR}')`))
+  equals('so it is not due again today', asEngine(`select count(*) from content_plans_due()`), 0)
+  allows('a plan that did not finish says why', asEngine(`select content_mark_planned('${BR}', 'the models were busy')`))
+  equals('(kept on the brand)', `select plan_note from content_brand where id = '${BR}'`, 'the models were busy')
+  equals('and is not tried again at once', asEngine(`select count(*) from content_plans_due()`), 0)
+  allows('(half an hour passes)', `update content_brand set planned_at = planned_at - interval '31 minutes' where id = '${BR}'`)
+  equals('then it is', asEngine(`select string_agg(slug, ',') from content_plans_due()`), 'nabl')
+  allows('(planning is turned off)', asPerson(`update content_setting set value = '{"on": false, "below": 20, "count": 4, "every_hours": 24}' where key = 'auto_plan'`))
+  equals('nothing is planned while it is off', asEngine(`select count(*) from content_plans_due()`), 0)
+  allows('(and back on, as it ships)', asPerson(`update content_setting set value = '{"on": true, "below": 3, "count": 4, "every_hours": 24}' where key = 'auto_plan'`) + `;\nreset role;\nupdate content_brand set planned_at = now(), plan_note = null`)
 
   section('Connecting with a network\'s own sign-in')
   equals('a pasted token says so', `select auth_kind from content_account where id = '${LIA}'`, 'pasted')

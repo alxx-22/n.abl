@@ -17,32 +17,32 @@
 
 export const STYLES = [
   {
-    id: 'how_to', label: 'How-to', formats: ['post', 'carousel', 'script', 'thread'],
+    id: 'how_to', label: 'How-to', formats: ['post', 'carousel', 'script', 'thread', 'article'],
     summary: 'The steps to do one specific job, in order.',
     guide: 'Teach one job step by step, in the order it is done, in the tools the reader already has. End on what they will have once it is done.',
   },
   {
-    id: 'myth', label: 'Myth and fact', formats: ['post', 'carousel', 'script', 'thread'],
+    id: 'myth', label: 'Myth and fact', formats: ['post', 'carousel', 'script', 'thread', 'article'],
     summary: 'A common belief, then what is actually true.',
     guide: 'Open with a belief the reader probably holds, said fairly. Then what is actually true, why, and what to do differently. Never mock the belief.',
   },
   {
-    id: 'mistake', label: 'Common mistake', formats: ['post', 'carousel', 'script', 'thread'],
+    id: 'mistake', label: 'Common mistake', formats: ['post', 'carousel', 'script', 'thread', 'article'],
     summary: 'One mistake small firms make, its cost, and the fix.',
     guide: 'Name one mistake small businesses make, show what it costs them in time or errors (described, not invented figures), and give the fix.',
   },
   {
-    id: 'teardown', label: 'Teardown', formats: ['post', 'carousel', 'script'],
+    id: 'teardown', label: 'Teardown', formats: ['post', 'carousel', 'script', 'article'],
     summary: 'A familiar thing taken apart to show what slows it down.',
     guide: 'Take a familiar thing apart (a spreadsheet, a month-end routine, a shared inbox) and point at each part that slows it down, then at what would replace it.',
   },
   {
-    id: 'before_after', label: 'Before and after', formats: ['post', 'carousel', 'script'],
+    id: 'before_after', label: 'Before and after', formats: ['post', 'carousel', 'script', 'article'],
     summary: 'The same job the old way and the new way.',
     guide: 'Show the same job done the old way and the new way, side by side, as scenes. Describe the difference; never invent a figure for it.',
   },
   {
-    id: 'checklist', label: 'Checklist', formats: ['post', 'carousel', 'thread'],
+    id: 'checklist', label: 'Checklist', formats: ['post', 'carousel', 'thread', 'article'],
     summary: 'Five to seven checks to save and use.',
     guide: 'A list of five to seven checks the reader can run on their own business this week, one line each, worth saving.',
   },
@@ -52,17 +52,17 @@ export const STYLES = [
     guide: 'One small trick in a tool the reader already uses (Excel, Outlook, Teams, their CRM) that works today, with exactly where to click.',
   },
   {
-    id: 'opinion', label: 'Strong opinion', formats: ['post', 'script', 'thread'],
+    id: 'opinion', label: 'Strong opinion', formats: ['post', 'script', 'thread', 'article'],
     summary: 'A clear stand on something the industry gets wrong.',
     guide: 'Take one clear stand on something the industry gets wrong, argue it in plain words with the reason, and say what you would do instead. Firm, never rude.',
   },
   {
-    id: 'story', label: 'Story', formats: ['post', 'script'],
+    id: 'story', label: 'Story', formats: ['post', 'script', 'article'],
     summary: 'Something that happened, told as a scene, with the lesson.',
     guide: 'Tell something that happened as a scene (a place, a moment, what was said), to Alex or to a business like the reader\'s, never naming a client. The lesson comes last, in one line.',
   },
   {
-    id: 'behind_scenes', label: 'Behind the scenes', formats: ['post', 'script', 'carousel'],
+    id: 'behind_scenes', label: 'Behind the scenes', formats: ['post', 'script', 'carousel', 'article'],
     summary: 'What n.abl is building or learning, honestly.',
     guide: 'Show what n.abl is building or learning this week, honestly, including what did not work and what changed because of it.',
   },
@@ -72,12 +72,12 @@ export const STYLES = [
     guide: 'Ask the audience one specific question they will have a view on, and give our own answer first so replying is easy. No poll bait.',
   },
   {
-    id: 'explainer', label: 'Plain-English explainer', formats: ['post', 'carousel', 'script'],
+    id: 'explainer', label: 'Plain-English explainer', formats: ['post', 'carousel', 'script', 'article'],
     summary: 'What a term or tool is, and when a small firm needs it.',
     guide: 'Explain one term or tool (Power Automate, an API, a CRM) in plain English: what it is, what it is for, and when a small business does and does not need it.',
   },
   {
-    id: 'faq', label: 'A question we get', formats: ['post', 'script', 'carousel'],
+    id: 'faq', label: 'A question we get', formats: ['post', 'script', 'carousel', 'article'],
     summary: 'One question prospects ask, answered straight.',
     guide: 'Answer one question prospects ask, straight, including when the honest answer is that they do not need us.',
   },
@@ -98,18 +98,24 @@ export const STYLE_BY_ID = Object.fromEntries(STYLES.map((s) => [s.id, s]))
 
 /* The formats each platform takes today. A post is text only; Instagram,
    TikTok and YouTube need an image or a video, so they take carousels
-   (rendered slides) or scripts (a video Alex records). Articles are left
-   out of testing: no network's API posts one. */
+   (rendered slides) or scripts (a video Alex records).
+
+   An article goes on our own site in full, and each network that takes
+   it gets a teaser: the strongest point and a link to the rest (on
+   Instagram, "link in bio", since its captions cannot carry one; with a
+   cover image, so it goes by hand for now). TikTok and YouTube take only
+   video, so they get no teaser until a script is made from the article. */
 export const FORMAT_FITS = {
-  linkedin: ['post', 'carousel', 'script'],
-  linkedin_page: ['post', 'carousel', 'script'],
-  facebook: ['post', 'carousel', 'script'],
-  threads: ['post', 'thread', 'carousel'],
-  x: ['post', 'thread', 'script'],
-  bluesky: ['post', 'thread'],
-  instagram: ['carousel', 'script'],
+  linkedin: ['post', 'carousel', 'script', 'article'],
+  linkedin_page: ['post', 'carousel', 'script', 'article'],
+  facebook: ['post', 'carousel', 'script', 'article'],
+  threads: ['post', 'thread', 'carousel', 'article'],
+  x: ['post', 'thread', 'script', 'article'],
+  bluesky: ['post', 'thread', 'article'],
+  instagram: ['carousel', 'script', 'article'],
   tiktok: ['script'],
   youtube: ['script'],
+  website: ['article'],
 }
 
 /** May a piece in this style and format go to this platform? */

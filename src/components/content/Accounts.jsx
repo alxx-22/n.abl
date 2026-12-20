@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { teamClient } from '../../lib/supabase.js'
 import { Loading } from '../ui/index.jsx'
-import { PLATFORMS, PLATFORM_IDS } from '../../../supabase/functions/content-engine/platforms.mjs'
+import { PLATFORMS, NETWORK_IDS } from '../../../supabase/functions/content-engine/platforms.mjs'
 import { ROUTES, routesFor, ACCOUNT_HELP, MEDIA_PLATFORMS } from '../../../supabase/functions/content-engine/publish.mjs'
 import { providerFor, OTHER_WAYS, PROVIDERS } from '../../../supabase/functions/content-connect/oauth.mjs'
 
@@ -259,13 +259,14 @@ export default function Accounts({ data, tick, busy, run, onSaid }) {
   const connected = d.accounts.filter((a) => a.route !== 'by_hand' && a.status === 'connected').length
   // A personal brand has no company page: n.abl's LinkedIn page is under
   // n.abl. Still shown if one was added here before.
-  const shown = PLATFORM_IDS.filter((p) => p !== 'linkedin_page' || brand.profile?.camera !== 'face' || d.accounts.some((a) => a.platform === p))
+  // Our own site has no account: the engine puts an article up on it.
+  const shown = NETWORK_IDS.filter((p) => p !== 'linkedin_page' || brand.profile?.camera !== 'face' || d.accounts.some((a) => a.platform === p))
   const set = d.connect ? Object.values(d.connect.providers).filter((p) => p.configured).map((p) => p.name) : []
   return (
     <div className="ct-accounts">
       <section className="ol-panel" aria-label={`${brand.name}'s accounts`}>
         <div className="ol-panel__head"><h3>Where {brand.name}&rsquo;s pieces are posted</h3><span className="ol-reach">{connected} of {shown.length} connected</span></div>
-        <p className="ct-dim">A piece posts by itself only after you approve and schedule it, and only on platforms connected here. Every other platform waits for you on the piece&rsquo;s Posting tab. {brand.profile?.camera === 'face' ? 'These are your own accounts; n.abl’s are under n.abl.' : 'These are n.abl’s own accounts; your personal ones are under your name.'} Tokens go straight into the vault and are never shown again.</p>
+        <p className="ct-dim">A piece posts by itself only after you approve and schedule it, and only on platforms connected here. Every other platform waits for you on the piece&rsquo;s Posting tab. {brand.profile?.camera === 'face' ? 'These are your own accounts; n.abl’s are under n.abl.' : 'These are n.abl’s own accounts; your personal ones are under your name.'} Tokens go straight into the vault and are never shown again. An article goes up on nabl.agency/insights by itself, so it needs no account here.</p>
         {d.connect ? (
           <details className="ct-paste ct-redirect">
             <summary>Setting up the Connect buttons{set.length ? ` (set up: ${set.join(', ')})` : ' (none set up yet)'}</summary>

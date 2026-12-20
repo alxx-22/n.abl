@@ -517,6 +517,42 @@ Meta's app roles, TikTok's sandbox, Google's test users.
 with you. It never reads or types a secret: you copy each one into Supabase
 yourself.
 
+### Articles, as built (20 December)
+
+Alex asked for articles: the whole piece on nabl.agency, and a teaser with a
+link on LinkedIn and the other networks.
+
+- **The page:** an article goes up at `nabl.agency/insights/<slug>`. The
+  three latest are on the home page, between the services and the contact
+  form, and `/insights` lists them all. The Worker puts the article into
+  the site's own page before it is sent, with its title, description, card
+  and search data, so a link preview and a search engine read it without
+  running the site. Only the published words are ever read, with the public
+  key. An address that is not an article is a 404, kept out of search.
+- **Website is a platform of its own** (`website`, "Website (nabl.agency)").
+  An article always has it first, and nothing else can have it. Nobody
+  picks it and it needs no account: the engine puts the page up itself.
+- **The writer** drafts the article (500 to 1,600 words, a title, a
+  standfirst, at least two headings) and then a teaser for each network.
+  The site's version is made from the draft without asking the model again.
+  Each teaser ends with a reason to read the rest. Instagram and TikTok
+  cannot carry a link in a caption, so theirs end "Full article: link in
+  bio", and the checks warn if it is missing.
+- **Posting:** when the piece falls due, the page goes up first. The teasers
+  wait until it is public, and each has a tracked `/go/` link to the page.
+  A teaser recorded by hand puts the page up first. A person can take the
+  page down, or put it back, on the piece's Posting tab, and the teasers
+  still waiting hold back while it is down.
+- **Reads:** the Worker counts a page load and the site counts a move to it
+  from another page, by day only, with nothing about the reader. Link
+  previews and prefetches are counted apart, and a browser that asks not
+  to be tracked is not counted at all. A day stops counting at 5,000. The
+  test compares articles by their reads.
+- **Planning by itself:** the scheduled run asks the strategist for ideas
+  when a brand has fewer than three waiting (setting `auto_plan`: at most
+  four, once a day). The test plans one article each round
+  (`experiment.articles`).
+
 ### Acceptance tests from the brief
 
 | Test | Phase |
@@ -540,8 +576,9 @@ Nothing below has been done. Each step needs Alex's go-ahead.
    `202612162208_content_brand_21ef1348.sql`,
    `202612191300_content_distribution.sql`,
    `202612201830_content_connect.sql`,
-   `202612201853_content_brand_alex_27c4d8bd.sql`, then
-   `202612201854_content_brand_29da01cd.sql`. What each one does:
+   `202612201853_content_brand_alex_27c4d8bd.sql`,
+   `202612201854_content_brand_29da01cd.sql`, then
+   `202612202000_content_articles.sql`. What each one does:
    - **content_engine:** creates the `content_` tables and functions, a
      Vault secret for the scheduled run, and a `pg_cron` job that calls the
      function every five minutes, only when a step is due.
@@ -549,7 +586,9 @@ Nothing below has been done. Each step needs Alex's go-ahead.
      links.
    - **content_connect:** adds the sign-ins under way and the daily token
      refresh.
-   - **The last two:** load Alex's brand, and n.abl's faceless rules.
+   - **The two brand files:** load Alex's brand, and n.abl's faceless rules.
+   - **content_articles:** adds the article pages, their reads, and the
+     scheduled run's own planning.
 
    They touch nothing outside `content_`, apart from reading outreach's
    model registry and ledger.

@@ -15,7 +15,7 @@ import {
   compose, littleText, bskyFacets, linkedinVersion, verdictOf, publish, readNumbers, confirmBuffer,
   needsMedia, routesFor, LINK_BASE, ACCOUNT_HELP, DIRECT_PLATFORMS, READABLE,
 } from '../supabase/functions/content-engine/publish.mjs'
-import { PLATFORM_IDS, charCount } from '../supabase/functions/content-engine/platforms.mjs'
+import { PLATFORM_IDS, NETWORK_IDS, charCount } from '../supabase/functions/content-engine/platforms.mjs'
 import { runPosting, tokenFrom } from '../supabase/functions/content-engine/posting.mjs'
 
 let pass = 0, fail = 0
@@ -73,16 +73,17 @@ async function numbers(args) {
 const post = (over) => ({ post_id: 'p1', item_id: 'i1', route: 'direct', format: 'post', title: null, hashtags: [], first_comment: null, structure: null, code: 'c0042', link: L, ...over })
 
 section('Which way each platform goes')
-ok('every platform can be posted by hand', PLATFORM_IDS.every((p) => routesFor(p).includes('by_hand')))
+ok('every network can be posted by hand', NETWORK_IDS.every((p) => routesFor(p).includes('by_hand')))
+ok('our own site is only ever the engine\'s: no account, no Buffer, never by hand', routesFor('website').join() === 'direct' && !NETWORK_IDS.includes('website') && PLATFORM_IDS.includes('website'))
 ok('Instagram, TikTok and YouTube only by hand, until images and videos are made as files', ['instagram', 'tiktok', 'youtube'].every((p) => routesFor(p).join() === 'by_hand'))
-ok('the rest through Buffer too', PLATFORM_IDS.filter((p) => !['instagram', 'tiktok', 'youtube'].includes(p)).every((p) => routesFor(p).includes('buffer')))
-ok('only LinkedIn, the Facebook page, Threads and Bluesky are posted to directly', PLATFORM_IDS.filter((p) => routesFor(p).includes('direct')).sort().join() === [...DIRECT_PLATFORMS].sort().join()
+ok('the rest through Buffer too', NETWORK_IDS.filter((p) => !['instagram', 'tiktok', 'youtube'].includes(p)).every((p) => routesFor(p).includes('buffer')))
+ok('only LinkedIn, the Facebook page, Threads and Bluesky are posted to directly', NETWORK_IDS.filter((p) => routesFor(p).includes('direct')).sort().join() === [...DIRECT_PLATFORMS].sort().join()
   && !routesFor('x').includes('direct') && !routesFor('instagram').includes('direct'))
-ok('every platform has its own help on the Accounts page', PLATFORM_IDS.every((p) => ACCOUNT_HELP[p] && ACCOUNT_HELP[p].direct))
+ok('every network has its own help on the Accounts page', NETWORK_IDS.every((p) => ACCOUNT_HELP[p] && ACCOUNT_HELP[p].direct))
 ok('no help text asks for an account\'s own password', Object.values(ACCOUNT_HELP).every((h) => !/your password|account password/i.test(`${h.direct} ${h.token}`)))
 ok('slides and videos are posted by hand until they are made as files', needsMedia('linkedin', 'carousel') && needsMedia('x', 'script') && needsMedia('instagram', 'post') && needsMedia('tiktok', 'script') && !needsMedia('linkedin', 'post') && !needsMedia('x', 'thread'))
 ok('a tracked link goes through our own site', LINK_BASE === 'https://nabl.agency/go/')
-ok('the engine reads numbers itself only where the network gives them', READABLE.direct.sort().join() === 'bluesky,facebook,threads' && READABLE.buffer === 'all')
+ok('the engine reads numbers itself only where the network gives them, and our own site\'s reads', READABLE.direct.sort().join() === 'bluesky,facebook,threads,website' && READABLE.buffer === 'all')
 
 section('The words that go out')
 {
@@ -393,6 +394,27 @@ section('The scheduled run')
   ok('the run says what it did', out.sent.map((s) => s.outcome).join() === 'published,again_later,with_buffer,to_person,failed' && out.confirmed.length === 1 && out.read.length === 1)
 
   const late = fakeDb({ due: [row({ post_id: 'p', platform: 'bluesky', route: 'direct', account_id: 'a', external_account: 'h', text: 'Hi' })] })
+  {
+    // An article's page on our site: the database puts it up and settles
+    // its post. No network is called, and no token is read.
+    const pages = fakeDb({ due: [row({ post_id: 'page', platform: 'website', route: 'direct', account_id: null, external_account: null, format: 'article', link_slug: null, text: 'The article.' })],
+      metrics: [{ post_id: 'm-page', platform: 'website', route: 'direct', account_id: null, external_id: 'article:quotes-that-wait' }] })
+    pages.publishArticle = async (id) => { pages.calls.push(['publishArticle', id]); return 'https://nabl.agency/insights/quotes-that-wait' }
+    pages.articleNumbers = async (id) => { pages.calls.push(['articleNumbers', id]); return 1 }
+    const quiet = net([])
+    const r = await runPosting({ deadline: NOW + 130_000 }, { db: pages, deps: depsFor(quiet) })
+    const names = pages.calls.map((c) => c[0])
+    ok('an article\'s page is put up by the database, not posted to any network', names.includes('publishArticle') && quiet.calls.length === 0 && !names.includes('accountToken'))
+    ok('the page is not settled twice: the database settles it as it puts it up', !pages.calls.some((c) => c[0] === 'postResult' && c[1] === 'page'))
+    ok('the run reports the page and its address', r.sent.some((x) => x.post === 'page' && x.outcome === 'published' && x.url === 'https://nabl.agency/insights/quotes-that-wait'))
+    ok('the page\'s reads are its numbers, from the database, not a network', pages.calls.some((c) => c[0] === 'articleNumbers' && c[1] === 'm-page') && !names.includes('recordMetrics'))
+
+    const broken = fakeDb({ due: [row({ post_id: 'page2', platform: 'website', route: 'direct', account_id: null, format: 'article', link_slug: null, text: 'The article.' })] })
+    broken.publishArticle = async () => { throw new Error('The article has no page version.') }
+    const r2 = await runPosting({ deadline: NOW + 130_000 }, { db: broken, deps: depsFor(net([])) })
+    const res = broken.calls.find((c) => c[0] === 'postResult' && c[1] === 'page2')
+    ok('a page that did not go up is tried again later, with why', res && res[2] === false && res[6] === true && /no page version/.test(res[5]) && r2.sent.some((x) => x.post === 'page2' && x.outcome === 'again_later'))
+  }
   const lateOut = await runPosting({ deadline: NOW + 30_000 }, { db: late, deps: depsFor(net([])) })
   ok('with too little time left, no post is claimed (so none is left half-sent)', !late.calls.some((c) => c[0] === 'duePosts') && lateOut.sent.length === 0)
 
