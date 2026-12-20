@@ -18,6 +18,12 @@
    One addition, and it holds nothing that reads: the email handler (email.mjs)
    hands each forwarded copy of mail to hello@ on to the inbound-intake
    function, with a secret that lets it file a message and do nothing else.
+
+   And one more, which reads nothing either: /go/<slug>, the tracked links in
+   our social posts. It calls one database function with the public anon key
+   (the same key every page of the site already carries). That function
+   counts the click and answers with where the link goes, a page on
+   nabl.agency, and there is nothing else it can be asked for.
 */
 
 import { KNOWLEDGE, KNOWLEDGE_SECTIONS } from './knowledge.generated'
@@ -54,6 +60,66 @@ interface Env {
      Either missing, mail is not handed on and nothing else changes. */
   INTAKE_URL?: string
   INTAKE_SECRET?: string | { get: () => Promise<string> }
+
+  /* For /go/<slug> (followLink): the site's Supabase project and its public
+     anon key, as vars in wrangler.jsonc. Either missing, a tracked link
+     still lands on the home page; only the click goes uncounted. */
+  SUPABASE_URL?: string
+  SUPABASE_ANON_KEY?: string
+}
+
+/* nabl.agency/go/<slug>: a link in one of our posts. The click is counted
+   (content_go: when, the referring site, the country, and whether it looks
+   like a link checker; no address and no cookie) and the visitor goes on to
+   the page the link names, with the post's campaign tags, so an enquiry
+   they send can be traced back to the post.
+
+   The target comes from the database, but only a page on nabl.agency is
+   ever followed: a short link that could send anyone anywhere is an open
+   redirect, so anything else lands on the home page. So does a link that
+   does not exist, and a database that does not answer within a moment:
+   a visitor is never left waiting on the count. */
+const SLUG = /^[a-z0-9]{6,12}$/
+const OUR_SITE = /^https:\/\/(www\.)?nabl\.agency(\/[^\s]*)?$/
+/* Link previews and checkers: counted apart, so they do not pass for people.
+   Kept to what fetchers call themselves (…bot, a +http info link, the
+   networks' card fetchers). Not "linkedin" or "telegram": the in-app
+   browsers people click from carry the app's name too, and LinkedIn is where
+   most of our clicks come from. */
+const BOTS = /bot\b|crawl|spider|slurp|preview|externalhit|externalagent|cardyb|embedly|whatsapp|\+https?:|\+mailto:|curl\/|wget|python-|go-http|okhttp|headless|lighthouse/i
+
+async function followLink(request: Request, url: URL, env: Env): Promise<Response> {
+  const go = (to: string) => new Response(null, {
+    status: 302,
+    // Never cached, so every click reaches here and is counted.
+    headers: { location: to, 'cache-control': 'no-store', 'x-robots-tag': 'noindex' },
+  })
+  if (request.method !== 'GET' && request.method !== 'HEAD') return new Response('GET only', { status: 405, headers: { allow: 'GET, HEAD' } })
+  const home = new URL('/', url).href
+  const slug = url.pathname.slice('/go/'.length).replace(/\/$/, '')
+  if (!SLUG.test(slug) || !env.SUPABASE_URL || !env.SUPABASE_ANON_KEY) return go(home)
+  const agent = request.headers.get('user-agent') ?? ''
+  const country = (request as Request & { cf?: { country?: string } }).cf?.country ?? request.headers.get('cf-ipcountry')
+  try {
+    const res = await fetch(`${env.SUPABASE_URL}/rest/v1/rpc/content_go`, {
+      method: 'POST',
+      headers: { apikey: env.SUPABASE_ANON_KEY, authorization: `Bearer ${env.SUPABASE_ANON_KEY}`, 'content-type': 'application/json' },
+      body: JSON.stringify({
+        p_slug: slug,
+        p_referrer: request.headers.get('referer'),
+        p_country: country ?? null,
+        // A HEAD is a checker asking whether the link works, not a person.
+        p_bot: request.method === 'HEAD' || !agent || BOTS.test(agent),
+      }),
+      signal: AbortSignal.timeout(2500),
+    })
+    const target = res.ok ? await res.json() : null
+    if (typeof target === 'string' && OUR_SITE.test(target)) return go(target)
+    if (!res.ok) console.error('go link: the database answered', res.status)
+  } catch (err) {
+    console.error('go link failure:', String((err as Error).message ?? err).slice(0, 200))
+  }
+  return go(home)
 }
 
 /* nabl.agency/demo/* belongs to the demo server: the key entry, the builder,
@@ -522,21 +588,8 @@ export default {
 
        /api/* stays a 404 rather than falling through: an unknown API path is
        a mistake, and answering it with an HTML page hides that. */
-    /* Anything that is not an API call belongs to the site, not to this
-       script — and handing it back has to be explicit.
-
-       Workers Static Assets checks for a matching file first, so real files
-       never reach here. Paths with no file do: /crm, /portal, /team and every
-       other client-side route. Without a Worker script those fell through to
-       not_found_handling and got the SPA shell. With one, they reach this
-       handler instead, and the first version answered them with a flat 404 —
-       which took the CRM, the portal and the team space off the live site
-       until verify-deploy noticed. The assets binding still applies
-       not_found_handling, so forwarding restores the shell.
-
-       /api/* stays a 404 rather than falling through: an unknown API path is
-       a mistake, and answering it with an HTML page hides that. */
     if (url.pathname === '/demo' || url.pathname.startsWith('/demo/')) return forwardToDemo(request, url, env)
+    if (url.pathname.startsWith('/go/')) return followLink(request, url, env)
 
     if (url.pathname.startsWith('/api/')) {
       if (url.pathname !== '/api/chat/public') return new Response('Not found', { status: 404 })

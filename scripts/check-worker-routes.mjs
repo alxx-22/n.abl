@@ -50,6 +50,31 @@ demo.on('upgrade', (req, socket) => {
 })
 await new Promise((r) => demo.listen(DEMO_PORT, r))
 
+/* A stand-in for the site's database, for the tracked links (/go/<slug>):
+   just the one function the Worker may call, content_go, answering the way
+   the real one does: the link's target with its campaign tags, or null for
+   a link that does not exist. Three more slugs misbehave on purpose. */
+const DB_PORT = 8793
+const seenByDb = []
+const TARGET = 'https://nabl.agency/?utm_source=linkedin&utm_medium=social&utm_campaign=c0101&utm_content=story'
+const db = createServer((req, res) => {
+  let body = ''
+  req.on('data', (c) => { body += c })
+  req.on('end', () => {
+    let args = {}
+    try { args = JSON.parse(body) } catch { /* recorded as it came */ }
+    seenByDb.push({ method: req.method, url: req.url, headers: req.headers, args })
+    const answer = (status, value) => { res.writeHead(status, { 'content-type': 'application/json' }); res.end(JSON.stringify(value)) }
+    if (req.method !== 'POST' || req.url !== '/rest/v1/rpc/content_go') return answer(404, { message: 'not this' })
+    if (args.p_slug === 'k3x9m2pq') return answer(200, TARGET)
+    if (args.p_slug === 'offsite1') return answer(200, 'https://example.com/phish')
+    if (args.p_slug === 'broken01') return answer(500, { message: 'down' })
+    if (args.p_slug === 'slow0001') return setTimeout(() => answer(200, TARGET), 6000)
+    return answer(200, null)
+  })
+})
+await new Promise((r) => db.listen(DB_PORT, r))
+
 let pass = 0
 let fail = 0
 function check(label, ok, detail = '') {
@@ -57,10 +82,26 @@ function check(label, ok, detail = '') {
   else { fail++; console.log(`  ✗ ${label}${detail ? ` — ${detail}` : ''}`) }
 }
 
+/* A server already on the port would answer every check in place of the
+   one started here, running whatever code and settings it was started with.
+   That happened: an earlier run's wrangler outlived it and took the checks. */
+const taken = await fetch(`${BASE}/`, { signal: AbortSignal.timeout(1500) }).then(() => true, () => false)
+if (taken) {
+  console.error(`Something is already listening on port ${PORT}: stop it first (an earlier run's wrangler, most likely).`)
+  demo.close(); db.close()
+  process.exit(2)
+}
+
+/* detached: wrangler runs under npx and starts workerd under itself.
+   Killing npx alone leaves both running, so the whole group is stopped. */
 const dev = spawn('npx', ['wrangler', 'dev', '--port', String(PORT), '--local',
-  '--var', `DEMO_ORIGIN:http://localhost:${DEMO_PORT}`, '--var', 'DEMO_PROXY_SECRET:route-check-secret'], {
+  '--var', `DEMO_ORIGIN:http://localhost:${DEMO_PORT}`, '--var', 'DEMO_PROXY_SECRET:route-check-secret',
+  '--var', `SUPABASE_URL:http://localhost:${DB_PORT}`, '--var', 'SUPABASE_ANON_KEY:route-check-anon'], {
   stdio: ['ignore', 'pipe', 'pipe'],
+  detached: true,
 })
+const stopDev = () => { try { process.kill(-dev.pid, 'SIGTERM') } catch { /* already gone */ } }
+process.on('exit', stopDev)
 let log = ''
 dev.stdout.on('data', (d) => { log += d })
 dev.stderr.on('data', (d) => { log += d })
@@ -158,10 +199,73 @@ try {
 
   const outside = await nav('/demonstration')
   check('/demonstration is still the site (only /demo and /demo/* are forwarded)', /<div id="root">/.test(await outside.text()))
+
+  /* The tracked links in our posts. Each click is counted and the visitor
+     goes on to the page with the post's tags; nothing else may come of it.
+     The target comes from the database, so the Worker itself has to refuse
+     to send anyone off nabl.agency, or a short link is an open redirect. */
+  console.log('\nTRACKED LINKS (/go/<slug>)\n')
+  const PERSON = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 [LinkedInApp]/9.30.1'
+  const go = (path, init = {}) => fetch(`${BASE}${path}`, { redirect: 'manual', signal: AbortSignal.timeout(10_000), ...init })
+  const HOME = `${BASE}/`
+
+  const before = seenByDb.length
+  const hit = await go('/go/k3x9m2pq', { headers: { 'user-agent': PERSON, referer: 'https://www.linkedin.com/feed/' } })
+  check('a known link sends the visitor on to its page, tags and all', hit.status === 302 && hit.headers.get('location') === TARGET,
+    `got ${hit.status} ${hit.headers.get('location')}`)
+  check('the redirect is never cached, so every click is counted', hit.headers.get('cache-control') === 'no-store', `got ${hit.headers.get('cache-control')}`)
+  check('and is kept out of search results', hit.headers.get('x-robots-tag') === 'noindex')
+  const call = seenByDb.at(-1)
+  check('the click is counted through content_go, once', seenByDb.length === before + 1 && call?.url === '/rest/v1/rpc/content_go' && call?.args.p_slug === 'k3x9m2pq',
+    `${seenByDb.length - before} calls, last ${call?.url}`)
+  check('with the public anon key and nothing stronger', call?.headers.apikey === 'route-check-anon' && call?.headers.authorization === 'Bearer route-check-anon')
+  check('it passes on the referring page for the database to cut to its site', call?.args.p_referrer === 'https://www.linkedin.com/feed/')
+  check('a person in LinkedIn\'s own app is not taken for a bot', call?.args.p_bot === false, `p_bot ${call?.args.p_bot}`)
+  check('the country is two letters or nothing, never an address', call?.args.p_country === null || /^[A-Z]{2}$/.test(call?.args.p_country ?? ''),
+    `p_country ${call?.args.p_country}`)
+  check('and nothing else about the visitor: no address, no agent string', JSON.stringify(Object.keys(call?.args ?? {}).sort()) === '["p_bot","p_country","p_referrer","p_slug"]',
+    JSON.stringify(call?.args))
+
+  const preview = await go('/go/k3x9m2pq', { headers: { 'user-agent': 'LinkedInBot/1.0 (compatible; Mozilla/5.0; Apache-HttpClient +http://www.linkedin.com)' } })
+  check('a link preview still gets the page', preview.status === 302 && preview.headers.get('location') === TARGET)
+  check('but is counted as a checker, not a person', seenByDb.at(-1)?.args.p_bot === true)
+  await go('/go/k3x9m2pq', { method: 'HEAD', headers: { 'user-agent': PERSON } })
+  check('a HEAD is counted as a checker too', seenByDb.at(-1)?.args.p_bot === true)
+  await go('/go/k3x9m2pq', { headers: { 'user-agent': '' } })
+  check('so is a request with no user agent', seenByDb.at(-1)?.args.p_bot === true)
+
+  const slash = await go('/go/k3x9m2pq/', { headers: { 'user-agent': PERSON } })
+  check('a trailing slash is the same link', slash.headers.get('location') === TARGET, `got ${slash.headers.get('location')}`)
+
+  const unknown = await go('/go/zzzzzzzz', { headers: { 'user-agent': PERSON } })
+  check('a link that does not exist lands on the home page', unknown.status === 302 && unknown.headers.get('location') === HOME, `got ${unknown.headers.get('location')}`)
+  const offsite = await go('/go/offsite1', { headers: { 'user-agent': PERSON } })
+  check('a target off nabl.agency is never followed (no open redirect)', offsite.headers.get('location') === HOME, `got ${offsite.headers.get('location')}`)
+  const broken = await go('/go/broken01', { headers: { 'user-agent': PERSON } })
+  check('a database error still lands the visitor on the home page', broken.status === 302 && broken.headers.get('location') === HOME)
+  const started = Date.now()
+  const slow = await go('/go/slow0001', { headers: { 'user-agent': PERSON } })
+  const waited = Date.now() - started
+  check('a slow database is given up on rather than kept waiting for', slow.headers.get('location') === HOME && waited < 4500, `waited ${waited} ms for ${slow.headers.get('location')}`)
+
+  const calls = seenByDb.length
+  for (const bad of ['/go/UPPER123', '/go/ab', '/go/abc..def1', '/go/abcdefg%2F..', '/go/'])
+    await (await go(bad, { headers: { 'user-agent': PERSON } })).text()
+  check('a malformed slug goes home without touching the database', seenByDb.length === calls, `${seenByDb.length - calls} calls`)
+  const posted = await go('/go/k3x9m2pq', { method: 'POST', headers: { 'user-agent': PERSON } })
+  check('only GET and HEAD are links', posted.status === 405 && seenByDb.length === calls, `got ${posted.status}`)
+  check('nothing but content_go was ever asked for', seenByDb.every((c) => c.method === 'POST' && c.url === '/rest/v1/rpc/content_go'))
+
+  const goals = await nav('/goals')
+  check('/goals is still the site (only /go/* is a tracked link)', /<div id="root">/.test(await goals.text()))
 } finally {
-  dev.kill()
+  stopDev()
   demo.close()
+  db.close()
 }
 
+/* On a failure, what the Worker itself logged: its errors say which step
+   went wrong (a refused connection, a timeout, a bad answer). */
+if (fail) console.log('\nWorker log, last lines:\n' + log.split('\n').filter((l) => /error|failure|answered|exception/i.test(l)).slice(-12).join('\n'))
 console.log(`\n  ${pass} passed, ${fail} failed\n`)
 process.exit(fail ? 1 : 0)

@@ -58,7 +58,14 @@
   // wrangler secret put INTAKE_SECRET. Without that, mail is not handed on.
   "vars": {
     "DEMO_ORIGIN": "https://demo-origin.nabl.agency",
-    "INTAKE_URL": "https://rrkcoqopcqtowbyismcq.supabase.co/functions/v1/inbound-intake/email"
+    "INTAKE_URL": "https://rrkcoqopcqtowbyismcq.supabase.co/functions/v1/inbound-intake/email",
+
+    // The tracked links in our posts, /go/<slug> (followLink in worker/index.ts).
+    // Both public: the anon key is the one every page of the site carries
+    // (src/lib/supabaseConfig.js), and the one function it calls here counts
+    // a click and answers with a page on nabl.agency.
+    "SUPABASE_URL": "https://rrkcoqopcqtowbyismcq.supabase.co",
+    "SUPABASE_ANON_KEY": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJya2NvcW9wY3F0b3dieWlzbWNxIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODAxNjE1NTksImV4cCI6MjA5NTczNzU1OX0.p8Hj0sULNLos0_nZhJ_OyYyfiqfmAspwFxtLBdoK4R0"
   },
 
   "assets": {

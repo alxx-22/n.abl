@@ -9,7 +9,7 @@ import '../styles/legal.css'
 
 /* Drafts only. Every document renders the review notice — these have not
    been reviewed by a solicitor and must not be relied on as-is. */
-const LAST_UPDATED = '5 December 2026'
+const LAST_UPDATED = '20 December 2026'
 
 const DOCS = {
   privacy: {
@@ -25,6 +25,7 @@ const DOCS = {
       ['What we collect and why', [
         'Enquiry details. When you submit the discovery-call form we collect your name, business name, email address, business type and whatever you tell us about your challenge. We use this solely to respond to your enquiry and arrange a call. It is filed in our own customer records, where rules we wrote sort it so a real enquiry is answered first, and we send you one email to confirm it arrived. That email adds you to no list.',
         'Which link brought you. If you reached us from a link in one of our posts, the link carries a short tag naming the post (for example utm_source=linkedin). If you then send the form, that tag goes with your enquiry, so we can tell which posts bring enquiries. It is held only in the page until then, never in a cookie or in storage, and it is never added to the anonymous website events.',
+        'Clicks on our links. The links in our posts go through a short address of ours (nabl.agency/go/…). When you follow one we count the click: when it happened, the website you came from, your country, and whether it looked like an automated link checker. We do not store your IP address or set a cookie, and each click is counted on its own: it is not linked to you, or to an enquiry you send.',
         'Emails and bookings. A copy of what you send to hello@nabl.agency, and the details of a call you book with us, are filed in the same records and sorted the same way, so nothing is missed.',
         'Client records. If you become a client we hold your business name, contact name and contact email, together with the quotes, project records, meeting details and documents that make up our engagement.',
         'Team accounts. Our own staff sign in with an email address and password to administer the above.',
