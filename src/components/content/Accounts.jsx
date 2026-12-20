@@ -89,7 +89,7 @@ function ConnectPart({ platform, account, brand, provider, status, busy, setBusy
         )}
       </div>
       {ready && !oauth && (
-        <p className="ct-dim">You sign in on {p.name}&rsquo;s own page, as the account you mean{brand.profile?.camera === 'face' ? ' (your own)' : ` (${brand.name}'s)`}, and agree to what n.abl may do. No password comes here.
+        <p className="ct-dim">You sign in on {p.name}&rsquo;s own page, as the account you mean{platform === 'linkedin' ? ' (your own: LinkedIn signs in people, not company pages)' : brand.profile?.camera === 'face' ? ' (your own)' : ` (${brand.name}'s)`}, and agree to what n.abl may do. No password comes here.
           {platform === 'instagram' ? ' It needs a professional (creator or business) account; if Instagram signs you in as the wrong one, switch account on its page first.' : ''}
           {platform === 'facebook' ? ' Tick the page when Facebook asks which pages to share.' : ''}</p>
       )}
@@ -257,11 +257,14 @@ export default function Accounts({ data, tick, busy, run, onSaid }) {
   if (error) return <p className="lg-note lg-note--caution">{/does not exist|could not find/i.test(error) ? 'Accounts need the content distribution migration, which has not been applied to this project yet.' : error}</p>
   if (!d) return <Loading label="Reading the accounts" />
   const connected = d.accounts.filter((a) => a.route !== 'by_hand' && a.status === 'connected').length
+  // A personal brand has no company page: n.abl's LinkedIn page is under
+  // n.abl. Still shown if one was added here before.
+  const shown = PLATFORM_IDS.filter((p) => p !== 'linkedin_page' || brand.profile?.camera !== 'face' || d.accounts.some((a) => a.platform === p))
   const set = d.connect ? Object.values(d.connect.providers).filter((p) => p.configured).map((p) => p.name) : []
   return (
     <div className="ct-accounts">
       <section className="ol-panel" aria-label={`${brand.name}'s accounts`}>
-        <div className="ol-panel__head"><h3>Where {brand.name}&rsquo;s pieces are posted</h3><span className="ol-reach">{connected} of {PLATFORM_IDS.length} connected</span></div>
+        <div className="ol-panel__head"><h3>Where {brand.name}&rsquo;s pieces are posted</h3><span className="ol-reach">{connected} of {shown.length} connected</span></div>
         <p className="ct-dim">A piece posts by itself only after you approve and schedule it, and only on platforms connected here. Every other platform waits for you on the piece&rsquo;s Posting tab. {brand.profile?.camera === 'face' ? 'These are your own accounts; n.abl’s are under n.abl.' : 'These are n.abl’s own accounts; your personal ones are under your name.'} Tokens go straight into the vault and are never shown again.</p>
         {d.connect ? (
           <details className="ct-paste ct-redirect">
@@ -277,7 +280,7 @@ export default function Accounts({ data, tick, busy, run, onSaid }) {
         ) : d.connectNote ? <p className="ct-dim">{d.connectNote}</p> : null}
         {opening && <p className="ct-said" role="status">{opening}…</p>}
         <div className="ct-stack">
-          {PLATFORM_IDS.map((p) => (
+          {shown.map((p) => (
             <AccountRow key={`${brand.id}-${p}`} platform={p} account={d.accounts.find((a) => a.platform === p)} brand={brand} busy={busy || opening} run={run}
               bufferKey={d.bufferKey} status={d.connect} setBusy={setOpening} onSaid={onSaid} reread={() => setAgain((n) => n + 1)} />
           ))}
