@@ -598,6 +598,16 @@ try {
     `select i.state || ':' || i.failure || ':' || a.status from content_item i join content_post p on p.item_id = i.id join content_account a on a.id = p.account_id where i.id = '${P4}'`,
     'failed:no post got out: the token has expired:expired')
   equals('an expired account is not handed its token', asEngine(`select coalesce(content_account_token(account_id), 'none') from content_post where id = '${POST('threads', P4)}'`), 'none')
+  allows('the token is renewed, and a person tries the piece again', asPerson(`
+    select content_account_set_token(account_id, 'tok-THREADS-renewed-1') from content_post where id = '${POST('threads', P4)}';
+    select content_retry('${P4}')`))
+  equals('it goes back on the schedule with its approved words, and its post is queued to go again',
+    `select i.state || ':' || p.status || ':' || p.attempts || ':' || (p.error is null) || ':' || (select count(*) from content_version v where v.item_id = i.id and v.is_current)
+       from content_item i join content_post p on p.item_id = i.id where i.id = '${P4}'`, 'scheduled:queued:0:true:2')
+  allows('(and it goes out)', asEngine(`
+    select count(*) from content_due_posts(5);
+    select content_post_result('${POST('threads', P4)}', true, 'thread-1', 'https://www.threads.net/@nabl/post/1')`))
+  equals('(published)', `select state from content_item where id = '${P4}'`, 'published')
 
   allows('a third piece, for Facebook (posted by hand), is due', asPerson(`
     insert into content_item (brand_id, title, format, platforms, style) select id, 'What a tidy CRM looks like on a Monday', 'post', '{facebook}', 'before_after' from content_brand;
@@ -644,16 +654,44 @@ try {
   allows('X was out after all: a person records its link', asPerson(`select content_record_post('${P7}', 'x', 'https://x.com/nabl/status/7')`))
   equals('(published; Buffer sent it, so its numbers still come from Buffer)', `select status || ':' || route || ':' || external_id from content_post where id = '${POST('x', P7)}'`, 'published:buffer:buffer:b-7')
 
+  allows('a post for LinkedIn and X is scheduled for tomorrow', asPerson(`
+    insert into content_item (brand_id, title, format, platforms, style) select id, 'The handover after a sales call', 'post', '{linkedin,x}', 'how_to' from content_brand;
+    select content_develop(id) from content_item where title = 'The handover after a sales call'`))
+  const P8 = val(`select id from content_item where title = 'The handover after a sales call'`)
+  approved('(made and approved)', P8, ['linkedin', 'x'])
+  allows('(scheduled)', asPerson(`select content_schedule('${P8}', now() + interval '1 day')`))
+  allows('a person posts it on X by hand first, and records it', asPerson(`select content_record_post('${P8}', 'x', 'https://x.com/nabl/status/8')`))
+  equals('(the piece is published)', `select state from content_item where id = '${P8}'`, 'published')
+  equals('nothing else goes before its time', asEngine(`select count(*) from content_due_posts(5)`), 0)
+  allows('(its time comes)', due(P8))
+  equals('then LinkedIn goes out by itself, and the X post recorded by hand is left alone',
+    asEngine(`create temp table p8 on commit drop as select * from content_due_posts(5); select string_agg(platform, ',') from p8`), 'linkedin')
+  equals('(both are on record)', `select string_agg(platform || ':' || status || ':' || route, ',' order by platform) from content_post where item_id = '${P8}'`,
+    'linkedin:sending:direct,x:published:by_hand')
+
+  allows('a piece approved but never scheduled is posted by hand on LinkedIn', asPerson(`
+    insert into content_item (brand_id, title, format, platforms, style) select id, 'Three reports to stop building by hand', 'post', '{linkedin,x}', 'checklist' from content_brand;
+    select content_develop(id) from content_item where title = 'Three reports to stop building by hand'`))
+  const P9 = val(`select id from content_item where title = 'Three reports to stop building by hand'`)
+  approved('(made and approved)', P9, ['linkedin', 'x'])
+  allows('(recorded by hand)', asPerson(`select content_record_post('${P9}', 'linkedin', 'https://www.linkedin.com/feed/update/urn:li:share:99')`))
+  equals('nothing posts by itself: the engine is handed nothing', asEngine(`select count(*) from content_due_posts(5)`), 0)
+  equals('and X has no post: it waits for a person, as the Posting tab says', `select count(*) from content_post where item_id = '${P9}' and platform = 'x'`, 0)
+
   section('Numbers')
   const LIP = POST('linkedin')
   refuses('numbers must be whole and 0 or more', asPerson(`select content_record_metrics('${LIP}', '{"impressions": -5}')`), /whole number/)
   refuses('and ones we keep', asPerson(`select content_record_metrics('${LIP}', '{"vibes": 10}')`), /Not a number we keep/)
   refuses('a person\'s numbers are typed in, not claimed to be from the network', asPerson(`select content_record_metrics('${LIP}', '{"impressions": 10}', 'network')`), /typed in/)
-  refuses('a post that is not out has no numbers', asPerson(`select content_record_metrics('${POST('threads', P4)}', '{"impressions": 10}')`), /Only a published post/)
+  refuses('a post that is not out has no numbers', asPerson(`select content_record_metrics('${POST('linkedin', P6)}', '{"impressions": 10}')`), /Only a published post/)
   allows('a person types in the LinkedIn numbers', asPerson(`select content_record_metrics('${LIP}', '{"impressions": 800, "reactions": 24, "comments": 3, "clicks": 9}')`))
   equals('the piece is being measured', `select state from content_item where id = '${P3}'`, 'analytics')
   allows('the engine reads newer numbers from the network', asEngine(`select content_record_metrics('${LIP}', '{"impressions": 1200, "reactions": 30, "comments": 5, "shares": 2, "clicks": 12}', 'network')`))
   equals('the newest numbers are the ones that count', asPerson(`select impressions || ':' || reactions || ':' || source from content_post_numbers where post_id = '${LIP}'`), '1200:30:network')
+  allows('a person types in the reactions alone', asPerson(`select content_record_metrics('${LIP}', '{"reactions": 41, "saves": null}')`))
+  equals('and the numbers left out keep their last values, so the newest snapshot is still whole',
+    asPerson(`select impressions || ':' || reactions || ':' || comments || ':' || shares || ':' || clicks || ':' || coalesce(saves::text, 'none') || ':' || source from content_post_numbers where post_id = '${LIP}'`),
+    '1200:41:5:2:12:none:by_hand')
   refuses('a person cannot write numbers directly', asPerson(`insert into content_metric (post_id, source, impressions) values ('${LIP}', 'by_hand', 99999)`), /permission denied/)
   allows('(a day passes)', `update content_post set metrics_at = now() - interval '2 days' where id = '${LIP}'; update content_post set published_at = now() - interval '2 days' where id = '${POST('x')}'`)
   equals('the engine is told which posts are due a read: X through Buffer, not LinkedIn (which gives apps no numbers) nor those posted by hand',

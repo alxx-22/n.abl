@@ -73,7 +73,9 @@ async function numbers(args) {
 const post = (over) => ({ post_id: 'p1', item_id: 'i1', route: 'direct', format: 'post', title: null, hashtags: [], first_comment: null, structure: null, code: 'c0042', link: L, ...over })
 
 section('Which way each platform goes')
-ok('every platform can be posted by hand or through Buffer', PLATFORM_IDS.every((p) => routesFor(p).includes('by_hand') && routesFor(p).includes('buffer')))
+ok('every platform can be posted by hand', PLATFORM_IDS.every((p) => routesFor(p).includes('by_hand')))
+ok('Instagram, TikTok and YouTube only by hand, until images and videos are made as files', ['instagram', 'tiktok', 'youtube'].every((p) => routesFor(p).join() === 'by_hand'))
+ok('the rest through Buffer too', PLATFORM_IDS.filter((p) => !['instagram', 'tiktok', 'youtube'].includes(p)).every((p) => routesFor(p).includes('buffer')))
 ok('only LinkedIn, the Facebook page, Threads and Bluesky are posted to directly', PLATFORM_IDS.filter((p) => routesFor(p).includes('direct')).sort().join() === [...DIRECT_PLATFORMS].sort().join()
   && !routesFor('x').includes('direct') && !routesFor('instagram').includes('direct'))
 ok('every platform has its own help on the Accounts page', PLATFORM_IDS.every((p) => ACCOUNT_HELP[p] && ACCOUNT_HELP[p].direct))

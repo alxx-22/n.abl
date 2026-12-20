@@ -8,7 +8,7 @@
    which silently breaks whenever the client's storage format moves.
    ============================================================ */
 
-import { contentFixtures, contentInsertDefaults, contentRpc, contentEngine } from './mock-content.mjs'
+import { contentFixtures, contentInsertDefaults, contentRpc, contentEngine, contentView, contentReadRefusal, contentWriteRefusal, contentUpdate } from './mock-content.mjs'
 
 export function makeDb() {
   return {
@@ -185,47 +185,50 @@ function tableOf(url) {
   return m ? m[1] : null
 }
 
-/** Apply the ?col=eq.value filters PostgREST uses. */
+/* A column, or a JSON path in it as PostgREST writes one (meta->utm->>utm_campaign). */
+function valueAt(row, key) {
+  const [col, ...path] = key.split(/->>?/)
+  return path.reduce((v, p) => (v == null ? undefined : v[p]), row[col])
+}
+
+/* One filter's test, or null for an operator the stand-in does not know. */
+function predicate(raw) {
+  let m
+  if ((m = raw.match(/^eq\.(.*)$/))) return (x) => String(x) === m[1]
+  /* in.(a,b) and the comparisons, which the content tab uses. Values here
+     never hold a comma or a quote, so no unquoting is attempted. */
+  if ((m = raw.match(/^in\.\((.*)\)$/))) { const set = m[1].split(',').map((y) => y.replace(/^"|"$/g, '')); return (x) => set.includes(String(x)) }
+  if ((m = raw.match(/^neq\.(.*)$/))) return (x) => String(x) !== m[1]
+  if ((m = raw.match(/^(gte|lte|gt|lt)\.(.*)$/))) {
+    const [, op, y] = m
+    return (x) => x != null && (op === 'gte' ? x >= y : op === 'lte' ? x <= y : op === 'gt' ? x > y : x < y)
+  }
+  // ilike/like were previously ignored, which made them silent no-ops:
+  // a filtered query returned every row and any code relying on the
+  // filter appeared to work while matching the wrong record.
+  if ((m = raw.match(/^(i?like)\.(.*)$/))) {
+    const pattern = m[2].replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/%/g, '.*').replace(/\\\*/g, '.*')
+    const re = new RegExp(`^${pattern}$`, m[1] === 'ilike' ? 'i' : '')
+    return (x) => re.test(String(x ?? ''))
+  }
+  if ((m = raw.match(/^is\.(.*)$/))) {
+    const want = m[1] === 'null' ? null : m[1] === 'true'
+    return (x) => (want === null ? x == null : x === want)
+  }
+  return null
+}
+
+/** Apply the ?col=eq.value filters PostgREST uses, with not. and JSON paths. */
 function applyFilters(rows, url) {
   const qs = new URL(url).searchParams
   let out = [...rows]
   for (const [k, v] of qs.entries()) {
     if (['select', 'order', 'limit', 'offset', 'apikey'].includes(k)) continue
     const raw = String(v)
-    const eq = raw.match(/^eq\.(.*)$/)
-    if (eq) { out = out.filter((r) => String(r[k]) === eq[1]); continue }
-
-    /* in.(a,b) and the comparisons, which the content tab uses. Values here
-       never hold a comma or a quote, so no unquoting is attempted. */
-    const inf = raw.match(/^in\.\((.*)\)$/)
-    if (inf) { const set = inf[1].split(',').map((x) => x.replace(/^"|"$/g, '')); out = out.filter((r) => set.includes(String(r[k]))); continue }
-    const neq = raw.match(/^neq\.(.*)$/)
-    if (neq) { out = out.filter((r) => String(r[k]) !== neq[1]); continue }
-    const cmp = raw.match(/^(gte|lte|gt|lt)\.(.*)$/)
-    if (cmp) {
-      const [, op, v] = cmp
-      out = out.filter((r) => { const x = r[k]; return x != null && (op === 'gte' ? x >= v : op === 'lte' ? x <= v : op === 'gt' ? x > v : x < v) })
-      continue
-    }
-
-    // ilike/like were previously ignored, which made them silent no-ops:
-    // a filtered query returned every row and any code relying on the
-    // filter appeared to work while matching the wrong record.
-    const lk = raw.match(/^(i?like)\.(.*)$/)
-    if (lk) {
-      const insensitive = lk[1] === 'ilike'
-      const pattern = lk[2].replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-        .replace(/%/g, '.*').replace(/\\\*/g, '.*')
-      const re = new RegExp(`^${pattern}$`, insensitive ? 'i' : '')
-      out = out.filter((r) => re.test(String(r[k] ?? '')))
-      continue
-    }
-
-    const isf = raw.match(/^is\.(.*)$/)
-    if (isf) {
-      const want = isf[1] === 'null' ? null : isf[1] === 'true'
-      out = out.filter((r) => (want === null ? r[k] == null : r[k] === want))
-    }
+    const neg = raw.startsWith('not.')
+    const test = predicate(neg ? raw.slice(4) : raw)
+    if (!test) continue
+    out = out.filter((r) => test(valueAt(r, k)) !== neg)
   }
   const ord = qs.get('order')
   if (ord) {
@@ -363,6 +366,15 @@ export async function installMock(page, opts = {}) {
     const wantsObject = /vnd\.pgrst\.object\+json/.test(headers['accept'] || '')
     const shape = (rows) => (wantsObject ? (rows[0] ?? null) : rows)
 
+    /* The content views, worked out from their tables on each read; and the
+       refusal a missing migration gives (see mock-content.mjs). */
+    const view = method === 'GET' ? contentView(db, table) : null
+    if (view) {
+      return route.fulfill({ status: 200, headers: CORS, contentType: 'application/json', body: JSON.stringify(shape(applyFilters(view, url))) })
+    }
+    const unread = method === 'GET' ? contentReadRefusal(db, table, url) : null
+    if (unread) return route.fulfill({ status: unread.status, headers: CORS, contentType: 'application/json', body: JSON.stringify(unread.body) })
+
     if (!table || !db[table]) {
       return route.fulfill({ status: 200, headers: CORS, contentType: 'application/json',
         body: JSON.stringify(wantsObject ? null : []) })
@@ -412,6 +424,8 @@ export async function installMock(page, opts = {}) {
         }
       }
 
+      const noInsert = contentWriteRefusal(table, 'insert', list)
+      if (noInsert) return route.fulfill({ status: noInsert.status, headers: CORS, contentType: 'application/json', body: JSON.stringify(noInsert.body) })
       const created = list.map((r) => ({ id: `gen${idSeq++}`, created_at: new Date().toISOString(), ...contentInsertDefaults(table, r) }))
       db[table].push(...created)
       return route.fulfill({ status: 201, headers: CORS, contentType: 'application/json',
@@ -421,8 +435,10 @@ export async function installMock(page, opts = {}) {
     if (method === 'PATCH') {
       let patch = {}
       try { patch = JSON.parse(req.postData() || '{}') } catch {}
+      const noUpdate = contentWriteRefusal(table, 'update', [patch])
+      if (noUpdate) return route.fulfill({ status: noUpdate.status, headers: CORS, contentType: 'application/json', body: JSON.stringify(noUpdate.body) })
       const targets = applyFilters(db[table], url)
-      targets.forEach((t) => Object.assign(t, patch))
+      targets.forEach((t) => contentUpdate(table, t, patch))
       return route.fulfill({ status: 200, headers: CORS, contentType: 'application/json',
         body: JSON.stringify(shape(targets)) })
     }

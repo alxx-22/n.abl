@@ -13,6 +13,7 @@
 
 import { chromium } from 'playwright'
 import { installMock, makeDb } from './mock-supabase.mjs'
+import { withoutDistribution, vaultOf } from './mock-content.mjs'
 
 const BASE = process.argv[2] || 'http://localhost:4173'
 const PASSWORD = 'correct-horse'
@@ -662,9 +663,11 @@ async function run() {
      stand-in in scripts/mock-content.mjs, whose functions refuse on the
      same conditions as the database. What matters most: approval is a
      person's decision, the gate holds, a person's words are checked and
-     come back as written, and nothing here publishes. */
+     come back as written, and nothing here publishes. This one runs as the
+     database is before the distribution migration (no posting yet); the
+     next section runs with it. */
   {
-    const db = makeDb()
+    const db = withoutDistribution(makeDb())
     const log = []
     const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } })
     const errors = []
@@ -851,6 +854,238 @@ async function run() {
       JSON.stringify(db.content_setting.find((r) => r.key === 'outreach_reserve')))
 
     check('nothing on the Content tab publishes', !log.some((l) => /publish|post_to|linkedin\.com\/v2|graph\.facebook/i.test(l) && !/content_mark_published/.test(l)))
+    check('no runtime errors', errors.length === 0, errors[0])
+    await page.close()
+  }
+
+  /* ---------------- CONTENT: THE TEST, POSTING AND ACCOUNTS ----------------
+     With the distribution migration (the stand-in's tables in
+     mock-content.mjs). What matters most: a piece posts by itself only
+     once a person has approved and scheduled it, and only from the engine's
+     own run, so nothing on these pages talks to a network; a token goes
+     into the vault and is never read back; the verdicts follow the test's
+     own setting; and numbers typed in are the post's own. */
+  {
+    const db = makeDb()
+    // An enquiry through the LinkedIn post of c0010: the form keeps the link's tags.
+    db.inbound_message.push({ ...db.inbound_message[0], id: 'in-c10', external_id: 'form:c10', received_at: new Date(Date.now() - 4 * 86_400_000).toISOString(),
+      from_name: 'Sam Ortiz', from_email: 'sam@ortiz.example', company: 'Ortiz Lettings', tier: 'warm',
+      meta: { page: '/', utm: { utm_source: 'linkedin', utm_medium: 'social', utm_campaign: 'c0010', utm_content: 'story' } } })
+    const log = []
+    const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } })
+    const errors = []
+    const networks = []
+    page.on('pageerror', (e) => errors.push(e.message))
+    page.on('request', (r) => {
+      const host = new URL(r.url()).hostname
+      if (/(^|\.)(linkedin\.com|facebook\.com|threads\.net|bsky\.social|bsky\.app|buffer\.com|x\.com|twitter\.com)$/.test(host)) networks.push(host)
+    })
+    await installMock(page, { db, password: PASSWORD, log })
+    results.push('\nCONTENT: THE TEST, POSTING AND ACCOUNTS')
+
+    await page.goto(`${BASE}/team`, { waitUntil: 'networkidle' })
+    await page.fill('input[type=email]', 'alex@nabl.agency')
+    await page.fill('input[type=password]', PASSWORD)
+    await page.click('button.btn--accent')
+    await page.waitForTimeout(1800)
+    await page.goto(`${BASE}/crm`, { waitUntil: 'networkidle' })
+    await page.waitForTimeout(1200)
+
+    const text = () => page.evaluate(() => document.body.innerText)
+    const said = () => page.evaluate(() => document.querySelector('.ct-said')?.textContent?.trim() || '')
+    const item = (code) => db.content_item.find((i) => i.code === code)
+    const clickText = async (sel, label) => {
+      const hit = await page.evaluate(([q, l]) => {
+        const b = [...document.querySelectorAll(q)].find((x) => x.textContent.trim().startsWith(l))
+        if (b) b.click()
+        return Boolean(b)
+      }, [sel, label])
+      await page.waitForTimeout(800)
+      return hit
+    }
+    const openPiece = async (title) => { await clickText('.ws .ol-list .crm-leadbtn', title); await page.waitForTimeout(500) }
+    const button = (name) => page.locator('.ws-bar__actions button', { hasText: name }).first()
+
+    check('the Content tab opens', await clickText('.crm-nav .crm-view', 'Content'))
+    const pages = await page.$$eval('.ct-pages .crm-view', (bs) => bs.map((b) => b.textContent.trim()))
+    check('with posting switched on, it has Tests and Accounts pages', pages.includes('Tests') && pages.includes('Accounts'), pages.join(', '))
+
+    // ---- the test ----
+    await clickText('.ct-pages .crm-view', 'Tests')
+    await page.waitForTimeout(900)
+    const count = (label) => page.evaluate((l) => [...document.querySelectorAll('.ct-tests .ct-counts > div')]
+      .find((d) => d.querySelector('span')?.textContent.trim() === l)?.querySelector('b')?.textContent.trim() ?? null, label)
+    check('it counts the posts out, and those old enough to judge', (await count('posts out')) === '9' && (await count('old enough to judge')) === '8',
+      `${await count('posts out')} out, ${await count('old enough to judge')} judged`)
+    check('clicks on our links leave out link checkers', (await count('clicks on our links')) === '13', await count('clicks on our links'))
+    check('an enquiry that came through a post\'s link counts for that post', (await count('enquiries from posts')) === '1', await count('enquiries from posts'))
+    check('every style in the test has a row', (await page.locator('.ct-grid tbody tr').count()) === 15, String(await page.locator('.ct-grid tbody tr').count()))
+    const cell = (style, col) => page.evaluate(([s, c]) => {
+      const table = document.querySelector('.ct-grid')
+      const heads = [...table.querySelectorAll('thead th')].map((t) => t.textContent.trim())
+      const row = [...table.querySelectorAll('tbody tr')].find((r) => r.querySelector('th')?.textContent.trim() === s)
+      const td = row?.children[heads.indexOf(c)]
+      return td ? { cls: td.className, text: td.textContent.trim() } : null
+    }, [style, col])
+    const story = await cell('Story', 'LinkedIn (Alex)')
+    check('a style with one post out is too early to judge, and says how many', /ct-cell--too_early/.test(story?.cls) && /1 post\b/.test(story?.text), JSON.stringify(story))
+    check('a style nobody has tried is marked untried', /ct-cell--untried/.test((await cell('How-to', 'LinkedIn (Alex)'))?.cls), JSON.stringify(await cell('How-to', 'LinkedIn (Alex)')))
+    check('a style that cannot run on a platform says so', /does not fit/.test((await cell('Show it working', 'Threads'))?.text), JSON.stringify(await cell('Show it working', 'Threads')))
+    check('across platforms, three judged posts earn a verdict', /ct-cell--average/.test((await cell('Myth and fact', 'Across them'))?.cls), JSON.stringify(await cell('Myth and fact', 'Across them')))
+    check('two are too early, at three posts a cell', /ct-cell--too_early/.test((await cell('Story', 'Across them'))?.cls), JSON.stringify(await cell('Story', 'Across them')))
+
+    await page.selectOption('.ct-tests .ct-grid3 select >> nth=0', '2')
+    await page.waitForTimeout(300)
+    check('a changed setting is saved before planning', await page.locator('.ct-tests button', { hasText: 'Plan the next' }).isDisabled())
+    await page.locator('.ct-tests button', { hasText: 'Save the test' }).click()
+    await page.waitForTimeout(1300)
+    const exp = db.content_setting.find((x) => x.key === 'experiment')?.value
+    check('the test\'s setting is saved', exp?.per_cell === 2 && exp.platforms.length === 9, JSON.stringify(exp))
+    check('and the verdicts follow it: two judged posts are enough now', /ct-cell--average/.test((await cell('Story', 'Across them'))?.cls), JSON.stringify(await cell('Story', 'Across them')))
+
+    // The box shows the saved value, so it changes when the save comes back, not on the click.
+    await page.locator('input[aria-label="Keep How-to in the test"]').click()
+    await page.waitForTimeout(1200)
+    check('a style can be taken out of the test', db.content_style.find((x) => x.id === 'how_to')?.active === false)
+    check('and the page says the planner leaves it alone', /out of the test: the planner leaves it alone/.test(await said()), await said())
+
+    const before = db.content_item.length
+    await page.locator('.ct-tests button', { hasText: 'Plan the next 4' }).click()
+    await page.waitForTimeout(1600)
+    const planned = db.content_item.slice(0, db.content_item.length - before)
+    check('planning asks the engine for the next four', log.includes('FN content-engine plan_tests') && planned.length === 4, String(planned.length))
+    check('they arrive as ideas, each with the style it tests, and nothing is made',
+      planned.every((i) => i.state === 'idea' && i.style && i.origin === 'agent') && !db.content_task.some((t) => planned.some((i) => i.id === t.item_id)))
+    check('and the page says nothing is made until you pick one', /Nothing is made until you pick one/.test(await said()), await said())
+
+    const dueTitles = () => page.$$eval('.ct-numbers__head b', (bs) => bs.map((b) => b.textContent.trim()))
+    const due = await dueTitles()
+    check('numbers to type in: a LinkedIn post old enough to judge, and a post whose reads have stopped',
+      due.length === 2 && due.includes('The spreadsheet that runs the pipeline') && due.includes('Three signs your CRM has become a filing cabinet'), due.join(' | '))
+    const form = page.locator('.ct-numbers', { hasText: 'The spreadsheet that runs the pipeline' })
+    await form.locator('input[aria-label="Seen by for LinkedIn (Alex)"]').fill('950')
+    await form.locator('input[aria-label="Reactions for LinkedIn (Alex)"]').fill('2x')
+    check('a number that is not whole is refused before sending',
+      /whole numbers/.test(await form.textContent()) && await form.locator('button', { hasText: 'Save the numbers' }).isDisabled())
+    await form.locator('input[aria-label="Reactions for LinkedIn (Alex)"]').fill('22')
+    await form.locator('button', { hasText: 'Save the numbers' }).click()
+    await page.waitForTimeout(1300)
+    const snap = db.content_metric.find((m) => m.post_id === 'cpo-2l')
+    check('the numbers are kept as typed in, and nothing is made up', snap?.source === 'by_hand' && snap.impressions === 950 && snap.reactions === 22 && snap.comments === null, JSON.stringify(snap))
+    check('the piece is now being measured', item('c0002').state === 'analytics', item('c0002').state)
+    check('and the post leaves the list', !(await dueTitles()).includes('The spreadsheet that runs the pipeline'), (await dueTitles()).join(' | '))
+
+    await page.locator('.ct-postlist__row', { hasText: 'The follow-up nobody sends' }).first().click()
+    await page.waitForTimeout(1300)
+    const onPosting = await page.evaluate(() => document.querySelector('#ct-tab-posting')?.getAttribute('aria-selected'))
+    const posted = await text()
+    check('a recent post opens its piece on the Posting tab', onPosting === 'true' && /The follow-up nobody sends/.test(posted), String(onPosting))
+    check('each platform says how it went out, and where its numbers came from',
+      /through Buffer/.test(posted) && /\(typed in /.test(posted) && /\(from Buffer /.test(posted), posted.slice(0, 200))
+
+    // ---- approving, scheduling and posting a piece ----
+    await clickText('.ct-pages .crm-view', 'Pipeline')
+    await clickText('.ol-filters[aria-label="Filter by stage"] .crm-view', 'Waiting for you')
+    await openPiece('Why follow-ups slip on a Friday')
+    await button('Approve').click()
+    await page.waitForTimeout(1300)
+    check('approving says to schedule it, or post it from Posting', /Schedule it to post, or post it yourself from Posting/.test(await said()), await said())
+    await clickText('.ol-filters[aria-label="Filter by stage"] .crm-view', 'Approved')
+    await openPiece('Why follow-ups slip on a Friday')
+    await page.click('#ct-tab-posting')
+    await page.waitForTimeout(1000)
+    const block = (name) => page.evaluate((n) => [...document.querySelectorAll('.ct-post')].find((p) => p.querySelector('.ct-post__head b')?.textContent.trim() === n)?.textContent || '', name)
+    check('a platform with a connected account posts by itself once scheduled', /Goes out as Alex on LinkedIn once you schedule it/.test(await block('LinkedIn (Alex)')), await block('LinkedIn (Alex)'))
+    check('one with no account is yours to post', /You post this one/.test(await block('LinkedIn (n.abl page)')), await block('LinkedIn (n.abl page)'))
+    check('and it warns that a post recorded before scheduling stops the rest posting by themselves', /recorded before it is scheduled publishes the piece/.test(await text()))
+
+    await page.click('#ct-tab-versions')
+    await page.waitForTimeout(500)
+    const soon = new Date(Date.now() + 2 * 86_400_000)
+    const local = `${soon.getFullYear()}-${String(soon.getMonth() + 1).padStart(2, '0')}-${String(soon.getDate()).padStart(2, '0')}T08:30`
+    await page.fill('.ct-ready input[type=datetime-local]', local)
+    await page.locator('.ct-ready button', { hasText: 'Schedule' }).click()
+    await page.waitForTimeout(1300)
+    check('scheduling says connected platforms post by themselves then', /Connected platforms post by themselves then/.test(await said()), await said())
+    check('and nothing is sent or made now: the engine makes the posts when it falls due', !db.content_post.some((p) => p.item_id === 'ci-7'))
+    check('there is no Record as published button once posting is on', (await page.locator('.ws__detail button', { hasText: 'Record as published' }).count()) === 0)
+
+    await page.click('#ct-tab-posting')
+    await page.waitForTimeout(1000)
+    check('scheduled, the connected platform says when it goes', /Goes out as Alex on LinkedIn at /.test(await block('LinkedIn (Alex)')), await block('LinkedIn (Alex)'))
+    const pageBlock = page.locator('.ct-post').filter({ has: page.locator('.ct-post__head b', { hasText: /^LinkedIn \(n\.abl page\)$/ }) })
+    await pageBlock.locator('button', { hasText: 'Make a tracked link' }).click()
+    await page.waitForTimeout(1200)
+    const link = db.content_link.find((l) => l.item_id === 'ci-7' && l.platform === 'linkedin_page')
+    check('a tracked link can be made for a platform, to our own site', /^[0-9a-f]{8}$/.test(link?.slug || '') && link.target === 'https://nabl.agency/', JSON.stringify(link))
+    check('and is shown to copy', (await block('LinkedIn (n.abl page)')).includes(`nabl.agency/go/${link?.slug}`), await block('LinkedIn (n.abl page)'))
+    const urlBox = pageBlock.locator('input[type=url]')
+    await urlBox.fill('linkedin.com/posts/nabl')
+    check('recording a post needs its full https link', await pageBlock.locator('button', { hasText: 'Record it' }).isDisabled())
+    await urlBox.fill('https://www.linkedin.com/feed/update/urn:li:activity:7000000000000000777/')
+    await pageBlock.locator('button', { hasText: 'Record it' }).click()
+    await page.waitForTimeout(1300)
+    const byHand = db.content_post.find((p) => p.item_id === 'ci-7' && p.platform === 'linkedin_page')
+    check('a post recorded by hand publishes the piece, with its tracked link', byHand?.status === 'published' && byHand.route === 'by_hand' && byHand.link_slug === link?.slug && item('c0007').state === 'published',
+      `${byHand?.status}/${byHand?.route}/${item('c0007').state}`)
+    check('and the connected platform still goes out at its time', /Goes out as Alex on LinkedIn at /.test(await block('LinkedIn (Alex)')), await block('LinkedIn (Alex)'))
+
+    // ---- a piece whose posts did not go out ----
+    await clickText('.ol-filters[aria-label="Filter by stage"] .crm-view', 'Waiting for you')
+    await openPiece('One field to delete from your CRM today')
+    check('a piece whose posts all failed says so, and where to look', /None of its posts got out/.test(await text()))
+    await page.click('#ct-tab-posting')
+    await page.waitForTimeout(1000)
+    check('each platform gives its own reason', /revoked or has expired/.test(await block('Bluesky')) && /LinkedIn was not answering/.test(await block('LinkedIn (Alex)')))
+
+    // ---- accounts ----
+    await clickText('.ct-pages .crm-view', 'Accounts')
+    await page.waitForTimeout(1000)
+    const acct = (name) => page.evaluate((n) => [...document.querySelectorAll('.ct-account')].find((p) => p.querySelector('.ct-post__head b')?.textContent.trim() === n)?.textContent || '', name)
+    check('every platform is listed', (await page.locator('.ct-account').count()) === 9, String(await page.locator('.ct-account').count()))
+    check('it says how many post by themselves', /3 of 9 post by themselves/.test(await text()))
+    check('an expired token says so, with the network\'s reason', /Token expired/.test(await acct('Bluesky')) && /revoked or has expired/.test(await acct('Bluesky')), await acct('Bluesky'))
+    const row = (name) => page.locator('.ct-account').filter({ has: page.locator('.ct-post__head b', { hasText: new RegExp(`^${name}$`) }) })
+    const insta = row('Instagram')
+    const instaRoutes = await insta.locator('select').first().locator('option').allTextContents()
+    check('Instagram can only be posted by hand until its images are made as files', instaRoutes.length === 1 && /hand/i.test(instaRoutes[0]) && /not made as files yet/.test(await acct('Instagram')), instaRoutes.join(', '))
+    check('no password is asked for anywhere', (await page.locator('.ct-accounts input[type=password]').evaluateAll((es) => es.map((e) => e.closest('label')?.textContent || ''))).every((l) => !/password/i.test(l) || /app password/i.test(l)))
+
+    const blue = row('Bluesky')
+    const TOKEN = 'abcd-efgh-ijkl-mnop'
+    await blue.locator('input[type=password]').fill('has a space')
+    check('a token with a space in it is refused before sending', await blue.locator('button', { hasText: 'Save the token' }).isDisabled())
+    await blue.locator('input[type=password]').fill(TOKEN)
+    await blue.locator('button', { hasText: 'Save the token' }).click()
+    await page.waitForTimeout(1300)
+    const bs = db.content_account.find((a) => a.platform === 'bluesky')
+    check('the token goes into the vault, and the account is connected again', vaultOf(db)[bs.id] === TOKEN && bs.status === 'connected' && !bs.last_error, bs.status)
+    check('the token is in no table the page can read, nor on the page', !JSON.stringify(Object.fromEntries(Object.entries(db).filter(([k]) => k.startsWith('content_')))).includes(TOKEN)
+      && !(await page.content()).includes(TOKEN) && (await blue.locator('input[type=password]').inputValue()) === '')
+    check('and the page says it is not shown again', /not shown again/.test(await said()), await said())
+
+    const threads = row('Threads')
+    await threads.locator('select').first().selectOption('buffer')
+    await page.waitForTimeout(300)
+    check('choosing Buffer says its key is a function secret, set by name', /BUFFER_API_KEY/.test(await acct('Threads')))
+    check('and asks for the Buffer channel', await threads.locator('button', { hasText: 'Save' }).isDisabled())
+    await threads.locator('input[placeholder^="from the channel"]').fill('64f0c0ffee00000000000b02')
+    await threads.locator('button', { hasText: 'Save' }).click()
+    await page.waitForTimeout(1300)
+    const th = db.content_account.find((a) => a.platform === 'threads')
+    check('an account moved to Buffer with its channel is connected', th.route === 'buffer' && th.external_id === '64f0c0ffee00000000000b02' && th.status === 'connected', `${th.route}/${th.status}`)
+
+    // ---- and now the piece whose posts failed can go again ----
+    await clickText('.ct-pages .crm-view', 'Pipeline')
+    await clickText('.ol-filters[aria-label="Filter by stage"] .crm-view', 'Waiting for you')
+    await openPiece('One field to delete from your CRM today')
+    await button('Try again').click()
+    await page.waitForTimeout(1300)
+    const again = db.content_post.filter((p) => p.item_id === 'ci-12').map((p) => `${p.platform}:${p.status}:${p.attempts}`).sort().join(',')
+    check('trying again puts it back on the schedule, and its posts are queued afresh', item('c0012').state === 'scheduled' && again === 'bluesky:queued:0,linkedin:queued:0', `${item('c0012').state} ${again}`)
+    check('it says they go on the next run', /its posts go again on the next run/.test(await said()), await said())
+
+    check('nothing on these pages talks to a social network', networks.length === 0, networks.join(', '))
     check('no runtime errors', errors.length === 0, errors[0])
     await page.close()
   }
@@ -1089,10 +1324,10 @@ async function run() {
       await page.waitForTimeout(600)
     }
 
-    /* The content desk's five pages and an open piece, which has the widest
+    /* The content desk's seven pages and an open piece, which has the widest
        things on it: a version's text, its findings and the action buttons. */
     await onView('Content')
-    for (const sub of ['Pipeline', 'New ideas', 'Calendar', 'Brand memory', 'Models and cost']) {
+    for (const sub of ['Pipeline', 'New ideas', 'Tests', 'Calendar', 'Accounts', 'Brand memory', 'Models and cost']) {
       await page.evaluate((n) => [...document.querySelectorAll('.ct-pages .crm-view')].find((x) => x.textContent.trim() === n)?.click(), sub)
       await page.waitForTimeout(700)
       const w = await widthOf()

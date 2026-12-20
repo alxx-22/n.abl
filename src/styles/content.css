@@ -257,3 +257,110 @@
 .ct-usage table { margin-top: var(--s-2); }
 .ct-usage tr.is-off td { color: var(--cream-600); }
 .ct-usage .ol-models { overflow-x: auto; }
+
+/* ---------- tests: the grid of styles across platforms ----------
+   A verdict's colour follows the colour meanings: ice is a result the
+   numbers back (double down, promising), ember asks a person to act
+   (weak, drop), cream is neutral. Red stays for errors only. */
+.ct-tests, .ct-accounts { display: grid; gap: var(--s-5); }
+.ct-measure { max-width: 76ch; }
+.ct-counts { display: grid; gap: var(--s-3); grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); }
+.ct-counts > div {
+  display: grid; gap: 2px;
+  background: var(--crm-inset);
+  border: 1px solid var(--crm-edge);
+  border-radius: var(--r-md);
+  padding: var(--s-2) var(--s-3);
+}
+.ct-counts b { font-family: var(--font-display); font-weight: 400; font-size: 1.6rem; line-height: 1.1; color: var(--cream-100); font-variant-numeric: tabular-nums; }
+.ct-counts span { font-size: var(--t-xs); color: var(--cream-600); }
+
+.ct-grid-wrap { overflow-x: auto; margin: 0 calc(-1 * var(--s-1)); padding: 0 var(--s-1); }
+.ct-grid { border-collapse: separate; border-spacing: 4px; min-width: 100%; font-size: var(--t-xs); }
+.ct-grid th { text-align: left; font-weight: 500; color: var(--cream-400); padding: var(--s-1) var(--s-2); white-space: nowrap; }
+.ct-grid th[scope='row'] { color: var(--cream-200); }
+.ct-grid tr.is-off th, .ct-grid tr.is-off .ct-cell { opacity: 0.5; }
+.ct-cell--untried    { --v: var(--cream-600); }
+.ct-cell--too_early  { --v: var(--cream-400); }
+.ct-cell--average    { --v: var(--cream-200); --v-bg: rgba(var(--cream-rgb), 0.07); --v-edge: rgba(var(--cream-rgb), 0.18); }
+.ct-cell--promising  { --v: var(--ice-300); --v-bg: rgba(var(--ice-rgb), 0.08); --v-edge: rgba(var(--ice-rgb), 0.3); }
+.ct-cell--double_down { --v: var(--ice-300); --v-bg: rgba(var(--ice-rgb), 0.16); --v-edge: rgba(var(--ice-rgb), 0.6); }
+.ct-cell--weak       { --v: var(--ember-300); --v-bg: rgba(var(--ember-rgb), 0.08); --v-edge: rgba(var(--ember-rgb), 0.3); }
+.ct-cell--drop       { --v: var(--ember-300); --v-bg: rgba(var(--ember-rgb), 0.16); --v-edge: rgba(var(--ember-rgb), 0.6); }
+.ct-cell {
+  min-width: 6.5rem; vertical-align: top;
+  padding: var(--s-1) var(--s-2);
+  background: var(--v-bg, var(--crm-inset));
+  border: 1px solid var(--v-edge, var(--crm-edge));
+  border-radius: 8px;
+}
+.ct-cell--untried, .ct-cell--too_early { border-style: dashed; }
+.ct-cell b { display: block; font-weight: 500; color: var(--v, var(--cream-200)); }
+.ct-cell span { display: block; color: var(--cream-600); font-variant-numeric: tabular-nums; }
+.ct-cell--na { background: transparent; border-color: transparent; }
+.ct-cell--na span { font-style: italic; }
+.ct-legend { display: grid; gap: var(--s-2) var(--s-4); grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr)); margin: var(--s-3) 0 0; }
+.ct-legend > div { display: grid; gap: 2px; padding-left: var(--s-3); border-left: 3px solid var(--v-edge, var(--crm-edge-strong)); }
+.ct-legend dt { font-size: var(--t-xs); font-weight: 500; color: var(--v, var(--cream-200)); }
+.ct-legend dd { margin: 0; font-size: var(--t-xs); color: var(--cream-600); line-height: 1.5; }
+
+/* ---------- numbers typed in ---------- */
+.ct-numbers {
+  display: grid; gap: var(--s-3);
+  background: var(--crm-surface-fill);
+  border: 1px solid var(--crm-edge);
+  border-radius: 12px;
+  padding: var(--s-3);
+  min-width: 0;
+}
+.ct-post .ct-numbers { background: var(--crm-inset); }
+.ct-numbers__head { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--s-1) var(--s-3); }
+.ct-numbers__head b { color: var(--cream-100); font-weight: 500; font-size: var(--t-sm); }
+.ct-numbers__head .ct-dim { flex: 1 1 12rem; }
+.ct-numbers__fields { display: grid; gap: var(--s-2); grid-template-columns: repeat(auto-fill, minmax(7rem, 1fr)); }
+.ct-numbers__fields .input { font-variant-numeric: tabular-nums; }
+.ct-numbers__now { margin: 0; font-size: var(--t-sm); color: var(--cream-200); line-height: 1.6; font-variant-numeric: tabular-nums; }
+
+.ct-postlist { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-1); }
+.ct-postlist__row {
+  display: grid; gap: 2px; width: 100%; text-align: left;
+  font: inherit; color: inherit; cursor: pointer;
+  background: var(--crm-inset);
+  border: 1px solid var(--crm-edge);
+  border-radius: var(--r-md);
+  padding: var(--s-2) var(--s-3);
+}
+.ct-postlist__row b { color: var(--cream-100); font-weight: 500; font-size: var(--t-sm); }
+.ct-postlist__row:hover { background: var(--crm-inset-hover); border-color: var(--crm-edge-strong); }
+.ct-postlist__row:focus-visible { outline: 2px solid var(--accent-400); outline-offset: 2px; }
+
+/* ---------- a piece on each platform, and the accounts ----------
+   The marker on the left says whose move it is: ember a person's, ice
+   done, red an error. */
+.ct-post, .ct-account {
+  display: grid; gap: var(--s-3);
+  background: var(--crm-surface-fill);
+  border: 1px solid var(--crm-edge);
+  border-radius: 14px;
+  padding: var(--s-4);
+  min-width: 0;
+}
+.ct-post--by_hand, .ct-account--expired { border-left: 2px solid var(--ember-400); }
+.ct-post--published, .ct-account--connected { border-left: 2px solid var(--ice-400); }
+.ct-post--failed, .ct-account--failing { border-left: 2px solid var(--danger); }
+.ct-post__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s-2); }
+.ct-post__head b { color: var(--cream-100); font-weight: 500; font-size: var(--t-sm); }
+.ct .ct-ptag--queued { --tag: var(--accent-400); color: var(--accent-300); }
+.ct .ct-ptag--sending, .ct .ct-ptag--published { --tag: var(--ice-400); --tag-r: 50%; color: var(--ice-300); }
+.ct .ct-ptag--by_hand { --tag: var(--ember-400); color: var(--ember-300); }
+.ct .ct-ptag--failed, .ct .ct-atag--failing { --tag: var(--cream-100); color: var(--cream-100); background: var(--danger-deep); border-color: var(--danger); }
+.ct .ct-ptag--removed, .ct .ct-ptag--none, .ct .ct-atag--none, .ct .ct-atag--not_connected { --tag: transparent; color: var(--cream-400); }
+.ct .ct-atag--connected { --tag: var(--ice-400); --tag-r: 50%; color: var(--ice-300); }
+.ct .ct-atag--expired { --tag: var(--ember-400); color: var(--ember-300); }
+.ct-link {
+  font-family: var(--font-mono); font-size: var(--t-xs); color: var(--ice-300);
+  background: var(--crm-inset); border: 1px solid var(--crm-edge); border-radius: var(--r-sm);
+  padding: 2px var(--s-2); overflow-wrap: anywhere;
+}
+.ct-token { display: grid; gap: var(--s-3); border-top: 1px solid var(--line-faint); padding-top: var(--s-3); }
+.ct-token .input[type='password'] { font-family: var(--font-mono); }

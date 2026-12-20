@@ -8,6 +8,10 @@ import { STATE_LABEL, LANES, FORMATS, OBJECTIVES } from '../../supabase/function
 import { PLATFORMS, PLATFORM_IDS, charCount, spokenSeconds } from '../../supabase/functions/content-engine/platforms.mjs'
 import { METHOD_BY_ID } from '../../supabase/functions/content-engine/methods.mjs'
 import { pillarGaps } from '../../supabase/functions/content-engine/orchestrator.mjs'
+import { STYLES, STYLE_BY_ID } from '../../supabase/functions/content-engine/styles.mjs'
+import Tests from './content/Tests.jsx'
+import Posting from './content/Posting.jsx'
+import Accounts from './content/Accounts.jsx'
 import '../styles/content.css'
 
 /* ============================================================
@@ -24,16 +28,20 @@ import '../styles/content.css'
        gate in the database, so nothing here can skip them;
      - plain inserts and updates where a person owns the row (a new idea, a
        brand fact, a setting), which row security and triggers check;
-     - the content-engine function: run now, suggest ideas, model status.
-   NOTHING HERE PUBLISHES. Until publishing is built (phase 4) a person
-   posts the approved version and records the link.
+     - the content-engine function: run now, suggest ideas, plan the test,
+       model status.
+   NOTHING HERE POSTS. A piece goes out from the engine's scheduled run,
+   and only once a person has approved and scheduled it; a platform with
+   no connected account is the person's to post, from the Posting tab.
    ============================================================ */
 
 const BRAND = 'nabl'
 const PAGES = [
   { id: 'pipeline', label: 'Pipeline' },
   { id: 'ideas', label: 'New ideas' },
+  { id: 'tests', label: 'Tests', needs: 'distribution' },
   { id: 'calendar', label: 'Calendar' },
+  { id: 'accounts', label: 'Accounts', needs: 'distribution' },
   { id: 'brand', label: 'Brand memory' },
   { id: 'usage', label: 'Models and cost' },
 ]
@@ -44,6 +52,10 @@ const FILTERS = [
   { id: 'all', label: 'All', states: null },
 ]
 const ITEM_COLUMNS = 'id, code, title, angle, audience, pillar_id, format, platforms, objective, state, origin, why, failure, failed_step, auto_revisions, suggested_for, scheduled_for, published_url, published_at, created_at, state_changed_at'
+/* Posting and the test of styles came with a later migration: until it is
+   applied the view works as it did, without them. */
+const DIST_COLUMNS = `${ITEM_COLUMNS}, style, posts_made_at`
+const missingColumn = (err) => err && (err.code === '42703' || /column .* does not exist|could not find the .* column/i.test(String(err.message)))
 const FORMAT_LABEL = { post: 'Post', script: 'Video script', carousel: 'Carousel', thread: 'Thread', article: 'Article' }
 const AGENT_LABEL = {
   'agent:research': 'the researcher', 'agent:brief': 'the strategist', 'agent:draft': 'the writer', 'agent:adapt': 'the writer',
@@ -207,7 +219,7 @@ function VersionCard({ v, item, canEdit, busy, onEdit }) {
 }
 
 /* ---------- one piece, in sections ---------- */
-function ItemRecord({ item, detail, pillar, queued, section, onSection, onBack, busy, onAct, onEdit }) {
+function ItemRecord({ item, detail, pillar, queued, section, onSection, onBack, busy, onAct, onEdit, distribution, tick, run }) {
   const [ask, setAsk] = useState('')
   const [askOpen, setAskOpen] = useState(false)
   const [when, setWhen] = useState('')
@@ -224,8 +236,11 @@ function ItemRecord({ item, detail, pillar, queued, section, onSection, onBack, 
   const b = full.brief || {}
   const r = full.research || {}
   const canEdit = ['awaiting_approval', 'approved', 'scheduled'].includes(item.state)
+  const postingFailed = item.state === 'failed' && item.failed_step === 'scheduled'
+  const posting = distribution && (['approved', 'scheduled', 'published', 'analytics'].includes(item.state) || postingFailed)
   const tabs = [
     { id: 'versions', label: 'Versions', count: current.length || null },
+    ...(posting ? [{ id: 'posting', label: 'Posting', count: item.platforms.length }] : []),
     { id: 'brief', label: 'Brief' },
     { id: 'research', label: 'Research', count: (detail?.sources || []).length || null },
     { id: 'history', label: 'History' },
@@ -254,7 +269,7 @@ function ItemRecord({ item, detail, pillar, queued, section, onSection, onBack, 
       <RecordBar
         title={item.title}
         sub={<>{item.code} · {FORMAT_LABEL[item.format]} · {item.platforms.map((p) => PLATFORMS[p]?.label ?? p).join(', ')}
-          {pillar ? ` · ${pillar.name}` : ''} · <span className={`ol-tag ct-tag--${item.state}`}>{STATE_LABEL[item.state]}</span>
+          {pillar ? ` · ${pillar.name}` : ''}{item.style ? ` · ${STYLE_BY_ID[item.style]?.label ?? item.style}` : ''} · <span className={`ol-tag ct-tag--${item.state}`}>{STATE_LABEL[item.state]}</span>
           {queued && <span className="ct-working" aria-label="an agent is working on it"> working</span>}</>}
         backLabel="All pieces"
         onBack={onBack}
@@ -279,8 +294,9 @@ function ItemRecord({ item, detail, pillar, queued, section, onSection, onBack, 
       <SectionPanel idPrefix="ct" active={section}>
         {section === 'versions' && (
           <div className="ct-stack">
-            {item.state === 'failed' && (
-              <p className="lg-note lg-note--caution">Stopped at {STATE_LABEL[item.failed_step] || item.failed_step || 'a step'}: {item.failure || 'no reason was given'}. &ldquo;Try again&rdquo; starts that step again.</p>
+            {item.state === 'failed' && (postingFailed
+              ? <p className="lg-note lg-note--caution">None of its posts got out: {item.failure || 'no reason was given'}. &ldquo;Try again&rdquo; puts it back on the schedule and sends them again; each platform&rsquo;s reason is under Posting.</p>
+              : <p className="lg-note lg-note--caution">Stopped at {STATE_LABEL[item.failed_step] || item.failed_step || 'a step'}: {item.failure || 'no reason was given'}. &ldquo;Try again&rdquo; starts that step again.</p>
             )}
             {item.state === 'idea' && (
               <div className="ct-stack">
@@ -296,7 +312,9 @@ function ItemRecord({ item, detail, pillar, queued, section, onSection, onBack, 
             {item.state === 'awaiting_approval' && gate && <p className="lg-note lg-note--caution">{gate}</p>}
             {item.state === 'approved' && (
               <div className="ct-ready">
-                <p className="crm-hint ws-hint">Approved. Publishing from here comes later: for now, post the approved version yourself and record the link, or schedule it as a reminder.</p>
+                <p className="crm-hint ws-hint">{distribution
+                  ? 'Approved. Schedule it: at that time each platform with a connected account posts by itself, and the others wait for you under Posting.'
+                  : 'Approved. Publishing from here comes later: for now, post the approved version yourself and record the link, or schedule it as a reminder.'}</p>
                 <div className="ct-row">
                   <label className="ct-field ct-field--inline"><span>Schedule for</span>
                     <input className="input" type="datetime-local" value={when} onChange={(e) => setWhen(e.target.value)} /></label>
@@ -304,18 +322,20 @@ function ItemRecord({ item, detail, pillar, queued, section, onSection, onBack, 
                 </div>
               </div>
             )}
-            {['approved', 'scheduled'].includes(item.state) && (
+            {!distribution && ['approved', 'scheduled'].includes(item.state) && (
               <div className="ct-row">
                 <label className="ct-field ct-field--inline ct-grow"><span>Published at</span>
                   <input className="input" type="url" inputMode="url" placeholder="https://www.linkedin.com/feed/update/…" value={url} onChange={(e) => setUrl(e.target.value)} /></label>
                 <button type="button" className="btn btn--ghost btn--sm" disabled={Boolean(busy) || !/^https:\/\/\S{3,}$/.test(url)} onClick={() => onAct('published', item, { url })}>Record as published</button>
               </div>
             )}
-            {item.state === 'scheduled' && <p className="ct-dim">Scheduled for {dateTime(item.scheduled_for)}.</p>}
+            {item.state === 'scheduled' && <p className="ct-dim">Scheduled for {dateTime(item.scheduled_for)}.{distribution ? ' Where each platform stands is under Posting.' : ''}</p>}
             {item.published_url && <p className="ct-dim">Published {dateShort(item.published_at)}: <a className="crm-link" href={item.published_url} target="_blank" rel="noreferrer noopener">{item.published_url}</a></p>}
             {current.map((v) => <VersionCard key={v.id} v={v} item={item} canEdit={canEdit && shipped(item)(v)} busy={busy} onEdit={onEdit} />)}
           </div>
         )}
+
+        {section === 'posting' && posting && <Posting item={item} versions={current} tick={tick} busy={busy} run={run} />}
 
         {section === 'brief' && (!full.brief ? <Empty>The strategist has not written the brief yet.</Empty> : (
           <dl className="crm-kv ct-kv">
@@ -415,7 +435,7 @@ function ItemRecord({ item, detail, pillar, queued, section, onSection, onBack, 
 }
 
 /* ---------- the forms for new ideas ---------- */
-const blankIdea = (platforms) => ({ title: '', angle: '', audience: '', format: 'post', platforms: platforms.slice(0, 1), pillar_id: '', objective: '', urls: ['', '', ''], notes: '', develop: true })
+const blankIdea = (platforms) => ({ title: '', angle: '', audience: '', format: 'post', style: '', platforms: platforms.slice(0, 1), pillar_id: '', objective: '', urls: ['', '', ''], notes: '', develop: true })
 
 function NewIdeas({ data, busy, onSuggest, onAdd }) {
   const allowed = useMemo(() => {
@@ -467,10 +487,19 @@ function NewIdeas({ data, busy, onSuggest, onAdd }) {
           <label><span>Topic or working title</span><input className="input" required minLength={3} maxLength={200} value={idea.title} onChange={set('title')} placeholder="Why follow-ups slip on a Friday" /></label>
           <label><span>Angle (optional)</span><textarea className="input" rows={2} maxLength={1000} value={idea.angle} onChange={set('angle')} placeholder="The follow-up is lost between the call and the CRM, not in the sales person's head." /></label>
           <div className="ct-grid3">
-            <label><span>Format</span><select className="input" value={idea.format} onChange={set('format')}>{FORMATS.map((f) => <option key={f} value={f}>{FORMAT_LABEL[f]}</option>)}</select></label>
+            <label><span>Format</span><select className="input" value={idea.format}
+              onChange={(e) => { const format = e.target.value; setIdea((d) => ({ ...d, format, style: d.style && !STYLE_BY_ID[d.style]?.formats.includes(format) ? '' : d.style })) }}>
+              {FORMATS.map((f) => <option key={f} value={f}>{FORMAT_LABEL[f]}</option>)}</select></label>
             <label><span>Pillar</span><select className="input" value={idea.pillar_id} onChange={set('pillar_id')}><option value="">let the strategist decide</option>{data.pillars.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
             <label><span>Objective</span><select className="input" value={idea.objective} onChange={set('objective')}><option value="">from the pillar</option>{OBJECTIVES.map((o) => <option key={o} value={o}>{o}</option>)}</select></label>
           </div>
+          {data.distribution && (
+            <label><span>Style (optional; a styled piece counts in the test)</span>
+              <select className="input" value={idea.style} onChange={set('style')}>
+                <option value="">no particular style</option>
+                {STYLES.filter((st) => st.formats.includes(idea.format)).map((st) => <option key={st.id} value={st.id}>{st.label}: {st.summary}</option>)}
+              </select></label>
+          )}
           <fieldset className="lg-picks ct-picks">
             <legend>Platforms</legend>
             {allowed.map((p) => (
@@ -775,18 +804,22 @@ export default function ContentView() {
   const load = useCallback(async () => {
     const sb = teamClient()
     try {
-      const [brand, pillars, items, tasks, settings] = await Promise.all([
+      const itemsWith = (cols) => sb.from('content_item').select(cols).order('created_at', { ascending: false }).limit(300)
+      let [brand, pillars, items, tasks, settings] = await Promise.all([
         sb.from('content_brand').select('id, slug, name').eq('slug', BRAND).maybeSingle(),
         sb.from('content_pillar').select('id, code, name, purpose, topics, target_share, active').order('code'),
-        sb.from('content_item').select(ITEM_COLUMNS).order('created_at', { ascending: false }).limit(300),
+        itemsWith(DIST_COLUMNS),
         sb.from('content_task').select('id, item_id, kind, status, attempts, run_after, error').in('status', ['queued', 'running']),
         sb.from('content_setting').select('key, value'),
       ])
+      const distribution = !missingColumn(items.error)
+      if (!distribution) items = await itemsWith(ITEM_COLUMNS)
       const failed = [brand, pillars, items, tasks, settings].find((r) => r.error)
       if (failed) throw failed.error
       setData({
         brand: brand.data, pillars: pillars.data || [], items: items.data || [], tasks: tasks.data || [],
         settings: Object.fromEntries((settings.data || []).map((r) => [r.key, r.value])),
+        distribution,
       })
       setError('')
       setTick((t) => t + 1)
@@ -868,7 +901,9 @@ export default function ContentView() {
         }
         return false
       case 'run': await kick(it.id, 'Working on it. This page follows along.'); return true
-      case 'approve': return run('Approving', () => sb.rpc('content_approve', { p_item: it.id }), `${it.title} is approved. Post it yourself and record the link, or schedule it.`)
+      case 'approve': return run('Approving', () => sb.rpc('content_approve', { p_item: it.id }), data?.distribution
+        ? `${it.title} is approved. Schedule it to post, or post it yourself from Posting.`
+        : `${it.title} is approved. Post it yourself and record the link, or schedule it.`)
       case 'changes': {
         const done = await run('Sending', () => sb.rpc('content_request_changes', { p_item: it.id, p_note: extra.note }), 'Sent to the writer')
         if (done) await kick(it.id, 'Sent to the writer. The revised versions are checked again before they come back.')
@@ -876,18 +911,23 @@ export default function ContentView() {
       }
       case 'reject': return run('Rejecting', () => sb.rpc('content_reject', { p_item: it.id }), `${it.title} is rejected. It no longer counts towards its pillar.`)
       case 'retry': {
+        if (it.failed_step === 'scheduled') {
+          return run('Trying again', () => sb.rpc('content_retry', { p_item: it.id }), 'Back on the schedule: its posts go again on the next run, within five minutes.')
+        }
         const done = await run('Trying again', () => sb.rpc('content_retry', { p_item: it.id }), 'Queued again')
         if (done) await kick(it.id, 'Trying again from the step that stopped.')
         return done
       }
-      case 'schedule': return run('Scheduling', () => sb.rpc('content_schedule', { p_item: it.id, p_at: extra.at }), `Scheduled for ${dateTime(extra.at)}. Nothing posts automatically yet: this is your reminder.`)
+      case 'schedule': return run('Scheduling', () => sb.rpc('content_schedule', { p_item: it.id, p_at: extra.at }), data?.distribution
+        ? `Scheduled for ${dateTime(extra.at)}. Connected platforms post by themselves then; the others wait for you under Posting.`
+        : `Scheduled for ${dateTime(extra.at)}. Nothing posts automatically yet: this is your reminder.`)
       case 'unschedule': return run('Unscheduling', () => sb.rpc('content_unschedule', { p_item: it.id }), 'Taken off the schedule. It is still approved.')
       case 'published': return run('Recording', () => sb.rpc('content_mark_published', { p_item: it.id, p_url: extra.url }), 'Recorded as published.')
       case 'archive': return run('Archiving', () => sb.rpc('content_archive', { p_item: it.id }), `${it.title} is archived.`)
       case 'restore': return run('Restoring', () => sb.rpc('content_restore', { p_item: it.id }), `${it.title} is an idea again.`)
       default: return false
     }
-  }, [run, kick])
+  }, [run, kick, data])
 
   const onEdit = useCallback(async (v, text) => {
     const done = await run('Saving', () => teamClient().rpc('content_edit_version', { p_version: v.id, p_text: text }), 'Saved')
@@ -914,6 +954,7 @@ export default function ContentView() {
       brand_id: data.brand.id, title: idea.title.trim(), angle: idea.angle.trim() || null, audience: idea.audience.trim() || null,
       format: idea.format, platforms: idea.platforms, pillar_id: idea.pillar_id || null, objective: idea.objective || null,
       source_urls: idea.urls.map((u) => u.trim()).filter(Boolean), notes: idea.notes.trim() || null,
+      ...(data.distribution && idea.style ? { style: idea.style } : {}),
     }).select('id, title').single().then((r) => { created = r.data; return r }), 'Added to the Ideas lane')
     if (ok && created && idea.develop) await onAct('develop', created)
     if (ok && created) { setPage('pipeline'); setFilter(idea.develop ? 'working' : 'ideas'); nav.pick(created.id) }
@@ -926,6 +967,23 @@ export default function ContentView() {
   }, [run, data])
   const onSavePillar = useCallback((p, patch) => run('Saving', () => teamClient().from('content_pillar').update(patch).eq('id', p.id), `${p.name} saved`), [run])
   const onSaveSetting = useCallback((key, value) => run('Saving', () => teamClient().from('content_setting').update({ value }).eq('key', key), 'Saved'), [run])
+
+  const onPlan = useCallback(async (count) => {
+    setBusy('Planning the next pieces')
+    setSaid('')
+    const r = await engine('plan_tests', { count })
+    setBusy('')
+    if (!r.ok) { setSaid(r.message); return }
+    const n = r.data?.created?.length ?? 0
+    setSaid(n
+      ? `${n} idea${n === 1 ? '' : 's'} for the test in the Ideas lane${r.data.dropped ? ` (${r.data.dropped} too close to recent pieces were dropped)` : ''}. Nothing is made until you pick one.`
+      : 'Nothing was added: the strategist\'s ideas were too close to recent pieces, or every style in the test has its posts. Try again, or change the test\'s settings.')
+    await load()
+  }, [load])
+  const onToggleStyle = useCallback((id, active) => run('Saving', () => teamClient().from('content_style').update({ active }).eq('id', id),
+    active ? `${STYLE_BY_ID[id]?.label ?? id} is back in the test.` : `${STYLE_BY_ID[id]?.label ?? id} is out of the test: the planner leaves it alone.`), [run])
+  const onSaveNumbers = useCallback((post, numbers) => run('Saving', () => teamClient().rpc('content_record_metrics', { p_post: post.id, p_numbers: numbers }), 'Numbers saved.'), [run])
+  const onPickPosted = useCallback((it) => { setPage('pipeline'); setFilter('all'); nav.pick(it.id); setSection('posting') }, [nav])
 
   if (loading) return <Loading label="Reading the content engine" />
   if (error === 'NOT_SET_UP') {
@@ -947,7 +1005,7 @@ export default function ContentView() {
       </div>
 
       <nav className="ol-filters ct-pages" role="tablist" aria-label="Content sections">
-        {PAGES.map((p) => (
+        {PAGES.filter((p) => !p.needs || data[p.needs]).map((p) => (
           <button key={p.id} type="button" role="tab" aria-selected={page === p.id} className={`crm-view ${page === p.id ? 'crm-view--on' : ''}`} onClick={() => setPage(p.id)}>{p.label}</button>
         ))}
       </nav>
@@ -977,6 +1035,7 @@ export default function ContentView() {
                     <span className="ol-list__meta">
                       {i.code} · {FORMAT_LABEL[i.format]} · {i.platforms.length === 1 ? PLATFORMS[i.platforms[0]]?.label : `${i.platforms.length} platforms`}
                       {pillarOf[i.pillar_id] ? ` · ${pillarOf[i.pillar_id].code}` : ''}
+                      {i.style ? ` · ${STYLE_BY_ID[i.style]?.label ?? i.style}` : ''}
                       {i.origin === 'agent' ? ' · suggested' : ''}
                       {i.suggested_for && !['published', 'analytics', 'scheduled'].includes(i.state) ? ` · for ${dateShort(i.suggested_for)}` : ''}
                       {i.state === 'scheduled' ? ` · ${dateTime(i.scheduled_for)}` : ''}
@@ -998,6 +1057,9 @@ export default function ContentView() {
                 busy={busy}
                 onAct={onAct}
                 onEdit={onEdit}
+                distribution={data.distribution}
+                tick={tick}
+                run={run}
               />
             ) : (
               <div className="crm-hint ws-hint">
@@ -1009,6 +1071,10 @@ export default function ContentView() {
       )}
 
       {page === 'ideas' && <NewIdeas data={data} busy={busy} onSuggest={onSuggest} onAdd={onAdd} />}
+      {page === 'tests' && data.distribution && (
+        <Tests data={data} busy={busy} tick={tick} onPlan={onPlan} onSaveSetting={onSaveSetting} onToggleStyle={onToggleStyle} onSaveNumbers={onSaveNumbers} onPick={onPickPosted} />
+      )}
+      {page === 'accounts' && data.distribution && <Accounts data={data} tick={tick} busy={busy} run={run} />}
       {page === 'calendar' && <Calendar data={data} onPick={(i) => { setPage('pipeline'); setFilter('all'); nav.pick(i.id) }} />}
       {page === 'brand' && <BrandMemory data={data} busy={busy} onSaveFact={onSaveFact} onSavePillar={onSavePillar} />}
       {page === 'usage' && <Usage data={data} busy={busy} onSaveSetting={onSaveSetting} />}

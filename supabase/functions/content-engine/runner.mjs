@@ -242,7 +242,8 @@ export async function planTests({ brandId, count = 4, seed = null }, deps) {
   const styles = (await db.styles()).filter((id) => STYLE_IDS.includes(id))
   const raw = await db.testData(brandId)
   const items = raw.items ?? []
-  const results = compare({ ...gather(raw), lens: 'style', now })
+  const perCell = Math.max(1, Math.min(10, Number(exp.per_cell) || PER_CELL))
+  const results = compare({ ...gather(raw), lens: 'style', now, perCell })
   const n = Math.max(1, Math.min(8, Number(count) || 4))
   const recent = items.filter((i) => i.style).sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at)).map((i) => i.style).slice(0, 4)
   const slots = plan({
@@ -250,7 +251,7 @@ export async function planTests({ brandId, count = 4, seed = null }, deps) {
     // The exploit phase needs numbers that can be compared; until then the
     // plan keeps exploring.
     results: Object.values(results.platforms).some((p) => p.comparable) ? results : null,
-    count: n, perCell: Math.max(1, Math.min(10, Number(exp.per_cell) || PER_CELL)),
+    count: n, perCell,
     scripts: Math.max(0, Math.min(10, Number(exp.scripts ?? 1))), recent,
     seed: seed ?? Math.floor(now / 3_600_000),
   })

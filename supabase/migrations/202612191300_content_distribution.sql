@@ -74,6 +74,10 @@ on conflict (id) do update set label = excluded.label, summary = excluded.summar
 alter table public.content_item add column if not exists style text references public.content_style(id) on delete set null;
 -- Set when the scheduled run has made the piece's posts, so it is not done twice.
 alter table public.content_item add column if not exists posts_made_at timestamptz;
+-- Pieces already out when posting arrives were posted by a person: their
+-- time has passed, so the engine must not make posts for them now.
+update public.content_item set posts_made_at = coalesce(published_at, now())
+ where posts_made_at is null and state in ('published', 'analytics') and (scheduled_for is null or scheduled_for <= now());
 create index if not exists content_item_style on public.content_item (brand_id, style) where style is not null;
 
 -- The guard as before, with the style fixed alongside the format and the
@@ -445,7 +449,10 @@ begin
 
   for v_item in
     select * from public.content_item
-     where state = 'scheduled' and scheduled_for <= now() and posts_made_at is null
+     -- Published too: a piece posted by hand on one platform before its
+     -- time still goes out on the others when it falls due. A piece never
+     -- scheduled has no scheduled_for, and gets no posts.
+     where state in ('scheduled', 'published', 'analytics') and scheduled_for <= now() and posts_made_at is null
      order by scheduled_for
      for update skip locked
   loop
@@ -608,6 +615,50 @@ language sql security definer set search_path = public, pg_catalog as $$
   update public.content_post set metrics_at = now(), updated_at = now() where id = p_post and status = 'published';
 $$;
 
+-- "Try again" on a piece whose posts all failed sends them again: it goes
+-- back on the schedule (the person pressing it decides that, and the
+-- approved words have not changed), and each failed post is queued again,
+-- or left to a person if its account is no longer connected. Any other
+-- stop resumes at the step that stopped, as before.
+insert into public.content_move (from_state, to_state) values ('failed', 'scheduled') on conflict do nothing;
+
+create or replace function public.content_retry(p_item uuid)
+returns public.content_item
+language plpgsql security definer set search_path = public, pg_catalog as $$
+declare
+  v_item public.content_item;
+  v_step text;
+  v_post public.content_post;
+  v_account public.content_account;
+begin
+  perform public.content_require_person();
+  select * into v_item from public.content_item where id = p_item;
+  if not found or v_item.state <> 'failed' then raise exception 'Only a stopped piece can be tried again.' using errcode = 'check_violation'; end if;
+  v_step := coalesce(v_item.failed_step, 'research');
+  if v_step = 'scheduled' then
+    perform set_config('content.decision', 'on', true);
+    v_item := public.content_transition(p_item, 'scheduled', 'posting tried again');
+    perform set_config('content.decision', 'off', true);
+    for v_post in select * from public.content_post where item_id = p_item and status = 'failed' for update loop
+      select * into v_account from public.content_account a
+       where a.brand_id = v_post.brand_id and a.platform = v_post.platform and a.active
+         and (a.route = 'buffer' and a.external_id is not null or a.route = 'direct' and a.status in ('connected', 'failing'))
+       limit 1;
+      update public.content_post
+         set account_id = v_account.id, route = coalesce(v_account.route, 'by_hand'),
+             status = case when v_account.id is null then 'by_hand' else 'queued' end,
+             external_id = null, claimed_at = null, attempts = 0, run_after = now(), error = null, updated_at = now()
+       where id = v_post.id;
+      v_account := null;
+    end loop;
+    return v_item;
+  end if;
+  v_item := public.content_transition(p_item, v_step, 'tried again');
+  perform public.content_queue(p_item, case v_step when 'research' then 'research' when 'brief' then 'brief' when 'draft' then 'draft'
+                                                   when 'generation' then 'adapt' else 'check' end);
+  return v_item;
+end $$;
+
 -- A person sends a post again: one that failed (the network was down,
 -- the token has been renewed), or one left to them that they now want
 -- the engine to send (an account was connected since, or the engine
@@ -696,6 +747,7 @@ returns bigint
 language plpgsql security definer set search_path = public, pg_catalog as $$
 declare
   v_post public.content_post;
+  v_last public.content_post_numbers;
   v_key text;
   v_id bigint;
   v_n integer := 0;
@@ -722,13 +774,19 @@ begin
   select * into v_post from public.content_post where id = p_post;
   if not found or v_post.status <> 'published' then raise exception 'Only a published post has numbers.' using errcode = 'check_violation'; end if;
 
+  -- The newest snapshot is the one that counts, so a number left out keeps
+  -- its last value: these counts only grow, and a person typing in the
+  -- reactions alone must not wipe the impressions typed in last week.
+  select * into v_last from public.content_post_numbers where post_id = p_post;
   insert into public.content_metric (post_id, source, impressions, reach, reactions, comments, shares, saves, clicks,
                                      video_views, watch_seconds, followers, profile_visits, entered_by)
   values (p_post, p_source,
-          (p_numbers ->> 'impressions')::integer, (p_numbers ->> 'reach')::integer, (p_numbers ->> 'reactions')::integer,
-          (p_numbers ->> 'comments')::integer, (p_numbers ->> 'shares')::integer, (p_numbers ->> 'saves')::integer,
-          (p_numbers ->> 'clicks')::integer, (p_numbers ->> 'video_views')::integer, (p_numbers ->> 'watch_seconds')::integer,
-          (p_numbers ->> 'followers')::integer, (p_numbers ->> 'profile_visits')::integer, auth.uid())
+          coalesce((p_numbers ->> 'impressions')::integer, v_last.impressions), coalesce((p_numbers ->> 'reach')::integer, v_last.reach),
+          coalesce((p_numbers ->> 'reactions')::integer, v_last.reactions), coalesce((p_numbers ->> 'comments')::integer, v_last.comments),
+          coalesce((p_numbers ->> 'shares')::integer, v_last.shares), coalesce((p_numbers ->> 'saves')::integer, v_last.saves),
+          coalesce((p_numbers ->> 'clicks')::integer, v_last.clicks), coalesce((p_numbers ->> 'video_views')::integer, v_last.video_views),
+          coalesce((p_numbers ->> 'watch_seconds')::integer, v_last.watch_seconds), coalesce((p_numbers ->> 'followers')::integer, v_last.followers),
+          coalesce((p_numbers ->> 'profile_visits')::integer, v_last.profile_visits), auth.uid())
   returning id into v_id;
   update public.content_post set metrics_at = now(), updated_at = now() where id = p_post;
   -- A piece with numbers coming in is being measured.
@@ -817,7 +875,7 @@ begin
         body := jsonb_build_object('tick', true),
         timeout_milliseconds := 150000)
       where exists (select 1 from public.content_task where status = 'queued' and run_after <= now())
-         or exists (select 1 from public.content_item where state = 'scheduled' and scheduled_for <= now() and posts_made_at is null)
+         or exists (select 1 from public.content_item where state in ('scheduled', 'published', 'analytics') and scheduled_for <= now() and posts_made_at is null)
          or exists (select 1 from public.content_post where status = 'queued' and run_after <= now())
          or exists (select 1 from public.content_post where status = 'sending' and run_after <= now()
                       and (route = 'buffer' and external_id is not null or external_id is null and claimed_at < now() - interval '15 minutes'))

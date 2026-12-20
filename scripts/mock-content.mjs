@@ -17,6 +17,8 @@
    ============================================================ */
 
 import { canMove } from '../supabase/functions/content-engine/lifecycle.mjs'
+import { STYLES, STYLE_BY_ID } from '../supabase/functions/content-engine/styles.mjs'
+import { needsMedia } from '../supabase/functions/content-engine/publish.mjs'
 
 const DAY = 86_400_000
 const at = (days, hour = 9) => { const d = new Date(Date.now() + days * DAY); d.setHours(hour, 0, 0, 0); return d.toISOString() }
@@ -50,7 +52,20 @@ export function contentFixtures() {
     brand_id: BRAND, angle: null, audience: null, notes: null, source_urls: [], campaign_id: null, objective: null,
     origin: 'person', why: null, hook_options: [], brief: null, research: null, critique: null, auto_revisions: 0,
     critiqued: false, failed_step: null, failure: null, suggested_for: null, scheduled_for: null, published_url: null,
-    published_at: null, created_by: 'u-team', created_at: at(-6), updated_at: at(-1), state_changed_at: at(-1), ...o,
+    published_at: null, style: null, posts_made_at: null, created_by: 'u-team', created_at: at(-6), updated_at: at(-1), state_changed_at: at(-1), ...o,
+  })
+  const account = (o) => ({
+    brand_id: BRAND, handle: null, external_id: null, token_secret: null, token_set_at: null, token_expires_at: null,
+    last_error: null, last_ok_at: null, active: true, created_at: at(-40), updated_at: at(-1), ...o,
+  })
+  const post = (o) => ({
+    brand_id: BRAND, account_id: null, external_id: null, url: null, link_slug: null, attempts: 0, run_after: at(-1), claimed_at: null,
+    error: null, published_at: null, metrics_at: null, created_by: null, created_at: o.published_at ?? at(-1), updated_at: at(-1), ...o,
+  })
+  let metricSeq = 1
+  const metric = (o) => ({
+    id: metricSeq++, impressions: null, reach: null, reactions: null, comments: null, shares: null, saves: null, clicks: null,
+    video_views: null, watch_seconds: null, followers: null, profile_visits: null, entered_by: o.source === 'by_hand' ? 'u-team' : null, ...o,
   })
   const version = (o) => ({
     brand_id: BRAND, title: null, hashtags: [], first_comment: null, structure: null, author: 'agent:adapt', author_id: null,
@@ -70,7 +85,7 @@ export function contentFixtures() {
 
     content_item: [
       item({
-        id: 'ci-7', code: 'c0007', title: 'Why follow-ups slip on a Friday', format: 'post', platforms: ['linkedin', 'linkedin_page'],
+        id: 'ci-7', style: 'story', code: 'c0007', title: 'Why follow-ups slip on a Friday', format: 'post', platforms: ['linkedin', 'linkedin_page'],
         pillar_id: P.B, objective: 'engagement', state: 'awaiting_approval', angle: 'The follow-up is lost between the call and the CRM, not in the seller\'s head.',
         audience: 'Sales leads at B2B start-ups', state_changed_at: at(0, 8),
         brief: {
@@ -84,25 +99,35 @@ export function contentFixtures() {
         research: { summary: 'No sources were given, so the piece rests on the brand memory and makes no factual claims.', facts: [], risks: [], questions: [] },
       }),
       item({
-        id: 'ci-6', code: 'c0006', title: 'What an agentic CRM does on a Monday morning', format: 'script', platforms: ['tiktok', 'youtube'],
+        id: 'ci-6', style: 'demo', code: 'c0006', title: 'What an agentic CRM does on a Monday morning', format: 'script', platforms: ['tiktok', 'youtube'],
         pillar_id: P.C, objective: 'consideration', state: 'awaiting_approval', state_changed_at: at(-1, 15),
         brief: { key_message: 'The CRM brings each seller the next deal to work on.', audience: 'Founders who still sell', problem: 'Monday starts with a spreadsheet.',
           methodology: { id: 'demo', why: 'Showing beats telling.' }, hook: 'This is what my CRM did before I opened it.', hook_type: 'demonstration',
           cta: { type: 'soft', text: 'See how it works on nabl.agency.' }, visual: { type: 'screen_recording', description: 'The CRM\'s Monday list, filmed over the shoulder.' }, seconds: 45 },
       }),
       item({
-        id: 'ci-8', code: 'c0008', title: 'Five questions to ask before you buy a CRM', format: 'carousel', platforms: ['instagram', 'linkedin'],
+        id: 'ci-8', style: 'checklist', code: 'c0008', title: 'Five questions to ask before you buy a CRM', format: 'carousel', platforms: ['instagram', 'linkedin'],
         pillar_id: P.A, objective: 'education', state: 'awaiting_approval', state_changed_at: at(0, 7),
       }),
-      item({ id: 'ci-5', code: 'c0005', title: 'Five places a sales week leaks time', format: 'carousel', platforms: ['instagram', 'linkedin'], pillar_id: P.A, objective: 'education', state: 'draft', state_changed_at: at(0, 7) }),
+      item({ id: 'ci-5', style: 'mistake', code: 'c0005', title: 'Five places a sales week leaks time', format: 'carousel', platforms: ['instagram', 'linkedin'], pillar_id: P.A, objective: 'education', state: 'draft', state_changed_at: at(0, 7) }),
       item({
-        id: 'ci-4', code: 'c0004', title: 'Ask the comments: where does your week go?', format: 'post', platforms: ['linkedin'], pillar_id: P.F, objective: 'engagement',
+        id: 'ci-4', style: 'question', code: 'c0004', title: 'Ask the comments: where does your week go?', format: 'post', platforms: ['linkedin'], pillar_id: P.F, objective: 'engagement',
         state: 'idea', origin: 'agent', why: 'Commercial is the pillar furthest behind its share this month.',
         hook_options: ['Where did this week go?', 'Name the one task you would hand over tomorrow.'], suggested_for: nextCadenceDay(1),
       }),
-      item({ id: 'ci-3', code: 'c0003', title: 'Close deals, not tabs', format: 'post', platforms: ['linkedin'], pillar_id: P.D, state: 'scheduled', scheduled_for: at(2, 8), state_changed_at: at(-1) }),
-      item({ id: 'ci-2', code: 'c0002', title: 'The spreadsheet that runs the pipeline', format: 'post', platforms: ['linkedin'], pillar_id: P.B, state: 'published', published_url: 'https://www.linkedin.com/feed/update/urn:li:activity:0000000000000000001/', published_at: at(-3, 8), state_changed_at: at(-3, 8) }),
-      item({ id: 'ci-1', code: 'c0001', title: 'What the CRM vendors will not tell you', format: 'article', platforms: ['linkedin'], pillar_id: P.D, state: 'failed', failed_step: 'research', failure: 'The source could not be read: it is not a web page (a PDF or a file cannot be read yet).', source_urls: ['https://example.com/report.pdf'], state_changed_at: at(-2) }),
+      item({ id: 'ci-3', style: 'opinion', code: 'c0003', title: 'Close deals, not tabs', format: 'post', platforms: ['linkedin'], pillar_id: P.D, state: 'scheduled', scheduled_for: at(2, 8), state_changed_at: at(-1) }),
+      item({ id: 'ci-2', style: 'teardown', code: 'c0002', title: 'The spreadsheet that runs the pipeline', format: 'post', platforms: ['linkedin'], pillar_id: P.B, state: 'published', published_url: 'https://www.linkedin.com/feed/update/urn:li:activity:0000000000000000001/', published_at: at(-4, 8), state_changed_at: at(-4, 8), posts_made_at: at(-4, 8) }),
+      item({ id: 'ci-1', style: 'explainer', code: 'c0001', title: 'What the CRM vendors will not tell you', format: 'article', platforms: ['linkedin'], pillar_id: P.D, state: 'failed', failed_step: 'research', failure: 'The source could not be read: it is not a web page (a PDF or a file cannot be read yet).', source_urls: ['https://example.com/report.pdf'], state_changed_at: at(-2) }),
+      /* From the test (distribution): three out and measured, one whose posts did not go out. */
+      item({ id: 'ci-11', style: 'myth', code: 'c0011', title: 'Myth: a CRM needs a data team', format: 'thread', platforms: ['threads', 'bluesky', 'x'], pillar_id: P.A,
+        state: 'analytics', created_at: at(-10), published_at: at(-7, 9), state_changed_at: at(-6, 6), posts_made_at: at(-7, 9), origin: 'agent' }),
+      item({ id: 'ci-10', style: 'story', code: 'c0010', title: 'The follow-up nobody sends', format: 'post', platforms: ['linkedin', 'x'], pillar_id: P.B,
+        state: 'analytics', created_at: at(-12), published_at: at(-9, 9), state_changed_at: at(-5, 18), posts_made_at: at(-9, 9), origin: 'agent' }),
+      item({ id: 'ci-9', style: 'checklist', code: 'c0009', title: 'Three signs your CRM has become a filing cabinet', format: 'post', platforms: ['linkedin', 'threads', 'bluesky'], pillar_id: P.A,
+        state: 'analytics', created_at: at(-15), published_at: at(-12, 9), state_changed_at: at(-8, 17), posts_made_at: at(-12, 9), origin: 'agent' }),
+      item({ id: 'ci-12', style: 'tip', code: 'c0012', title: 'One field to delete from your CRM today', format: 'post', platforms: ['bluesky', 'linkedin'], pillar_id: P.A,
+        state: 'failed', failed_step: 'scheduled', failure: 'no post got out: Bluesky refused the app password: it has been revoked or has expired.',
+        scheduled_for: at(-1, 8), posts_made_at: at(-1, 8), created_at: at(-4), state_changed_at: at(-1, 9) }),
     ],
 
     content_version: [
@@ -139,6 +164,66 @@ export function contentFixtures() {
       version({ id: 'cv-8l', item_id: 'ci-8', platform: 'linkedin', text: 'Five questions to ask before you buy a CRM. The second one decides whether it is still used by March.' }),
       version({ id: 'cv-3a', item_id: 'ci-3', platform: 'linkedin', text: 'Close deals, not tabs.\n\nA seller with eleven tabs open is a seller not talking to a buyer.', review: null }),
       version({ id: 'cv-2a', item_id: 'ci-2', platform: 'linkedin', text: 'Every sales team has one: the spreadsheet that really runs the pipeline.' }),
+      version({ id: 'cv-12b', item_id: 'ci-12', platform: 'bluesky', text: 'One field to delete from your CRM today: "Lead source (other)". Nobody reads it, and everybody types in it.' }),
+      version({ id: 'cv-12l', item_id: 'ci-12', platform: 'linkedin', text: 'One field to delete from your CRM today.\n\n"Lead source (other)". Nobody reads it, and every seller types something different in it.' }),
+      version({ id: 'cv-10l', item_id: 'ci-10', platform: 'linkedin', text: 'The follow-up nobody sends is the one after "let me think about it".' }),
+      version({ id: 'cv-10x', item_id: 'ci-10', platform: 'x', text: 'The follow-up nobody sends is the one after "let me think about it".' }),
+    ],
+
+    /* ---- distribution: the styles in the test, where pieces are posted, the posts, their numbers and links ---- */
+    content_style: STYLES.map((x, k) => ({ id: x.id, label: x.label, summary: x.summary, guide: x.guide, formats: x.formats, sort: k + 1, active: true })),
+    content_account: [
+      account({ id: 'cac-li', platform: 'linkedin', label: 'Alex on LinkedIn', route: 'direct', status: 'connected', token_set_at: at(-20), token_expires_at: at(40), last_ok_at: at(-4, 8) }),
+      account({ id: 'cac-th', platform: 'threads', label: 'n.abl on Threads', handle: '@nabl', route: 'direct', external_id: '17841400000000001', status: 'connected', token_set_at: at(-30), token_expires_at: at(30), last_ok_at: at(-7, 9) }),
+      account({ id: 'cac-bs', platform: 'bluesky', label: 'n.abl on Bluesky', handle: 'nabl.bsky.social', route: 'direct', external_id: 'nabl.bsky.social', status: 'expired', token_set_at: at(-40),
+        last_error: 'Bluesky refused the app password: it has been revoked or has expired. Hand over a new one.', last_ok_at: at(-7, 9) }),
+      account({ id: 'cac-x', platform: 'x', label: 'n.abl on X', handle: '@nabl', route: 'buffer', external_id: '64f0c0ffee00000000000a01', status: 'connected', last_ok_at: at(-7, 9) }),
+    ],
+    content_post: [
+      post({ id: 'cpo-2l', item_id: 'ci-2', platform: 'linkedin', account_id: 'cac-li', route: 'direct', status: 'published', external_id: 'urn:li:share:7000000000000000002',
+        url: 'https://www.linkedin.com/feed/update/urn:li:activity:0000000000000000001/', link_slug: 'k3m9qa2b', published_at: at(-4, 8) }),
+      post({ id: 'cpo-9l', item_id: 'ci-9', platform: 'linkedin', account_id: 'cac-li', route: 'direct', status: 'published', external_id: 'urn:li:share:7000000000000000009',
+        url: 'https://www.linkedin.com/feed/update/urn:li:share:7000000000000000009/', link_slug: 'q7w2e9r4', published_at: at(-12, 9), metrics_at: at(-8, 17) }),
+      post({ id: 'cpo-9t', item_id: 'ci-9', platform: 'threads', account_id: 'cac-th', route: 'direct', status: 'published', external_id: '18000000000000009',
+        url: 'https://www.threads.net/@nabl/post/C9000000009', link_slug: 't5y8u1i3', published_at: at(-12, 9), metrics_at: at(-1, 6) }),
+      post({ id: 'cpo-9b', item_id: 'ci-9', platform: 'bluesky', account_id: 'cac-bs', route: 'direct', status: 'published', external_id: 'at://did:plc:nabl0000000000000000/app.bsky.feed.post/3k9a',
+        url: 'https://bsky.app/profile/nabl.bsky.social/post/3k9a', link_slug: 'b2n4m6k8', published_at: at(-12, 9), metrics_at: at(-6, 6) }),
+      post({ id: 'cpo-10l', item_id: 'ci-10', platform: 'linkedin', account_id: 'cac-li', route: 'direct', status: 'published', external_id: 'urn:li:share:7000000000000000010',
+        url: 'https://www.linkedin.com/feed/update/urn:li:share:7000000000000000010/', link_slug: 'f3g5h7j9', published_at: at(-9, 9), metrics_at: at(-5, 18) }),
+      post({ id: 'cpo-10x', item_id: 'ci-10', platform: 'x', account_id: 'cac-x', route: 'buffer', status: 'published', external_id: 'buffer:65a1b2c3d4e5f60718293a4b',
+        url: 'https://x.com/nabl/status/1800000000000000010', link_slug: 'x1c3v5b7', published_at: at(-9, 9), metrics_at: at(-1, 6) }),
+      post({ id: 'cpo-11t', item_id: 'ci-11', platform: 'threads', account_id: 'cac-th', route: 'direct', status: 'published', external_id: '18000000000000011',
+        url: 'https://www.threads.net/@nabl/post/C9000000011', link_slug: 'p9o7i5u3', published_at: at(-7, 9), metrics_at: at(-1, 6) }),
+      post({ id: 'cpo-11b', item_id: 'ci-11', platform: 'bluesky', account_id: 'cac-bs', route: 'direct', status: 'published', external_id: 'at://did:plc:nabl0000000000000000/app.bsky.feed.post/3k9b',
+        url: 'https://bsky.app/profile/nabl.bsky.social/post/3k9b', link_slug: 'l2k4j6h8', published_at: at(-7, 9), metrics_at: at(-1, 6) }),
+      post({ id: 'cpo-11x', item_id: 'ci-11', platform: 'x', account_id: 'cac-x', route: 'buffer', status: 'published', external_id: 'buffer:65a1b2c3d4e5f60718293a4c',
+        url: 'https://x.com/nabl/status/1800000000000000011', link_slug: 'z8x6c4v2', published_at: at(-7, 9), metrics_at: at(-1, 6) }),
+      post({ id: 'cpo-12b', item_id: 'ci-12', platform: 'bluesky', account_id: 'cac-bs', route: 'direct', status: 'failed', attempts: 1,
+        error: 'Bluesky refused the app password: it has been revoked or has expired. Hand over a new one.', created_at: at(-1, 8) }),
+      post({ id: 'cpo-12l', item_id: 'ci-12', platform: 'linkedin', account_id: 'cac-li', route: 'direct', status: 'failed', attempts: 3,
+        error: 'LinkedIn was not answering. Tried three times.', created_at: at(-1, 8) }),
+    ],
+    /* Snapshots: the newest per post is what counts (the content_post_numbers view, below). */
+    content_metric: [
+      metric({ post_id: 'cpo-9l', captured_at: at(-8, 17), source: 'by_hand', impressions: 1840, reactions: 41, comments: 9, shares: 3, clicks: 12 }),
+      metric({ post_id: 'cpo-9t', captured_at: at(-1, 6), source: 'network', impressions: 620, reactions: 18, comments: 4, shares: 1 }),
+      metric({ post_id: 'cpo-9b', captured_at: at(-6, 6), source: 'network', reactions: 14, comments: 2, shares: 3 }),
+      metric({ post_id: 'cpo-10l', captured_at: at(-5, 18), source: 'by_hand', impressions: 2310, reactions: 64, comments: 15, shares: 6, clicks: 21 }),
+      metric({ post_id: 'cpo-10x', captured_at: at(-1, 6), source: 'buffer', impressions: 410, reactions: 7, comments: 1, shares: 2, clicks: 3 }),
+      metric({ post_id: 'cpo-11t', captured_at: at(-1, 6), source: 'network', impressions: 540, reactions: 9, comments: 2, shares: 0 }),
+      metric({ post_id: 'cpo-11b', captured_at: at(-1, 6), source: 'network', reactions: 22, comments: 5, shares: 4 }),
+      metric({ post_id: 'cpo-11x', captured_at: at(-1, 6), source: 'buffer', impressions: 380, reactions: 4, comments: 0, shares: 1, clicks: 2 }),
+    ],
+    content_link: [
+      ['k3m9qa2b', 'ci-2', 'linkedin'], ['q7w2e9r4', 'ci-9', 'linkedin'], ['t5y8u1i3', 'ci-9', 'threads'], ['b2n4m6k8', 'ci-9', 'bluesky'],
+      ['f3g5h7j9', 'ci-10', 'linkedin'], ['x1c3v5b7', 'ci-10', 'x'], ['p9o7i5u3', 'ci-11', 'threads'], ['l2k4j6h8', 'ci-11', 'bluesky'], ['z8x6c4v2', 'ci-11', 'x'],
+    ].map(([slug, item_id, platform]) => ({ slug, item_id, brand_id: BRAND, platform, target: 'https://nabl.agency/', created_at: at(-12) })),
+    content_link_click: [
+      ...Array.from({ length: 9 }, (_, k) => ({ id: 1 + k, slug: 'f3g5h7j9', at: at(-8 + (k % 3), 10 + k), referrer: 'www.linkedin.com', country: 'GB', bot: false })),
+      ...Array.from({ length: 3 }, (_, k) => ({ id: 20 + k, slug: 'q7w2e9r4', at: at(-11, 12 + k), referrer: 'www.linkedin.com', country: 'GB', bot: false })),
+      { id: 30, slug: 'p9o7i5u3', at: at(-6, 13), referrer: 'l.threads.net', country: 'IE', bot: false },
+      // A link checker: counted as a bot, so not a click.
+      { id: 31, slug: 'f3g5h7j9', at: at(-9, 9), referrer: null, country: 'US', bot: true },
     ],
 
     content_source: [
@@ -163,7 +248,9 @@ export function contentFixtures() {
     ],
     content_setting: [
       { key: 'outreach_reserve', value: 0.4 }, { key: 'paid_monthly_cap_usd', value: 0 },
-      { key: 'platforms', value: ['linkedin', 'linkedin_page', 'instagram', 'tiktok', 'youtube'] },
+      { key: 'platforms', value: ['linkedin', 'linkedin_page', 'instagram', 'facebook', 'threads', 'x', 'tiktok', 'youtube', 'bluesky'] },
+      { key: 'experiment', value: { per_cell: 3, scripts: 1, platforms: ['linkedin', 'linkedin_page', 'facebook', 'threads', 'x', 'bluesky', 'instagram', 'tiktok', 'youtube'] } },
+      { key: 'link_target', value: 'https://nabl.agency/' },
       { key: 'formats', value: ['post', 'script', 'carousel', 'thread', 'article'] }, { key: 'cadence', value: { days: [2, 3, 4] } }, { key: 'tick_limit', value: 2 },
     ],
     content_brand_fact: [
@@ -177,15 +264,100 @@ export function contentFixtures() {
 }
 
 /* What a column default or trigger fills in on insert. */
-let codeSeq = 8
+// Past every code in the fixtures, so a new piece never shares one.
+let codeSeq = 100
 export function contentInsertDefaults(table, row) {
   if (table === 'content_item') {
     return { code: `c${String(codeSeq++).padStart(4, '0')}`, state: 'idea', origin: 'person', hook_options: [], auto_revisions: 0,
-      platforms: ['linkedin'], source_urls: [], state_changed_at: new Date().toISOString(), ...row }
+      platforms: ['linkedin'], source_urls: [], state_changed_at: new Date().toISOString(), style: null, posts_made_at: null, ...row }
   }
   if (table === 'content_brand_fact') return { tags: [], attribution: [], status: 'approved', seeded: false, edited_at: null, ...row }
+  if (table === 'content_account') {
+    const fresh = { handle: null, external_id: null, token_secret: null, token_set_at: null, token_expires_at: null, last_error: null, last_ok_at: null,
+      active: true, route: 'by_hand', updated_at: new Date().toISOString(), ...row }
+    return { ...fresh, status: accountStatus(fresh, null) }
+  }
   return row
 }
+
+/* content_account_touch: the status follows the route. By hand is never
+   connected; Buffer is connected once it has a channel; a direct account
+   is connected only by a token handed over through content_account_set_token. */
+function accountStatus(next, before) {
+  if (next.route === 'by_hand') return 'not_connected'
+  if (next.route === 'buffer') {
+    if (!next.external_id) return 'not_connected'
+    if (!before || next.route !== before.route || next.external_id !== before.external_id) return 'connected'
+    return next.status
+  }
+  if (!before) return 'not_connected'
+  if (next.route !== before.route) return next.token_set_at ? 'connected' : 'not_connected'
+  return next.status
+}
+
+/* The columns the team may write on content_account (the migration's
+   column grants): status and the token's fields are the token functions'. */
+const ACCOUNT_COLUMNS = { insert: ['brand_id', 'platform', 'label', 'handle', 'route', 'external_id', 'active'], update: ['label', 'handle', 'route', 'external_id', 'active'] }
+const denied = (table) => ({ status: 401, body: { code: '42501', message: `permission denied for table ${table}`, details: null, hint: null } })
+
+/** A refusal for a write the grants do not allow, or null. */
+export function contentWriteRefusal(table, kind, rows) {
+  if (table !== 'content_account') return null
+  return rows.some((r) => Object.keys(r).some((k) => !ACCOUNT_COLUMNS[kind].includes(k))) ? denied(table) : null
+}
+
+/** An UPDATE, with what its trigger does to the row, as the database would. */
+export function contentUpdate(table, row, patch) {
+  const before = { ...row }
+  Object.assign(row, patch)
+  if (table === 'content_account') {
+    row.updated_at = new Date().toISOString()
+    row.status = accountStatus(row, before)
+  }
+  return row
+}
+
+/** The views: the newest snapshot per post, and clicks per link (bots left out). */
+export function contentView(db, table) {
+  if (table === 'content_post_numbers' && db.content_metric) {
+    const newest = {}
+    for (const m of db.content_metric) if (!newest[m.post_id] || m.captured_at > newest[m.post_id].captured_at) newest[m.post_id] = m
+    return Object.values(newest)
+  }
+  if (table === 'content_link_stats' && db.content_link) {
+    return db.content_link.map((l) => {
+      const real = db.content_link_click.filter((c) => c.slug === l.slug && !c.bot)
+      return { slug: l.slug, item_id: l.item_id, platform: l.platform, clicks: real.length, last_click_at: real.map((c) => c.at).sort().at(-1) ?? null }
+    })
+  }
+  return null
+}
+
+/* Before the distribution migration content_item has no style column, and
+   PostgREST refuses a select that names it, which is how the Content tab
+   tells the migration is missing. */
+export function contentReadRefusal(db, table, url) {
+  if (table !== 'content_item' || db.content_style) return null
+  const cols = new URL(url).searchParams.get('select') || ''
+  if (!/\bstyle\b|posts_made_at/.test(cols)) return null
+  return { status: 400, body: { code: '42703', message: 'column content_item.style does not exist', details: null, hint: null } }
+}
+
+/** The database as it is with the engine's migrations but not the distribution one. */
+export function withoutDistribution(db) {
+  const later = new Set(['ci-9', 'ci-10', 'ci-11', 'ci-12'])
+  for (const t of ['content_style', 'content_account', 'content_post', 'content_metric', 'content_link', 'content_link_click']) delete db[t]
+  db.content_item = db.content_item.filter((i) => !later.has(i.id)).map(({ style, posts_made_at, ...i }) => i)
+  db.content_version = db.content_version.filter((v) => !later.has(v.item_id))
+  db.content_setting = db.content_setting.filter((x) => !['experiment', 'link_target'].includes(x.key))
+    .map((x) => (x.key === 'platforms' ? { ...x, value: ['linkedin', 'linkedin_page', 'instagram', 'tiktok', 'youtube'] } : x))
+  return db
+}
+
+/* The stand-in's Vault: a token handed over goes here, never into a table
+   the page can read, so a test can check both. */
+const VAULTS = new WeakMap()
+export const vaultOf = (db) => { if (!VAULTS.has(db)) VAULTS.set(db, {}); return VAULTS.get(db) }
 
 /* PostgREST shapes a raised exception like this; supabase-js surfaces code and message. */
 const refuse = (message, code = '23514') => ({ status: 400, body: { code, message, details: null, hint: null } })
@@ -196,6 +368,11 @@ function move(db, item, to, detail, log) {
   if (!canMove(item.state, to)) return `A piece cannot go from ${item.state} to ${to}.`
   db.content_audit.push({ id: seq++, item_id: item.id, brand_id: item.brand_id, actor: 'person:u-team', action: 'move', from_state: item.state, to_state: to, detail, at: new Date().toISOString() })
   log?.push(`CONTENT ${item.code} ${item.state} -> ${to}`)
+  if (item.state === 'scheduled' && ['approved', 'archived'].includes(to) && db.content_post) {
+    db.content_post = db.content_post.filter((p) => !(p.item_id === item.id && ['queued', 'by_hand', 'failed'].includes(p.status)))
+    item.posts_made_at = null
+  }
+  item.failed_step = to === 'failed' ? item.state : null
   item.state = to
   item.state_changed_at = new Date().toISOString()
   return null
@@ -203,6 +380,23 @@ function move(db, item, to, detail, log) {
 const queue = (db, item, kind, note = null) => {
   db.content_task = db.content_task.filter((t) => !(t.item_id === item.id && t.status === 'queued'))
   db.content_task.push({ id: `ct-${seq++}`, item_id: item.id, kind, status: 'queued', note, requested_by: 'u-team', attempts: 0, run_after: new Date().toISOString(), claimed_at: null, finished_at: null, error: null, created_at: new Date().toISOString() })
+}
+const METRIC_KEYS = ['impressions', 'reach', 'reactions', 'comments', 'shares', 'saves', 'clicks', 'video_views', 'watch_seconds', 'followers', 'profile_visits']
+/* An account the engine can send through: Buffer with a channel, or direct with a token that still works. */
+const sendingAccount = (db, post) => db.content_account.find((a) => a.brand_id === post.brand_id && a.platform === post.platform && a.active
+  && ((a.route === 'buffer' && a.external_id) || (a.route === 'direct' && ['connected', 'failing'].includes(a.status)))) ?? null
+const requeue = (post, account, now) => Object.assign(post, {
+  account_id: account?.id ?? null, route: account?.route ?? 'by_hand', status: account ? 'queued' : 'by_hand',
+  external_id: null, claimed_at: null, attempts: 0, run_after: now, error: null, updated_at: now,
+})
+/* content_link_for: one link per piece and platform, to our own site. */
+function linkFor(db, item, platform) {
+  const had = db.content_link.find((l) => l.item_id === item.id && l.platform === platform)
+  if (had) return had.slug
+  const slug = Array.from({ length: 8 }, () => '0123456789abcdef'[Math.floor(Math.random() * 16)]).join('')
+  const target = db.content_setting.find((x) => x.key === 'link_target')?.value || 'https://nabl.agency/'
+  db.content_link.push({ slug, item_id: item.id, brand_id: item.brand_id, platform, target, created_at: new Date().toISOString() })
+  return slug
 }
 const decide = (db, item, decision, note = null, version_ids = []) => db.content_approval.push({ id: `ca-${seq++}`, item_id: item.id, decision, note, version_ids, decided_by: 'u-team', decided_at: new Date().toISOString() })
 
@@ -225,6 +419,73 @@ export function contentRpc(db, name, body, { signedIn = true, log } = {}) {
     move(db, it, 'quality_check', 'edited by a person', log)
     queue(db, it, 'check', 'edited by a person')
     return ok(fresh)
+  }
+
+  const now = new Date().toISOString()
+
+  if (name === 'content_link_for') {
+    if (!item || !item.platforms.includes(body.p_platform)) return refuse('No such piece for that platform.', 'P0002')
+    return ok(linkFor(db, item, body.p_platform))
+  }
+
+  if (name === 'content_post_retry') {
+    const post = db.content_post.find((p) => p.id === body.p_post)
+    if (!post) return refuse('No such post.', 'P0002')
+    if (!['failed', 'by_hand'].includes(post.status)) return refuse('Only a failed post, or one left to a person, is sent again.')
+    const it = db.content_item.find((i) => i.id === post.item_id)
+    if (!['scheduled', 'published', 'analytics'].includes(it.state)) return refuse('Schedule the piece again instead.')
+    if (needsMedia(post.platform, it.format)) return refuse('This one needs its slides or video as files, which are not made yet: post it yourself.')
+    const account = sendingAccount(db, post)
+    if (post.status === 'by_hand' && !account) return refuse('Connect an account for this platform first, or post it yourself.')
+    requeue(post, account, now)
+    log?.push(`CONTENT post ${it.code} ${post.platform} -> ${post.status}`)
+    return ok(post)
+  }
+
+  if (name === 'content_record_metrics') {
+    const n = body.p_numbers
+    if (!n || typeof n !== 'object' || Array.isArray(n)) return refuse('Numbers come as an object.')
+    let given = 0
+    for (const [k, v] of Object.entries(n)) {
+      if (!METRIC_KEYS.includes(k)) return refuse(`Not a number we keep: ${k}.`)
+      if (v === null) continue
+      if (typeof v !== 'number' || v < 0 || v > 1e9 || !Number.isInteger(v)) return refuse(`${k} must be a whole number, 0 or more.`)
+      given++
+    }
+    if (!given) return refuse('Give at least one number.')
+    const post = db.content_post.find((p) => p.id === body.p_post)
+    if (!post || post.status !== 'published') return refuse('Only a published post has numbers.')
+    // A number left out keeps its last value: the counts only grow, and the
+    // newest snapshot is the one that counts.
+    const last = contentView(db, 'content_post_numbers').find((m) => m.post_id === post.id)
+    const row = { id: seq++, post_id: post.id, captured_at: now, source: 'by_hand', entered_by: 'u-team',
+      ...Object.fromEntries(METRIC_KEYS.map((k) => [k, n[k] ?? last?.[k] ?? null])) }
+    db.content_metric.push(row)
+    post.metrics_at = now
+    const it = db.content_item.find((i) => i.id === post.item_id)
+    if (it.state === 'published') move(db, it, 'analytics', 'numbers recorded', log)
+    log?.push(`CONTENT numbers ${it.code} ${post.platform}`)
+    return ok(row.id)
+  }
+
+  if (name === 'content_account_set_token' || name === 'content_account_forget_token') {
+    const account = db.content_account.find((a) => a.id === body.p_account)
+    if (!account) return refuse('No such account.', 'P0002')
+    if (name === 'content_account_forget_token') {
+      if (vaultOf(db)[account.id]) vaultOf(db)[account.id] = 'forgotten'
+      Object.assign(account, { status: 'not_connected', token_set_at: null, token_expires_at: null, last_error: null, updated_at: now })
+      log?.push(`VAULT forgot ${account.platform}`)
+      return ok(account)
+    }
+    if (account.route !== 'direct') return refuse('Only an account posted to directly needs a token here.')
+    const token = String(body.p_token ?? '')
+    if (token.trim().length < 8 || token.length > 4000 || /\s/.test(token.trim())) return refuse('That does not look like a token.')
+    if (body.p_expires_at && Date.parse(body.p_expires_at) <= Date.now()) return refuse('That token has already expired.')
+    vaultOf(db)[account.id] = token.trim()
+    Object.assign(account, { token_secret: account.token_secret ?? `vault-${account.id}`, token_set_at: now, token_expires_at: body.p_expires_at ?? null,
+      status: 'connected', last_error: null, updated_at: now })
+    log?.push(`VAULT saved ${account.platform}`)
+    return ok(account)
   }
 
   if (!item) return refuse('No such piece.', 'P0002')
@@ -263,11 +524,39 @@ export function contentRpc(db, name, body, { signedIn = true, log } = {}) {
       if (r.status === 200) Object.assign(item, { published_url: body.p_url, published_at: new Date().toISOString() })
       return r
     }
+    case 'content_record_post': {
+      if (!/^https:\/\/\S{3,}$/.test(String(body.p_url || '')) || String(body.p_url).length > 2000) return refuse('Give the link to the published post.')
+      if (!['approved', 'scheduled', 'published', 'analytics'].includes(item.state)) return refuse('Only an approved piece can be published.')
+      if (!item.platforms.includes(body.p_platform)) return refuse(`This piece was not made for ${body.p_platform}.`)
+      const slug = linkFor(db, item, body.p_platform)
+      let post = db.content_post.find((p) => p.item_id === item.id && p.platform === body.p_platform)
+      if (post) Object.assign(post, { status: 'published', url: body.p_url, published_at: now, error: null, updated_at: now })
+      else {
+        post = { id: `cpo-${seq++}`, item_id: item.id, brand_id: item.brand_id, platform: body.p_platform, account_id: null, route: 'by_hand', status: 'published',
+          external_id: null, url: body.p_url, link_slug: slug, attempts: 0, run_after: now, claimed_at: null, error: null, published_at: now, metrics_at: null,
+          created_by: 'u-team', created_at: now, updated_at: now }
+        db.content_post.push(post)
+      }
+      if (['approved', 'scheduled'].includes(item.state)) {
+        item.published_url ??= body.p_url
+        item.published_at ??= now
+        move(db, item, 'published', `posted by hand to ${body.p_platform}`, log)
+      }
+      return ok(post)
+    }
     case 'content_archive': return moved('archived', 'archived')
     case 'content_restore': return moved('idea', 'brought back as an idea')
     case 'content_retry': {
       if (item.state !== 'failed') return refuse('Only a stopped piece can be tried again.')
       const step = item.failed_step || 'research'
+      if (step === 'scheduled') {
+        // A piece whose posts all failed goes back on the schedule; each failed
+        // post goes again, by the engine if its account is connected, else to a person.
+        const r = moved('scheduled', 'posting tried again')
+        if (r.status !== 200) return r
+        for (const post of db.content_post.filter((p) => p.item_id === item.id && p.status === 'failed')) requeue(post, sendingAccount(db, post), now)
+        return r
+      }
       const r = moved(step, 'tried again')
       if (r.status === 200) queue(db, item, step === 'generation' ? 'adapt' : step)
       return r
@@ -293,8 +582,26 @@ export function contentEngine(db, body, log) {
     })
     return { status: 200, body: { created, dropped: 1 } }
   }
+  if (body.action === 'plan_tests') {
+    // The planner's cells: styles still in the test, on platforms they fit, untried first.
+    const tried = new Set(db.content_item.filter((i) => i.style).map((i) => i.style))
+    const styles = db.content_style.filter((x) => x.active && !tried.has(x.id))
+    const n = Math.min(styles.length, Number(body.count) || 4)
+    const created = styles.slice(0, n).map((x, k) => {
+      const format = x.formats.includes('post') ? 'post' : x.formats[0]
+      const row = contentInsertDefaults('content_item', {
+        id: `ci-plan-${seq++}`, brand_id: BRAND, title: `${STYLE_BY_ID[x.id].label}: ${['the report nobody reads', 'the Monday inbox', 'the CRM field nobody fills in', 'the hand-off after a call'][k % 4]}`,
+        format, platforms: format === 'script' ? ['tiktok', 'youtube'] : ['linkedin', 'threads', 'bluesky'], style: x.id, pillar_id: P.A, origin: 'agent',
+        why: `${STYLE_BY_ID[x.id].label} is untried: the test needs its first posts.`, suggested_for: nextCadenceDay(2 + k), created_at: new Date().toISOString(),
+      })
+      db.content_item.unshift(row)
+      return { id: row.id, title: row.title, style: x.id }
+    })
+    return { status: 200, body: { created, slots: created.map((c) => ({ style: c.style, phase: 'explore' })), phase: 'explore', dropped: 0 } }
+  }
   if (body.action === 'status') {
     return { status: 200, body: {
+      posting: { buffer_key: false },
       models: [
         { role: 'draft', provider: 'gemini', model: 'model-flash', key_secret: 'GEMINI_API_KEY', priority: 1, billed: false, active: true, key_set: true, key_note: null, budget: { left: 7 } },
         { role: 'draft', provider: 'groq', model: 'model-open', key_secret: 'GROQ_API_KEY', priority: 2, billed: false, active: true, key_set: false, key_note: 'GROQ_API_KEY is not set', budget: { left: 0, reason: 'not in the content registry' } },

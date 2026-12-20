@@ -46,7 +46,8 @@ export const STEP_FOR = {
 export const TASK_KINDS = ['research', 'brief', 'draft', 'adapt', 'check', 'critique', 'revise']
 
 /* What may follow what. `failed` can go back to any working state: "Try
-   again" resumes at the step that stopped. */
+   again" resumes at the step that stopped. A piece whose posts all failed
+   goes back on the schedule instead, its approved words unchanged. */
 export const MOVES = {
   idea: ['research', 'rejected', 'archived'],
   research: ['brief', 'failed', 'archived'],
@@ -59,7 +60,7 @@ export const MOVES = {
   scheduled: ['approved', 'published', 'failed', 'archived'],
   published: ['analytics', 'archived'],
   analytics: ['archived'],
-  failed: ['research', 'brief', 'draft', 'generation', 'quality_check', 'archived'],
+  failed: ['research', 'brief', 'draft', 'generation', 'quality_check', 'scheduled', 'archived'],
   rejected: ['idea', 'archived'],
   archived: ['idea'],
 }

@@ -43,7 +43,7 @@ export function engagement(m = {}) {
 
 export const VERDICTS = {
   untried: { label: 'Untried', help: 'Nothing published in it yet.' },
-  too_early: { label: 'Too early', help: `Fewer than ${PER_CELL} posts old enough to judge.` },
+  too_early: { label: 'Too early', help: 'Not yet as many posts old enough to judge as the test asks for.' },
   double_down: { label: 'Double down', help: 'Well above this platform\'s average: make more.' },
   promising: { label: 'Promising', help: 'Above average so far.' },
   average: { label: 'Average', help: 'About this platform\'s average.' },
@@ -51,12 +51,15 @@ export const VERDICTS = {
   drop: { label: 'Drop', help: 'Well below average after a fair run: stop making it here.' },
 }
 
-export function verdictFor({ posts = 0, n = 0, shrunk = null }) {
+/* perCell is the test's own setting (content_setting 'experiment'), so a
+   cell is judged after the number of posts the team asked for, the same
+   number the planner fills it to. */
+export function verdictFor({ posts = 0, n = 0, shrunk = null }, perCell = PER_CELL) {
   if (!posts) return 'untried'
-  if (n < PER_CELL || shrunk == null) return 'too_early'
+  if (n < perCell || shrunk == null) return 'too_early'
   if (shrunk >= 1.3) return 'double_down'
   if (shrunk >= 1.1) return 'promising'
-  if (shrunk <= 0.6 && n >= PER_CELL + 2) return 'drop'
+  if (shrunk <= 0.6 && n >= perCell + 2) return 'drop'
   if (shrunk <= 0.85) return 'weak'
   return 'average'
 }
@@ -79,7 +82,7 @@ export function keyOf(item, lens = 'style') {
  * clicks:    { [post_id]: clicks on our own tracked link }
  * enquiries: { [post_id]: enquiries that arrived through its link }
  */
-export function compare({ posts = [], items = {}, metrics = {}, clicks = {}, enquiries = {}, lens = 'style', now = Date.now() }) {
+export function compare({ posts = [], items = {}, metrics = {}, clicks = {}, enquiries = {}, lens = 'style', now = Date.now(), perCell = PER_CELL }) {
   const byPlatform = {}
   for (const post of posts) {
     if (post.status !== 'published') continue
@@ -118,7 +121,7 @@ export function compare({ posts = [], items = {}, metrics = {}, clicks = {}, enq
       c.mean = c.n ? c.total / c.n : null
       c.index = c.n && average ? c.mean / average : null
       c.shrunk = c.index == null ? null : (c.n * c.index + SHRINK) / (c.n + SHRINK)
-      c.verdict = verdictFor(c)
+      c.verdict = verdictFor(c, perCell)
       delete c.total
     }
     platforms[platform] = {
@@ -144,7 +147,7 @@ export function compare({ posts = [], items = {}, metrics = {}, clicks = {}, enq
   }
   for (const o of Object.values(overall)) {
     o.shrunk = o.n ? o.weighted / o.n : null
-    o.verdict = verdictFor(o)
+    o.verdict = verdictFor(o, perCell)
     delete o.weighted
   }
   return { lens, platforms, overall, weights: WEIGHTS }

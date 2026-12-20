@@ -32,13 +32,17 @@ export const LINK_BASE = 'https://nabl.agency/go/'
 
 export const ROUTES = { direct: 'Straight to the network', buffer: 'Through Buffer', by_hand: 'By hand' }
 export const DIRECT_PLATFORMS = ['linkedin', 'linkedin_page', 'facebook', 'threads', 'bluesky']
-export const routesFor = (platform) => ['by_hand', 'buffer', ...(DIRECT_PLATFORMS.includes(platform) ? ['direct'] : [])]
-
 /* Until slides and videos are made as files (phases 2 and 3), a carousel
    or a video goes out by hand, as does anything for a network that only
    takes media. The database applies the same rule (content_due_posts). */
 export const MEDIA_FORMATS = ['carousel', 'script']
 export const MEDIA_PLATFORMS = ['instagram', 'tiktok', 'youtube']
+
+/* How each platform can be posted: by hand always; through Buffer or
+   directly where that can post what we make today. */
+export const routesFor = (platform) => (MEDIA_PLATFORMS.includes(platform)
+  ? ['by_hand']
+  : ['by_hand', 'buffer', ...(DIRECT_PLATFORMS.includes(platform) ? ['direct'] : [])])
 export const needsMedia = (platform, format) => MEDIA_FORMATS.includes(format) || MEDIA_PLATFORMS.includes(platform)
 
 /* What the Accounts page says about each platform. */

@@ -95,6 +95,13 @@ ok('nothing published is Untried', verdictFor({ posts: 0 }) === 'untried')
 ok(`under ${PER_CELL} judged posts is Too early, whatever the numbers`, verdictFor({ posts: 2, n: 2, shrunk: 3 }) === 'too_early')
 ok('well above average is Double down', verdictFor({ posts: 3, n: 3, shrunk: 1.3 }) === 'double_down')
 ok('Drop needs a longer run than a verdict does', verdictFor({ posts: 3, n: 3, shrunk: 0.5 }) === 'weak' && verdictFor({ posts: 5, n: 5, shrunk: 0.5 }) === 'drop')
+ok('the test\'s own posts per cell decides when a cell is judged', verdictFor({ posts: 4, n: 4, shrunk: 1.3 }, 5) === 'too_early' && verdictFor({ posts: 5, n: 5, shrunk: 1.3 }, 5) === 'double_down'
+  && verdictFor({ posts: 2, n: 2, shrunk: 1.3 }, 2) === 'double_down')
+ok('and a longer test needs a longer run to drop', verdictFor({ posts: 5, n: 5, shrunk: 0.5 }, 5) === 'weak' && verdictFor({ posts: 7, n: 7, shrunk: 0.5 }, 5) === 'drop')
+{
+  const judged = compare({ posts, items, metrics, now: NOW, perCell: 99 })
+  ok('compare passes the setting on to every cell', Object.values(judged.platforms).every((pl) => Object.values(pl.cells).every((c) => ['untried', 'too_early'].includes(c.verdict))))
+}
 ok('lenses: style, format, hook and method', keyOf(items.i1, 'style') === 'how_to' && keyOf(items.i1, 'format') === 'post' && keyOf(items.i1, 'hook') === 'question' && keyOf(items.i1, 'method') === 'pas')
 {
   const byHook = compare({ posts, items, metrics, lens: 'hook', now: NOW })
