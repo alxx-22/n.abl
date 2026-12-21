@@ -2140,6 +2140,52 @@ async function run() {
     await p3.close()
   }
 
+  /* ---------------- SITE EVENTS ----------------
+     What the site measures, as a visitor's browser sends it. Each name
+     and section has to be on the database's list as well, which
+     scripts/check-site-events.mjs checks; here: the depth event names the
+     section a visit really got to, a section ten screens tall and one
+     that arrives after the page included, and the /services button
+     names itself. */
+  {
+    results.push('\nSITE EVENTS')
+    const visit = async (path, { at = null, articles = false, click = null } = {}) => {
+      const page = await browser.newPage({ viewport: { width: 1280, height: 900 } })
+      const sent = []
+      await page.route('**/rest/v1/site_events', (route) => {
+        try { sent.push(JSON.parse(route.request().postData() || '{}')) } catch { /* not an event */ }
+        return route.fulfill({ status: 201, body: '' })
+      })
+      await page.route('**/rest/v1/content_article?*', (route) => route.fulfill({ status: 200, contentType: 'application/json',
+        body: JSON.stringify(articles ? [{ slug: 'a-test', title: 'A test article', standfirst: 'Why it matters.', published_at: '2026-12-20T10:00:00Z' }] : []) }))
+      await page.goto(`${BASE}${path}`, { waitUntil: 'networkidle' })
+      await page.waitForTimeout(1200)
+      if (click) { await page.locator(click).first().click(); await page.waitForTimeout(400) }
+      if (at) {
+        await page.evaluate((y) => window.scrollTo({ top: y, behavior: 'instant' }), await page.evaluate(at))
+        await page.waitForTimeout(1500)
+      }
+      // The visitor leaves: the tab is hidden, which is when depth is sent.
+      await page.evaluate(() => { Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true }); document.dispatchEvent(new Event('visibilitychange')) })
+      await page.waitForTimeout(500)
+      await page.close()
+      return sent.map((e) => e.name + (e.section ? `:${e.section}` : ''))
+    }
+    const into = (id, screens) => `(() => { const el = document.getElementById(${JSON.stringify(id)}); return el ? Math.round(el.getBoundingClientRect().top + scrollY + ${screens} * innerHeight) : 0 })()`
+    const hero = await visit('/')
+    check('a visit that stays on the hero says so', hero.join() === 'section_reach:hero', hero.join())
+    const glimpse = await visit('/', { at: into('what-we-do', -0.75) })
+    check('one that only glimpses the products counts for more than the hero', glimpse.join() === 'section_reach:see-it-work', glimpse.join())
+    const deep = await visit('/', { at: into('what-we-do', 3) })
+    check('and one deep in them counts as reaching them, though the section is ten screens tall', deep.join() === 'section_reach:what-we-do', deep.join())
+    const late = await visit('/', { articles: true, at: `(() => { const el = document.getElementById('insights'); if (!el) return 0; const r = el.getBoundingClientRect(); return Math.round(r.top + scrollY - (innerHeight - r.height) / 2) })()` })
+    check('the latest articles count, though they arrive after the page', late.join() === 'section_reach:insights', late.join())
+    const bottom = await visit('/', { at: '(() => document.documentElement.scrollHeight)()' })
+    check('a visit to the bottom reaches the contact section', bottom.join() === 'section_reach:contact', bottom.join())
+    const services = await visit('/services', { click: 'main .btn--primary' })
+    check('the /services button names itself, then the form opening', services.join() === 'cta_services,form_open', services.join())
+  }
+
   /* ---------------- SITE ASSISTANT ----------------
      Answers from one bundled file and can reach nothing else. What is tested
      here is the part that could go wrong in public: that it hands the visitor

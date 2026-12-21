@@ -1,4 +1,5 @@
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from './supabaseConfig.js'
+import { ORDER, STEPS, reached } from './depth.js'
 
 /* ============================================================
    FIRST-PARTY, COOKIELESS CONVERSION EVENTS
@@ -96,11 +97,8 @@ export function track(name, section = null) {
    a dozen writes for one visit and would answer the same question.
 
    Depth is by document order rather than by scroll position, so it
-   stays correct if the section order changes again. */
-const ORDER = [
-  'hero', 'see-it-work', 'what-we-do', 'about', 'how-we-work',
-  'cases', 'pricing', 'other-services', 'contact',
-]
+   stays correct if the section order changes again. Which sections, in
+   what order, and when one counts as reached are in depth.js. */
 
 export function observeDepth() {
   if (typeof window === 'undefined' || optedOut()) return () => {}
@@ -112,17 +110,28 @@ export function observeDepth() {
     (entries) => {
       entries.forEach((e) => {
         if (!e.isIntersecting) return
+        const screen = e.rootBounds?.height || window.innerHeight
+        if (!reached(e.intersectionRatio, e.intersectionRect.height, screen)) return
         const i = ORDER.indexOf(e.target.id)
         if (i > deepest) deepest = i
       })
     },
-    { threshold: 0.4 }
+    { threshold: STEPS }
   )
 
-  ORDER.forEach((id) => {
+  const watched = new WeakSet()
+  const watch = () => ORDER.forEach((id) => {
     const el = document.getElementById(id)
-    if (el) io.observe(el)
+    if (el && !watched.has(el)) { watched.add(el); io.observe(el) }
   })
+  watch()
+  /* The latest articles arrive after the page has loaded, as a new
+     section in <main>, so main's own children are watched for it. Only
+     its children: the animations deeper down change the page all the
+     time, and none of them is a section. */
+  const main = document.querySelector('main')
+  const mo = main && typeof MutationObserver !== 'undefined' ? new MutationObserver(watch) : null
+  if (mo) mo.observe(main, { childList: true })
 
   const flush = () => {
     if (sent) return
@@ -139,6 +148,7 @@ export function observeDepth() {
 
   return () => {
     io.disconnect()
+    if (mo) mo.disconnect()
     document.removeEventListener('visibilitychange', onHide)
     window.removeEventListener('pagehide', flush)
   }

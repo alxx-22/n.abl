@@ -3,6 +3,56 @@
 What has changed on the public site, newest first. Commit hashes are from this
 repository, so any entry can be read in full with `git show <hash>`.
 
+## 2026-12-21 · The site's measurements are recorded again
+
+On `claude/dreamy-goldberg-8adcbv`, not live yet: the code goes live with the
+merge into `main`, and the database half with the migration
+`202612210900_site_events_names.sql`. Apply the migration first or at the same
+time.
+
+- **What was lost:** `site_events` takes a closed list of names and sections,
+  and three things the site sends were not on it. The database refused them
+  without a sound, as it is meant to, so nobody noticed:
+  - the /services booking button (`cta_services`): its bookings showed only as
+    a form opening;
+  - a visit whose deepest section was `see-it-work` or `other-services`:
+    nothing at all was recorded. The live table has no row for either since
+    29 September.
+- **What was never possible:** "What we build" (`what-we-do`) is about ten
+  screens tall, so 40% of it is never on screen at once and it could not count
+  as reached. It has not been recorded since 24 November. A section now counts
+  once 40% of it is on screen or it fills 40% of the screen
+  (`src/lib/depth.js`).
+- **The latest articles** (`insights`) are in the depth list, between
+  other-services and contact. They arrive after the page has loaded, so the
+  tracker watches for the section appearing.
+- **So it cannot drift again:** `npm run test:events` (`scripts/check-site-events.mjs`)
+  reads every event name and section from the site's code and tries each one
+  as a visitor against the migrations, in a throwaway database. It fails if
+  the code sends one the database would refuse, or lists a section the page no
+  longer has. The walkthrough (`test:ui`, SITE EVENTS) checks what a browser
+  really sends.
+- Nothing new is collected: the same kinds of event, with no identifier.
+
+## 2026-12-20 · Articles
+
+On `claude/dreamy-goldberg-8adcbv`, not live yet: live with the merge into
+`main` and the content migrations.
+
+- **`/insights` and `/insights/<address>`** (`pages/Insights.jsx`): the
+  content engine's articles, written by the engine and approved by a person.
+  The Worker puts each article into the page before it is sent, with its own
+  title, description, link card and search data, so a link preview or a search
+  engine reads it without running the site. An address that is not an article
+  is a 404, kept out of search; `/insights/sitemap.xml` lists them all, and
+  `robots.txt` names it.
+- **The home page** shows the latest three between the other services and the
+  contact band (`sections/LatestArticles.jsx`), and nothing until there is one.
+  The footer links to them.
+- **Privacy policy:** a paragraph on reading the articles. A read is counted
+  by day, with nothing about the reader, and not at all for a browser that asks
+  not to be tracked.
+
 ## 2026-12-07 · Who builds it: plainer proof
 
 - **Proof cards (`sections/About.jsx`):** "$11.8m new revenue, driven by an
