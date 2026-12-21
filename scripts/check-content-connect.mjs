@@ -24,9 +24,10 @@
 import { handle, safeReturn, DEFAULT_RETURN, CONNECT_ERRORS } from '../supabase/functions/content-connect/handler.mjs'
 import {
   PROVIDERS, PROVIDER_IDS, ENV_NAMES, providerFor, configured, authorizeUrl, readJson, tidy,
-  makeRecord, parseRecord, reconnectBy, dueForRefresh, DEFAULT_GRAPH,
+  makeRecord, parseRecord, reconnectBy, dueForRefresh, refresh, linkedinVersion, DEFAULT_GRAPH,
 } from '../supabase/functions/content-connect/oauth.mjs'
 import { tokenFrom } from '../supabase/functions/content-engine/posting.mjs'
+import { publish, linkedinVersion as postingVersion } from '../supabase/functions/content-engine/publish.mjs'
 import { PLATFORM_IDS } from '../supabase/functions/content-engine/platforms.mjs'
 
 let pass = 0, fail = 0
@@ -40,11 +41,12 @@ const DAY = 86_400_000
 const REDIRECT = 'https://rrkcoqopcqtowbyismcq.supabase.co/functions/v1/content-connect/callback'
 const ALEX = '11111111-1111-4111-8111-111111111111'
 const ACCOUNT = { linkedin: 'aaaaaaaa-0000-4000-8000-000000000001', instagram: 'aaaaaaaa-0000-4000-8000-000000000002', facebook: 'aaaaaaaa-0000-4000-8000-000000000003',
-  threads: 'aaaaaaaa-0000-4000-8000-000000000004', tiktok: 'aaaaaaaa-0000-4000-8000-000000000005', youtube: 'aaaaaaaa-0000-4000-8000-000000000006', bluesky: 'aaaaaaaa-0000-4000-8000-000000000007' }
+  threads: 'aaaaaaaa-0000-4000-8000-000000000004', tiktok: 'aaaaaaaa-0000-4000-8000-000000000005', youtube: 'aaaaaaaa-0000-4000-8000-000000000006', bluesky: 'aaaaaaaa-0000-4000-8000-000000000007',
+  linkedin_page: 'aaaaaaaa-0000-4000-8000-000000000008' }
 
 /* Every secret and token the fake world hands out, to look for afterwards. */
 const SECRET = {
-  LINKEDIN_CLIENT_SECRET: 'li-app-SECRET-1', INSTAGRAM_APP_SECRET: 'ig-app-SECRET-1', META_APP_SECRET: 'fb-app-SECRET-1',
+  LINKEDIN_CLIENT_SECRET: 'li-app-SECRET-1', LINKEDIN_PAGE_CLIENT_SECRET: 'lp-app-SECRET-1', INSTAGRAM_APP_SECRET: 'ig-app-SECRET-1', META_APP_SECRET: 'fb-app-SECRET-1',
   THREADS_APP_SECRET: 'th-app-SECRET-1', TIKTOK_CLIENT_SECRET: 'tt-app-SECRET-1', GOOGLE_CLIENT_SECRET: 'gg-app-SECRET-1',
 }
 const TOKEN = {
@@ -52,10 +54,11 @@ const TOKEN = {
   fbShort: 'fb-SHORT-TOKEN-1', fbLong: 'fb-LONG-USER-TOKEN-1', fbPage: 'fb-PAGE-TOKEN-1', fbOther: 'fb-OTHER-PAGE-TOKEN-1',
   thShort: 'th-SHORT-TOKEN-1', thLong: 'th-LONG-TOKEN-1', ttAccess: 'tt-ACCESS-TOKEN-1', ttRefresh: 'tt-REFRESH-TOKEN-1',
   ttAccess2: 'tt-ACCESS-TOKEN-2', ttRefresh2: 'tt-REFRESH-TOKEN-2', ggAccess: 'gg-ACCESS-TOKEN-1', ggRefresh: 'gg-REFRESH-TOKEN-1',
+  lp: 'lp-ACCESS-TOKEN-1', lpRefresh: 'lp-REFRESH-TOKEN-1', lpNew: 'lp-ACCESS-TOKEN-2',
 }
 const CODE = 'AQT-the-code-the-network-sent-back-123456'
 const ENV = {
-  LINKEDIN_CLIENT_ID: 'li-client', INSTAGRAM_APP_ID: '990001', META_APP_ID: '880001', THREADS_APP_ID: '770001',
+  LINKEDIN_CLIENT_ID: 'li-client', LINKEDIN_PAGE_CLIENT_ID: 'lp-client', INSTAGRAM_APP_ID: '990001', META_APP_ID: '880001', THREADS_APP_ID: '770001',
   TIKTOK_CLIENT_KEY: 'tt-client-key', GOOGLE_CLIENT_ID: 'gg-client.apps.googleusercontent.com', ...SECRET,
 }
 const ALL_SECRETS = [...Object.values(SECRET), ...Object.values(TOKEN), CODE]
@@ -85,9 +88,30 @@ const query = (call) => Object.fromEntries(new URL(call.url).searchParams)
 
 /* Each network, answering as its documentation shows. */
 const WORLD = [
-  ['https://www.linkedin.com/oauth/v2/accessToken', (c) => (form(c).code === CODE && form(c).client_secret === SECRET.LINKEDIN_CLIENT_SECRET && form(c).redirect_uri === REDIRECT
-    ? { body: { access_token: TOKEN.li, expires_in: 5184000, scope: 'openid,profile,w_member_social', token_type: 'Bearer' } }
-    : { status: 400, body: { error: 'invalid_request', error_description: 'Unable to retrieve access token: appid/redirect uri/code verifier does not match authorization code.' } })],
+  ['https://www.linkedin.com/oauth/v2/accessToken', (c) => {
+    const f = form(c)
+    // The page's own app, with its own id and secret.
+    if (f.client_id === ENV.LINKEDIN_PAGE_CLIENT_ID) {
+      if (f.client_secret !== SECRET.LINKEDIN_PAGE_CLIENT_SECRET) return { status: 401, body: { error: 'invalid_client', error_description: 'Client authentication failed' } }
+      if (f.grant_type === 'authorization_code' && f.code === CODE && f.redirect_uri === REDIRECT) return LI_PAGE_SWAP
+      if (f.grant_type === 'refresh_token' && f.refresh_token === TOKEN.lpRefresh) {
+        return { body: { access_token: TOKEN.lpNew, expires_in: 5184000, refresh_token: TOKEN.lpRefresh, refresh_token_expires_in: 26000000, scope: 'r_organization_social,w_organization_social,rw_organization_admin' } }
+      }
+      return { status: 400, body: { error: 'invalid_grant', error_description: 'The provided authorization grant or refresh token is invalid, expired or revoked.' } }
+    }
+    return f.code === CODE && f.client_secret === SECRET.LINKEDIN_CLIENT_SECRET && f.redirect_uri === REDIRECT
+      ? { body: { access_token: TOKEN.li, expires_in: 5184000, scope: 'openid,profile,w_member_social', token_type: 'Bearer' } }
+      : { status: 400, body: { error: 'invalid_request', error_description: 'Unable to retrieve access token: appid/redirect uri/code verifier does not match authorization code.' } }
+  }],
+  // The versioned API, which wants a month and Rest.li 2.0 on every call.
+  ['https://api.linkedin.com/rest/organizationAcls', (c) => (c.headers.authorization === `Bearer ${TOKEN.lp}` && /^\d{6}$/.test(c.headers['linkedin-version'] ?? '')
+    && c.headers['x-restli-protocol-version'] === '2.0.0' && query(c).q === 'roleAssignee'
+    ? LI_ACLS : { status: 403, body: { status: 403, serviceErrorCode: 100, code: 'ACCESS_DENIED', message: 'Not enough permissions to access: organizationAcls.FINDER-roleAssignee.20261001' } })],
+  [/^https:\/\/api\.linkedin\.com\/rest\/organizations\/\d+$/, (c) => {
+    const org = LI_ORGS[c.url.split('/').pop()]
+    return c.headers.authorization === `Bearer ${TOKEN.lp}` && org && c.headers['x-restli-protocol-version'] === '2.0.0'
+      ? { body: org } : { status: 403, body: { status: 403, serviceErrorCode: 100, code: 'ACCESS_DENIED', message: 'Not enough permissions to access: organizations.GET.20261001' } }
+  }],
   ['https://api.linkedin.com/v2/userinfo', (c) => (c.headers.authorization === `Bearer ${TOKEN.li}` ? { body: { sub: 'xK9-abc', name: 'Alex Example' } } : { status: 401, body: { message: 'Invalid access token' } })],
 
   ['https://api.instagram.com/oauth/access_token', (c) => (form(c).code === CODE && form(c).grant_type === 'authorization_code'
@@ -142,6 +166,14 @@ const WORLD = [
     ? { body: { items: [{ id: 'UCabc123', snippet: { title: 'Alex', customUrl: '@alexmakes' } }] } } : { status: 401, body: { error: { code: 401, message: 'Request had invalid authentication credentials.' } } })],
 ]
 let FB_PAGES = { body: { data: [{ id: '1050000000001', name: 'n.abl', access_token: TOKEN.fbPage, category: 'Software' }] } }
+const LI_PAGE_SWAP = { body: { access_token: TOKEN.lp, expires_in: 5184000, scope: 'r_organization_social,w_organization_social,rw_organization_admin', token_type: 'Bearer' } }
+/* One of a member's page roles, as organizationAcls lists them. */
+const ROLE = (id, role = 'ADMINISTRATOR', state = 'APPROVED') => ({ role, organization: `urn:li:organization:${id}`, roleAssignee: 'urn:li:person:xK9-abc', state })
+// Alex is the n.abl page's super admin, and only an analyst of another.
+const LI_ACLS_START = { body: { paging: { count: 100, start: 0, links: [] }, elements: [ROLE('2414183'), ROLE('5550001', 'ANALYST')] } }
+let LI_ACLS = LI_ACLS_START
+// Only a super admin may read a page's details; the n.abl page answers.
+const LI_ORGS = { 2414183: { id: 2414183, localizedName: 'n.abl', vanityName: 'nabl-agency' } }
 let GOOGLE_SWAP = { body: { access_token: TOKEN.ggAccess, expires_in: 3599, refresh_token: TOKEN.ggRefresh, scope: 'https://www.googleapis.com/auth/youtube.upload https://www.googleapis.com/auth/youtube.readonly', token_type: 'Bearer' } }
 let GOOGLE_REFRESH = { body: { access_token: 'gg-ACCESS-TOKEN-2', expires_in: 3599, scope: 'https://www.googleapis.com/auth/youtube.upload', token_type: 'Bearer' } }
 
@@ -207,9 +239,11 @@ async function connect(platform, { world = WORLD, env = ENV, db = fakeDb(), retu
 /* ============================================================ */
 
 section('Which networks have a Connect button')
-ok('one for each network with a sign-in an app like this can use', PROVIDER_IDS.join() === 'linkedin,instagram,facebook,threads,tiktok,youtube')
+ok('one for each network with a sign-in an app like this can use', PROVIDER_IDS.join() === 'linkedin,linkedin_page,instagram,facebook,threads,tiktok,youtube')
 ok('each is a platform the engine knows', PROVIDER_IDS.every((id) => PLATFORM_IDS.includes(PROVIDERS[id].platform)))
-ok('Bluesky, X and the LinkedIn page have none (an app password, Buffer, an approval)', ['bluesky', 'x', 'linkedin_page'].every((p) => providerFor(p) === null))
+ok('Bluesky and X have none (an app password, Buffer)', ['bluesky', 'x'].every((p) => providerFor(p) === null))
+ok('the LinkedIn page has its own, with its own app, apart from the member sign-in', providerFor('linkedin_page') === 'linkedin_page'
+  && PROVIDERS.linkedin_page.id === 'LINKEDIN_PAGE_CLIENT_ID' && PROVIDERS.linkedin_page.secret === 'LINKEDIN_PAGE_CLIENT_SECRET')
 ok('a network is set up only when both its id and its secret are', configured('linkedin', ENV) && !configured('linkedin', { LINKEDIN_CLIENT_ID: 'x' }) && !configured('linkedin', { ...ENV, LINKEDIN_CLIENT_SECRET: '  ' }))
 ok('the function reads only the secrets it names', ENV_NAMES.includes('LINKEDIN_CLIENT_SECRET') && ENV_NAMES.includes('META_LOGIN_CONFIG_ID') && !ENV_NAMES.some((n) => /SERVICE_ROLE|GEMINI|BUFFER/.test(n)))
 
@@ -219,6 +253,9 @@ section('The address of each sign-in')
   const li = u('linkedin')
   ok('LinkedIn: its own page, the member posting scopes, space-separated', li.origin + li.pathname === 'https://www.linkedin.com/oauth/v2/authorization' && li.searchParams.get('scope') === 'openid profile w_member_social'
     && li.searchParams.get('response_type') === 'code' && li.searchParams.get('client_id') === 'li-client' && li.searchParams.get('redirect_uri') === REDIRECT)
+  const lp = u('linkedin_page')
+  ok('LinkedIn page: LinkedIn\'s page, the page app\'s id, the Community Management scopes', lp.origin + lp.pathname === 'https://www.linkedin.com/oauth/v2/authorization'
+    && lp.searchParams.get('client_id') === 'lp-client' && lp.searchParams.get('scope') === 'r_organization_social w_organization_social rw_organization_admin')
   const ig = u('instagram')
   ok('Instagram: Instagram Login, comma-separated business scopes', ig.origin + ig.pathname === 'https://www.instagram.com/oauth/authorize' && ig.searchParams.get('scope') === 'instagram_business_basic,instagram_business_content_publish,instagram_business_manage_insights')
   const fb = u('facebook')
@@ -252,6 +289,7 @@ section('Who may start one')
   const st = await call(deps, { body: { action: 'status' } })
   ok('the team sees which networks are set up and the address to register, never a secret', st.status === 200 && st.json.redirect_uri === REDIRECT && st.json.providers.linkedin.configured === true
     && st.json.providers.linkedin.secrets.join() === 'LINKEDIN_CLIENT_ID,LINKEDIN_CLIENT_SECRET' && !ALL_SECRETS.some((s) => JSON.stringify(st.json).includes(s)))
+  ok('the LinkedIn page names its own app\'s secrets', st.json.providers.linkedin_page?.configured === true && st.json.providers.linkedin_page.secrets.join() === 'LINKEDIN_PAGE_CLIENT_ID,LINKEDIN_PAGE_CLIENT_SECRET')
   ok('outsiders do not', (await call(deps, { body: { action: 'status' }, auth: 'Bearer olly-session' })).status === 403)
   ok('an unknown action is refused', (await call(deps, { body: { action: 'delete_everything' } })).status === 400)
   ok('anything but POST, or the callback, is refused', (await call(deps, { method: 'GET', path: '/content-connect' })).status === 405)
@@ -272,6 +310,66 @@ section('LinkedIn, start to finish')
   const again = await call(r.deps, { method: 'GET', path: '/content-connect/callback', q: new URLSearchParams({ code: CODE, state: r.state }).toString(), auth: null })
   ok('the same state cannot be used twice', landed(again).connect_error === 'expired' && r.db.calls.filter((c) => c[0] === 'store').length === 1)
   ok('a Connect that worked keeps no reason', !r.db.calls.some((c) => c[0] === 'failed'))
+}
+
+section('The n.abl LinkedIn page')
+{
+  const from = ALL_CALLS.length
+  const r = await connect('linkedin_page')
+  const sent = ALL_CALLS.slice(from)
+  const swap = sent.find((c) => c.url.startsWith('https://www.linkedin.com/oauth/v2/accessToken'))
+  ok('connected, through the page\'s own app and never the member app', landed(r.back).connected === 'linkedin_page' && form(swap).client_id === 'lp-client'
+    && form(swap).client_secret === SECRET.LINKEDIN_PAGE_CLIENT_SECRET && !sent.some((c) => JSON.stringify(c).includes(SECRET.LINKEDIN_CLIENT_SECRET)))
+  ok('as the page the person administers, not the one they only analyse', r.stored.externalId === 'urn:li:organization:2414183' && r.stored.handle === 'n.abl' && r.stored.personId === ALEX)
+  const acl = sent.find((c) => c.url.includes('/rest/organizationAcls'))
+  ok('asking LinkedIn\'s versioned API in the month the engine posts with', acl && acl.headers['linkedin-version'] === postingVersion(NOW) && linkedinVersion(NOW) === postingVersion(NOW)
+    && acl.headers['x-restli-protocol-version'] === '2.0.0' && query(acl).state === 'APPROVED')
+  ok('with its token and its 60 days in the record, and a Reconnect due then', r.record.provider === 'linkedin_page' && r.record.access_token === TOKEN.lp
+    && r.stored.expiresAt === new Date(NOW + 5184000e3).toISOString() && !r.record.refresh_token && !dueForRefresh(r.record, NOW + 59 * DAY))
+
+  // What was kept is what the engine posts with, as the page.
+  const out = []
+  const posted = await publish({
+    post: { post_id: 'p1', item_id: 'i1', platform: 'linkedin_page', route: 'direct', format: 'post', title: null, hashtags: [], first_comment: null, structure: null, code: 'c0001', link: null,
+      text: 'Three things we automate first.', external_account: r.stored.externalId },
+    token: tokenFrom(r.stored.secret),
+    deps: {
+      now: () => NOW, signal: () => undefined,
+      fetch: async (url, init) => { out.push({ url: String(url), init }); return { ok: true, status: 201, text: async () => '', headers: { get: (k) => (k.toLowerCase() === 'x-restli-id' ? 'urn:li:share:7000000000000000001' : null) } } },
+    },
+  })
+  ok('and the engine posts as the page with it', posted.ok === true && out[0]?.url === 'https://api.linkedin.com/rest/posts'
+    && JSON.parse(out[0].init.body).author === 'urn:li:organization:2414183' && out[0].init.headers.authorization === `Bearer ${TOKEN.lp}`, JSON.stringify(posted))
+
+  LI_ACLS = { body: { elements: [ROLE('2414183'), ROLE('99887766', 'CONTENT_ADMINISTRATOR')] } }
+  const two = await connect('linkedin_page')
+  ok('managing two pages, it asks which, naming them on the account, and keeps no token', !two.stored && landed(two.back).connect_error === 'failed'
+    && /more than one page: 2414183, 99887766/.test(noteOf(two.db)) && !/2414183/.test(two.back.location))
+  const db = fakeDb()
+  db.accounts.get(ACCOUNT.linkedin_page).external_id = 'urn:li:organization:99887766'
+  const picked = await connect('linkedin_page', { db })
+  ok('with the page\'s id on the account, it takes that one, as its content admin', picked.stored?.externalId === 'urn:li:organization:99887766' && picked.record.access_token === TOKEN.lp)
+  ok('a page whose details LinkedIn keeps to super admins still connects, without a name', landed(picked.back).connected === 'linkedin_page' && picked.stored.handle == null)
+  const db2 = fakeDb()
+  db2.accounts.get(ACCOUNT.linkedin_page).external_id = '12345'
+  const wrong = await connect('linkedin_page', { db: db2 })
+  ok('an id for a page the person cannot post as is refused, saying which they can', !wrong.stored && /cannot post as page 12345\. It can post as: 2414183, 99887766/.test(noteOf(wrong.db)))
+  LI_ACLS = { body: { elements: [ROLE('5550001', 'ANALYST'), ROLE('5550002', 'DIRECT_SPONSORED_CONTENT_POSTER'), ROLE('5550003', 'ADMINISTRATOR', 'REQUESTED')] } }
+  const none = await connect('linkedin_page')
+  ok('an analyst, an ads poster or a role still waiting cannot post the page\'s own updates', !none.stored && /cannot post as any company page/.test(noteOf(none.db)))
+  LI_ACLS = LI_ACLS_START
+  const unapproved = await connect('linkedin_page', { world: [['https://api.linkedin.com/rest/organizationAcls', { status: 403, body: { status: 403, code: 'ACCESS_DENIED', message: 'Not enough permissions to access: organizationAcls.FINDER-roleAssignee.20261001' } }], ...WORLD] })
+  ok('when LinkedIn will not list the pages (the app not approved yet), it keeps LinkedIn\'s words and no token', !unapproved.stored && /^LinkedIn page was not connected\. LinkedIn: Not enough permissions/.test(noteOf(unapproved.db)), noteOf(unapproved.db))
+  const member = await connect('linkedin')
+  ok('the member sign-in is unchanged beside it', member.stored?.externalId === 'urn:li:person:xK9-abc' && member.record.provider === 'linkedin')
+
+  // LinkedIn may hand an approved app a refresh token: then it is used.
+  const rec = (daysAgo) => makeRecord('linkedin_page', { access_token: TOKEN.lp, expires_in: 5184000, refresh_token: TOKEN.lpRefresh, refresh_token_expires_in: 31536000 }, NOW - daysAgo * DAY)
+  ok('with a refresh token, it is refreshed in the token\'s last week, not before', dueForRefresh(rec(55), NOW) && !dueForRefresh(rec(40), NOW) && reconnectBy(rec(55)) === rec(55).refresh_expires_at)
+  const fresh = await refresh(rec(55), { env: ENV, deps: { fetch: net(WORLD).fetch, now: () => NOW } })
+  ok('with the page app\'s id and secret, keeping its refresh token', fresh.ok && fresh.record.access_token === TOKEN.lpNew && fresh.record.refresh_token === TOKEN.lpRefresh && fresh.record.provider === 'linkedin_page', JSON.stringify(fresh))
+  const unset = await refresh(rec(55), { env: { ...ENV, LINKEDIN_PAGE_CLIENT_SECRET: '' }, deps: { fetch: net(WORLD).fetch, now: () => NOW } })
+  ok('and not when the page\'s app is not set up, which says so', !unset.ok && /LinkedIn page is not set up/.test(unset.error))
 }
 
 section('Instagram: the short token is swapped for the 60-day one')
@@ -431,7 +529,7 @@ section('Tokens and codes stay out of sight')
 const sentBack = ALL_OUT.filter((o) => o.location).map((o) => o.location)
 ok(`no address a person is sent to carries a token, a secret or the code (${sentBack.length} redirects)`, sentBack.every((l) => ALL_SECRETS.every((s) => !l.includes(s))))
 ok(`no reply carries one (${ALL_OUT.length} replies)`, ALL_OUT.every((o) => ALL_SECRETS.every((s) => !JSON.stringify(o.json ?? {}).includes(s))))
-const HOME = { LINKEDIN_CLIENT_SECRET: 'linkedin.com', INSTAGRAM_APP_SECRET: 'instagram.com', META_APP_SECRET: 'facebook.com', THREADS_APP_SECRET: 'threads.com', TIKTOK_CLIENT_SECRET: 'tiktokapis.com', GOOGLE_CLIENT_SECRET: 'googleapis.com' }
+const HOME = { LINKEDIN_CLIENT_SECRET: 'linkedin.com', LINKEDIN_PAGE_CLIENT_SECRET: 'linkedin.com', INSTAGRAM_APP_SECRET: 'instagram.com', META_APP_SECRET: 'facebook.com', THREADS_APP_SECRET: 'threads.com', TIKTOK_CLIENT_SECRET: 'tiktokapis.com', GOOGLE_CLIENT_SECRET: 'googleapis.com' }
 ok(`an app's secret goes only to its own network (${ALL_CALLS.length} requests)`, ALL_CALLS.every((c) => Object.entries(SECRET).every(([name, secret]) => !JSON.stringify(c).includes(secret) || new URL(c.url).hostname.endsWith(HOME[name]))))
 ok('every request to a network is HTTPS', ALL_CALLS.every((c) => c.url.startsWith('https://')))
 

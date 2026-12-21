@@ -33,7 +33,7 @@ comment on column public.content_account.connect_note is
 create table if not exists public.content_oauth_state (
   state_hash  text primary key check (state_hash ~ '^[0-9a-f]{64}$'),
   account_id  uuid not null references public.content_account(id) on delete cascade,
-  provider    text not null check (provider in ('linkedin', 'instagram', 'facebook', 'threads', 'tiktok', 'youtube')),
+  provider    text not null check (provider in ('linkedin', 'linkedin_page', 'instagram', 'facebook', 'threads', 'tiktok', 'youtube')),
   person_id   uuid not null references auth.users(id) on delete cascade,
   return_to   text check (length(return_to) <= 300),
   created_at  timestamptz not null default now(),

@@ -306,21 +306,37 @@ export async function planTests({ brandId, count = 4, seed = null }, deps) {
   return { created, slots, phase: slots[0].phase, dropped: out.ideas.length - ideas.length }
 }
 
-/** The scheduled run's planning. A brand whose list of ideas has run low,
-    and that has not been planned for a while, gets the next pieces of its
-    test (planTests): the system thinks of what to make, a person still
-    picks what is made. content_plans_due() decides which brands are due
+/** The scheduled run's planning. A brand with few pieces waiting on the
+    team, and that has not been planned for a while, gets the next pieces of
+    its test (planTests). content_plans_due() decides which brands are due
     (content_setting 'auto_plan'); each is marked as planned before the
     strategist is asked, so a failure never makes the next run ask again
-    straight away. */
+    straight away.
+    With auto_plan.develop on, the planned ideas go straight into the making
+    and come back as drafts waiting for approval: the engine thinks of the
+    piece and writes it, and approving and posting stay a person's (the
+    database refuses the engine those moves). Off, a person picks which
+    ideas are made. */
 export async function planWhereDue(deps, { limit = 1 } = {}) {
   const { db } = deps
   const out = []
+  const develop = (await db.settings())?.auto_plan?.develop === true
   for (const due of ((await db.plansDue()) ?? []).slice(0, limit)) {
     await db.markPlanned(due.brand_id, null)
     try {
       const r = await planTests({ brandId: due.brand_id, count: due.count }, deps)
-      out.push({ brand: due.slug, created: r.created?.length ?? 0, note: r.note ?? null })
+      let developed = 0
+      for (const idea of develop ? r.created ?? [] : []) {
+        // One idea that cannot start does not stop the others.
+        try {
+          await db.move(idea.id, 'research', 'planned and started by the scheduled run', 'agent:plan')
+          await db.queue(idea.id, 'research')
+          developed++
+        } catch (err) {
+          console.error('content-engine: a planned idea did not start', String(err?.message ?? err).slice(0, 200))
+        }
+      }
+      out.push({ brand: due.slug, created: r.created?.length ?? 0, developed, note: r.note ?? null })
     } catch (err) {
       const busy = !!err?.busy
       const message = String(err?.message ?? err).slice(0, 300)

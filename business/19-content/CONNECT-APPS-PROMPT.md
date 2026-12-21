@@ -60,11 +60,31 @@ development mode, add both of Alex's accounts on it.
 5. Alex copies the Client ID into `LINKEDIN_CLIENT_ID` and the Primary
    Client Secret into `LINKEDIN_CLIENT_SECRET`.
 
-LinkedIn's company page can't be connected this way: posting as a page
-needs LinkedIn's approval. It goes through Buffer instead, so don't request
-the Community Management API.
+Don't add the Community Management API to this app: LinkedIn grants it
+only to a new app with no other products, which is the next section.
 
-## 2. Meta: Instagram, Threads and the Facebook page
+## 2. LinkedIn's company page: a second app
+
+Posting as n.abl's page needs LinkedIn's Community Management API, on an
+app of its own. LinkedIn says to "only request Community Management API
+Development tier access with new developer applications that don't have
+access to other API products".
+
+1. Create a second app, named `n.abl page`, tied to n.abl's company page.
+   A page admin verifies it, as before.
+2. On the Products tab, request the Community Management API. This opens
+   LinkedIn's access request (the development tier). It's the one request
+   this prompt makes, so stop there: Alex reads the form, fills it in and
+   submits it themselves. LinkedIn reviews it before the app works.
+3. On the Auth tab, add the same redirect address.
+4. Alex copies this app's Client ID into `LINKEDIN_PAGE_CLIENT_ID` and its
+   Primary Client Secret into `LINKEDIN_PAGE_CLIENT_SECRET`, never into the
+   first app's names.
+
+Until LinkedIn approves it, the page's Connect button says LinkedIn's
+reason, and the page's posts go out by hand.
+
+## 3. Meta: Instagram, Threads and the Facebook page
 
 1. Go to https://developers.facebook.com/apps and create one app, type
    Business if asked.
@@ -99,7 +119,7 @@ the Community Management API.
    permissions: `pages_show_list`, `pages_manage_posts` and
    `pages_read_engagement`. Alex puts its id in as `META_LOGIN_CONFIG_ID`.
 
-## 3. TikTok
+## 4. TikTok
 
 1. Go to https://developers.tiktok.com, then Manage apps, and create an app.
 2. Add Login Kit and the Content Posting API.
@@ -112,7 +132,7 @@ the Community Management API.
 
 Until TikTok audits the app, posts are private. Don't apply for the audit.
 
-## 4. Google: YouTube
+## 5. Google: YouTube
 
 1. Go to https://console.cloud.google.com and make a project called
    `n.abl content`.
@@ -131,12 +151,12 @@ In Testing, a sign-in lasts 7 days, after which the CRM asks for a
 Reconnect. Uploads are private until Google audits the project. Don't
 apply for verification or the audit.
 
-## 5. Nothing to make
+## 6. Nothing to make
 
 - **Bluesky:** Alex makes an app password in Bluesky (Settings, Privacy and
   security, App passwords) and pastes it on the CRM's Accounts page.
-- **X and LinkedIn's company page:** these go through Buffer. Alex puts a
-  personal key from Buffer's settings in as `BUFFER_API_KEY`.
+- **X:** this goes through Buffer. Alex puts a personal key from Buffer's
+  settings in as `BUFFER_API_KEY`.
 
 ## When you're done
 

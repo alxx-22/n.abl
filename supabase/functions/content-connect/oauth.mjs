@@ -13,6 +13,13 @@
      linkedin   posting as the member (w_member_social). The token lasts
                 60 days, and a self-serve app gets no refresh token, so the
                 Accounts page asks for a Reconnect before it runs out.
+     linkedin_page
+                posting as a company page (w_organization_social), through a
+                second LinkedIn app of its own: LinkedIn grants the
+                Community Management API only to a new app with no other
+                product. The person signs in as themselves; organizationAcls
+                says which pages they may post as. 60 days, as above, and a
+                refresh token only if LinkedIn hands one over.
      instagram  Instagram Login, for a professional (creator or business)
                 account. The one-hour token is swapped at once for a 60-day
                 one, which the daily run refreshes.
@@ -45,6 +52,16 @@ export const PROVIDERS = {
     id: 'LINKEDIN_CLIENT_ID', secret: 'LINKEDIN_CLIENT_SECRET',
     authorize: () => 'https://www.linkedin.com/oauth/v2/authorization',
     scopes: ['openid', 'profile', 'w_member_social'], sep: ' ',
+  },
+  // network: the site the person signs in on, where the page's own name
+  // ('LinkedIn page') would read oddly.
+  linkedin_page: {
+    name: 'LinkedIn page', network: 'LinkedIn', platform: 'linkedin_page',
+    id: 'LINKEDIN_PAGE_CLIENT_ID', secret: 'LINKEDIN_PAGE_CLIENT_SECRET',
+    authorize: () => 'https://www.linkedin.com/oauth/v2/authorization',
+    // Posting, reading the page's posts, and listing the pages a person
+    // manages: all three are the Community Management API's.
+    scopes: ['r_organization_social', 'w_organization_social', 'rw_organization_admin'], sep: ' ',
   },
   instagram: {
     name: 'Instagram', platform: 'instagram',
@@ -91,7 +108,6 @@ export const providerFor = (platform) => PROVIDER_IDS.find((id) => PROVIDERS[id]
 export const OTHER_WAYS = {
   bluesky: 'Bluesky has no sign-in button for an app like this one. Make an app password in Bluesky and paste it here; it can be revoked on its own.',
   x: 'X charges for its API. Connect X through Buffer, or post by hand.',
-  linkedin_page: 'Posting as a company page needs LinkedIn to approve the app first. Connect the page through Buffer, or post by hand.',
 }
 
 export const configured = (id, env = {}) => Boolean(PROVIDERS[id] && String(env[PROVIDERS[id].id] || '').trim() && String(env[PROVIDERS[id].secret] || '').trim())
@@ -153,6 +169,21 @@ const post = (deps, url, fields, name) => ask(deps, url, { method: 'POST', heade
 const get = (deps, url, name, token = null) => ask(deps, url, { method: 'GET', headers: { accept: 'application/json', ...(token ? { authorization: `Bearer ${token}` } : {}) } }, name)
 const qs = (o) => new URLSearchParams(o).toString()
 
+/* LinkedIn's versioned API (/rest) wants a month it still serves, and
+   Rest.li 2.0. Two months back is always served: the same month
+   content-engine/publish.mjs posts with (the connect test checks they
+   agree). */
+export const linkedinVersion = (now) => {
+  const d = new Date(now)
+  d.setUTCDate(1)
+  d.setUTCMonth(d.getUTCMonth() - 2)
+  return `${d.getUTCFullYear()}${String(d.getUTCMonth() + 1).padStart(2, '0')}`
+}
+const linkedinRest = (deps, url, token) => ask(deps, url, {
+  method: 'GET',
+  headers: { accept: 'application/json', authorization: `Bearer ${token}`, 'LinkedIn-Version': linkedinVersion(deps.now()), 'X-Restli-Protocol-Version': '2.0.0' },
+}, 'LinkedIn')
+
 const need = (token, name) => (typeof token?.access_token === 'string' && token.access_token
   ? null
   : { ok: false, error: `${name} did not hand over a token. Try again.`, expired: false })
@@ -192,7 +223,7 @@ export function reconnectBy(record) {
   switch (record.provider) {
     case 'instagram': case 'threads': return record.expires_at          // moved on by each refresh
     case 'tiktok': case 'youtube': return record.refresh_expires_at ?? null
-    case 'linkedin': return record.refresh_token ? record.refresh_expires_at ?? null : record.expires_at
+    case 'linkedin': case 'linkedin_page': return record.refresh_token ? record.refresh_expires_at ?? null : record.expires_at
     default: return null                                                 // a Facebook page's token
   }
 }
@@ -210,12 +241,19 @@ export function dueForRefresh(record, now) {
     // The access token lasts an hour and is fetched when it is used; a
     // weekly refresh finds out early if the sign-in has ended.
     case 'youtube': return Boolean(record.refresh_token) && age >= 7 * DAY
-    case 'linkedin': return Boolean(record.refresh_token) && left < 7 * DAY
+    case 'linkedin': case 'linkedin_page': return Boolean(record.refresh_token) && left < 7 * DAY
     default: return false
   }
 }
 
 /* ---------- swapping the code ---------- */
+
+/* The page roles that may post the page's own updates. A sponsored-content
+   poster makes ads, not the page's posts. LinkedIn's Posts API page writes
+   CONTENT_ADMIN for the role its role list calls CONTENT_ADMINISTRATOR. */
+const PAGE_POSTERS = ['ADMINISTRATOR', 'CONTENT_ADMINISTRATOR', 'CONTENT_ADMIN']
+/* A page's number, from the URN LinkedIn writes or the id a person typed. */
+const organisationId = (v) => /^(?:urn:li:organization:)?(\d{1,20})$/.exec(String(v ?? '').trim())?.[1] ?? null
 
 const SWAP = {
   async linkedin({ code, env, redirectUri, deps }) {
@@ -228,6 +266,39 @@ const SWAP = {
     if (me.failed) return me.failed
     if (!me.body.sub) return { ok: false, error: 'LinkedIn did not say whose account it is.', expired: false }
     return { ok: true, token: t.body, externalId: `urn:li:person:${me.body.sub}`, handle: me.body.name ?? null }
+  },
+
+  /* The person signs in as themselves; the token then posts as a page they
+     manage. A page's id on the account picks one when they manage several. */
+  async linkedin_page({ code, env, redirectUri, deps, account }) {
+    const t = await post(deps, 'https://www.linkedin.com/oauth/v2/accessToken', {
+      grant_type: 'authorization_code', code, client_id: env.LINKEDIN_PAGE_CLIENT_ID, client_secret: env.LINKEDIN_PAGE_CLIENT_SECRET, redirect_uri: redirectUri,
+    }, 'LinkedIn')
+    if (t.failed) return t.failed
+    const missing = need(t.body, 'LinkedIn'); if (missing) return missing
+    const token = t.body.access_token
+    const acls = await linkedinRest(deps, `https://api.linkedin.com/rest/organizationAcls?${qs({ q: 'roleAssignee', state: 'APPROVED', count: '100' })}`, token)
+    if (acls.failed) return acls.failed
+    const pages = [...new Set((acls.body.elements ?? [])
+      .filter((e) => PAGE_POSTERS.includes(e?.role) && (e.state ?? 'APPROVED') === 'APPROVED')
+      .map((e) => organisationId(e.organization ?? e.organizationTarget))
+      .filter(Boolean))]
+    const wanted = organisationId(account?.external_id)
+    const id = wanted ? pages.find((p) => p === wanted) : pages.length === 1 ? pages[0] : null
+    if (!id) {
+      if (!pages.length) return { ok: false, expired: false, error: 'LinkedIn says this account cannot post as any company page. Sign in as one of the page\'s admins (super or content admin), then connect again.' }
+      const list = pages.slice(0, 6).join(', ')
+      return {
+        ok: false, expired: false,
+        error: wanted ? `This LinkedIn account cannot post as page ${wanted}. It can post as: ${list}.`
+          : `This LinkedIn account manages more than one page: ${list}. Put the page's id on the account (the number in its admin address, linkedin.com/company/…/admin), then connect again.`,
+      }
+    }
+    // The page's name, for the Accounts page. Only a super admin may read
+    // it, and the page posts without it.
+    const org = await linkedinRest(deps, `https://api.linkedin.com/rest/organizations/${id}`, token)
+    const name = org.failed ? null : org.body.localizedName ?? null
+    return { ok: true, token: t.body, externalId: `urn:li:organization:${id}`, handle: name }
   },
 
   async instagram({ code, env, redirectUri, deps }) {
@@ -349,6 +420,9 @@ const RENEW = {
   linkedin: ({ record, env, deps }) => post(deps, 'https://www.linkedin.com/oauth/v2/accessToken', {
     grant_type: 'refresh_token', refresh_token: record.refresh_token, client_id: env.LINKEDIN_CLIENT_ID, client_secret: env.LINKEDIN_CLIENT_SECRET,
   }, 'LinkedIn'),
+  linkedin_page: ({ record, env, deps }) => post(deps, 'https://www.linkedin.com/oauth/v2/accessToken', {
+    grant_type: 'refresh_token', refresh_token: record.refresh_token, client_id: env.LINKEDIN_PAGE_CLIENT_ID, client_secret: env.LINKEDIN_PAGE_CLIENT_SECRET,
+  }, 'LinkedIn'),
 }
 
 /**
@@ -358,7 +432,7 @@ const RENEW = {
 export async function refresh(record, { env, deps }) {
   const id = record.provider
   if (!RENEW[id]) return { ok: false, error: `${PROVIDERS[id]?.name ?? id} tokens are not refreshed.`, expired: false }
-  if (['tiktok', 'youtube', 'linkedin'].includes(id) && !configured(id, env)) return { ok: false, error: `${PROVIDERS[id].name} is not set up: its app's id and secret are not in the function's secrets.`, expired: false }
+  if (['tiktok', 'youtube', 'linkedin', 'linkedin_page'].includes(id) && !configured(id, env)) return { ok: false, error: `${PROVIDERS[id].name} is not set up: its app's id and secret are not in the function's secrets.`, expired: false }
   const r = await RENEW[id]({ record, env, deps })
   if (r.failed) return r.failed
   const missing = need(r.body, PROVIDERS[id].name); if (missing) return missing

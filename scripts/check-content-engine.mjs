@@ -17,7 +17,7 @@ const { figuresIn, claimIssues, voiceIssues, platformIssues, articleIssues, fing
 const { contextFor, rulesFrom, tokens, inheritFacts, NOT_INHERITED } = await E('brand.mjs')
 const { shortlist, METHODS } = await E('methods.mjs')
 const { MOVES, STATES, canMove, TASK_KINDS } = await E('lifecycle.mjs')
-const { callChain, parseJson, quotaScope, buildRequest, readAnswer, costOf, KEY_RULE, REFUSED_KEYS } = await E('providers.mjs')
+const { callChain, parseJson, quotaScope, buildRequest, readAnswer, costOf, KEY_RULE, REFUSED_KEYS, OWN_KEY, inUse, notInUseReason } = await E('providers.mjs')
 const { conform, describeShape } = await E('schema.mjs')
 const { verifyResearch, ideasSchema, draftPrompt, briefPrompt, adaptPrompt, critiquePrompt, revisePrompt, styleLine, systemFor, cameraLine, formatRule, visualTypesFor, teaserPlatforms } = await E('agents.mjs')
 const { STYLE_BY_ID } = await E('styles.mjs')
@@ -191,6 +191,20 @@ section('Providers')
   ok('cost is list price, billed only when billed', costOf(spec, { input: 1e6, output: 1e5 }).billed === 3 && costOf({ ...spec, billed: false }, { input: 1e6, output: 1e5 }).billed === 0)
   ok('a key name must match its provider', KEY_RULE.gemini.test('GEMINI_API_KEY') && !KEY_RULE.openai.test('GEMINI_API_KEY'))
   ok('the second Google project is refused', REFUSED_KEYS.has('GEMINI_DISCOVERY_API_KEY'))
+  {
+    // One Google project for the engine: outreach's until its own key is
+    // set, then its own alone; other providers are never affected.
+    const shared = { provider: 'gemini', key_secret: 'GEMINI_API_KEY' }
+    const own = { provider: 'gemini', key_secret: OWN_KEY }
+    const claude = { provider: 'anthropic', key_secret: 'ANTHROPIC_API_KEY' }
+    const without = (name) => false
+    const withOwn = (name) => name === OWN_KEY
+    ok('before the engine has its own key it uses outreach\'s, and not the empty own-key rows', inUse(shared, without) && !inUse(own, without))
+    ok('once its own key is set it uses that project alone, never also outreach\'s', inUse(own, withOwn) && !inUse(shared, withOwn))
+    ok('the one-project rule is for Google only', inUse(claude, without) && inUse(claude, withOwn))
+    ok('its own key is a name the key rule accepts and nothing refuses', KEY_RULE.gemini.test(OWN_KEY) && !REFUSED_KEYS.has(OWN_KEY))
+    ok('a row left out says why', /own key/.test(notInUseReason(shared, withOwn)) && /not set/.test(notInUseReason(own, without)))
+  }
 
   const chain = [
     { provider: 'gemini', model: 'first', key_secret: 'GEMINI_API_KEY', gap_ms: 0 },
@@ -539,6 +553,31 @@ section('Articles: the whole piece on our site, a teaser and its link on each ne
     made.filter((i) => i.format === 'article').length <= 1 && made.filter((i) => i.format === 'article').every((i) => i.platforms[0] === 'website')
     && made.filter((i) => i.format !== 'article').every((i) => !i.platforms.includes('website')), JSON.stringify(made.map((i) => [i.format, i.platforms])))
   ok('only one brand is planned in a run, and it is marked before the strategist is asked', planned.length === 1 && !planned[0].error && planned[0].created > 0 && marks.length === 1 && marks[0]?.[0] === 'brand-1' && marks[0]?.[1] === null, JSON.stringify({ planned, marks }))
+  ok('without develop, the planned ideas wait for a person to pick them', planned[0].developed === 0 && made.every((i) => i.state === 'idea') && planDb.tasks.length === 0)
+
+  /* With develop on, the planned ideas start at once and come back as
+     drafts: each is moved to research by the plan, with its step queued. */
+  const devDb = fakeDb()
+  devDb.styles = planDb.styles
+  devDb.testData = planDb.testData
+  devDb.settings = async () => ({ ...(await planDb.settings()), auto_plan: { on: true, below: 3, count: 4, every_hours: 24, develop: true } })
+  devDb.plansDue = async () => [{ brand_id: 'brand-1', slug: 'nabl', count: 4 }]
+  devDb.markPlanned = async () => {}
+  const devPlanned = await planWhereDue({ db: devDb, ask: planAsk, now: () => Date.parse('2026-12-20T09:00:00Z') })
+  const devMade = [...devDb.items.values()]
+  ok('with develop on, every planned idea starts at once: moved to research by the plan, its research queued',
+    devPlanned[0]?.created > 0 && devPlanned[0].developed === devPlanned[0].created
+    && devMade.every((i) => i.state === 'research')
+    && devDb.moves.length === devMade.length && devDb.moves.every(([from, to, actor]) => from === 'idea' && to === 'research' && actor === 'agent:plan')
+    && devMade.every((i) => devDb.tasks.some((t) => t.item_id === i.id && t.kind === 'research' && t.status === 'queued')),
+    JSON.stringify({ devPlanned, moves: devDb.moves, tasks: devDb.tasks.map((t) => [t.item_id, t.kind]) }))
+  const stuck = fakeDb()
+  Object.assign(stuck, { styles: planDb.styles, testData: planDb.testData, settings: devDb.settings, plansDue: devDb.plansDue, markPlanned: devDb.markPlanned })
+  let refused = 0
+  const realMove = stuck.move.bind(stuck)
+  stuck.move = async (itemId, to, reason, actor) => { if (refused++ === 0) throw new Error('the database said no'); return realMove(itemId, to, reason, actor) }
+  const stuckPlanned = await planWhereDue({ db: stuck, ask: planAsk, now: () => Date.parse('2026-12-20T09:00:00Z') })
+  ok('one planned idea that cannot start does not stop the others', stuckPlanned[0]?.developed === stuckPlanned[0]?.created - 1 && !stuckPlanned[0].error, JSON.stringify(stuckPlanned))
   const fails = fakeDb()
   const failMarks = []
   fails.plansDue = async () => [{ brand_id: 'brand-1', slug: 'nabl', count: 4 }]

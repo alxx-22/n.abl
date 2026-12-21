@@ -36,9 +36,13 @@ import { articleHtml, articleDate, escapeHtml, readingMinutes, standfirstOf } fr
 
 interface Env {
   /* Gemini, the main path (2026-12). A plain Worker secret (Settings →
-     Variables and Secrets → add GEMINI_API_KEY as a Secret), or a Secrets
-     Store binding: both shapes are read. Absent, the assistant answers on
+     Variables and Secrets → add it as a Secret), or a Secrets Store
+     binding: both shapes are read. GEMINI_SITE_API_KEY is the site's own
+     Google project (business/KEYS.md), so visitors never spend the
+     allowance outreach or the content engine run on; GEMINI_API_KEY is
+     read only while it is not set. Neither, and the assistant answers on
      Groq as it did before. */
+  GEMINI_SITE_API_KEY?: string | { get: () => Promise<string> }
   GEMINI_API_KEY?: string | { get: () => Promise<string> }
 
   /* A Secrets Store binding, not a plain string. The value is fetched with an
@@ -810,7 +814,7 @@ export default {
       .filter((m) => m && (m.role === 'user' || m.role === 'assistant'))
       .map((m) => ({ role: m.role, content: String(m.content).slice(0, MAX_MESSAGE) }))
 
-    const geminiKey = await secret(env.GEMINI_API_KEY)
+    const geminiKey = (await secret(env.GEMINI_SITE_API_KEY)) || (await secret(env.GEMINI_API_KEY))
     const groqKey = await secret(env.GROQ_API_KEY)
     if (!geminiKey && !groqKey) {
       return json({ reply: "I'm not set up yet, sorry. Email hello@nabl.agency and someone will come back to you.", intent: 'unknown' }, 200, origin)

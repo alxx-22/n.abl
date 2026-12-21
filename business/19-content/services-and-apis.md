@@ -25,7 +25,7 @@ OpenAI-compatible endpoint (Ollama). Only Gemini has a key today.
 | Network | Official API | What it allows | Approval needed | Limits |
 |---|---|---|---|---|
 | LinkedIn, Alex's profile | Posts API with `w_member_social` | Post text, images, video, documents as the member | Self-serve ("Share on LinkedIn") | Post analytics for members (`r_member_postAnalytics`) are offered to approved tools, not to every developer |
-| LinkedIn, company page | Community Management API | Post and read as the page | Yes: a separate app with only this product, a verified organisation and page; development tier first (500 calls a day for the app) | Standard tier is a second application |
+| LinkedIn, company page | Community Management API (`w_organization_social`, `r_organization_social`, `rw_organization_admin`) | Post and read as the page | Yes: a new app with no other product, tied to a verified page; development tier first (500 calls a day for the app, 100 per member, no batch reads, for twelve months) | Standard tier is a second application |
 | Instagram (professional account) | Instagram API with Instagram Login, content publishing | Images, carousels, reels | Meta app review for other people's accounts; our own account works in development | 50 published posts in a rolling 24 hours (one Meta page says 100); a carousel counts as one; 400 containers a day |
 | Facebook page | Pages API | Posts, photos, video | Meta app review for page permissions | |
 | Threads | Threads API | Text, images, video, carousels up to 20 items | Meta app review | 250 posts in 24 hours; a carousel counts as one |
@@ -35,10 +35,10 @@ OpenAI-compatible endpoint (Ollama). Only Gemini has a key today.
 | Buffer | Public GraphQL API (May 2026) | Create, schedule and draft posts on the channels connected in Buffer (LinkedIn profile and page, Instagram, Facebook, Threads, TikTok, YouTube, X…) | None: a personal key from Buffer's settings, on **every plan including Free** | Free plan: 3 channels; media by public URL that must stay reachable until it posts; key reaches every Buffer organisation its owner is in; analytics are for personal use |
 | Bluesky | AT Protocol, `com.atproto.repo.createRecord` | Text posts with clickable links, as the account | None: an app password from Bluesky's settings (never the account password) | Per-account rate limits; a post's numbers are public, so the engine reads them without a token |
 
-**As built (phase 4, 20 December):** direct posting for Alex's LinkedIn
-profile, the Facebook page, Threads and Bluesky; Buffer for X and the
-LinkedIn page (one personal key, so no X API credits and no LinkedIn page
-approval); Instagram, TikTok and YouTube, and every carousel or video, by
+**As built (phase 4, 20 December; the LinkedIn page 21 December):** direct
+posting for Alex's LinkedIn profile, n.abl's LinkedIn page (its own app,
+once LinkedIn approves it), the Facebook page, Threads and Bluesky; Buffer
+for X (one personal key, so no X API credits); Instagram, TikTok and YouTube, and every carousel or video, by
 hand until phases 2 and 3 make the files. Numbers are read back from
 Bluesky, Threads, Facebook and Buffer. LinkedIn doesn't give apps like ours
 a member's post numbers, so those are typed in on the Tests page.
@@ -109,10 +109,29 @@ network's own sign-in, from the official pages listed under Sources.
 - **One Meta name differs:** the Pages getting-started page lists a
   permission `pages_manage_read_engagement`. The permissions reference has
   `pages_read_engagement`, which is what the button asks for.
-- **No sign-in button:** Bluesky (app passwords), X (paid API, so Buffer)
-  and the LinkedIn company page (needs LinkedIn's approval, so Buffer).
+- **No sign-in button:** Bluesky (app passwords) and X (paid API, so
+  Buffer).
+- **The LinkedIn page's sign-in (21 December):** the person signs in as
+  themselves; `GET /rest/organizationAcls?q=roleAssignee&state=APPROVED`
+  says which pages they hold a role on. Only `ADMINISTRATOR` and
+  `CONTENT_ADMINISTRATOR` post the page's own updates. The Posts API page
+  writes the second as `CONTENT_ADMIN`, so both spellings count. The page's
+  name comes from `GET /rest/organizations/{id}`, which only a super admin
+  may read; without it the page still connects. Tokens last 60 days. The
+  refresh-token page offers them to approved Marketing Developer Platform
+  partners and says nothing of this product, so the code refreshes only if
+  one is handed over. Marketing version `202601` is sunset on 15 January
+  2027; the engine asks for the month two months back, which LinkedIn
+  still serves.
 
 ## Sources
+
+- LinkedIn organisation roles: https://learn.microsoft.com/en-us/linkedin/marketing/community-management/organizations/organization-access-control-by-role
+- LinkedIn organisation lookup: https://learn.microsoft.com/en-us/linkedin/marketing/community-management/organizations/organization-lookup-api
+- LinkedIn Posts API: https://learn.microsoft.com/en-us/linkedin/marketing/community-management/shares/posts-api
+- LinkedIn access tiers and each product's permissions: https://learn.microsoft.com/en-us/linkedin/marketing/increasing-access
+- LinkedIn Community Management FAQ (a new app for the product): https://learn.microsoft.com/en-us/linkedin/marketing/community-management/community-management-overview
+- LinkedIn refresh tokens: https://learn.microsoft.com/en-us/linkedin/shared/authentication/programmatic-refresh-tokens
 
 - Gemini API terms (effective 23 March 2026): https://ai.google.dev/gemini-api/terms
 - Gemini rate limits: https://ai.google.dev/gemini-api/docs/rate-limits

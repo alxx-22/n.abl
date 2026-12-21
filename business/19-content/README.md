@@ -475,7 +475,7 @@ the CRM. The token goes straight into Vault, and the page never sees it.
 | YouTube | Yes | Refreshed | Uploads privately until Google audits the project. While Google's consent screen is in Testing, a refresh token lasts 7 days |
 | Bluesky | No: an app password | Until revoked | Bluesky has no sign-in for apps like this one |
 | X | No: through Buffer | | X charges for its API |
-| LinkedIn page | No: through Buffer | | Posting as a page needs LinkedIn's approval |
+| LinkedIn page (n.abl's) | Yes, through its own LinkedIn app | 60 days, then press Reconnect (refreshed instead if LinkedIn gives the app a refresh token) | A second, new app with only the Community Management API, which LinkedIn reviews first. Sign in as yourself, as one of the page's admins. With several pages, put the page's id in first |
 
 **Once per network:** make a developer app, register this redirect address
 with it, and put its id and secret in as function secrets:
@@ -485,6 +485,7 @@ with it, and put its id and secret in as function secrets:
 | Network | Function secrets | Where the app is made |
 |---|---|---|
 | LinkedIn | `LINKEDIN_CLIENT_ID`, `LINKEDIN_CLIENT_SECRET` | linkedin.com/developers |
+| LinkedIn page | `LINKEDIN_PAGE_CLIENT_ID`, `LINKEDIN_PAGE_CLIENT_SECRET` | linkedin.com/developers: a second, new app tied to n.abl's page, with only the Community Management API. LinkedIn says to "only request Community Management API Development tier access with new developer applications that don't have access to other API products". The development tier allows 500 calls a day for the app and 100 per member, plenty for posting; it lasts twelve months, and the standard tier needs a screencast |
 | Instagram | `INSTAGRAM_APP_ID`, `INSTAGRAM_APP_SECRET` | A Meta app with "Instagram API with Instagram Login" (the Instagram app id and secret, not the Meta app's) |
 | Facebook page | `META_APP_ID`, `META_APP_SECRET` | The same Meta app, with Facebook Login |
 | Threads | `THREADS_APP_ID`, `THREADS_APP_SECRET` | The Meta app's Threads use case (its own id and secret) |
@@ -568,17 +569,21 @@ link on LinkedIn and the other networks.
 
 ## 8. Going live
 
-Nothing below has been done. Each step needs Alex's go-ahead.
+Each step needs Alex's go-ahead. `202612152000_team_only.sql` is applied
+(21 December); the content tables use its `is_team()`.
 
 1. **Apply the migrations** to `rrkcoqopcqtowbyismcq`, in order:
-   `202612152000_team_only.sql` (the content tables use its `is_team()`),
    `202612161200_content_engine.sql`,
    `202612162208_content_brand_21ef1348.sql`,
+   `202612191200_inbound_intake.sql`,
    `202612191300_content_distribution.sql`,
+   `202612201000_linkedin_channel.sql`,
    `202612201830_content_connect.sql`,
    `202612201853_content_brand_alex_27c4d8bd.sql`,
-   `202612201854_content_brand_29da01cd.sql`, then
-   `202612202000_content_articles.sql`. What each one does:
+   `202612201854_content_brand_29da01cd.sql`,
+   `202612202000_content_articles.sql`,
+   `202612210900_site_events_names.sql`, then
+   `202612211500_content_own_key_auto_drafts.sql`. What each one does:
    - **content_engine:** creates the `content_` tables and functions, a
      Vault secret for the scheduled run, and a `pg_cron` job that calls the
      function every five minutes, only when a step is due.
@@ -589,15 +594,25 @@ Nothing below has been done. Each step needs Alex's go-ahead.
    - **The two brand files:** load Alex's brand, and n.abl's faceless rules.
    - **content_articles:** adds the article pages, their reads, and the
      scheduled run's own planning.
+   - **inbound_intake** and **linkedin_channel** are the CRM's: enquiries
+     from the form and hello@ sorted before anyone reads them, and LinkedIn
+     as a channel the send gate knows. **site_events_names** lets the site
+     record the clicks and sections the database refused.
+   - **content_own_key_auto_drafts:** gives the engine model rows on its
+     own key (`GEMINI_CONTENT_API_KEY`), used once that secret is set, and
+     turns planned ideas into drafts by themselves (`auto_plan.develop`).
+     The plan counts every unread piece, so drafts don't pile up.
 
    They touch nothing outside `content_`, apart from reading outreach's
    model registry and ledger.
 2. **Deploy the function** `content-engine` with JWT verification off (it
    checks the caller itself: a signed-in team member, or the scheduled run's
    secret): `node scripts/bundle-edge.mjs content-engine`, then deploy the
-   bundle. It uses `GEMINI_API_KEY`, which outreach already has. For X and
-   the LinkedIn page through Buffer it also needs `BUFFER_API_KEY` (a
-   personal key from Buffer's settings); `META_GRAPH_VERSION` is optional.
+   bundle. It uses `GEMINI_CONTENT_API_KEY`, a key from its own Google
+   project, once that is set; until then it shares outreach's
+   `GEMINI_API_KEY` (`business/KEYS.md` lists every key). For X through
+   Buffer it also needs `BUFFER_API_KEY` (a personal key from Buffer's
+   settings); `META_GRAPH_VERSION` is optional.
    Then deploy `content-connect` the same way, also with JWT verification
    off: `supabase functions deploy content-connect --no-verify-jwt`. The
    network's sign-in sends the person's browser back to it with no session,
@@ -615,8 +630,9 @@ Nothing below has been done. Each step needs Alex's go-ahead.
    and put their ids and secrets in as function secrets.
 6. **Connect the accounts:** on Content, Accounts, choose n.abl or Alex at
    the top, then press Connect on each network and sign in as that brand's
-   account. Bluesky takes an app password, and X and the LinkedIn page go
-   through Buffer. Until an account is connected, its posts go out by
-   hand.
+   account, on n.abl for its LinkedIn page too (sign in as yourself: the
+   page's own app lets n.abl post as the page). Bluesky takes an app
+   password, and X goes through Buffer. Until an account is connected, its
+   posts go out by hand.
 7. **Start the test:** approve and schedule the first round the planner
    suggests, on each brand. Verdicts appear once posts are three days old.

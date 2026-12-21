@@ -206,6 +206,9 @@ const ARTICLES = readdirSync(MIGRATIONS).find((f) => /_content_articles\.sql$/.t
 /* Other brands' seeds (Alex's own accounts) come last, after every check
    written for one brand. */
 const BRAND_SEEDS = readdirSync(MIGRATIONS).filter((f) => /_content_brand_[a-z][a-z0-9-]*_[0-9a-f]{8}\.sql$/.test(f)).sort()
+/* The engine's own Google project and drafts by themselves, applied last
+   as on the live project. */
+const OWN_KEY = readdirSync(MIGRATIONS).find((f) => /_content_own_key_auto_drafts\.sql$/.test(f))
 const memory = JSON.parse(readFileSync(join(ROOT, 'business', '19-content', 'brand-memory.json'), 'utf8'))
 const alexMemory = JSON.parse(readFileSync(join(ROOT, 'business', '19-content', 'brand-memory-alex.json'), 'utf8'))
 
@@ -220,8 +223,8 @@ try {
 
   section('Applying')
   allows('the stand-ins for Supabase and the outreach ledger', BOOTSTRAP)
-  if (!ENGINE || !SEEDS.length || !TEAM || !DIST || !CONNECT || !ARTICLES || !BRAND_SEEDS.length) throw new Error('the content migrations are missing')
-  for (const f of [TEAM, ENGINE, ...SEEDS, DIST, CONNECT, ARTICLES, ...BRAND_SEEDS]) copyFileSync(join(MIGRATIONS, f), join(DIR, f))
+  if (!ENGINE || !SEEDS.length || !TEAM || !DIST || !CONNECT || !ARTICLES || !BRAND_SEEDS.length || !OWN_KEY) throw new Error('the content migrations are missing')
+  for (const f of [TEAM, ENGINE, ...SEEDS, DIST, CONNECT, ARTICLES, ...BRAND_SEEDS, OWN_KEY]) copyFileSync(join(MIGRATIONS, f), join(DIR, f))
   allows(`${TEAM} applies (the team check)`, `\\i ${join(DIR, TEAM)}`)
   allows(`${ENGINE} applies`, `\\i ${join(DIR, ENGINE)}`)
   for (const f of SEEDS) allows(`${f} applies`, `\\i ${join(DIR, f)}`)
@@ -865,6 +868,12 @@ try {
   equals('is not taken, and is gone', asEngine(`create temp table late_take on commit drop as select * from content_oauth_take('${H('b')}');
     select (select count(*) from late_take) || ':' || (select count(*) from content_oauth_state)`), '0:0')
   refuses('ten waiting at once is the most', asEngine(`select content_oauth_begin('${IGA}', '${SAM}', 'instagram', lpad(to_hex(n), 64, 'c')) from generate_series(1, 11) as n`), /Too many sign-ins/)
+  allows('a person adds our LinkedIn page, posted by hand', asPerson(`
+    insert into content_account (brand_id, platform, label, route) values ('${BR}', 'linkedin_page', 'n.abl on LinkedIn', 'by_hand')`))
+  const LPA = val(`select id from content_account where platform = 'linkedin_page'`)
+  allows('content-connect starts the page\'s own sign-in', asEngine(`select content_oauth_begin('${LPA}', '${ALEX}', 'linkedin_page', '${H('d')}')`))
+  refuses('the member sign-in cannot connect the page', asEngine(`select content_oauth_begin('${LPA}', '${ALEX}', 'linkedin', '${H('e')}')`), /not for this account/)
+  equals('and the page\'s comes back once, for the page', asEngine(`select provider || ':' || platform from content_oauth_take('${H('d')}')`), 'linkedin_page:linkedin_page')
 
   const RECORD = '{"v":1,"provider":"instagram","access_token":"IG-TOKEN-SECRET-1","expires_at":"2027-02-18T09:00:00Z","scopes":["instagram_business_basic"],"obtained_at":"2026-12-20T09:00:00Z"}'
   refuses('a connection must be a record, not a bare token', asEngine(`select content_account_connect('${IGA}', '${ALEX}', 'IG-TOKEN-SECRET-1', null, '17841400000000000')`), /not a connection record/)
@@ -950,6 +959,37 @@ try {
   equals('it posts through Alex\'s LinkedIn, not n.abl\'s', asEngine(`
     create temp table alex_sent on commit drop as select * from content_due_posts(5);
     select string_agg(platform || '/' || external_account, ',') from alex_sent where item_id = '${AP}'`), 'linkedin/urn:li:person:alex')
+
+  section('The engine\'s own Google project, and drafts by themselves')
+  allows(`${OWN_KEY} applies`, `\\i ${join(DIR, OWN_KEY)}`)
+  allows('(and again over itself)', `\\i ${join(DIR, OWN_KEY)}`)
+  equals('every Gemini row on outreach\'s key has a twin on the engine\'s own key, once',
+    `select (select count(*) from content_model where key_secret = 'GEMINI_CONTENT_API_KEY') || ':' || (select count(*) from content_model where provider = 'gemini' and key_secret = 'GEMINI_API_KEY')
+       || ':' || (select count(*) from content_model a join content_model b on b.role = a.role and b.model = a.model and b.priority = a.priority and b.rpd = a.rpd and b.key_secret = 'GEMINI_API_KEY' where a.key_secret = 'GEMINI_CONTENT_API_KEY')`,
+    (() => { const n = val(`select count(*) from content_model where provider = 'gemini' and key_secret = 'GEMINI_API_KEY'`); return `${n}:${n}:${n}` })())
+  equals('on its own key the engine has the whole day: no reserve for outreach, and outreach\'s spent day is not its own',
+    asEngine(`select content_model_budget('gemini', 'model-flash', 'GEMINI_CONTENT_API_KEY')->>'left'`), 250)
+  allows('it records a call on its own key', asEngine(`select content_record_call('gemini', 'model-flash', 'GEMINI_CONTENT_API_KEY', false, false, 900, 200, 0, 0.001)`))
+  equals('which counts against its own project only', `select (select used from outreach_model_usage where model = 'model-flash' and key_secret = 'GEMINI_CONTENT_API_KEY' and usage_day = outreach_quota_day())
+       || ':' || (select used from outreach_model_usage where model = 'model-flash' and key_secret = 'GEMINI_API_KEY' and usage_day = outreach_quota_day())`, '1:151')
+  equals('(and one is gone from its day)', asEngine(`select content_model_budget('gemini', 'model-flash', 'GEMINI_CONTENT_API_KEY')->>'left'`), 249)
+  equals('planned pieces now arrive as drafts', `select (value ->> 'develop') || ':' || (note like '%drafts for approval%')::text from content_setting where key = 'auto_plan'`, 'true:true')
+  refuses('develop is true or false, nothing else', asPerson(`update content_setting set value = value || '{"develop": "yes"}' where key = 'auto_plan'`), /auto_plan needs/)
+  allows('(a piece of n.abl\'s being made, waiting on nobody yet)', asPerson(`
+    insert into content_item (brand_id, title) values ('${BR}', 'A piece the plan is making');
+    select content_develop(id) from content_item where title = 'A piece the plan is making'`) + `;\nreset role;\nupdate content_brand set planned_at = null`)
+  const open = Number(val(`select count(*) from content_item where brand_id = '${BR}' and created_at > now() - interval '21 days'
+    and state in ('idea', 'research', 'brief', 'draft', 'generation', 'quality_check', 'awaiting_approval')`))
+  const ideas = Number(val(`select count(*) from content_item where brand_id = '${BR}' and created_at > now() - interval '21 days' and state = 'idea'`))
+  const dueAt = (below, develop) => asPerson(`update content_setting set value = '{"on": true, "below": ${below}, "count": 4, "every_hours": 24, "develop": ${develop}}' where key = 'auto_plan'`)
+    + `;\nreset role;\n` + asEngine(`select coalesce(bool_or(slug = 'nabl'), false)::text from content_plans_due()`)
+  if (open > ideas) ok(`(n.abl has ${open} pieces waiting on the team, ${ideas} of them ideas)`)
+  else bad('the plan check needs pieces in the making', `${open} open, ${ideas} ideas`)
+  equals('with develop on, every piece up to the approval holds its place: as many as "below" and none is planned', dueAt(open, true), 'false')
+  equals('one fewer than "below", and it is', dueAt(open + 1, true), 'true')
+  equals('with develop off, only ideas count, as before', dueAt(ideas + 1, false) + '', 'true')
+  equals('(and as many ideas as "below" is enough)', dueAt(ideas, false), 'false')
+  allows('(back as it ships)', asPerson(`update content_setting set value = '{"on": true, "below": 3, "count": 4, "every_hours": 24, "develop": true}' where key = 'auto_plan'`))
 } catch (e) {
   bad('the check could not run', errText(e).slice(0, 400))
 } finally {

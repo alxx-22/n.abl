@@ -58,7 +58,7 @@ export const ACCOUNT_HELP = {
   },
   linkedin_page: {
     idLabel: 'The page’s organisation id', idPlaceholder: 'urn:li:organization:123456',
-    direct: 'Posting as the page needs LinkedIn to approve an app for its Community Management API. Until then, connect the page through Buffer or post by hand.',
+    direct: 'Posts as the page through LinkedIn’s Posts API. It needs a second LinkedIn app, new, with only the Community Management API, which LinkedIn reviews first. Until then, connect the page through Buffer or post by hand.',
     tokenLabel: 'Access token', expires: true, token: 'From the approved app, with the w_organization_social scope.',
   },
   facebook: {

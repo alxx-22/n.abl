@@ -31,6 +31,27 @@ export const KEY_RULE = {
    project however many keys the outreach system holds. */
 export const REFUSED_KEYS = new Set(['GEMINI_DISCOVERY_API_KEY'])
 
+/* The content engine's own Google project (business/KEYS.md). Until its key
+   is set, the engine borrows outreach's GEMINI_API_KEY and leaves outreach
+   its reserve. Once it is set, the engine uses that project alone: Gemini
+   rows on any other key are left out, so one job never pools two projects'
+   free allowances. Google has restricted projects for doing that ("quota
+   circumvention"), and a restriction would stop outreach as well. */
+export const OWN_KEY = 'GEMINI_CONTENT_API_KEY'
+
+/** Whether a model row is used, given which key names are set (has). Not
+    used: a Gemini row on another key once the engine's own key is set, or
+    a row on the engine's own key before it is. */
+export function inUse(spec, has) {
+  if (spec?.provider !== 'gemini') return true
+  return has(OWN_KEY) ? spec.key_secret === OWN_KEY : spec.key_secret !== OWN_KEY
+}
+
+/** Why a row is left out, in the words the Settings page shows. */
+export const notInUseReason = (spec, has) => (has(OWN_KEY)
+  ? `not used: the engine has its own key (${OWN_KEY}) and uses one Google project`
+  : `${OWN_KEY} is not set: until it is, the engine shares outreach's key`)
+
 export const DEFAULT_BASE = {
   gemini: 'https://generativelanguage.googleapis.com',
   anthropic: 'https://api.anthropic.com',

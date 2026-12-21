@@ -49,6 +49,8 @@ function ConnectPart({ platform, account, brand, provider, status, busy, setBusy
   const ready = Boolean(set?.configured)
   const oauth = account?.auth_kind === 'oauth' && account.route === 'direct' && account.status !== 'not_connected'
   const label = PLATFORMS[platform].label
+  // The site the person signs in on: LinkedIn, for the LinkedIn page too.
+  const site = p.network ?? p.name
 
   const connect = async () => {
     setBusy(`Opening ${p.name}`)
@@ -71,13 +73,14 @@ function ConnectPart({ platform, account, brand, provider, status, busy, setBusy
     <div className="ct-connect">
       {oauth && (
         <p className="ct-connect__who">
-          Connected{account.handle ? ` as ${account.handle}` : ''} with {p.name}&rsquo;s sign-in{account.token_set_at ? ` on ${dateShort(account.token_set_at)}` : ''}.
+          Connected{account.handle ? ` as ${account.handle}` : ''} with {site}&rsquo;s sign-in{account.token_set_at ? ` on ${dateShort(account.token_set_at)}` : ''}.
           {account.token_expires_at ? ` ${soon(account.token_expires_at) ? 'Reconnect soon: it runs out' : 'Reconnect by'} ${dateShort(account.token_expires_at)}.` : ''}
           {account.last_ok_at ? ` Last posted ${dateShort(account.last_ok_at)}.` : ''}
         </p>
       )}
       {!ready && status && (
-        <p className="ct-dim">{p.name} is not set up yet: its app&rsquo;s id and secret go in as the function secrets {set?.secrets?.join(' and ') ?? `${p.id} and ${p.secret}`}. The set-up guide (business/19-content/README.md, &ldquo;Connecting accounts&rdquo;) says how.</p>
+        <p className="ct-dim">{p.name} is not set up yet: its app&rsquo;s id and secret go in as the function secrets {set?.secrets?.join(' and ') ?? `${p.id} and ${p.secret}`}.
+          {platform === 'linkedin_page' ? ' It is a second LinkedIn app, new, with only the Community Management API on it: LinkedIn reviews that before the app works.' : ''} The set-up guide (business/19-content/README.md, &ldquo;Connecting accounts&rdquo;) says how.</p>
       )}
       <div className="ct-row">
         <button type="button" className="btn btn--sm" disabled={Boolean(busy) || !ready}
@@ -85,11 +88,13 @@ function ConnectPart({ platform, account, brand, provider, status, busy, setBusy
         {account?.token_set_at && (
           <button type="button" className="btn btn--ghost btn--sm" disabled={Boolean(busy)}
             onClick={() => run('Disconnecting', () => teamClient().rpc('content_account_forget_token', { p_account: account.id }),
-              `${account.label} is disconnected: its token is overwritten. To take back n.abl's access on ${p.name}'s side too, remove the app in your ${p.name} settings.`)}>Disconnect</button>
+              `${account.label} is disconnected: its token is overwritten. To take back n.abl's access on ${site}'s side too, remove the app in your ${site} settings.`)}>Disconnect</button>
         )}
       </div>
       {ready && !oauth && (
-        <p className="ct-dim">You sign in on {p.name}&rsquo;s own page, as the account you mean{platform === 'linkedin' ? ' (your own: LinkedIn signs in people, not company pages)' : brand.profile?.camera === 'face' ? ' (your own)' : ` (${brand.name}'s)`}, and agree to what n.abl may do. No password comes here.
+        <p className="ct-dim">You sign in on {site}&rsquo;s own page, as the account you mean{platform === 'linkedin' ? ' (your own: LinkedIn signs in people, not company pages)'
+          : platform === 'linkedin_page' ? ' (your own, as one of the page\'s admins: LinkedIn signs in people, then lets n.abl post as the page)'
+            : brand.profile?.camera === 'face' ? ' (your own)' : ` (${brand.name}'s)`}, and agree to what n.abl may do. No password comes here.
           {platform === 'instagram' ? ' It needs a professional (creator or business) account; if Instagram signs you in as the wrong one, switch account on its page first.' : ''}
           {platform === 'facebook' ? ' Tick the page when Facebook asks which pages to share.' : ''}</p>
       )}
@@ -149,8 +154,8 @@ function AccountRow({ platform, account, brand, busy, run, bufferKey, status, se
             <input className="input" maxLength={200} value={edit.external_id} onChange={set('external_id')} placeholder={edit.route === 'buffer' ? 'from the channel’s page in Buffer' : help.idPlaceholder} />
           </label>
         )}
-        {platform === 'facebook' && provider && !oauth && (
-          <p className="ct-dim">Managing more than one page? Put this page&rsquo;s id here and save before you press Connect, so the right page is connected.</p>
+        {(platform === 'facebook' || platform === 'linkedin_page') && provider && !oauth && (
+          <p className="ct-dim">Managing more than one page? Put this page&rsquo;s id here{platform === 'linkedin_page' ? ' (the number in its admin address, linkedin.com/company/…/admin)' : ''} and save before you press Connect, so the right page is connected.</p>
         )}
         <p className="ct-dim">{edit.route === 'buffer' ? 'Connect the channel in Buffer first, then paste its id here. Buffer’s free plan covers three channels.' : edit.route === 'direct' ? help.direct : routes.length === 1 ? help.direct : 'You post it yourself and record the link on the piece.'}</p>
         {(form || !account) && (

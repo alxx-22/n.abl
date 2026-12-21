@@ -45,7 +45,7 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import { runTask, suggestIdeas, planTests, planWhereDue } from './runner.mjs'
 import { runPosting } from './posting.mjs'
 import { inheritFacts } from './brand.mjs'
-import { callChain, KEY_RULE, REFUSED_KEYS, PROVIDER_IDS, DEFAULT_BASE } from './providers.mjs'
+import { callChain, KEY_RULE, REFUSED_KEYS, PROVIDER_IDS, DEFAULT_BASE, inUse, notInUseReason } from './providers.mjs'
 import { retryAfter } from './orchestrator.mjs'
 import { readPage } from './page.mjs'
 
@@ -103,10 +103,15 @@ type Spec = {
   temperature: number | null; max_tokens: number | null; price_in: number; price_out: number; billed: boolean; active: boolean
 }
 
+/* Whether a key name is set, never its value. */
+const hasKey = (name: string) => !!Deno.env.get(name)
+
 async function chains(): Promise<Record<string, Spec[]>> {
   const rows = must(await admin.from('content_model').select('*').eq('active', true).order('priority'), 'reading the model chains') as Spec[]
   const out: Record<string, Spec[]> = {}
-  for (const r of rows) if (PROVIDER_IDS.includes(r.provider)) (out[r.role] ??= []).push(r)
+  // One Google project for this engine: its own once GEMINI_CONTENT_API_KEY
+  // is set, outreach's until then (providers.mjs, inUse).
+  for (const r of rows) if (PROVIDER_IDS.includes(r.provider) && inUse(r, hasKey)) (out[r.role] ??= []).push(r)
   return out
 }
 
@@ -449,10 +454,11 @@ Deno.serve(async (req) => {
     if (action === 'status') {
       const models = must(await admin.from('content_model').select('role, provider, model, key_secret, priority, rpd, billed, active').order('role').order('priority'), 'reading the model chains') as Spec[]
       const rows = await Promise.all((models ?? []).map(async (m) => {
-        const key = keyFor(m)
-        const budget = m.active ? await rpc<Record<string, unknown>>('content_model_budget', { p_provider: m.provider, p_model: m.model, p_key_secret: m.key_secret }).catch(() => null) : null
+        const used = inUse(m, hasKey)
+        const key = used ? keyFor(m) : { key: '', reason: notInUseReason(m, hasKey) }
+        const budget = m.active && used ? await rpc<Record<string, unknown>>('content_model_budget', { p_provider: m.provider, p_model: m.model, p_key_secret: m.key_secret }).catch(() => null) : null
         // Whether a key is set, never the key.
-        return { role: m.role, provider: m.provider, model: m.model, key_secret: m.key_secret, priority: m.priority, billed: m.billed, active: m.active, key_set: !!key.key, key_note: key.reason ?? null, budget }
+        return { role: m.role, provider: m.provider, model: m.model, key_secret: m.key_secret, priority: m.priority, billed: m.billed, active: m.active, in_use: used, key_set: !!key.key, key_note: key.reason ?? null, budget }
       }))
       return json({
         models: rows,
