@@ -74,10 +74,13 @@ body:has(.lit--opening) { background-image: none; }
   text-wrap: balance;
   margin-bottom: var(--s-6);
 }
-/* "can": the word the headline turns on. Instrument Serif Italic against
-   the Thin sans around it (2026-12), in the warm light (ember into amber into
-   cream, clipped to the letters), with a slow sweep of light passing through
-   it and a soft bloom. Still under reduced motion. */
+/* "AI" and "you": the two words the headline sets against each other.
+   Instrument Serif Italic against the Thin sans around them (2026-12), each
+   with light clipped to its letters, a sweep passing through it and a soft
+   bloom. "you" is in the warm light, ember into amber into cream. "AI" is in
+   ice, the colour of the AI at work, and its light moves about twice as fast:
+   it is the one that keeps changing. The serif also tells AI from Al, which
+   the sans cannot. Still under reduced motion. */
 .hero__em {
   font-family: 'Instrument Serif', Georgia, serif;
   font-style: italic;
@@ -86,7 +89,10 @@ body:has(.lit--opening) { background-image: none; }
   /* the serif sits a touch small beside Manjari's tall x-height */
   font-size: 1.12em;
   line-height: 0;
-  padding-right: 0.06em;
+  /* the light is clipped to the word's box, so the box has to reach past the
+     italic's overhang: the tail of the y, the foot of the A */
+  padding-inline: 0.14em 0.06em;
+  margin-left: -0.14em;
   background: linear-gradient(100deg, var(--ember-400) 0%, var(--accent-400) 30%, var(--calm-mid) 50%, var(--accent-400) 70%, var(--ember-400) 100%);
   background-size: 250% 100%;
   background-position: 0% 50%;
@@ -96,6 +102,14 @@ body:has(.lit--opening) { background-image: none; }
   color: transparent;
   filter: drop-shadow(0 0 22px rgba(var(--accent-rgb), 0.35));
   animation: hero-em 7s var(--ease) infinite;
+}
+.hero__em--ai {
+  letter-spacing: 0.035em;
+  padding-right: 0.08em;
+  margin-inline: -0.09em -0.08em;   /* the A's foot stands on the page's left edge */
+  background-image: linear-gradient(100deg, var(--ice-400) 0%, var(--ice-300) 34%, var(--cream-100) 50%, var(--ice-300) 66%, var(--ice-400) 100%);
+  filter: drop-shadow(0 0 22px rgba(var(--ice-rgb), 0.4));
+  animation-duration: 3.8s;
 }
 @keyframes hero-em { 0%, 100% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } }
 @media (prefers-reduced-motion: reduce) { .hero__em { animation: none; background-position: 30% 50%; } }

@@ -3,6 +3,13 @@
 What has changed on the public site, newest first. Commit hashes are from this
 repository, so any entry can be read in full with `git show <hash>`.
 
+## 2026-12-26 · The headline leans on "AI" and "you"
+
+The serif and the light moved from "can" to the two words the line sets against
+each other: "AI" in ice, with a quicker sweep because it is the one that keeps
+changing, and "you" in the warm light. In the thin sans, "AI" also read as "Al".
+The words have not changed.
+
 ## 2026-12-26 · "Sales process", not "sales team"
 
 Many of the businesses n.abl wants have nobody called sales: the owner sells

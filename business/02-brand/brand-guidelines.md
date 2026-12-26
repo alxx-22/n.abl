@@ -516,12 +516,15 @@ One family does everything:
 There is no italic in Manjari. There is no weight between 100 and 400 or between 400 and
 700.
 
-**One exception (2026-12): the homepage headline's turned word.** In *AI keeps
-changing. So can you.*, the word *can* is set in **Instrument Serif Italic**
-(SIL Open Font License, self-hosted beside Manjari), at 1.12 times the line's
-size, in the warm light (ember into amber into cream, clipped to the letters)
-with a slow sweep through it. It is one word in one place, the word the headline
-turns on. It is not a second brand face: nothing else on the site uses it.
+**One exception (2026-12): the homepage headline's two words.** In *AI keeps
+changing. So can you.*, the words it sets against each other, *AI* and *you*,
+are in **Instrument Serif Italic** (SIL Open Font License, self-hosted beside
+Manjari), at 1.12 times the line's size, with light clipped to the letters and a
+slow sweep through it. *you* is in the warm light, ember into amber into cream.
+*AI* is in ice, the AI at work, and its light moves about twice as fast. The
+serif also tells *AI* from *Al*, which Manjari's capital I cannot. It is this
+pair in this one place. It is not a second brand face: nothing else on the site
+uses it.
 
 **What goes is struck through (2026-12).** On each product, the jobs taken off
 your plate (6.7) are struck by an orange line (`--strike-400`, #FF6A2E: the
@@ -857,7 +860,7 @@ it and which parts to lift.
 |---|---|
 | The short mark, `n` and dot, as favicon and opening | The leaf (2.0), which also stands before the wordmark |
 | A dark blind with the mark on it, lifting off the page | The dot, three leaves folding into one, the light blooming out from it, then the page line by line (`components/Opening.jsx`) |
-| *deals* in the serif and "tabs" struck through, in the headline | *can*, in "AI keeps changing. So can you."; nothing struck through |
+| *deals* in the serif and "tabs" struck through, in the headline | *AI* in ice and *you* in the warm light, in "AI keeps changing. So can you."; nothing struck through |
 | Wisps: the glows drawn through twice-warped noise, read as warm smoke ("grain gradient") | Dark silk: the same glows, in the same places and strengths, falling on dark silk folds and lit only where they are strong, so the opening is darker and the light has edges |
 | The fluted glass bends the smoke | The fluted glass bends the silk |
 | The pointer curls the wisps; touch does nothing | The pointer lifts the silk and the light follows; a finger does the same, gently, while it is down |
@@ -867,7 +870,7 @@ it and which parts to lift.
 | The closing chapters: the aurora alone over bare espresso | The silk under the aurora from How we work to the close, so no screen is flat espresso |
 | Cards on the lit page: espresso glass at 0.62 | Lighter glass at 0.5 under a cream wash with a 16 px blur, so the light shows through as colour; the footer the same at 0.55 |
 | The main button: ember, amber and ice glowing inside the glass | The second button's clear glass with an amber hairline and halo; amber ring on hover (6.1) |
-| Manjari for everything | Manjari for everything but one word: *deals* in the homepage headline, in Instrument Serif Italic (5.1) |
+| Manjari for everything | Manjari for everything but two words: *AI* and *you* in the homepage headline, in Instrument Serif Italic (5.1) |
 | The assistant's launcher: the favicon tile and a pulsing ice dot | A speech bubble in the site's line with the amber full stop inside; no glow, no dot (6.6) |
 | The assistant opens as a panel above the pill, with a glowing ring | The pill grows into the window and folds back into it on closing (6.6) |
 | Each product led with a percentage and a quote-sized line | A figure in time or money in its own card, an icon per product, and the tasks that go struck through in orange (6.7) |

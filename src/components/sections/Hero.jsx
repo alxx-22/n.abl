@@ -53,12 +53,14 @@ export default function Hero({ onBook }) {
             is "out of reach", not "impossible": much of this could be built
             a year ago by a firm with the budget, and the site does not claim
             otherwise. The paragraph says what we do, and nothing else.
+            The two words it sets against each other, AI and you, are the two
+            that carry light: AI in ice, you in the warm light (home.css).
             Each line of the headline is its own block so they can arrive one
             after the other. */}
         <span className="eyebrow hero__eyebrow">AI for your sales process</span>
         <h1 className="hero__title">
-          <span className="hero__line">AI keeps changing.</span>{' '}
-          <span className="hero__line">So <span className="hero__em">can</span> you<span className="dot" /></span>
+          <span className="hero__line"><span className="hero__em hero__em--ai">AI</span> keeps changing.</span>{' '}
+          <span className="hero__line">So can <span className="hero__em">you</span><span className="dot" /></span>
         </h1>
         <p className="hero__tag">Last year, this was out of reach.</p>
         <p className="hero__sub">

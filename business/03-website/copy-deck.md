@@ -68,7 +68,7 @@ rail reading as a table of contents.
 
 > **Eyebrow** AI for your sales process
 >
-> **H1** AI keeps changing. So *can* you.
+> **H1** *AI* keeps changing. So can *you*.
 >
 > **Line** Last year, this was out of reach.
 >
