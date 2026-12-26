@@ -3,6 +3,15 @@
 What has changed on the public site, newest first. Commit hashes are from this
 repository, so any entry can be read in full with `git show <hash>`.
 
+## 2026-12-26 · The sales deck's animations follow the scroll
+
+They looped on their own clock and restarted between steps. Now a slide with an
+animation holds still while the scroll plays it, and a click plays it through and
+rests on the finished picture (`components/calls/ScrollScene.jsx`). The five-step
+line and the payback chart draw as their slides arrive. Nothing is cut at the edge
+of its box, the light is dimmed behind each animation, and the slides use more of a
+large screen. `e2e-calls` checks all of it.
+
 ## 2026-12-26 · The figures count up
 
 The amber square draws the line over each product's figure, the digits count up

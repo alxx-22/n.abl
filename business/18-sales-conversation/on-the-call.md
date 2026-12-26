@@ -20,8 +20,11 @@ Prepare one on the computer you will share from.
 ## Sharing it
 
 - Share the tab, not the whole screen. The pages show only this prospect.
-- Page Down, Page Up, the left and right arrows or a clicker move a screen at a
-  time. F is full screen.
+- Page Down, Page Up, the left and right arrows or a clicker move a slide at a
+  time. On a slide with an animation, one press plays it through and stops on the
+  finished picture (about five seconds). Press again to move on without waiting.
+  F is full screen, and keeps the slide you are on.
+- Scrolling plays the animations by hand: forward, back, or stop to talk over one.
 - The price is hidden until **Show the price in the deck** is ticked.
 
 ## The calculator
