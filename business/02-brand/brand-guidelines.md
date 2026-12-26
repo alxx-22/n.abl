@@ -522,13 +522,11 @@ There is no italic in Manjari. There is no weight between 100 and 400 or between
 changing. So can you.*, the two words it sets against each other are treated as
 opposites, the machine's and the person's:
 
-- ***AI* is drawn, not set in a font** (`src/components/AiWord.jsx`). The *A* is
-  one leaf-shaped stroke, the curve of the logo, and the four-point spark people
-  read as AI is its crossbar. Ice, with cream at the tip and a glint of it passing
-  through. Nothing sits outside the letters, so the space after the word is the
-  same as between the others. The call deck's cover repeats it. Use it for this
-  one word at headline size only: it is not the logo and not an alphabet. **No violet or purple**, here or anywhere:
-  it is what other AI brands use, and it is not one of ours.
+- ***AI* stays in the headline's own type**, Manjari Thin at the same size, and is
+  lit in ice with a slow sweep of cream and a soft bloom: the treatment of *you*,
+  from the other end of the brand's light. No other typeface, weight, outline,
+  effect or sparkle on it. The call deck's cover repeats it. **No violet or
+  purple**, here or anywhere: it is what other AI brands use, not one of ours.
 - ***you* is in Instrument Serif Italic** (SIL Open Font License, self-hosted
   beside Manjari), at 1.12 times the line's size, in the warm light, ember into
   amber into cream, with a slow sweep through it.
@@ -873,7 +871,7 @@ it and which parts to lift.
 |---|---|
 | The short mark, `n` and dot, as favicon and opening | The leaf (2.0), which also stands before the wordmark |
 | A dark blind with the mark on it, lifting off the page | The dot, three leaves folding into one, the light blooming out from it, then the page line by line (`components/Opening.jsx`) |
-| *deals* in the serif and "tabs" struck through, in the headline | *AI* drawn in ice with a spark for its crossbar, and *you* in the warm light, in "AI keeps changing. So can you."; nothing struck through |
+| *deals* in the serif and "tabs" struck through, in the headline | *AI* in ice light, and *you* in the warm light, in "AI keeps changing. So can you."; nothing struck through |
 | Wisps: the glows drawn through twice-warped noise, read as warm smoke ("grain gradient") | Dark silk: the same glows, in the same places and strengths, falling on dark silk folds and lit only where they are strong, so the opening is darker and the light has edges |
 | The fluted glass bends the smoke | The fluted glass bends the silk |
 | The pointer curls the wisps; touch does nothing | The pointer lifts the silk and the light follows; a finger does the same, gently, while it is down |

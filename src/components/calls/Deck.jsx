@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Logo, useReducedMotion } from '../ui/index.jsx'
-import AiWord from '../AiWord.jsx'
 import LitGround from '../LitGround.jsx'
 import Scene from '../scenes/Scene.jsx'
 import { listen, map, buildIt, launch, improve } from '../film/cards.js'
@@ -66,7 +65,7 @@ export default function Deck({ call }) {
       <main>
         <Part id="start" label="Start" className="dk-cover">
           <W as="p"><span className="eyebrow">{call.company ? `Prepared for ${call.company}` : 'Prepared for you'}</span></W>
-          <W as="h1"><AiWord /> built around {call.company || 'how you work'}<span className="dot" /></W>
+          <W as="h1"><span className="hero__ai">AI</span> built around {call.company || 'how you work'}<span className="dot" /></W>
           <W as="p" className="dk-lede">
             {call.contact ? `${call.contact}, here’s` : 'Here’s'} what we’d take off your plate, and how we’d get it live.
           </W>

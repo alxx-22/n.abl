@@ -1,6 +1,5 @@
 import { useEffect, useRef } from 'react'
 import { useReducedMotion } from '../ui/index.jsx'
-import AiWord from '../AiWord.jsx'
 import { track } from '../../lib/analytics.js'
 
 /* ============================================================
@@ -55,13 +54,13 @@ export default function Hero({ onBook }) {
             a year ago by a firm with the budget, and the site does not claim
             otherwise. The paragraph says what we do, and nothing else.
             The two words it sets against each other, AI and you, are the two
-            that carry light: AI as AI is usually drawn, upright letters from
-            ice, drawn, with the spark; you handwritten, in the warm light.
+            that carry light: AI in the headline's own type, in ice; you
+            handwritten, in ember and amber.
             Each line of the headline is its own block so they can arrive one
             after the other. */}
         <span className="eyebrow hero__eyebrow">AI for your sales process</span>
         <h1 className="hero__title">
-          <span className="hero__line"><AiWord /> keeps changing.</span>{' '}
+          <span className="hero__line"><span className="hero__ai">AI</span> keeps changing.</span>{' '}
           <span className="hero__line">So can <span className="hero__em">you</span><span className="dot" /></span>
         </h1>
         <p className="hero__tag">Last year, this was out of reach.</p>
