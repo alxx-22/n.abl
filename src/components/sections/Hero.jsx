@@ -44,8 +44,10 @@ export default function Hero({ onBook }) {
       {/* No ground of its own: the lit ground behind the page (LitGround)
           is the hero's light, and it keeps the copy's side dark. */}
       <div className="shell hero__inner" ref={heroRef}>
-        {/* The descriptor is the eyebrow, not the headline: it names who this
-            is for in the first second. The headline (2026-12) is about AI
+        {/* The descriptor is the eyebrow, not the headline: it names what this
+            is for in the first second. "Sales process", not "sales team": plenty
+            of the businesses we want have no sales team, only somebody who
+            sells among everything else. The headline (2026-12) is about AI
             itself, the pace of it and what that opens up; the line under it
             says the same thing about the visitor's own business. That line
             is "out of reach", not "impossible": much of this could be built
@@ -53,15 +55,15 @@ export default function Hero({ onBook }) {
             otherwise. The paragraph says what we do, and nothing else.
             Each line of the headline is its own block so they can arrive one
             after the other. */}
-        <span className="eyebrow hero__eyebrow">AI for B2B start-up sales teams</span>
+        <span className="eyebrow hero__eyebrow">AI for your sales process</span>
         <h1 className="hero__title">
           <span className="hero__line">AI keeps changing.</span>{' '}
           <span className="hero__line">So <span className="hero__em">can</span> you<span className="dot" /></span>
         </h1>
         <p className="hero__tag">Last year, this was out of reach.</p>
         <p className="hero__sub">
-          We build AI into your sales team. It takes on the admin, the follow-ups and the
-          reporting, so your people spend their day selling.
+          We build AI into your sales process. It takes on the admin, the follow-ups and
+          the reporting, so whoever does the selling can get on with it.
         </p>
         <div className="hero__cta">
           {/* The label sits in its own span so it can be trimmed to its

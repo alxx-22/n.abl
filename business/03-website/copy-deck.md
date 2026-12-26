@@ -66,14 +66,14 @@ rail reading as a table of contents.
 
 `src/components/sections/Hero.jsx`
 
-> **Eyebrow** AI for B2B start-up sales teams
+> **Eyebrow** AI for your sales process
 >
 > **H1** AI keeps changing. So *can* you.
 >
 > **Line** Last year, this was out of reach.
 >
-> We build AI into your sales team. It takes on the admin, the follow-ups and
-> the reporting, so your people spend their day selling.
+> We build AI into your sales process. It takes on the admin, the follow-ups and
+> the reporting, so whoever does the selling can get on with it.
 >
 > `[ Book a free discovery call ]` (primary) `[ See it work ]` (ghost,
 > → `#see-it-work`)

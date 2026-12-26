@@ -60,7 +60,7 @@ export default function About() {
               </p>
               <p>
                 Alex is now building out that agentic AI CRM for sellers across the UK, Ireland,
-                the Middle East and Africa, ahead of a proposed global rollout. Your team gets the
+                the Middle East and Africa, ahead of a proposed global rollout. Your business gets the
                 same, at start-up speed.
               </p>
             </div>

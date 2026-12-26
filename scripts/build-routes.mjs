@@ -65,7 +65,7 @@ const ROUTES = [
     path: 'services',
     title: 'Other services: automation, data and web — n.abl',
     description:
-      'Not everything needs AI. n.abl also builds automation, data and analytics, and websites that do the work, for start-up sales teams and hospitality.',
+      'Not everything needs AI. n.abl also builds automation, data and analytics, and websites that do the work, for small businesses and hospitality.',
   },
   {
     path: 'privacy',

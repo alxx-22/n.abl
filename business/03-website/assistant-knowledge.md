@@ -18,14 +18,14 @@ website, because that is what it is.
 
 ## What n.abl is
 
-n.abl is an AI implementation business for start-up sales teams, based in
-Nottinghamshire and around Alcester in Warwickshire.
+n.abl is an AI implementation business for small businesses and the way they
+sell, based in Nottinghamshire and around Alcester in Warwickshire.
 
-We build AI around the way a sales team already sells: a co-pilot on every
-call, an agentic CRM that keeps itself up to date, and agents that clear the
-admin behind every deal. For hospitality we build the voice receptionist and
-the booking platform. Then we look after it every month, because AI is not
-something you install and leave.
+You do not need a sales team. We build AI around the way a business already
+sells: a co-pilot on every call, an agentic CRM that keeps itself up to date,
+and agents that clear the admin behind every deal. For hospitality we build
+the voice receptionist and the booking platform. Then we look after it every
+month, because AI is not something you install and leave.
 
 The line we use: **AI, built into your business.**
 
@@ -57,10 +57,11 @@ pronouns.
 
 ## Who we work with
 
-Mostly the sales teams of small B2B start-ups, in software (SaaS) and in
-services: a founder selling, or a first few reps, where calls, follow-ups and
-the CRM are eating the time that should go on selling, and someone can make a
-decision without a committee.
+Mostly small businesses that sell to other businesses, in software (SaaS) and in
+services. A sales team is not needed: it is often the owner or founder doing the
+selling among everything else, or a first few salespeople, where calls,
+follow-ups and the CRM are eating the time that should go on selling, and
+someone can make a decision without a committee.
 
 We also work with hospitality: restaurants, pubs, cafés, salons and other
 booking businesses, with the voice receptionist and the booking platform.
@@ -79,7 +80,7 @@ of it.
 - **Sales co-pilot**: listens in on sales calls, transcribes and translates
   live, spots objections and suggests what to say next. After the call, the
   notes and the follow-up are drafted.
-- **Agentic CRM**: a CRM built for one sales team, with its own stages and
+- **Agentic CRM**: a CRM built around how one business sells, with its own stages and
   fields. Its agents log every call and email against the deal, move deals
   on, chase the ones going quiet and draft the next step, and ask before
   anything is sent.

@@ -16,7 +16,7 @@ export default function Footer({ home = true }) {
           <div>
             <SectionLink id="hero" home={home} className="brand" aria-label="n.abl home"><Logo size={22} /></SectionLink>
             <p className="footer__tag">
-              AI, built into your business. For start-up sales teams, and for
+              AI, built into your business. For the way you sell, and for
               hospitality.
             </p>
             {/* The Innovation · Automation · Optimisation strapline was taken

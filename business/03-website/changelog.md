@@ -3,12 +3,20 @@
 What has changed on the public site, newest first. Commit hashes are from this
 repository, so any entry can be read in full with `git show <hash>`.
 
+## 2026-12-26 · "Sales process", not "sales team"
+
+Many of the businesses n.abl wants have nobody called sales: the owner sells
+among everything else. The hero, product labels, How we work, the footer, the
+page titles and descriptions, and the site assistant now talk about *your sales
+process* and *how you sell*, to small businesses rather than start-up sales
+teams. The founder's record is unchanged, because those were sales teams.
+
 ## 2026-12-26 · A new headline, the leaf, and an opening in three beats
 
 - **Headline (`sections/Hero.jsx`):** "AI keeps changing. So can you.", with a
   line under it, "Last year, this was out of reach." They replace "Close deals,
-  not tabs." The small line above and the paragraph are unchanged, so the page
-  still says who it is for.
+  not tabs." The small line above and the paragraph changed later the
+  same day (the entry above).
 - **Logo (`ui/index.jsx`, `public/brand/leaf.svg`, `favicon.svg`):** a leaf with
   the amber dot bottom right, before the wordmark, on the site, the portal and
   the CRM. The social card, emails and reels are not regenerated yet.

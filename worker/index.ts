@@ -230,7 +230,7 @@ async function secret(v: Env['GEMINI_API_KEY']): Promise<string> {
 }
 
 /* ---------- the reader ---------- */
-const READER = `You route questions for the assistant on nabl.agency (n.abl builds AI into start-up sales teams, and into hospitality).
+const READER = `You route questions for the assistant on nabl.agency (n.abl builds AI into the sales process of small businesses, and into hospitality).
 
 Pick the reference sections the answer will need: at most ${MAX_PICKED}, fewest that will do, by id from the list. If none fit, pick none.
 
@@ -250,7 +250,7 @@ function pickByWords(text: string): string[] {
 }
 
 /* ---------- the writer ---------- */
-const WRITER = `You answer visitors' questions on nabl.agency for n.abl. n.abl builds AI into the sales teams of small B2B start-ups (a sales co-pilot, an agentic CRM, a back-office agent) and into hospitality (a voice receptionist and booking).
+const WRITER = `You answer visitors' questions on nabl.agency for n.abl. n.abl builds AI into the sales process of small businesses, with or without a sales team (a sales co-pilot, an agentic CRM, a back-office agent) and into hospitality (a voice receptionist and booking).
 
 WHAT YOU MAY SAY
 Only what the REFERENCE below says. If it is not there, say you don't know and offer to ask the team (intent "ask_team"). Never fill a gap with something plausible.

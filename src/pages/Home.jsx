@@ -48,7 +48,7 @@ export default function Home() {
   useEffect(() => observeDepth(), [])
 
   // Coming back from another page, the tab should say this page again.
-  useEffect(() => { document.title = 'n.abl — AI implementation for start-up sales teams' }, [])
+  useEffect(() => { document.title = 'n.abl — AI for your sales process' }, [])
 
   return (
     <div className={`lit ${opening ? 'lit--opening' : ''}`}>

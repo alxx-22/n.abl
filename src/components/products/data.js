@@ -65,15 +65,15 @@ import { voice, chat, documents, office, copilot, crm, knowledge, bespoke } from
 export const PRODUCTS = [
   {
     n: '01', id: 'copilot', side: 'right', scene: copilot,
-    title: 'Sales co-pilot', label: 'For sales teams',
-    body: 'It hears the objection, shows your rep the answer, and writes the follow-up.',
-    stat: { kind: 'time', num: '3', unit: 'days a week', line: 'a rep spends on work that isn’t selling.', src: 'Salesforce, State of Sales 2026 · 60% of rep time' },
+    title: 'Sales co-pilot', label: 'For your sales process',
+    body: 'It hears the objection, shows you the answer, and writes the follow-up.',
+    stat: { kind: 'time', num: '3', unit: 'days a week', line: 'a salesperson spends on work that isn’t selling.', src: 'Salesforce, State of Sales 2026 · 60% of their time' },
     off: ['Writing up call notes', 'Drafting the follow-up', 'Hunting for answers mid-call'],
   },
   {
     n: '02', id: 'crm', side: 'right', scene: crm,
-    title: 'Agentic CRM', label: 'For sales teams',
-    body: 'A CRM that updates itself, set up for how your team sells.',
+    title: 'Agentic CRM', label: 'For your sales process',
+    body: 'A CRM that updates itself, set up for how you sell.',
     stat: { kind: 'money', num: '$12.9m', unit: 'a year', line: 'the average company loses to bad data.', src: 'Gartner research, 2020' },
     off: ['Logging calls and emails', 'Updating deal stages', 'Remembering the next step'],
     keep: 'Nothing sent without your approval',
@@ -81,7 +81,7 @@ export const PRODUCTS = [
   {
     n: '03', id: 'office', side: 'left', scene: office,
     title: 'Back-office agent', label: 'For sales and operations',
-    body: 'The admin behind every deal, done before your team logs on.',
+    body: 'The admin behind every deal, done before you log on.',
     stat: { kind: 'time', num: '86', unit: 'hours a year', line: 'spent chasing late payments, per UK business affected.', src: 'Department for Business and Trade, 2025' },
     off: ['Chasing invoices and renewals', 'Building the weekly numbers', 'Setting up new customers'],
   },
@@ -120,7 +120,7 @@ export const PRODUCTS = [
   {
     n: '08', id: 'bespoke', side: 'right', scene: bespoke,
     title: 'Built for you', label: 'For anything else',
-    body: 'One job eating your team’s time? We’ll build for it, or tell you AI can’t.',
+    body: 'One job eating your time? We’ll build for it, or tell you AI can’t.',
     stat: { kind: 'money', num: '£0', unit: '', line: 'to find out if AI can do it. The first call is free.' },
     off: ['The job nobody wants', 'Copying between systems', 'The spreadsheet only one person understands'],
     keep: 'Made for how you already work',
