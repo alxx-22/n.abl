@@ -1092,7 +1092,7 @@ async function run() {
     await installMock(page, { db: makeDb() })
     results.push('\nROUTES')
     for (const [path, expect] of [
-      ['/', /AI keeps changing/],
+      ['/', /AI\s+keeps changing/],
       ['/privacy', /Privacy Policy/i],
       ['/terms', /Terms of Service/i],
       ['/cookies', /Cookie Policy/i],

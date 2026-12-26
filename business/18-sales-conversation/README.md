@@ -209,6 +209,8 @@ believing the numbers are gettable.
 
 ## Next actions
 
+The deck and calculator to share on the call: [`on-the-call.md`](on-the-call.md).
+
 1. **Read `01-positioning/objection-handling.md` and `saying-no.md` before the
    first call.** They are the other half of this folder and they already exist.
 2. **Rehearse the five discovery questions out loud.** Reading is not the same

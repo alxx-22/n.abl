@@ -212,6 +212,10 @@ n.abl's own acquisition. They may become a service one day. Until that decision
 is made and the proof exists, they appear on no customer-facing surface — not
 the homepage, not the capability list, not a pricing example, not a proposal.
 
+*One exception, 26 December 2026, the owner's call: the sales-call deck and
+calculator can include AI lead generation and ad spend for a prospect who asks.
+Never picked by default, and no results promised.*
+
 ---
 
 ## The ICP in one line
