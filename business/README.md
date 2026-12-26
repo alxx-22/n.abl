@@ -421,9 +421,9 @@ Typefaces: Space Grotesk for display, Inter Tight for UI, JetBrains Mono for key
 and figures. All three are **self-hosted**, never loaded from a font CDN, because
 requesting them from Google discloses every visitor's IP address to Google.
 
-**The logo is drawn artwork, not type.** It is a 13-unit monoline stroke with
-butt caps and true-circle curves. Masters live at `public/brand/wordmark.svg` and
-`public/brand/mark.svg`. It must never be described as being "set in" any
+**The logo is drawn artwork, not type.** It is the leaf, then the wordmark, a
+13-unit monoline stroke with butt caps and true-circle curves. Masters live at
+`public/brand/leaf.svg` and `public/brand/wordmark.svg`. It must never be described as being "set in" any
 typeface, in any document, ever. The square full stop survives from the old
 identity and is now amber. Optical letter spacing between outer edges is
 7 / 7 / 13 / 10.

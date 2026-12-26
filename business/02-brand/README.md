@@ -1,15 +1,16 @@
 # 02 — Brand
 
 ```
-Status:       revised 2026-11-25: new type and colourway decided; the website is moving over
+Status:       revised 2026-12-26: a new logo, the leaf; type and colourway from 2026-11-25
 Owner:        Alex
 Next review:  when the website revamp lands, or before the first printed material
 Evidence:     brand-guidelines.md, reference/nabl-scroll-story.html, src/styles/tokens.css,
               public/fonts/*, public/brand/*, scripts/check-email-contrast.mjs
 ```
 
-The identity is decided and specified. The 2026-11 revision changed two things,
-the typeface and the colour, and left the logo exactly as it was:
+The identity is decided and specified. **In 2026-12 the logo changed: it is now the
+leaf, then the wordmark** (`brand-guidelines.md`, section 2.0). The 2026-11
+revision changed the typeface and the colour:
 
 - **Type:** Manjari, one family for everything. Thin 100 headlines, Regular 400
   text and labels, Bold 700 emphasis.
@@ -26,7 +27,7 @@ The approved look is in one file you can open in a browser:
 over now. The films, the email pack and some generated assets still use the August
 type and the one-accent styling. They are listed under **Next actions**.
 
-Last substantive revision: 2026-11-25. Previous: 2026-08-15.
+Last substantive revision: 2026-12-26. Previous: 2026-11-25.
 
 ---
 
@@ -103,6 +104,18 @@ What is **not** claimed:
       own lit ground in a headless browser, with the wordmark and the hero's
       line in Manjari Thin. `public/brand/og.png` is rebuilt from it.
 
+### From the new logo, 2026-12
+
+The site, the portal, the CRM and the favicon carry the leaf. These do not yet:
+
+- [ ] **The social card.** `scripts/build-og.mjs` draws the wordmark alone.
+- [ ] **The exports in `logos/`.** Add the leaf and the full logo; drop the two
+      `nabl-mark-*` files, which are the retired short mark.
+- [ ] **The email templates and the signature** (`wordmark-email*.png`,
+      `email-signature/`), and the welcome document (`src/lib/welcomeDoc.js`).
+- [ ] **The reels and launch films,** which end on the wordmark alone.
+- [ ] **A light-ground leaf.** Needed before the leaf goes on a white page.
+
 ### Carried over from 2026-08
 
 Each one is a small, closed job. None of them is a design decision.
@@ -155,12 +168,13 @@ application:
 
 | Path | What it holds |
 |---|---|
+| `public/brand/leaf.svg` | The leaf and its dot. The logo is this, then the wordmark. |
 | `public/brand/wordmark.svg` | The full wordmark. Drawn artwork, with the construction in comments. |
-| `public/brand/mark.svg` | The short mark: the `n` and the dot. |
-| `public/favicon.svg` | The mark inset in a rounded espresso tile. |
+| `public/brand/mark.svg` | Retired: the old short mark, the `n` and the dot. |
+| `public/favicon.svg` | The leaf in a rounded espresso tile. |
 | `public/fonts/` | Manjari in three weights, Latin and Latin Extended (six `.woff2` files, 78,604 bytes), the August families while the launch films still use them, each family's licence, `fonts.css` and a `README.md` of sources. |
 | `src/styles/tokens.css` | Every colour, gradient, type and spacing token the product uses. |
-| `src/components/ui/index.jsx` | The `Logo` component, the same paths inlined. |
+| `src/components/ui/index.jsx` | The `Logo` component: the leaf and the wordmark, the same paths inlined. |
 | `logos/` | Six generated PNG exports for decks and documents. |
 | `business/02-brand/reference/` | The working reference for the look. |
 
@@ -168,8 +182,8 @@ application:
 
 ## The five rules that must never be broken
 
-1. **The logo is drawn artwork.** A 13-unit monoline stroke with butt caps and
-   true-circle curves. It is never "set in" a typeface, in any document, deck or
+1. **The logo is drawn artwork:** the leaf, then the wordmark, a 13-unit monoline
+   stroke with butt caps and true-circle curves. It is never "set in" a typeface, in any document, deck or
    conversation.
 2. **The dot is always amber, and the logo never takes a gradient.** On light
    grounds the dot is deep amber `#B87718`; plain amber `#E9AC57` reaches 1.97:1

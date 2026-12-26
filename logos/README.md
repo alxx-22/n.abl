@@ -1,8 +1,12 @@
 # n.abl brand assets
 
-Regenerate with `node scripts/build-logos.mjs`. They are rendered from the
-same self-hosted typeface the site uses, so the wordmark in a deck matches the
-wordmark in the nav.
+**The logo changed on 26 December 2026: it is the leaf, then the wordmark.** These
+exports have not been regenerated, so none of them carries the leaf. Use
+`public/brand/leaf.svg`, or `public/favicon.svg` for an avatar. The rules are in
+`business/02-brand/brand-guidelines.md`, section 2.0.
+
+Regenerate with `node scripts/build-logos.mjs`. They are rendered from the drawn
+masters, `public/brand/wordmark.svg` and `mark.svg`, not from a typeface.
 
 | File | Use |
 |---|---|
@@ -10,11 +14,11 @@ wordmark in the nav.
 | `nabl-wordmark-espresso.png` | Full wordmark, transparent — for light backgrounds |
 | `nabl-wordmark-on-espresso.png` | Wordmark on the brand ground, with the accent bloom |
 | `nabl-wordmark-on-cream.png` | Wordmark on the light card tone |
-| `nabl-mark-cream.png` | Short mark (n + dot), transparent — avatars, favicons |
-| `nabl-mark-espresso.png` | Short mark, transparent, for light backgrounds |
+| `nabl-mark-cream.png` | Retired short mark (n + dot). Do not use |
+| `nabl-mark-espresso.png` | Retired short mark. Do not use |
 
-Vector masters live in `public/`: `favicon.svg` (rounded tile) and
-`brand/mark.svg` (the mark, drawn as paths so it needs no font). The social
+Vector masters live in `public/`: `brand/leaf.svg`, `brand/wordmark.svg` and
+`favicon.svg` (the leaf in its rounded tile). The social
 card is `public/brand/og.png` at 1200x630.
 
 ## Colours

@@ -268,9 +268,9 @@ rather than a permanent free allowance. Google is one discovery signal, never th
 database of record. Prefer Companies House, trade and local directories, and the
 businesses' own websites.
 
-**4. The logo is drawn artwork, not type.** A 13-unit monoline stroke with butt
-caps and true-circle curves, mastered at `public/brand/wordmark.svg` and
-`public/brand/mark.svg`. It must never be described as "set in" any typeface. The
+**4. The logo is drawn artwork, not type.** It is the leaf, then the wordmark, a
+13-unit monoline stroke with butt caps and true-circle curves, mastered at
+`public/brand/leaf.svg` and `public/brand/wordmark.svg`. It must never be described as "set in" any typeface. The
 old brand pack says exactly that, and the old pack is wrong in every particular:
 the palette is now warm espresso `#0E0C0A` and amber `#E9AC57`, not black and
 lime. On light grounds use the deep amber `#B87718`, because the primary amber

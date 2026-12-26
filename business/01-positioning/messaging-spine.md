@@ -295,9 +295,9 @@ Full detail in `business/02-brand/`. Three rules matter to anyone writing:
 1. **The name is lower case with a full stop: `n.abl`.** The full stop is a
    square and it is amber. Do not capitalise it to "N.abl" at the start of a
    sentence. Rewrite the sentence instead.
-2. **The logo is drawn artwork, not type.** A 13-unit monoline stroke with butt
-   caps and true-circle curves, mastered at `public/brand/wordmark.svg` and
-   `public/brand/mark.svg`. Never write that the wordmark is "set in" any
+2. **The logo is drawn artwork, not type.** It is the leaf, then the
+   wordmark, a 13-unit monoline stroke with butt caps and true-circle curves,
+   mastered at `public/brand/leaf.svg` and `public/brand/wordmark.svg`. Never write that the wordmark is "set in" any
    typeface, in any document, ever. The old pack says exactly that, and the old
    pack is wrong in every particular: warm espresso `#0E0C0A` and amber
    `#E9AC57`, not black and lime.
