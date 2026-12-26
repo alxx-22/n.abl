@@ -405,6 +405,8 @@ What that rules out:
 - **No frame is one colour.** A screen that is all orange, or two thirds orange
   and one third blue with a dark sliver, is wrong. The colours sit in separate
   pools with dark between them.
+- **No purple.** Ember and ice mix to mauve where their light crosses. They pass
+  through cream instead, on the page's ground as in the gradients (3.5).
 - **No large flat areas of any of the three.** Not a filled amber panel, not an
   ember banner, not an ice section background.
 - **No body copy in any of the three.** Labels and short markers only.
@@ -521,10 +523,10 @@ changing. So can you.*, the two words it sets against each other are treated as
 opposites, the machine's and the person's:
 
 - ***AI* looks the way AI is usually drawn**, so it is known at a glance: Manjari
-  Bold, upright, a light moving from ice into violet, and the four-point spark at
-  its top right. The spark also tells *AI* from *Al*. The violet (`--ai-violet`,
-  #A98BFF, and `--ai-pink`, #D79BF0) is used here and in the call deck's cover,
-  which repeats the word, and nowhere else.
+  Bold, upright, in ice with a glint of cream crossing it, and the four-point
+  spark at its top right. The spark also tells *AI* from *Al*. The call deck's
+  cover repeats the word the same way. **No violet or purple**, here or anywhere:
+  it is what other AI brands use, and it is not one of ours.
 - ***you* is in Instrument Serif Italic** (SIL Open Font License, self-hosted
   beside Manjari), at 1.12 times the line's size, in the warm light, ember into
   amber into cream, with a slow sweep through it.
@@ -869,7 +871,7 @@ it and which parts to lift.
 |---|---|
 | The short mark, `n` and dot, as favicon and opening | The leaf (2.0), which also stands before the wordmark |
 | A dark blind with the mark on it, lifting off the page | The dot, three leaves folding into one, the light blooming out from it, then the page line by line (`components/Opening.jsx`) |
-| *deals* in the serif and "tabs" struck through, in the headline | *AI* in ice and violet with a spark, and *you* in the warm light, in "AI keeps changing. So can you."; nothing struck through |
+| *deals* in the serif and "tabs" struck through, in the headline | *AI* in ice with a spark, and *you* in the warm light, in "AI keeps changing. So can you."; nothing struck through |
 | Wisps: the glows drawn through twice-warped noise, read as warm smoke ("grain gradient") | Dark silk: the same glows, in the same places and strengths, falling on dark silk folds and lit only where they are strong, so the opening is darker and the light has edges |
 | The fluted glass bends the smoke | The fluted glass bends the silk |
 | The pointer curls the wisps; touch does nothing | The pointer lifts the silk and the light follows; a finger does the same, gently, while it is down |

@@ -3,6 +3,13 @@
 What has changed on the public site, newest first. Commit hashes are from this
 repository, so any entry can be read in full with `git show <hash>`.
 
+## 2026-12-26 · No purple
+
+"AI" in the headline is in ice with a glint of cream; the violet it was first drawn
+in never went live. In the background light (`ground/engine.js`), ember and ice now
+pass through cream where they cross. They used to mix to a dusty mauve, mostly on
+phones.
+
 ## 2026-12-26 · Quieter figures, words that come and go, a new order on phones
 
 - **Product figures (`sections/Products.jsx`, `products.css`):** no box, icon,
@@ -19,8 +26,8 @@ repository, so any entry can be read in full with `git show <hash>`.
 ## 2026-12-26 · The headline leans on "AI" and "you"
 
 The light moved from "can" to the two words the line sets against each other.
-"AI" is drawn the way AI usually is: upright, bold, ice into violet, with the
-four-point spark. "you" is in the serif, in the warm light. The words have not
+"AI" is drawn the way AI usually is: upright, bold, in ice with a glint of cream,
+with the four-point spark. "you" is in the serif, in the warm light. The words have not
 changed.
 
 ## 2026-12-26 · "Sales process", not "sales team"

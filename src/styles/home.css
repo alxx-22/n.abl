@@ -100,15 +100,14 @@ body:has(.lit--opening) { background-image: none; }
   filter: drop-shadow(0 0 22px rgba(var(--accent-rgb), 0.35));
   animation: hero-em 7s var(--ease) infinite;
 }
-/* "AI", as AI is usually drawn: clean upright letters, a light that shifts
-   from ice into violet, and the spark. The machine's word against the
-   handwritten "you". It stops short of the warm colours: those are "you". The
-   violet is used here and nowhere else on the site. */
+/* "AI", as AI is usually drawn: clean upright letters, a glint
+   of cream crossing ice, and the spark. Brand colours only. The machine's word against the
+   handwritten "you". It stops short of the warm colours: those are "you". */
 .hero__ai {
   position: relative; display: inline-block;
   font-weight: 700; letter-spacing: 0; line-height: 1;
   padding-right: 0.42em; margin-right: -0.13em;
-  background: linear-gradient(100deg, var(--ice-400) 0%, var(--ice-300) 22%, var(--ai-violet) 44%, var(--ai-pink) 58%, var(--ai-violet) 72%, var(--ice-400) 100%);
+  background: linear-gradient(100deg, var(--ice-400) 0%, var(--ice-300) 34%, var(--cream-100) 50%, var(--ice-300) 66%, var(--ice-400) 100%);
   background-size: 220% 100%;
   -webkit-background-clip: text;
           background-clip: text;

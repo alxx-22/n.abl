@@ -12,12 +12,11 @@ function Spark() {
       <defs>
         <linearGradient id="ai-light" x1="0" y1="0" x2="1" y2="1">
           <stop offset="0" stopColor="var(--ice-300)" />
-          <stop offset=".55" stopColor="var(--ai-violet)" />
-          <stop offset="1" stopColor="var(--ai-pink)" />
+          <stop offset="1" stopColor="var(--ice-400)" />
         </linearGradient>
       </defs>
       <g transform="translate(12 17)"><path d={SPARK} fill="url(#ai-light)" /></g>
-      <g transform="translate(24.5 6) scale(.46)"><path d={SPARK} fill="var(--ice-300)" /></g>
+      <g transform="translate(24.5 6) scale(.46)"><path d={SPARK} fill="var(--cream-100)" /></g>
     </svg>
   )
 }
@@ -75,7 +74,7 @@ export default function Hero({ onBook }) {
             otherwise. The paragraph says what we do, and nothing else.
             The two words it sets against each other, AI and you, are the two
             that carry light: AI as AI is usually drawn, upright letters from
-            ice into violet with the spark; you handwritten, in the warm light.
+            ice with the spark; you handwritten, in the warm light.
             Each line of the headline is its own block so they can arrive one
             after the other. */}
         <span className="eyebrow hero__eyebrow">AI for your sales process</span>

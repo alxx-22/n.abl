@@ -39,8 +39,8 @@ const SPARK = 'M0 -10C1 -2.5 2.5 -1 10 0C2.5 1 1 2.5 0 10C-1 2.5 -2.5 1 -10 0C-2
 const Ai = () => (
   <span className="hero__ai">AI
     <svg className="hero__spark" viewBox="0 0 30 30" aria-hidden="true" focusable="false">
-      <g transform="translate(12 17)"><path d={SPARK} fill="var(--ai-violet)" /></g>
-      <g transform="translate(24.5 6) scale(.46)"><path d={SPARK} fill="var(--ice-300)" /></g>
+      <g transform="translate(12 17)"><path d={SPARK} fill="var(--ice-300)" /></g>
+      <g transform="translate(24.5 6) scale(.46)"><path d={SPARK} fill="var(--cream-100)" /></g>
     </svg>
   </span>
 )

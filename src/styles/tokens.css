@@ -71,8 +71,6 @@
   --ice-400:     #3AA8FF;   /* the AI at work (7.6:1 on the ground) */
   --ice-600:     #3E8FCC;   /* ice on light grounds, large text and marks only */
   --ice-rgb:     58, 168, 255;
-  --ai-violet:   #A98BFF;   /* the word "AI" in the headline and nowhere else */
-  --ai-pink:     #D79BF0;   /* the brightest point of its sweep */
   /* Where amber turns to ice: a cream, so the middle of the gradient never greys. */
   --calm-mid:    #EFE2C6;
 

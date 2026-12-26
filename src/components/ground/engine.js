@@ -63,7 +63,7 @@ vec3 glowsL(vec2 uv){
   float asp=R.x/R.y;
   vec2 p=vec2(uv.x*asp,uv.y);
   /* the light: each glow keeps its colour (ember into amber on one warm scale, or ice) */
-  vec3 acc=vec3(0.); float w2=0.; float wt=0.;
+  vec3 acc=vec3(0.); float w2=0.; float wt=0.; float wc=0.;
   for(int i=0;i<8;i++){
     vec4 g=G[i];
     if(g.w>.002){
@@ -71,10 +71,13 @@ vec3 glowsL(vec2 uv){
       float w=g.w*exp(-dot(d,d)*1.1);
       float m=GM[i];
       vec3 c=m<0.?CI:mix(CE,CA,m);
-      acc+=c*w*w; w2+=w*w; wt+=w;
+      acc+=c*w*w; w2+=w*w; wt+=w; if(m<0.) wc+=w*w;
     }
   }
   vec3 hue=acc/max(w2,1e-5);
+  /* where ember and ice cross they would mix to mauve: they pass through cream instead, as bright as before */
+  float cool=wc/max(w2,1e-5); vec3 lw=vec3(.2126,.7152,.0722);
+  vec3 cream=mix(C3,CA,.45); hue=mix(hue,cream*dot(hue,lw)/dot(cream,lw),smoothstep(.25,1.,4.*cool*(1.-cool))*.62);
   float a=1.-exp(-wt*1.8);
   /* the cloth */
   vec2 q=p+vec2(0.,Y*.001); vec2 mp=vec2(M.x*asp,M.y)+vec2(0.,Y*.001);
