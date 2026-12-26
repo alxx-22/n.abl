@@ -19,8 +19,8 @@
    The frame eases towards the scroll position, so a wheel's steps read as
    one movement.
 
-   NARROW (phones): each product's animation sits in the page above its
-   words, in its own card, and stays there like the words do. It rises a
+   NARROW (phones): each product's animation sits in the page between its
+   line and its figure, in its own card, and stays there like the words do. It rises a
    little and fades in as it comes up the screen, then plays as it passes.
    There is no hand-over on a phone (2026-12): the card folding into the
    square at the top, and the square running down the left edge to the

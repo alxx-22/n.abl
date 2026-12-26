@@ -32,7 +32,6 @@ export default function OtherServices() {
               Sometimes the answer is an automation, a dashboard or a better website. We build
               those too.
             </p>
-            <Link to="/services" className="btn btn--ghost other__link"><span className="lbl">See other services</span></Link>
           </Reveal>
           <ul className="other__list">
             {OTHER.map((o, i) => (
@@ -45,6 +44,10 @@ export default function OtherServices() {
               </Reveal>
             ))}
           </ul>
+          {/* after the list on a phone, under the heading on a wide screen */}
+          <Reveal delay={0.12} className="other__more">
+            <Link to="/services" className="btn btn--ghost"><span className="lbl">See other services</span></Link>
+          </Reveal>
         </div>
       </div>
     </section>

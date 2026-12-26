@@ -3,12 +3,25 @@
 What has changed on the public site, newest first. Commit hashes are from this
 repository, so any entry can be read in full with `git show <hash>`.
 
+## 2026-12-26 · Quieter figures, words that come and go, a new order on phones
+
+- **Product figures (`sections/Products.jsx`, `products.css`):** no box, icon,
+  gradient or capitals. A thin line, the number a size above the words, one
+  sentence and the source. How a figure was worked out opens from the source.
+- **Arriving and leaving (`products/words.js`):** each chunk of a product's words
+  comes in as it is reached and goes as it is left, either way up the page. The
+  figure rolls in like a counter. Nothing moves with reduced motion.
+- **Order on a phone:** each product is now its name, then the animation, then
+  the figure and the list; the animation used to come first. Who builds it shows
+  the proof before the bio, and Other services the list before its button. The
+  order on a wide screen has not changed.
+
 ## 2026-12-26 · The headline leans on "AI" and "you"
 
-The serif and the light moved from "can" to the two words the line sets against
-each other: "AI" in ice, with a quicker sweep because it is the one that keeps
-changing, and "you" in the warm light. In the thin sans, "AI" also read as "Al".
-The words have not changed.
+The light moved from "can" to the two words the line sets against each other.
+"AI" is drawn the way AI usually is: upright, bold, ice into violet, with the
+four-point spark. "you" is in the serif, in the warm light. The words have not
+changed.
 
 ## 2026-12-26 · "Sales process", not "sales team"
 

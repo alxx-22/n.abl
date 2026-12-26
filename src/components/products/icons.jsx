@@ -85,43 +85,10 @@ const PRODUCT = {
   ),
 }
 
-const STAT = {
-  /* time lost: a clock */
-  time: (
-    <>
-      <circle cx="12" cy="12" r="8.5" />
-      <path d="M12 7.5V12l3 2" />
-    </>
-  ),
-  /* money: a note with its coin */
-  money: (
-    <>
-      <rect x="3" y="6.5" width="18" height="11" rx="2" />
-      <circle cx="12" cy="12" r="2.6" />
-    </>
-  ),
-  /* one in three: three squares, one of them lit */
-  ratio: (
-    <>
-      <rect x="2.5" y="8.5" width="6" height="7" rx="1.2" className="picon__fill" />
-      <rect x="9" y="8.5" width="6" height="7" rx="1.2" />
-      <rect x="15.5" y="8.5" width="6" height="7" rx="1.2" />
-    </>
-  ),
-}
-
 export function ProductIcon({ name }) {
   return (
     <span className="picon" aria-hidden="true">
       <svg viewBox="0 0 24 24" focusable="false">{PRODUCT[name]}</svg>
-    </span>
-  )
-}
-
-export function StatIcon({ kind }) {
-  return (
-    <span className={`sicon sicon--${kind}`} aria-hidden="true">
-      <svg viewBox="0 0 24 24" focusable="false">{STAT[kind]}</svg>
     </span>
   )
 }
