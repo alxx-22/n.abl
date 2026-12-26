@@ -158,6 +158,44 @@ const RUNNING = 8
   await page.close()
 }
 
+// ---------- 4. The figures count up, and stop on the right number ----------
+{
+  /* What each column is showing: its strip of digits is moved up a line at a
+     time, so the line in the window is the offset over the line height. */
+  const shown = () => [...document.querySelectorAll('.count')].map((f) => ({
+    want: f.querySelector('.sr-only').textContent,
+    got: [...f.querySelectorAll('.count__row i')].map((i) => {
+      const b = i.querySelector('b')
+      const n = -new DOMMatrix(getComputedStyle(b).transform).m42 / parseFloat(getComputedStyle(b).lineHeight)
+      return Math.abs(n - Math.round(n)) < 0.02 ? (b.dataset.s.split('\n')[Math.round(n)] || '') : '~'
+    }).join('').replace(/\u00a0/g, ' '),
+  }))
+  const page = await browser.newPage({ viewport: { width: 390, height: 800 } })
+  await page.goto(BASE, { waitUntil: 'networkidle' })
+  console.log('\nTHE FIGURES')
+  const total = await page.locator('.count').count()
+  const wrong = []
+  let widest = 0
+  for (let i = 0; i < total; i++) {
+    await page.evaluate((n) => document.querySelectorAll('.count')[n].scrollIntoView({ block: 'center', behavior: 'instant' }), i)
+    await page.waitForFunction((n) => document.querySelectorAll('.count')[n].closest('[data-word]').classList.contains('in'), i)
+    await page.waitForTimeout(250)
+    widest = Math.max(widest, await page.evaluate(() => document.documentElement.scrollWidth))
+    await page.evaluate((n) => document.querySelectorAll('.count')[n].getAnimations({ subtree: true }).forEach((a) => a.finish()), i)
+    const f = (await page.evaluate(shown))[i]
+    if (f.got !== f.want) wrong.push(`${f.want} shows ${f.got}`)
+  }
+  check('every figure stops on its own number', total >= 12 && !wrong.length, `${total} found; ${wrong.join(', ')}`)
+  check('and none widens a phone while it moves', widest === 390, `${widest}px`)
+  await page.close()
+
+  const still = await browser.newPage({ viewport: { width: 1200, height: 900 }, reducedMotion: 'reduce' })
+  await still.goto(BASE, { waitUntil: 'networkidle' })
+  const off = (await still.evaluate(shown)).filter((f) => f.got !== f.want)
+  check('with motion off they are simply there', !off.length, off.map((f) => `${f.want} shows ${f.got}`).join(', '))
+  await still.close()
+}
+
 await browser.close()
 console.log(`\n${pass} passed, ${fail} failed`)
 process.exit(fail ? 1 : 0)

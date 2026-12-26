@@ -1,4 +1,7 @@
-import { Reveal } from '../ui/index.jsx'
+import { useEffect, useRef } from 'react'
+import { Reveal, useReducedMotion } from '../ui/index.jsx'
+import Count from '../ui/Count.jsx'
+import { watchWords } from '../products/words.js'
 
 /* ============================================================
    THE FOUNDER RIBBON: who builds it, and what has already been built
@@ -38,6 +41,9 @@ export const PROOF = [
 ]
 
 export default function About() {
+  const proof = useRef(null)
+  const reduced = useReducedMotion()
+  useEffect(() => watchWords(proof.current, reduced), [reduced])
   return (
     <section id="about" className="ribbon" aria-labelledby="about-title">
       <div className="shell ribbon__inner">
@@ -82,10 +88,10 @@ export default function About() {
         <Reveal delay={0.1}>
           <div className="ribbon__proof">
             <p className="ribbon__proofhead">Proof, from enterprise sales at HPE</p>
-            <ul className="ribbon__grid">
-              {PROOF.map((p) => (
-                <li key={p.what} className="ribbon__item">
-                  <span className="ribbon__big">{p.big}</span>
+            <ul className="ribbon__grid" ref={proof}>
+              {PROOF.map((p, i) => (
+                <li key={p.what} className="ribbon__item" data-word="figure" style={{ '--at': `${(i * 0.14).toFixed(2)}s` }}>
+                  <span className="ribbon__big"><Count>{p.big}</Count></span>
                   <span className="ribbon__what">{p.what}</span>
                   <span className="ribbon__line">{p.line}</span>
                   <span className="ribbon__short">{p.short}</span>

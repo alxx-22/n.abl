@@ -580,7 +580,8 @@ body:has(.lit--opening) { background-image: none; }
 .ribbon__big {
   font-family: var(--font-display); font-weight: 100;
   font-size: clamp(2.3rem, 1.8rem + 1.6vw, 3.2rem); line-height: 1; color: var(--cream-100);
-  font-variant-numeric: tabular-nums; white-space: nowrap;
+  font-variant-numeric: lining-nums; white-space: nowrap;
+  margin-block: -0.05em; --glint: var(--accent-400); /* styles/count.css: cream on cream would not show */
 }
 .ribbon__what { font-size: 0.72rem; letter-spacing: var(--track-label); text-transform: uppercase; color: var(--accent-300); margin-top: 4px; }
 .ribbon__line { font-size: var(--t-sm); color: var(--cream-300); line-height: 1.5; }

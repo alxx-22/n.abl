@@ -3,6 +3,14 @@
 What has changed on the public site, newest first. Commit hashes are from this
 repository, so any entry can be read in full with `git show <hash>`.
 
+## 2026-12-26 · The figures count up
+
+The amber square draws the line over each product's figure, the digits count up
+and stop, and one pass of light goes through the number before its words arrive.
+The founder's four figures do the same, one after another
+(`components/ui/Count.jsx`, `styles/count.css`). Their size has not changed.
+`e2e-motion` checks that every figure stops on its own number.
+
 ## 2026-12-26 · No purple
 
 "AI" in the headline is in ice with a glint of cream; the violet it was first drawn
