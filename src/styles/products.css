@@ -106,16 +106,16 @@
 
 /* ---------- one chapter, read top to bottom (2026-12) ----------
    1. the icon and eyebrow, 2. the name, 3. one line on what it does, in
-   the biggest body type on the card, 4. the figure, in a card of its own,
-   5. what comes off the team's plate, small, struck through in orange like
-   "tabs" in the headline, and one line in ice for what stays theirs. */
+   the biggest body type on the card, 4. the figure, one quiet line and its
+   source, 5. what comes off your plate, small, struck through in orange, and
+   one line in ice for what stays yours. */
 .product__eyebrow { display: flex; align-items: center; gap: 14px; }
 /* the icon carries the amber square, so the eyebrow's own is dropped */
 .product__eyebrow .eyebrow::before { display: none; }
 
 /* the icons: one line weight with the assistant's mark, amber square inside */
-.picon, .sicon, .kicon { flex: none; display: grid; place-items: center; }
-.picon svg, .sicon svg, .kicon svg {
+.picon, .kicon { flex: none; display: grid; place-items: center; }
+.picon svg, .kicon svg {
   fill: none; stroke: currentColor; stroke-width: 1.5;
   stroke-linecap: round; stroke-linejoin: round;
 }
@@ -142,42 +142,31 @@
   font-size: var(--t-xl); line-height: 1.4; color: var(--cream-100);
 }
 
-/* the figure: the problem's cost in time or money, ember (guidelines 3.2) */
-.product__stat {
-  margin-top: 30px; max-width: 27rem;
-  padding: 18px 22px 16px;
-  border-radius: 20px;
-  /* a dark base under the tint, so the light behind the page never shows
-     through the words (no blur: it re-renders on every scroll on a phone) */
-  background:
-    linear-gradient(135deg, rgba(var(--ember-rgb), 0.13), rgba(var(--ember-rgb), 0.03) 55%, rgba(var(--cream-rgb), 0.02)),
-    rgba(17, 14, 12, 0.78);
-  border: 1px solid rgba(var(--ember-rgb), 0.24);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 22px 50px -30px rgba(0, 0, 0, 0.85);
+/* the figure: the problem's cost in time or money. Quiet (2026-12): no box,
+   icon, gradient or capitals. A thin ember line, the number a size above the
+   words, one sentence, and the source small under it; how the figure was
+   worked out opens from the source. */
+.product__stat { position: relative; margin-top: 28px; padding-top: 18px; max-width: 25rem; }
+.product__stat::before {
+  content: ''; position: absolute; left: 0; top: 0; width: 100%; height: 1px;
+  background: linear-gradient(90deg, rgba(var(--ember-rgb), 0.75), rgba(var(--ember-rgb), 0.12) 60%, transparent);
+  transform-origin: 0 50%;
 }
-/* the unit drops under the number rather than overflow a narrow phone */
-.product__figure { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin: 0; }
-.sicon { align-self: center; width: 40px; height: 40px; border-radius: 12px; color: var(--ember-300); background: rgba(var(--ember-rgb), 0.1); }
-.sicon svg { width: 24px; height: 24px; }
-.sicon .picon__fill { fill: var(--ember-400); stroke: var(--ember-400); }
+.product__figure { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 9px; margin: 0; }
 .product__num {
-  /* regular, not the display Thin: the figure is what a skim reader
-     stops on, so it carries more weight than the name above it */
-  font-weight: 400; line-height: 0.95;
-  font-size: clamp(2.8rem, 2rem + 2.2vw, 4rem);
-  letter-spacing: -0.035em;
-  font-variant-numeric: lining-nums;
-  background: linear-gradient(100deg, var(--ember-400), var(--accent-400));
-  -webkit-background-clip: text; background-clip: text;
-  -webkit-text-fill-color: transparent; color: transparent;
-  white-space: nowrap;
+  font-weight: 400; line-height: 1.1; color: var(--ember-300);
+  font-size: clamp(1.75rem, 1.5rem + 0.7vw, 2.15rem);
+  letter-spacing: -0.02em; font-variant-numeric: lining-nums; white-space: nowrap;
 }
-.product__unit { font-size: var(--t-xl); color: var(--cream-100); white-space: nowrap; }
-.product__line { margin: 10px 0 0; font-size: 15px; line-height: 1.5; color: var(--cream-200); max-width: 36ch; }
-.product__src {
-  margin: 10px 0 0; font-size: 0.68rem; line-height: 1.4;
-  letter-spacing: var(--track-label); text-transform: uppercase; color: var(--cream-600);
-}
+.product__unit { font-size: 1.05rem; color: var(--cream-100); white-space: nowrap; }
+.product__line { margin: 4px 0 0; font-size: 15px; line-height: 1.5; color: var(--cream-300); max-width: 36ch; }
+.product__src { margin: 6px 0 0; font-size: 13px; line-height: 1.5; color: var(--cream-600); }
+.product__src summary { display: inline-block; cursor: pointer; padding-block: 4px; list-style: none; }
+.product__src summary::-webkit-details-marker { display: none; }
+.product__src summary::after { content: '+'; content: '+' / ''; display: inline-block; margin-left: 6px; color: var(--cream-400); transition: rotate var(--dur) var(--ease); }
+.product__src[open] summary::after { rotate: 45deg; }
+.product__src summary:hover { color: var(--cream-300); }
+.product__src > span { display: block; color: var(--cream-400); }
 
 /* off the plate: the tasks that go, struck through as the list arrives */
 .product__off { margin-top: 30px; max-width: 27rem; }
@@ -190,8 +179,9 @@
 .product__off ul { display: grid; gap: 0; }
 .product__off li { padding: 7px 0; font-size: 15px; line-height: 1.45; color: var(--cream-300); }
 /* The strike is the browser's line-through on a transparent copy of the
-   words in the same grid cell, as on "tabs" in the headline (home.css says
-   why: a line placed by percentage sat on the baseline in Safari). The copy
+   words in the same grid cell: the font decides where the middle of its
+   letters is (a line placed by percentage sat on the baseline in Safari,
+   which ignores the font's metric overrides). The copy
    wraps exactly as the words do, so a second line is struck too; it is
    uncovered left to right as the list comes into view. */
 .product__x { display: inline-grid; }
@@ -219,12 +209,54 @@
 .kicon svg { width: 13px; height: 13px; stroke-width: 2.2; }
 @media (prefers-reduced-motion: reduce) { .product__x > span, .product__x::after { transition: none; } }
 
+/* ---------- the words arrive and leave (products/words.js) ----------
+   Out of a blur and rising, one chunk after another; away the same way, up
+   if the page is moving on and down if it is going back. The leaving is
+   quicker than the arriving, so it never holds a reader up. */
+.w-rise {
+  opacity: 0; transform: translate3d(0, 26px, 0); filter: blur(9px);
+  transition: opacity .38s var(--ease), transform .45s var(--ease), filter .38s var(--ease);
+}
+.w-rise.out-up { transform: translate3d(0, -22px, 0); }
+.w-rise.in {
+  opacity: 1; transform: none; filter: none;
+  transition: opacity .75s var(--ease-out), transform .9s var(--ease-out), filter .75s var(--ease-out);
+}
+/* the name's square lands last */
+.product__title .dot { scale: 0; transition: scale .3s var(--ease); }
+.product__title.in .dot { scale: 1; transition: scale .5s var(--ease-out) .4s; }
+
+/* The figure, in order: the line draws, the number rolls up a character at a
+   time, then its words. Leaving, the number rolls on out of the top. */
+.product__stat::before { transform: scaleX(0); transition: transform .4s var(--ease); }
+.product__stat.in::before { transform: none; transition: transform .9s var(--ease-out); }
+.roll { display: inline-flex; overflow: hidden; vertical-align: bottom; }
+.roll i { font-style: normal; opacity: 0; transform: translateY(105%); transition: transform .4s var(--ease), opacity .3s var(--ease); }
+.roll i::before { content: attr(data-c); }
+.out-up .roll i { transform: translateY(-105%); }
+.in .roll i {
+  opacity: 1; transform: none;
+  transition: transform .8s var(--ease-out), opacity .3s var(--ease);
+  transition-delay: calc(.12s + var(--c, 0) * .07s);
+}
+/* the pieces inside a chunk, each a moment after the last (--d) */
+.w-step { opacity: 0; transform: translate3d(0, 14px, 0); transition: opacity .3s var(--ease), transform .4s var(--ease); }
+.out-up .w-step { transform: translate3d(0, -14px, 0); }
+.in .w-step { opacity: 1; transform: none; transition: opacity .6s var(--ease-out) var(--d, 0s), transform .7s var(--ease-out) var(--d, 0s); }
+
+/* a phone drops frames filtering text as it scrolls */
+@media (hover: none), (pointer: coarse) { .w-rise { filter: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .w-rise, .w-step, .roll i, .product__stat::before { opacity: 1 !important; transform: none !important; filter: none !important; transition: none !important; }
+  .product__title .dot { scale: 1; transition: none; }
+}
+
 /* ---------- the animation's place on a phone (hidden on a wide screen) ---------- */
 .product__visual { display: none; }
 
 /* ---------- a phone, and a narrow window ----------
    Nothing is pinned over the words. Each product's animation sits in the
-   page above them, inside a soft glass frame, and rises into place as it
+   page between its line and its figure, inside a soft glass frame, and rises into place as it
    comes up the screen (stage.js). The square and its trail are a desktop
    hand-over only; on a phone the stage layer is left empty. */
 @media (max-width: 980px) {
@@ -235,7 +267,7 @@
   .product__visual {
     display: block; position: relative;
     width: 100%; max-width: 520px; aspect-ratio: 8 / 7;
-    margin: 0 auto 2rem;
+    margin: 1.75rem auto 0;
   }
   /* The glass the animation sits behind: dark, a hairline, a little of the
      light behind it. The whole card is what rises and fades in, so there is
@@ -250,11 +282,18 @@
   }
   .product__visual .f-stage { background: transparent; }
   .product__visual .f-ground, .product__visual .f-vignette { display: none; }
-  .product__text, .product--left .product__text { width: 100%; margin-left: 0; padding-block: 0; }
+  /* The order on a phone (2026-12): what it is, then see it work, then what
+     the problem costs. The animation used to come first, before anything had
+     said what it was of. It is hidden from screen readers, so the order they
+     get does not change. */
+  .product__shell { display: flex; flex-direction: column; }
+  .product__text { display: contents; }
+  .product__intro { order: 1; }
+  .product__visual { order: 2; }
+  .product__more { order: 3; }
   .product__title { font-size: clamp(2.3rem, 1.6rem + 3.4vw, 3rem); margin-top: 16px; }
   .product__body { font-size: 1.2rem; }
   .product__stat, .product__off { max-width: none; margin-top: 24px; }
-  .product__stat { padding: 16px 18px 14px; }
 }
 
 /* ---------- reduced motion: no pinning tricks, each product beside its still ---------- */

@@ -10,6 +10,8 @@
     "preview": "vite preview --port 4173",
     "test:ui": "node scripts/e2e-ui.mjs",
     "test:motion": "node scripts/e2e-motion.mjs",
+    "test:calls": "node scripts/e2e-calls.mjs",
+    "test:roi": "node scripts/check-roi.mjs",
     "test:live": "node scripts/e2e-live.mjs",
     "test:security": "node scripts/security-check.mjs",
     "test:seo": "node scripts/check-seo.mjs",

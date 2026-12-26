@@ -8,6 +8,7 @@ import NotFound from './pages/NotFound.jsx'
    never download the portal, team space or CRM bundles. */
 const Portal = lazy(() => import('./pages/Portal.jsx'))
 const Crm = lazy(() => import('./pages/Crm.jsx'))
+const Present = lazy(() => import('./pages/Present.jsx'))
 const Legal = lazy(() => import('./pages/Legal.jsx'))
 const Services = lazy(() => import('./pages/Services.jsx'))
 
@@ -56,6 +57,9 @@ export default function App() {
               the URL kept advertising a thing that no longer exists. The old
               path still resolves so any saved link keeps working. */}
           <Route path="/crm" element={<Crm />} />
+          {/* What a prospect is shown on a call, prepared in the CRM. */}
+          <Route path="/crm/deck/:id" element={<Present show="deck" />} />
+          <Route path="/crm/calculator/:id" element={<Present show="calculator" />} />
           <Route path="/sales-intelligence" element={<Navigate to="/crm" replace />} />
           <Route path="/services" element={<Services />} />
           <Route path="/privacy" element={<Legal doc="privacy" />} />

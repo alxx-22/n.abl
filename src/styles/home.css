@@ -74,8 +74,8 @@ body:has(.lit--opening) { background-image: none; }
   text-wrap: balance;
   margin-bottom: var(--s-6);
 }
-/* "can": the word the headline turns on. Instrument Serif Italic against
-   the Thin sans around it (2026-12), in the warm light (ember into amber into
+/* "you": the word the headline lands on. Instrument Serif Italic against the
+   Thin sans around it (2026-12), in the warm light (ember into amber into
    cream, clipped to the letters), with a slow sweep of light passing through
    it and a soft bloom. Still under reduced motion. */
 .hero__em {
@@ -86,7 +86,10 @@ body:has(.lit--opening) { background-image: none; }
   /* the serif sits a touch small beside Manjari's tall x-height */
   font-size: 1.12em;
   line-height: 0;
-  padding-right: 0.06em;
+  /* the light is clipped to the word's box, so the box has to reach past the
+     italic's overhang: the tail of the y, the foot of the A */
+  padding-inline: 0.14em 0.06em;
+  margin-left: -0.14em;
   background: linear-gradient(100deg, var(--ember-400) 0%, var(--accent-400) 30%, var(--calm-mid) 50%, var(--accent-400) 70%, var(--ember-400) 100%);
   background-size: 250% 100%;
   background-position: 0% 50%;
@@ -97,12 +100,27 @@ body:has(.lit--opening) { background-image: none; }
   filter: drop-shadow(0 0 22px rgba(var(--accent-rgb), 0.35));
   animation: hero-em 7s var(--ease) infinite;
 }
+/* "AI": the headline's own hairline type, lit in ice the way "you" is lit in
+   ember and amber: the same sweep, the same bloom, the other end of the brand's
+   light. No other face, weight or ornament (2026-12). */
+.hero__ai {
+  background: linear-gradient(100deg, var(--ice-400) 0%, var(--ice-300) 36%, var(--cream-100) 50%, var(--ice-300) 64%, var(--ice-400) 100%);
+  background-size: 250% 100%;
+  background-position: 0% 50%;
+  -webkit-background-clip: text;
+          background-clip: text;
+  -webkit-text-fill-color: transparent;
+  color: transparent;
+  filter: drop-shadow(0 0 20px rgba(var(--ice-rgb), 0.5));
+  animation: hero-em 9s var(--ease) infinite;
+}
+@media (prefers-reduced-motion: reduce) { .hero__ai { animation: none; } }
 @keyframes hero-em { 0%, 100% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } }
 @media (prefers-reduced-motion: reduce) { .hero__em { animation: none; background-position: 30% 50%; } }
 
 .hero__line { display: block; }
 /* on a phone the first line of the headline fits on one line */
-@media (max-width: 640px) { .hero__title { font-size: clamp(2.2rem, 11.2vw, 4rem); margin-bottom: var(--s-5); } .hero__sub { margin-bottom: var(--s-6); } }
+@media (max-width: 640px) { .hero__title { font-size: clamp(1.9rem, 10.5vw, 4rem); margin-bottom: var(--s-5); } .hero__sub { margin-bottom: var(--s-6); } }
 /* The line under the headline: Regular, because Thin does not hold below 32px. */
 .hero__tag { font-size: clamp(1.35rem, 1.1rem + 1vw, 2rem); line-height: 1.25; color: var(--cream-100); margin-bottom: var(--s-4); }
 .hero__sub { font-size: var(--t-lede); color: var(--cream-300); max-width: 50ch; margin-bottom: var(--s-7); }
@@ -439,9 +457,12 @@ body:has(.lit--opening) { background-image: none; }
 
 /* ---------- Other services band ---------- */
 .other__grid { display: grid; gap: var(--s-6); margin-top: var(--s-4); }
-@media (min-width: 900px) { .other__grid { grid-template-columns: 1fr 1.1fr; align-items: start; } }
+@media (min-width: 900px) {
+  .other__grid { grid-template: auto 1fr / 1fr 1.1fr; align-items: start; row-gap: 0; }
+  .other__list { grid-area: 1 / 2 / 3 / 3; }
+  .other__more { margin-top: var(--s-5); }
+}
 .other__title { margin-top: 0; }
-.other__link { margin-top: var(--s-5); }
 .other__list { display: flex; flex-direction: column; }
 .other__item {
   display: grid; grid-template-columns: 46px 1fr; gap: var(--s-4); align-items: start;
@@ -567,7 +588,12 @@ body:has(.lit--opening) { background-image: none; }
 /* on a phone: two by two, a line each, so the ribbon stays about a screen tall */
 @media (max-width: 640px) {
   .ribbon { padding-block: var(--s-7); }
-  .ribbon__inner { gap: var(--s-6); }
+  /* on a phone the proof comes straight after the claim it proves, then who
+     Alex is; the bio used to stand between the two (2026-12) */
+  .ribbon__inner { display: flex; flex-direction: column; align-items: stretch; gap: var(--s-4); }
+  .ribbon__who { display: contents; }
+  .ribbon__proof { order: 1; margin-block: var(--s-3); }
+  .ribbon__who > :nth-child(n + 3) { order: 2; }
   .ribbon__body p + p { display: none; }
   .ribbon__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-2); }
   .ribbon__item { padding: var(--s-4); border-radius: 14px; gap: 4px; }

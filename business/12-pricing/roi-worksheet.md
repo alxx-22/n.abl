@@ -9,6 +9,9 @@ who feels audited stops giving you real numbers.
 **Status: never used on a real call.** Every question below is untested. Expect
 to rewrite parts of it after the first three.
 
+The sums now have a page, filled in with the prospect on a shared screen:
+[`../18-sales-conversation/on-the-call.md`](../18-sales-conversation/on-the-call.md).
+
 The arithmetic it feeds is the master plan, §3:
 
 ```

@@ -9,6 +9,7 @@ import PhoneLine from '../components/PhoneLine.jsx'
 import SendDemo from '../components/SendDemo.jsx'
 import ContentView from '../components/ContentView.jsx'
 import DemosView from '../components/DemosView.jsx'
+import CallsView from '../components/calls/CallsView.jsx'
 import { SignIn, Dashboard as TeamSpace } from './Team.jsx'
 import {
   Logo, Field, Badge, EdgeCard, Reveal, ConfirmModal, useToast, Loading, Empty,
@@ -91,6 +92,8 @@ const VIEWS = [
   /* The demo server's team side: codes for prospects and our own demo
      businesses (components/DemosView.jsx). */
   { id: 'demos', label: 'Demos', group: 'portal' },
+  /* The deck and the calculator for a sales call (components/calls). */
+  { id: 'calls', label: 'Sales calls', group: 'portal' },
   /* The team space: clients, quotes, projects, meetings, documents. */
   { id: 'clients', label: 'Clients', group: 'portal' },
 ]
@@ -472,6 +475,7 @@ function Workspace({ sb, user, onSignedOut }) {
       return next
     }, { replace: true })
   }, [setParams])
+  const dropLead = useCallback(() => setParams((was) => { const next = new URLSearchParams(was); next.delete('lead'); return next }, { replace: true }), [setParams])
   const onSales = SALES_VIEWS.includes(view)
   /* A predicate handed over from Insights, so clicking "12 ready to contact"
      lands on exactly those twelve rather than on a stage filter that happens
@@ -793,7 +797,7 @@ function Workspace({ sb, user, onSignedOut }) {
   useEffect(() => {
     viewsRef.current?.querySelector('[aria-selected="true"]')?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' })
   }, [view])
-  const fits = view === 'leads' || view === 'argument' || view === 'leadgen' || view === 'content' || view === 'demos'
+  const fits = view === 'leads' || view === 'argument' || view === 'leadgen' || view === 'content' || view === 'demos' || view === 'calls'
 
   if (expired) {
     return (
@@ -894,6 +898,8 @@ function Workspace({ sb, user, onSignedOut }) {
         {view === 'content' && <ContentView />}
 
         {view === 'demos' && <DemosView />}
+
+        {view === 'calls' && <CallsView leads={leads} leadId={params.get('lead') || ''} onLeadUsed={dropLead} />}
 
         {view === 'clients' && <TeamSpace sb={sb} user={user} onExpired={() => setExpired(true)} />}
 
@@ -1063,9 +1069,12 @@ function LeadDetail({ lead, tab, onTab, onBack, onSave, onMove, onDelete, onReco
         backLabel="All leads"
         onBack={onBack}
         actions={(
-          <span className="crm-score crm-score--sm" role="img" aria-label={`Priority score ${lead.score} out of 100`}>
-            <span className="crm-score__box" aria-hidden="true">{lead.score}</span>
-          </span>
+          <>
+            <Link className="btn btn--ghost btn--sm" to={`/crm?view=calls&lead=${encodeURIComponent(lead.id)}`}>Prepare a call</Link>
+            <span className="crm-score crm-score--sm" role="img" aria-label={`Priority score ${lead.score} out of 100`}>
+              <span className="crm-score__box" aria-hidden="true">{lead.score}</span>
+            </span>
+          </>
         )}
         tabs={<SectionTabs tabs={TABS} active={tab} onChange={onTab} label="Lead sections" idPrefix="crm" />}
       />

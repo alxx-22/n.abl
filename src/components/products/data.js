@@ -20,7 +20,8 @@ import { voice, chat, documents, office, copilot, crm, knowledge, bespoke } from
    THE FIGURES are published research, never ours, each with its source on
    the page (voice-and-tone.md, section 8: we never invent a statistic).
    Where the source gives a percentage, the page turns it into the time it
-   means and says so in the source line; the arithmetic is the only step.
+   means and says so in `more`, which opens under the source; the arithmetic
+   is the only step.
    Checked against the original in 2026-12:
    - 3 days: Salesforce, State of Sales, 7th edition (2026; 4,050 sales
      professionals, Aug to Sep 2025), p. 9: reps spend 60% of their time
@@ -67,14 +68,14 @@ export const PRODUCTS = [
     n: '01', id: 'copilot', side: 'right', scene: copilot,
     title: 'Sales co-pilot', label: 'For your sales process',
     body: 'It hears the objection, shows you the answer, and writes the follow-up.',
-    stat: { kind: 'time', num: '3', unit: 'days a week', line: 'a salesperson spends on work that isn’t selling.', src: 'Salesforce, State of Sales 2026 · 60% of their time' },
+    stat: { num: '3', unit: 'days a week', line: 'a salesperson spends on work that isn’t selling.', src: 'Salesforce, 2026', more: 'State of Sales 2026: 60% of their time, as days of a five-day week' },
     off: ['Writing up call notes', 'Drafting the follow-up', 'Hunting for answers mid-call'],
   },
   {
     n: '02', id: 'crm', side: 'right', scene: crm,
     title: 'Agentic CRM', label: 'For your sales process',
     body: 'A CRM that updates itself, set up for how you sell.',
-    stat: { kind: 'money', num: '$12.9m', unit: 'a year', line: 'the average company loses to bad data.', src: 'Gartner research, 2020' },
+    stat: { num: '$12.9m', unit: 'a year', line: 'the average company loses to bad data.', src: 'Gartner, 2020', more: 'Data quality research; a large-company average' },
     off: ['Logging calls and emails', 'Updating deal stages', 'Remembering the next step'],
     keep: 'Nothing sent without your approval',
   },
@@ -82,14 +83,14 @@ export const PRODUCTS = [
     n: '03', id: 'office', side: 'left', scene: office,
     title: 'Back-office agent', label: 'For sales and operations',
     body: 'The admin behind every deal, done before you log on.',
-    stat: { kind: 'time', num: '86', unit: 'hours a year', line: 'spent chasing late payments, per UK business affected.', src: 'Department for Business and Trade, 2025' },
+    stat: { num: '86', unit: 'hours a year', line: 'spent chasing late payments, per UK business affected.', src: 'Department for Business and Trade, 2025' },
     off: ['Chasing invoices and renewals', 'Building the weekly numbers', 'Setting up new customers'],
   },
   {
     n: '04', id: 'voice', side: 'right', scene: voice,
     title: 'Voice receptionist', label: 'For hospitality',
     body: 'Answers every call and takes the booking, day or night.',
-    stat: { kind: 'ratio', num: '1 in 3', unit: 'calls missed', line: 'at peak times, restaurants report.', src: 'Maple, 1.2m US restaurant calls, 2023–25' },
+    stat: { num: '1 in 3', unit: 'calls missed', line: 'at peak times, restaurants report.', src: 'Maple, 2025', more: '1.2m US restaurant calls, 2023–25' },
     off: ['Missed calls at peak', 'Bookings taken by hand', 'Chasing deposits'],
     keep: 'Try it on your own venue first',
   },
@@ -97,7 +98,7 @@ export const PRODUCTS = [
     n: '05', id: 'chat', side: 'right', scene: chat,
     title: 'Chat and messaging', label: 'For sales and hospitality',
     body: 'Replies in seconds on your website, WhatsApp and Instagram.',
-    stat: { kind: 'time', num: '42', unit: 'hours', line: 'to answer a website lead, on average.', src: 'Harvard Business Review, 2011' },
+    stat: { num: '42', unit: 'hours', line: 'to answer a website lead, on average.', src: 'Harvard Business Review, 2011' },
     off: ['Leads left waiting overnight', 'The same questions, answered again', 'Back and forth to book a call'],
     keep: 'A person steps in when needed',
   },
@@ -105,7 +106,7 @@ export const PRODUCTS = [
     n: '06', id: 'documents', side: 'left', scene: documents,
     title: 'Document AI', label: 'For finance and operations',
     body: 'Reads the paperwork and enters it for you.',
-    stat: { kind: 'time', num: '9.2', unit: 'days', line: 'to process one invoice, on average.', src: 'Ardent Partners, AP Metrics 2025' },
+    stat: { num: '9.2', unit: 'days', line: 'to process one invoice, on average.', src: 'Ardent Partners, 2025', more: 'AP Metrics that Matter 2025' },
     off: ['Retyping names, amounts and dates', 'Checking each one against the order', 'Fixing entry errors'],
     keep: 'Only the unclear ones left for a person',
   },
@@ -113,7 +114,7 @@ export const PRODUCTS = [
     n: '07', id: 'knowledge', side: 'left', scene: knowledge,
     title: 'Knowledge assistant', label: 'For any team',
     body: 'Answers from your own documents, with the source.',
-    stat: { kind: 'time', num: '10', unit: 'hours a week', line: 'spent searching for answers.', src: 'Atlassian, State of Teams 2025 · 25% of time' },
+    stat: { num: '10', unit: 'hours a week', line: 'spent searching for answers.', src: 'Atlassian, 2025', more: 'State of Teams 2025: 25% of their time' },
     off: ['Digging through folders', 'Asking around for the price', 'Two answers to one question'],
     keep: 'Every answer shows its source',
   },
@@ -121,7 +122,7 @@ export const PRODUCTS = [
     n: '08', id: 'bespoke', side: 'right', scene: bespoke,
     title: 'Built for you', label: 'For anything else',
     body: 'One job eating your time? We’ll build for it, or tell you AI can’t.',
-    stat: { kind: 'money', num: '£0', unit: '', line: 'to find out if AI can do it. The first call is free.' },
+    stat: { num: '£0', unit: '', line: 'to find out if AI can do it. The first call is free.' },
     off: ['The job nobody wants', 'Copying between systems', 'The spreadsheet only one person understands'],
     keep: 'Made for how you already work',
   },

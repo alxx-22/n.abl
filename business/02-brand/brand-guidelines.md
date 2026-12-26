@@ -405,6 +405,8 @@ What that rules out:
 - **No frame is one colour.** A screen that is all orange, or two thirds orange
   and one third blue with a dark sliver, is wrong. The colours sit in separate
   pools with dark between them.
+- **No purple.** Ember and ice mix to mauve where their light crosses. They pass
+  through cream instead, on the page's ground as in the gradients (3.5).
 - **No large flat areas of any of the three.** Not a filled amber panel, not an
   ember banner, not an ice section background.
 - **No body copy in any of the three.** Labels and short markers only.
@@ -516,12 +518,20 @@ One family does everything:
 There is no italic in Manjari. There is no weight between 100 and 400 or between 400 and
 700.
 
-**One exception (2026-12): the homepage headline's turned word.** In *AI keeps
-changing. So can you.*, the word *can* is set in **Instrument Serif Italic**
-(SIL Open Font License, self-hosted beside Manjari), at 1.12 times the line's
-size, in the warm light (ember into amber into cream, clipped to the letters)
-with a slow sweep through it. It is one word in one place, the word the headline
-turns on. It is not a second brand face: nothing else on the site uses it.
+**One exception (2026-12): the homepage headline's two words.** In *AI keeps
+changing. So can you.*, the two words it sets against each other are treated as
+opposites, the machine's and the person's:
+
+- ***AI* stays in the headline's own type**, Manjari Thin at the same size, and is
+  lit in ice with a slow sweep of cream and a soft bloom: the treatment of *you*,
+  from the other end of the brand's light. No other typeface, weight, outline,
+  effect or sparkle on it. The call deck's cover repeats it. **No violet or
+  purple**, here or anywhere: it is what other AI brands use, not one of ours.
+- ***you* is in Instrument Serif Italic** (SIL Open Font License, self-hosted
+  beside Manjari), at 1.12 times the line's size, in the warm light, ember into
+  amber into cream, with a slow sweep through it.
+
+The serif is for this one word. It is not a second brand face.
 
 **What goes is struck through (2026-12).** On each product, the jobs taken off
 your plate (6.7) are struck by an orange line (`--strike-400`, #FF6A2E: the
@@ -717,16 +727,13 @@ Each product reads in one pass, top to bottom:
 2. **The name**, Manjari Thin, with the full stop.
 3. **One line on what it does**, in the largest body type on the card
    (`--t-xl`, cream 100). It is clearly larger than anything below it.
-4. **The figure**, in a card of its own with an ember tint: a small mark for
-   what it measures (a clock for time, a note for money, three squares with
-   one lit for "1 in 3"), the number in Manjari Regular in the warm light, its
-   unit in cream, one line saying what it counts, and the source in small
-   capitals. **Time or money, never a bare percentage**: "60%" could be any
-   figure to someone skimming, "3 days" cannot. Where the source gives a
-   percentage, the page turns it into the time it means and the source line
-   says so: "3 days a week", from "Salesforce, State of Sales 2026 · 60% of
-   rep time". The words stay short: the unit carries "a week" or "a year", the
-   line only what is being counted.
+4. **The figure**, one quiet line under a thin ember rule (since 26 December
+   2026; it was a tinted card with an icon, a gradient number and a source in
+   capitals, and it was the loudest thing on the page). The number in Manjari
+   Regular, ember 300, one size above the words; its unit in cream; one line
+   saying what it counts; the source small and in sentence case. How the figure
+   was worked out opens from the source. **Time or money, never a bare
+   percentage**: "60%" could be any figure to someone skimming, "3 days" cannot.
    Published research only, each source checked in the original (voice and
    tone, section 8); the list is in `src/components/products/data.js`.
 5. **Off your team's plate**: three tasks that go, small (15 px), each struck
@@ -734,6 +741,13 @@ Each product reads in one pass, top to bottom:
    the headline. The line is 1 px here, so the words stay readable through it.
    Where something stays in the team's hands it gets one line in ice with a
    tick, such as "Nothing sent without your approval".
+   Every one of these chunks arrives and leaves (`products/words.js`): out of a
+   soft blur and rising as it is reached, away the same way as it is left, up or
+   down with the page. The figure rolls a character at a time, like a counter.
+   Leaving is quicker than arriving. No blur on touch, nothing under reduced
+   motion.
+   On a phone the order is the name and its line, then the animation, then the
+   figure and the list.
 6. **The animation's panels** are silk-lit glass (2026-12): a neutral
    charcoal at 0.96 alpha, never espresso, with no outline and no line along
    the top. The shape comes from the light on it: a cream light falling from
@@ -857,7 +871,7 @@ it and which parts to lift.
 |---|---|
 | The short mark, `n` and dot, as favicon and opening | The leaf (2.0), which also stands before the wordmark |
 | A dark blind with the mark on it, lifting off the page | The dot, three leaves folding into one, the light blooming out from it, then the page line by line (`components/Opening.jsx`) |
-| *deals* in the serif and "tabs" struck through, in the headline | *can*, in "AI keeps changing. So can you."; nothing struck through |
+| *deals* in the serif and "tabs" struck through, in the headline | *AI* in ice light, and *you* in the warm light, in "AI keeps changing. So can you."; nothing struck through |
 | Wisps: the glows drawn through twice-warped noise, read as warm smoke ("grain gradient") | Dark silk: the same glows, in the same places and strengths, falling on dark silk folds and lit only where they are strong, so the opening is darker and the light has edges |
 | The fluted glass bends the smoke | The fluted glass bends the silk |
 | The pointer curls the wisps; touch does nothing | The pointer lifts the silk and the light follows; a finger does the same, gently, while it is down |
@@ -867,10 +881,10 @@ it and which parts to lift.
 | The closing chapters: the aurora alone over bare espresso | The silk under the aurora from How we work to the close, so no screen is flat espresso |
 | Cards on the lit page: espresso glass at 0.62 | Lighter glass at 0.5 under a cream wash with a 16 px blur, so the light shows through as colour; the footer the same at 0.55 |
 | The main button: ember, amber and ice glowing inside the glass | The second button's clear glass with an amber hairline and halo; amber ring on hover (6.1) |
-| Manjari for everything | Manjari for everything but one word: *deals* in the homepage headline, in Instrument Serif Italic (5.1) |
+| Manjari for everything | Manjari for everything but one word: *you* in the homepage headline, in Instrument Serif Italic (5.1) |
 | The assistant's launcher: the favicon tile and a pulsing ice dot | A speech bubble in the site's line with the amber full stop inside; no glow, no dot (6.6) |
 | The assistant opens as a panel above the pill, with a glowing ring | The pill grows into the window and folds back into it on closing (6.6) |
-| Each product led with a percentage and a quote-sized line | A figure in time or money in its own card, an icon per product, and the tasks that go struck through in orange (6.7) |
+| Each product led with a percentage and a quote-sized line | A figure in time or money, first in a card of its own and since 26 December as one quiet line, an icon per product, and the tasks that go struck through in orange (6.7) |
 | "tabs" plain in the headline | Struck through by an orange line that draws across it (5.1) |
 | On a phone, each product's card folded into the amber square and the square ran down the left edge to the next | The card rises into place and stays; the hand-over is a desktop thing (7.2) |
 | The hero drifts at a quarter of the scroll everywhere | Not on touch screens, where it shook on the first scroll |

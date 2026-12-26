@@ -192,6 +192,10 @@ decided what it is relying on.
 
 ## What each file in this folder is for
 
+The CRM's **Sales calls** view, with the deck (`/crm/deck/<call>`) and calculator
+(`/crm/calculator/<call>`) to share on a call, is written up in
+[`../18-sales-conversation/on-the-call.md`](../18-sales-conversation/on-the-call.md).
+
 - [`lia-2026-08-v1.md`](lia-2026-08-v1.md) — the legitimate interests assessment
   that `sales_leads.lia_ref` points at. The schema will not let a lead be marked
   `legitimate_interests` without it, so nothing can be marketed to on that basis

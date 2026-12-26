@@ -30,7 +30,7 @@ const LINKEDIN = 'https://www.linkedin.com/in/alexander-alton-cohen-688018304'
 
 /* the proof: the figure, what it counts, and what moved it. `short` is
    what a phone shows, so the ribbon stays about a screen tall there. */
-const PROOF = [
+export const PROOF = [
   { big: '$11.8m', what: 'New revenue', line: 'Driven by an agentic AI CRM.', short: 'Driven by an agentic AI CRM.' },
   { big: '+60%', what: 'Portfolio revenue growth', line: 'Year on year, on the most valuable services in the portfolio, driven by AI-managed sales incentives and coaching.', short: 'Year on year, on the most valuable services.' },
   { big: '560 hrs', what: 'Saved for the team', line: 'Combined, across a sales team of 90 people, by the reporting automation and AI assistant Alex built.', short: 'Combined, across a sales team of 90 people.' },

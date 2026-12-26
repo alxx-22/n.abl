@@ -3,6 +3,32 @@
 What has changed on the public site, newest first. Commit hashes are from this
 repository, so any entry can be read in full with `git show <hash>`.
 
+## 2026-12-26 · No purple
+
+"AI" in the headline is in ice with a glint of cream; the violet it was first drawn
+in never went live. In the background light (`ground/engine.js`), ember and ice now
+pass through cream where they cross. They used to mix to a dusty mauve, mostly on
+phones.
+
+## 2026-12-26 · Quieter figures, words that come and go, a new order on phones
+
+- **Product figures (`sections/Products.jsx`, `products.css`):** no box, icon,
+  gradient or capitals. A thin line, the number a size above the words, one
+  sentence and the source. How a figure was worked out opens from the source.
+- **Arriving and leaving (`products/words.js`):** each chunk of a product's words
+  comes in as it is reached and goes as it is left, either way up the page. The
+  figure rolls in like a counter. Nothing moves with reduced motion.
+- **Order on a phone:** each product is now its name, then the animation, then
+  the figure and the list; the animation used to come first. Who builds it shows
+  the proof before the bio, and Other services the list before its button. The
+  order on a wide screen has not changed.
+
+## 2026-12-26 · The headline leans on "AI" and "you"
+
+The light moved from "can" to the two words the line sets against each other.
+"AI" is in the headline's own type, lit in ice; "you" is in the serif, in the warm
+light. The words have not changed.
+
 ## 2026-12-26 · "Sales process", not "sales team"
 
 Many of the businesses n.abl wants have nobody called sales: the owner sells
