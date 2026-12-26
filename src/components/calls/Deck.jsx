@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Logo, useReducedMotion } from '../ui/index.jsx'
+import AiWord from '../AiWord.jsx'
 import LitGround from '../LitGround.jsx'
 import Scene from '../scenes/Scene.jsx'
 import { listen, map, buildIt, launch, improve } from '../film/cards.js'
@@ -35,15 +36,6 @@ const STEPS = [
   { id: 'improve', title: 'Run and improve', scene: improve, we: 'Watch it, fix it, and keep it current as AI changes.', you: 'Tell us what’s changed in the business.', get: 'A monthly report, and something that keeps getting better.' },
 ]
 
-const SPARK = 'M0 -10C1 -2.5 2.5 -1 10 0C2.5 1 1 2.5 0 10C-1 2.5 -2.5 1 -10 0C-2.5 -1 -1 -2.5 0 -10Z'
-const Ai = () => (
-  <span className="hero__ai">AI
-    <svg className="hero__spark" viewBox="0 0 30 30" aria-hidden="true" focusable="false">
-      <g transform="translate(12 17)"><path d={SPARK} fill="var(--ice-300)" /></g>
-      <g transform="translate(24.5 6) scale(.46)"><path d={SPARK} fill="var(--cream-100)" /></g>
-    </svg>
-  </span>
-)
 /* a chunk that arrives and leaves (products/words.js) */
 const W = ({ as: Tag = 'div', className = '', children, ...rest }) => <Tag className={`w-rise ${className}`} data-word="" {...rest}>{children}</Tag>
 const Part = ({ id, label, className = '', shield = '.7', children }) => (
@@ -74,7 +66,7 @@ export default function Deck({ call }) {
       <main>
         <Part id="start" label="Start" className="dk-cover">
           <W as="p"><span className="eyebrow">{call.company ? `Prepared for ${call.company}` : 'Prepared for you'}</span></W>
-          <W as="h1"><Ai /> built around {call.company || 'how you work'}<span className="dot" /></W>
+          <W as="h1"><AiWord /> built around {call.company || 'how you work'}<span className="dot" /></W>
           <W as="p" className="dk-lede">
             {call.contact ? `${call.contact}, here’s` : 'Here’s'} what we’d take off your plate, and how we’d get it live.
           </W>

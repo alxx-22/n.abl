@@ -1,25 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { useReducedMotion } from '../ui/index.jsx'
+import AiWord from '../AiWord.jsx'
 import { track } from '../../lib/analytics.js'
-
-/* The four-point spark, the shape people read as AI. The same path the
-   product scenes draw (scenes/ai.js). Two of them, as it is usually seen: a
-   large one and a small one beside it. */
-const SPARK = 'M0 -10C1 -2.5 2.5 -1 10 0C2.5 1 1 2.5 0 10C-1 2.5 -2.5 1 -10 0C-2.5 -1 -1 -2.5 0 -10Z'
-function Spark() {
-  return (
-    <svg className="hero__spark" viewBox="0 0 30 30" aria-hidden="true" focusable="false">
-      <defs>
-        <linearGradient id="ai-light" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="var(--ice-300)" />
-          <stop offset="1" stopColor="var(--ice-400)" />
-        </linearGradient>
-      </defs>
-      <g transform="translate(12 17)"><path d={SPARK} fill="url(#ai-light)" /></g>
-      <g transform="translate(24.5 6) scale(.46)"><path d={SPARK} fill="var(--cream-100)" /></g>
-    </svg>
-  )
-}
 
 /* ============================================================
    01 — HERO
@@ -74,12 +56,12 @@ export default function Hero({ onBook }) {
             otherwise. The paragraph says what we do, and nothing else.
             The two words it sets against each other, AI and you, are the two
             that carry light: AI as AI is usually drawn, upright letters from
-            ice with the spark; you handwritten, in the warm light.
+            ice, drawn, with the spark; you handwritten, in the warm light.
             Each line of the headline is its own block so they can arrive one
             after the other. */}
         <span className="eyebrow hero__eyebrow">AI for your sales process</span>
         <h1 className="hero__title">
-          <span className="hero__line"><span className="hero__ai">AI<Spark /></span> keeps changing.</span>{' '}
+          <span className="hero__line"><AiWord /> keeps changing.</span>{' '}
           <span className="hero__line">So can <span className="hero__em">you</span><span className="dot" /></span>
         </h1>
         <p className="hero__tag">Last year, this was out of reach.</p>

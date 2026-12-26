@@ -26,8 +26,8 @@ phones.
 ## 2026-12-26 · The headline leans on "AI" and "you"
 
 The light moved from "can" to the two words the line sets against each other.
-"AI" is drawn the way AI usually is: upright, bold, in ice with a glint of cream,
-with the four-point spark. "you" is in the serif, in the warm light. The words have not
+"AI" is drawn, not set in a font: in ice, one leaf-shaped stroke with the
+four-point spark as its crossbar (`components/AiWord.jsx`). "you" is in the serif, in the warm light. The words have not
 changed.
 
 ## 2026-12-26 · "Sales process", not "sales team"

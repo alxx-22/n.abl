@@ -100,29 +100,19 @@ body:has(.lit--opening) { background-image: none; }
   filter: drop-shadow(0 0 22px rgba(var(--accent-rgb), 0.35));
   animation: hero-em 7s var(--ease) infinite;
 }
-/* "AI", as AI is usually drawn: clean upright letters, a glint
-   of cream crossing ice, and the spark. Brand colours only. The machine's word against the
-   handwritten "you". It stops short of the warm colours: those are "you". */
-.hero__ai {
-  position: relative; display: inline-block;
-  font-weight: 700; letter-spacing: 0; line-height: 1;
-  padding-right: 0.42em; margin-right: -0.13em;
-  background: linear-gradient(100deg, var(--ice-400) 0%, var(--ice-300) 34%, var(--cream-100) 50%, var(--ice-300) 66%, var(--ice-400) 100%);
-  background-size: 220% 100%;
-  -webkit-background-clip: text;
-          background-clip: text;
-  -webkit-text-fill-color: transparent;
-  color: transparent;
-  animation: hero-em 6s var(--ease) infinite;
-}
-.hero__spark {
-  position: absolute; right: -0.03em; top: -0.12em;
-  width: 0.46em; height: 0.46em; overflow: visible;
-}
-.hero__spark path { transform-box: fill-box; transform-origin: 50% 50%; animation: spark 6s var(--ease) infinite; }
-.hero__spark g + g path { animation-delay: -2.6s; }
-@keyframes spark { 0%, 100% { transform: scale(1) rotate(0); } 50% { transform: scale(.72) rotate(45deg); } }
-@media (prefers-reduced-motion: reduce) { .hero__ai { animation: none; background-position: 12% 50%; } .hero__spark path { animation: none; } }
+/* "AI", drawn (components/AiWord.jsx): one leaf-shaped stroke and an upright,
+   the spark for a crossbar. Ice, with a glint of cream passing through it. It
+   stops short of the warm colours: those are "you". Brand colours only. */
+.ai-word { position: relative; display: inline-block; margin-right: 0.02em; }
+.ai-word svg { display: inline-block; height: 0.69em; width: 0.78em; overflow: visible; vertical-align: baseline; }
+.ai-word__l { fill: none; stroke: url(#ai-light); stroke-width: 14; stroke-linecap: round; stroke-linejoin: round; }
+.ai-word stop { stop-color: var(--ice-400); animation: ai-glint 7s var(--ease) infinite; }
+.ai-word stop + stop { stop-color: var(--ice-300); animation-delay: .7s; }
+.ai-word stop + stop + stop { stop-color: var(--calm-mid); animation: none; }
+.ai-word__s { fill: var(--cream-100); transform-box: fill-box; transform-origin: 50% 50%; animation: ai-spark 7s var(--ease) infinite; }
+@keyframes ai-glint { 11% { stop-color: var(--calm-mid); } 24% { stop-color: var(--ice-300); } }
+@keyframes ai-spark { 0%, 100% { transform: scale(1) rotate(0); } 50% { transform: scale(.74) rotate(90deg); } }
+@media (prefers-reduced-motion: reduce) { .ai-word stop, .ai-word__s { animation: none; } }
 @keyframes hero-em { 0%, 100% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } }
 @media (prefers-reduced-motion: reduce) { .hero__em { animation: none; background-position: 30% 50%; } }
 
