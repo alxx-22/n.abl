@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react'
 import Nav from '../components/layout/Nav.jsx'
 import Footer from '../components/layout/Footer.jsx'
-import { prefersReducedMotion } from '../components/ui/index.jsx'
+import { useReducedMotion } from '../components/ui/index.jsx'
 import DiscoveryModal from '../components/DiscoveryModal.jsx'
 import SiteAssistant from '../components/SiteAssistant.jsx'
 import { JourneyRail } from '../components/Journey.jsx'
 import LitGround from '../components/LitGround.jsx'
+import Opening, { useOpening, LIGHT_AT } from '../components/Opening.jsx'
 import { useSmoothScroll } from '../components/SmoothScroll.jsx'
 import { track, observeDepth } from '../lib/analytics.js'
 
@@ -22,36 +23,6 @@ import '../styles/home.css'
 import '../styles/products.css'
 
 /* ============================================================
-   INTRO — the blind lifts to reveal the page
-   ============================================================ */
-function Intro() {
-  const [lift, setLift] = useState(false)
-  const [gone, setGone] = useState(prefersReducedMotion())
-  useEffect(() => {
-    if (prefersReducedMotion()) return
-    const t1 = setTimeout(() => setLift(true), 620)
-    const t2 = setTimeout(() => setGone(true), 1050)
-    return () => { clearTimeout(t1); clearTimeout(t2) }
-  }, [])
-  if (gone) return null
-  return (
-    <div className={`intro ${lift ? 'intro--lift' : ''}`} aria-hidden="true">
-      {/* The same drawn paths as the logo and favicon — the opening frame of
-          the site must not show a different letterform from the one in the
-          nav it reveals. */}
-      <svg className="intro__mark" viewBox="0 0 104 100" width="1" height="1">
-        <path
-          className="intro__n"
-          d="M24.5 82 L24.5 48 A20 20 0 0 1 64.5 48 L64.5 82"
-          fill="none" stroke="currentColor" strokeWidth="13" strokeLinecap="butt"
-        />
-        <rect className="intro__sq" x="78" y="69" width="13" height="13" />
-      </svg>
-    </div>
-  )
-}
-
-/* ============================================================
    PAGE
 
    Every section lives in src/components/sections/, one file each,
@@ -61,6 +32,7 @@ function Intro() {
    ============================================================ */
 export default function Home() {
   useSmoothScroll()
+  const { opening, shown } = useOpening(useReducedMotion())
   const [modalOpen, setModalOpen] = useState(false)
   const [prefill, setPrefill] = useState('')
 
@@ -79,11 +51,11 @@ export default function Home() {
   useEffect(() => { document.title = 'n.abl — AI implementation for start-up sales teams' }, [])
 
   return (
-    <div className="lit">
+    <div className={`lit ${opening ? 'lit--opening' : ''}`}>
       {/* The light behind the page, and its grain. It follows the story
           section by section; see components/ground/story.js. */}
-      <LitGround />
-      <Intro />
+      <LitGround opening={opening ? Math.max(0.01, LIGHT_AT - shown / 1000) : 0} />
+      {opening && <Opening shown={shown} />}
       <Nav />
 
       <JourneyRail />

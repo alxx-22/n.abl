@@ -56,6 +56,31 @@ replaces faces that read as engineered and, in the labels, as a typewriter.
 
 ## 2. The logo
 
+### 2.0 The leaf (2026-12)
+
+The website's logo is now **the leaf, then the wordmark**. The wordmark itself is
+unchanged, and everything below about it still holds. The leaf replaces the
+short mark (the `n` and dot) in the nav, the favicon and the homepage's opening.
+
+Master: `public/brand/leaf.svg`, `viewBox="0 0 100 100"`. In code: `Logo` in
+`src/components/ui/index.jsx`.
+
+| Part | Geometry |
+|---|---|
+| Leaf | A 68-unit square from (8, 8). Top left and bottom right corners square, the other two rounded at radius 34, true circles |
+| Dot | A 34-unit square from (58, 58), bottom right, in the accent |
+| Overlap | The 18 units where they cross, `#A8620F` (`--logo-over`). In the logo and nowhere else |
+| Beside the wordmark | Scaled to stand on the baseline and reach the ascenders, two dots (26 units) clear of the `n` |
+
+- The dot is always bottom right. Do not mirror or turn the leaf in the still logo.
+- It does not take ember, ice, green or a gradient.
+- It stands for growth and care over time. It is not an environmental claim, and
+  copy must not turn it into one ("green AI", "sustainable") without evidence.
+
+Still showing the wordmark alone, or the old short mark, until they are
+regenerated: the social card, the logo PNGs, the email templates and signature,
+and the reels.
+
 **Unchanged in this revision.** Changing the typeface does not touch the logo,
 because the logo was never type.
 
@@ -818,6 +843,9 @@ it and which parts to lift.
 
 | November 2026, and now wrong | Current |
 |---|---|
+| The short mark, `n` and dot, as favicon and opening | The leaf (2.0), which also stands before the wordmark |
+| A dark blind with the mark on it, lifting off the page | The dot, three leaves folding into one, the light blooming out from it, then the page line by line (`components/Opening.jsx`) |
+| *deals* in the serif and "tabs" struck through, in the headline | *can*, in "AI keeps changing. So can you."; nothing struck through |
 | Wisps: the glows drawn through twice-warped noise, read as warm smoke ("grain gradient") | Dark silk: the same glows, in the same places and strengths, falling on dark silk folds and lit only where they are strong, so the opening is darker and the light has edges |
 | The fluted glass bends the smoke | The fluted glass bends the silk |
 | The pointer curls the wisps; touch does nothing | The pointer lifts the silk and the light follows; a finger does the same, gently, while it is down |

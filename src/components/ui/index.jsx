@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, useCallback, forwardRef } from 'react'
 import { createPortal } from 'react-dom'
+import { LEAF } from './leaf.js'
 
 /* ============================================================
    n.abl UI KIT
@@ -175,19 +176,25 @@ export const EdgeCard = forwardRef(function EdgeCard({
   return <Tag ref={attach} className={cls} {...rest}>{children}</Tag>
 })
 
-/* Brand wordmark — drawn, not set in a typeface.
+/* The logo: the leaf, then the wordmark. Both are drawn, not set in a typeface.
+
+   The leaf (2026-12) stands on the wordmark's baseline and reaches its
+   ascenders, two dots (26 units) clear of the n. Its own dot is bottom right,
+   and a deeper amber shows where the leaf crosses it.
+
+   The wordmark:
 
    It used to be text in the display face plus a square span. That put a
    typeface's lowercase n next to the mark's drawn one, and they disagreed:
    the drawn n has a true semicircular shoulder, which is what plays against
    the square dot, while the typeface's squarer shoulder competes with it.
 
-   These are the same paths as public/brand/{mark,wordmark}.svg, inlined so
+   These are the same paths as public/brand/{leaf,wordmark}.svg, inlined so
    they inherit currentColor, cost no extra request, and stay crisp at any
    size. One construction throughout: a 13-unit monoline stroke with butt
    caps, every curve a true circle, x-height 21.5-82, ascenders from 6. */
 export function Logo({ size = 26, showWord = true, className = '' }) {
-  const w = showWord ? 273 : 104
+  const w = showWord ? 375 : 104
   // The viewBox is 100 tall but the letterforms occupy 6..82, so scale up a
   // little to keep the optical size matching the old text at the same `size`.
   const height = size * 1.28
@@ -201,22 +208,25 @@ export function Logo({ size = 26, showWord = true, className = '' }) {
       aria-label="n.abl"
       style={{ display: 'block', overflow: 'visible' }}
     >
-      <g fill="none" stroke="currentColor" strokeWidth="13" strokeLinecap="butt">
-        <path d="M24.5 82 L24.5 48 A20 20 0 0 1 64.5 48 L64.5 82" />
+      <g className="nabl-logo__leaf" transform="translate(10.76 -1.24) scale(0.905)">
+        <path d={LEAF} fill="currentColor" />
+        <rect className="nabl-logo__dot" x="58" y="58" width="34" height="34" />
+        <rect className="nabl-logo__over" x="58" y="58" width="18" height="18" />
+      </g>
         {/* Spacing is optical: gaps of 7 / 7 / 13 / 10 between outer edges.
             The a-b gap is widest because two flat verticals read tighter than
             a curve facing a vertical. See public/brand/wordmark.svg. */}
         {showWord && (
-          <>
+          <g transform="translate(102 0)" fill="none" stroke="currentColor" strokeWidth="13" strokeLinecap="butt">
+            <path d="M24.5 82 L24.5 48 A20 20 0 0 1 64.5 48 L64.5 82" />
             <circle cx="128.25" cy="51.75" r="23.75" />
             <path d="M152 21.5 L152 82" />
             <path d="M178 6 L178 82" />
             <circle cx="201.75" cy="51.75" r="23.75" />
             <path d="M248.5 6 L248.5 82" />
-          </>
+            <rect className="nabl-logo__dot" x="78" y="69" width="13" height="13" stroke="none" />
+          </g>
         )}
-      </g>
-      <rect className="nabl-logo__dot" x="78" y="69" width="13" height="13" />
     </svg>
   )
 }

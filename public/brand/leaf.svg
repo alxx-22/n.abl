@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" role="img" aria-label="n.abl">
+  <title>n.abl</title>
+  <!-- The leaf: two square corners, two rounded ones (radius 34, true circles),
+       with its square corner resting in the dot. The dot is 34 units, bottom
+       right; the deeper amber is the 18 units where the two cross. -->
+  <path d="M8 8H42A34 34 0 0 1 76 42V76H42A34 34 0 0 1 8 42Z" fill="currentColor"/>
+  <rect x="58" y="58" width="34" height="34" fill="var(--mark-accent, #E9AC57)"/>
+  <rect x="58" y="58" width="18" height="18" fill="var(--mark-over, #A8620F)"/>
+</svg>

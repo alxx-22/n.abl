@@ -11,6 +11,8 @@
   transition: filter var(--dur) var(--ease);
   filter: drop-shadow(0 0 6px rgba(var(--accent-rgb), 0.55));
 }
+/* where the leaf crosses its dot */
+.nabl-logo__over { fill: var(--logo-over); }
 a:hover > .nabl-logo .nabl-logo__dot {
   filter: drop-shadow(0 0 11px rgba(var(--accent-rgb), 0.95));
 }

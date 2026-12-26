@@ -66,22 +66,23 @@ rail reading as a table of contents.
 
 `src/components/sections/Hero.jsx`
 
-> **Eyebrow** Technology implementation for small businesses
+> **Eyebrow** AI for B2B start-up sales teams
 >
-> **H1** We make your business work smarter.
+> **H1** AI keeps changing. So *can* you.
 >
-> We listen to what isn't working, understand how your business actually
-> operates, and build the right improvement — whether that's automation,
-> analytics, software, a better website, AI or training.
+> **Line** Last year, this was out of reach.
 >
-> `[ Book a free discovery call ]` (primary) `[ See how we help ]` (ghost,
-> → `#why-nabl`)
+> We build AI into your sales team. It takes on the admin, the follow-ups and
+> the reporting, so your people spend their day selling.
 >
-> No retainer. No technology for technology's sake.
+> `[ Book a free discovery call ]` (primary) `[ See it work ]` (ghost,
+> → `#see-it-work`)
+>
+> Fixed price to build. Looked after every month.
 
-The promise is the headline and the category descriptor is the eyebrow.
-"Technology implementation partner" is accurate and nobody repeats it; the
-promise is what a visitor leaves with. See `02-brand/brand-promise.md`.
+The line says "out of reach", not "impossible". Much of what n.abl builds could
+be built a year ago by a firm with the budget, so "impossible" is a claim the
+site could be asked to prove.
 
 ---
 

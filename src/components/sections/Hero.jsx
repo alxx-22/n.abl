@@ -44,20 +44,21 @@ export default function Hero({ onBook }) {
       {/* No ground of its own: the lit ground behind the page (LitGround)
           is the hero's light, and it keeps the copy's side dark. */}
       <div className="shell hero__inner" ref={heroRef}>
-        {/* The descriptor is the eyebrow, not the headline. It names the
-            category, so a visitor knows what kind of business this is in the
-            first second. The headline is the whole offer in four words, a
-            turn on "close": the reps close deals, the AI handles the tabs of
-            admin, CRM and reports around them (2026-12). "tabs" is struck through
-            with an orange line that draws across once the headline is up: the
-            thing that goes. The paragraph says
-            what we do and where, and nothing else. The brand line, "AI,
-            built into your business", stays in the footer and on the social
-            card. */}
+        {/* The descriptor is the eyebrow, not the headline: it names who this
+            is for in the first second. The headline (2026-12) is about AI
+            itself, the pace of it and what that opens up; the line under it
+            says the same thing about the visitor's own business. That line
+            is "out of reach", not "impossible": much of this could be built
+            a year ago by a firm with the budget, and the site does not claim
+            otherwise. The paragraph says what we do, and nothing else.
+            Each line of the headline is its own block so they can arrive one
+            after the other. */}
         <span className="eyebrow hero__eyebrow">AI for B2B start-up sales teams</span>
         <h1 className="hero__title">
-          Close <span className="hero__em">deals</span>, not <span className="hero__x" data-x="tabs"><span>tabs</span></span><span className="dot" />
+          <span className="hero__line">AI keeps changing.</span>{' '}
+          <span className="hero__line">So <span className="hero__em">can</span> you<span className="dot" /></span>
         </h1>
+        <p className="hero__tag">Last year, this was out of reach.</p>
         <p className="hero__sub">
           We build AI into your sales team. It takes on the admin, the follow-ups and the
           reporting, so your people spend their day selling.

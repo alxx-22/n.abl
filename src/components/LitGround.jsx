@@ -47,14 +47,16 @@ function measure() {
    standfirsts. The opening keeps its own fixed fade instead. */
 const SHIELDS = '[data-shield], .section__title, .section__sub, .contact__title, .contact__sub, .about__quote, .services-hero__title'
 
-export default function LitGround({ story = 'home' }) {
+export default function LitGround({ story = 'home', opening = 0 }) {
   const canvas = useRef(null)
   const ground = useRef(null)
   const [still, setStill] = useState(false)
   const reduced = useReducedMotion()
+  // read once, when the ground is made: the opening ending must not remake it
+  const openAt = useRef(opening)
 
   useEffect(() => {
-    const g = createGround(canvas.current, { reduced: prefersReducedMotion(), shields: SHIELDS })
+    const g = createGround(canvas.current, { reduced: prefersReducedMotion(), shields: SHIELDS, opening: openAt.current })
     if (!g) { setStill(true); return }
     ground.current = g
     const STORIES = { home: homeKeyframes, services: servicesKeyframes, portal: portalKeyframes, quiet: quietKeyframes, still: stillKeyframes }
