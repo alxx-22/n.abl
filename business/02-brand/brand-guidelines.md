@@ -1,10 +1,11 @@
 # n.abl brand guidelines
 
-Last substantive revision: 2026-11-25.
+Last substantive revision: 2026-12-26, the logo. Before that: 2026-11-25, the
+typeface and the colour.
 
-This revision changes the typeface and the colour. **The logo does not change.**
-The wordmark, the mark, their construction, spacing and clear space are exactly
-as they were, and section 2 is carried over unchanged apart from the misuse list.
+**The logo is now the leaf, then the wordmark** (section 2.0). The wordmark, its
+construction, spacing and clear space are exactly as they were. The old short
+mark, the `n` and dot, is retired.
 
 What changed, in one table. Section 10 has the full history.
 
@@ -56,8 +57,41 @@ replaces faces that read as engineered and, in the labels, as a typewriter.
 
 ## 2. The logo
 
-**Unchanged in this revision.** Changing the typeface does not touch the logo,
-because the logo was never type.
+### 2.0 The leaf (2026-12)
+
+The website's logo is now **the leaf, then the wordmark**. The wordmark itself is
+unchanged, and everything below about it still holds. The leaf replaces the
+short mark (the `n` and dot) in the nav, the favicon and the homepage's opening.
+
+Master: `public/brand/leaf.svg`, `viewBox="0 0 100 100"`. In code: `Logo` in
+`src/components/ui/index.jsx`.
+
+| Part | Geometry |
+|---|---|
+| Leaf | A 68-unit square from (8, 8). Top left and bottom right corners square, the other two rounded at radius 34, true circles |
+| Dot | A 34-unit square from (58, 58), bottom right, in the accent |
+| Overlap | The 18 units where they cross, `#A8620F` (`--logo-over`). In the logo and nowhere else |
+| Beside the wordmark | Scaled to stand on the baseline and reach the ascenders, two dots (26 units) clear of the `n` |
+
+| On its own | Avatars, the favicon and small places: `public/favicon.svg`, the leaf in the espresso tile |
+
+- The dot is always bottom right. Do not mirror or turn the leaf in the still logo.
+- The overlap is the logo's one extra tone, and the only exception to rule 10
+  in section 2.7.
+- **Dark grounds only, for now.** No light-ground leaf has been drawn. On white or
+  cream, use the wordmark alone, in ink with the deep-amber dot (2.4).
+- In motion it may open: the dot first, three leaves turning out of it, folding
+  into one (`src/components/Opening.jsx`). It always ends as the still logo.
+- It does not take ember, ice, green or a gradient.
+- It stands for growth and care over time. It is not an environmental claim, and
+  copy must not turn it into one ("green AI", "sustainable") without evidence.
+
+Still showing the wordmark alone, or the old short mark, until they are
+regenerated: the social card, the logo PNGs, the email templates and signature,
+and the reels.
+
+The rest of this section is the wordmark. Neither the 2026-11 typeface nor the
+leaf changed it.
 
 ### 2.1 It is drawn artwork
 
@@ -74,8 +108,8 @@ than a stray glyph.
 The practical consequences of it being artwork:
 
 - It needs no font to be installed, loaded or licensed at the point of use.
-- It is identical in the nav, the favicon, the social card, an email and a deck,
-  because every one of them renders the same paths.
+- It is identical in the nav, the social card, an email and a deck, because every
+  one of them renders the same paths.
 - It stays crisp at any size.
 - Nobody can "recreate" it by typing the name and picking a weight.
 
@@ -113,8 +147,9 @@ The bowls are radius 23.75 with a 13-unit stroke, so each one spans y = 21.5 to
 82 at its outer edge. That is the x-height exactly, which is why the `a` and `b`
 sit level with the `n` without being nudged.
 
-The short mark, `public/brand/mark.svg`, `viewBox="0 0 104 100"`, is the `n` and
-the dot only, on the same geometry.
+The old short mark, `public/brand/mark.svg`, `viewBox="0 0 104 100"`, is the `n`
+and the dot only, on the same geometry. **Retired 2026-12: use the leaf.** The file
+stays while the reels and the logo exports still draw it.
 
 ### 2.3 Optical spacing
 
@@ -188,8 +223,7 @@ a smudge. In a wordmark rendered *W* wide, that gap measures 7W/273.
 |---|---|---|
 | Wordmark, screen | 80 px wide | 120 px wide |
 | Wordmark, print | 16 mm wide | 25 mm wide |
-| Mark, screen | 32 px wide | 48 px wide |
-| Mark, print | 6 mm wide | 10 mm wide |
+| Leaf alone, screen (judged by eye) | 20 px wide | 32 px wide |
 | Favicon | use `public/favicon.svg` | the only asset drawn to survive at 16 px |
 
 These floors are derived from the artwork's geometry, on the rule that the 7-unit
@@ -197,8 +231,8 @@ gap should render at 2 px or more on screen and 0.4 mm or more in print. **They
 have not been verified against a physical print proof.** Do that before the first
 printed job.
 
-Below 32 px, do not shrink the mark. Use `favicon.svg`, which insets the mark in
-a rounded tile at `translate(2 3) scale(0.86)` and is drawn for that size.
+Below 20 px, use `favicon.svg`, which sets the leaf in a rounded espresso tile and
+is drawn for that size. The leaf has no print floor yet: proof it first.
 
 ### 2.7 Misuse
 
@@ -482,23 +516,25 @@ One family does everything:
 There is no italic in Manjari. There is no weight between 100 and 400 or between 400 and
 700.
 
-**One exception (2026-12): the homepage headline's turned word.** In *Close
-deals, not tabs*, the word *deals* is set in **Instrument Serif Italic** (SIL
-Open Font License, self-hosted beside Manjari), at 1.12 times the line's size,
-in the warm light (ember into amber into cream, clipped to the letters) with a
-slow sweep through it. It is one word in one place, the word the headline turns
-on. It is not a second brand face: nothing else on the site uses it.
+**One exception (2026-12): the homepage headline's turned word.** In *AI keeps
+changing. So can you.*, the word *can* is set in **Instrument Serif Italic**
+(SIL Open Font License, self-hosted beside Manjari), at 1.12 times the line's
+size, in the warm light (ember into amber into cream, clipped to the letters)
+with a slow sweep through it. It is one word in one place, the word the headline
+turns on. It is not a second brand face: nothing else on the site uses it.
 
-**And the word that goes (2026-12): *tabs* is struck through.** An orange line
-(`--strike-400`, #FF6A2E: the problem's ember, 3.2, turned a touch towards
-amber, because pure ember read red as a thin line on a phone), 0.065 em thick,
-draws across the word left to right just after the headline lands, and the
-word dims to cream 400 behind it. The same strike marks what each product
-takes off a team's plate (6.7), so the headline's idea carries down the page.
-The line is the browser's own line-through on a transparent copy of the word
-laid over it, so the font decides where the middle of its letters is: a line
-placed by percentage sat on the baseline in Safari, which ignores the font's
-metric overrides. A screen reader still reads "tabs" once. Asking for 300, 500 or 600 gets a synthesised or substituted weight, which
+**What goes is struck through (2026-12).** On each product, the jobs taken off
+your plate (6.7) are struck by an orange line (`--strike-400`, #FF6A2E: the
+problem's ember, 3.2, turned a touch towards amber, because pure ember read red
+as a thin line on a phone), 0.065 em thick, which draws across left to right as
+the list comes into view, and the words dim to cream 400 behind it. It began on
+"tabs" in the last headline, which has gone; nothing in the headline is struck
+now. The line is the browser's own line-through on a transparent copy of the
+word laid over it, so the font decides where the middle of its letters is: a
+line placed by percentage sat on the baseline in Safari, which ignores the
+font's metric overrides. A screen reader still reads the words once.
+
+Asking for 300, 500 or 600 gets a synthesised or substituted weight, which
 looks wrong next to the drawn wordmark.
 
 **JetBrains Mono stays for one job only:** keys and codes in the product, such as
@@ -599,7 +635,7 @@ Light on Apple devices, Segoe UI Light on Windows, then Arial. Moving the
 email stack over is listed in `README.md`.
 
 The n.abl wordmark in an email is `public/brand/wordmark-email.png`, a raster of
-the drawn artwork. It is not text and it is not a font fallback.
+the drawn artwork, still without the leaf (2.0). It is not text and it is not a font fallback.
 
 ---
 
@@ -793,8 +829,9 @@ The films and reels use the same system as the site:
 - **Colour:** the three colours keep their meaning. A film about a problem
   starts warm; the AI at work is ice; the full stop and n.abl's hand are amber.
   Dark stays the majority of every frame (section 3.4).
-- **The logo** is the drawn artwork, cream with the amber dot, on a dark part of
-  the frame. It never takes a gradient.
+- **The logo** is the leaf, then the wordmark: the drawn artwork, cream with the
+  amber dots, on a dark part of the frame. New films use it; the old ones still
+  end on the wordmark alone. It never takes a gradient.
 
 The existing foundations in [`intro-reel.md`](intro-reel.md) (tempo, safe zones,
 checks) still apply. Its type and its "no gradient, no second accent" rule are
@@ -818,6 +855,9 @@ it and which parts to lift.
 
 | November 2026, and now wrong | Current |
 |---|---|
+| The short mark, `n` and dot, as favicon and opening | The leaf (2.0), which also stands before the wordmark |
+| A dark blind with the mark on it, lifting off the page | The dot, three leaves folding into one, the light blooming out from it, then the page line by line (`components/Opening.jsx`) |
+| *deals* in the serif and "tabs" struck through, in the headline | *can*, in "AI keeps changing. So can you."; nothing struck through |
 | Wisps: the glows drawn through twice-warped noise, read as warm smoke ("grain gradient") | Dark silk: the same glows, in the same places and strengths, falling on dark silk folds and lit only where they are strong, so the opening is darker and the light has edges |
 | The fluted glass bends the smoke | The fluted glass bends the silk |
 | The pointer curls the wisps; touch does nothing | The pointer lifts the silk and the light follows; a finger does the same, gently, while it is down |

@@ -1,7 +1,8 @@
 # Brand asset inventory
 
 Last checked against the repository: 2026-11-25 (fonts and the reference demo).
-Sections 1 to 3 were last checked on 2026-08-15 and have not changed since.
+The leaf and the favicon were added on 2026-12-26. The rest of sections 1 to 3 was
+last checked on 2026-08-15.
 
 What is actually in `public/brand/`, `public/fonts/` and `logos/` today, file by
 file, and what is missing. This is a stock list, not a wish list. If a file is
@@ -16,8 +17,9 @@ regenerated or deleted.
 
 | File | Size | Dimensions | What it is |
 |---|---|---|---|
+| `leaf.svg` | 600 B | `viewBox 0 0 100 100` | **The master** for the leaf, which stands before the wordmark. Leaf cream, dot amber, the overlap `#A8620F`. For dark grounds. |
 | `wordmark.svg` | 2,203 B | `viewBox 0 0 273 100` | **The master.** The full wordmark, drawn as stroked paths and one filled square. Strokes take `currentColor`; the dot takes `var(--mark-accent, #E9AC57)`. Carries the construction and the 7 / 7 / 13 / 10 spacing reasoning in comments. |
-| `mark.svg` | 580 B | `viewBox 0 0 104 100` | **The master** for the short mark: the `n` and the dot only, same geometry. Used for avatars and small placements. |
+| `mark.svg` | 580 B | `viewBox 0 0 104 100` | **Retired 2026-12.** The old short mark: the `n` and the dot only. Kept while the exports in `logos/` still draw it. |
 | `og.png` | 572,709 B | 1200 × 630 | The social card (2026-11). The site's own lit ground in its opening layout, the grain, the drawn wordmark at 210 px, the hero's line "AI, built into your business" in Manjari Thin with the amber square, and the descriptor in the calm gradient. Referenced from `index.html` as `og:image`. Generated. |
 | `wordmark-email.png` | 10,538 B | 632 × 244 | Cream wordmark on transparent, for the six email templates. Used at `width="150"`, so it has roughly 4× the pixels it needs and stays sharp on a retina mail client. |
 
@@ -32,7 +34,7 @@ nothing rather than a card with no ground.
 
 | File | Size | Dimensions | What it is |
 |---|---|---|---|
-| `favicon.svg` | 508 B | `viewBox 0 0 100 100` | The mark inset in a rounded espresso tile, `rx="22"`, ground `#0E0C0A`, stroke `#F0E7D8`, dot `#E9AC57`. The mark is placed at `translate(2 3) scale(0.86)` to sit optically centred rather than mathematically centred. The only asset drawn to survive at 16 px. |
+| `favicon.svg` | 527 B | `viewBox 0 0 100 100` | The leaf in a rounded espresso tile. The only asset drawn to survive at 16 px, and the one to use for avatars. |
 
 ## 3. `logos/` — generated exports for decks and documents
 
@@ -47,8 +49,8 @@ installed or loaded.**
 | `nabl-wordmark-espresso.png` | 52,652 B | 2680 × 1120 | transparent | Full wordmark for light backgrounds |
 | `nabl-wordmark-on-espresso.png` | 55,232 B | 2960 × 1320 | `#0E0C0A` | Wordmark on the brand ground, with the amber bloom |
 | `nabl-wordmark-on-cream.png` | 52,373 B | 2960 × 1320 | `#F7F2E8` | Wordmark on the light card tone |
-| `nabl-mark-cream.png` | 17,373 B | 1264 × 1200 | transparent | Short mark for dark backgrounds. Avatars, favicons. |
-| `nabl-mark-espresso.png` | 17,502 B | 1264 × 1200 | transparent | Short mark for light backgrounds |
+| `nabl-mark-cream.png` | 17,373 B | 1264 × 1200 | transparent | Retired short mark. Do not use; `favicon.svg` is the avatar. |
+| `nabl-mark-espresso.png` | 17,502 B | 1264 × 1200 | transparent | Retired short mark. Do not use. |
 
 Two of these are currently wrong. See item 6.1.
 
@@ -107,7 +109,7 @@ Not assets, but the places that must move together with them.
 | Path | What it holds |
 |---|---|
 | `src/styles/tokens.css` | Every colour, type, spacing, radius and motion token. The implementation of the palette. |
-| `src/components/ui/index.jsx` | The `Logo` component. The same paths as the SVG masters, inlined so they inherit `currentColor`, cost no extra request and stay crisp. Takes `size` and `showWord`. |
+| `src/components/ui/index.jsx` | The `Logo` component: the leaf, then the wordmark. The same paths as the SVG masters, inlined so they inherit `currentColor`, cost no extra request and stay crisp. Takes `size` and `showWord`. |
 | `src/styles/components.css` | `.nabl-logo` and `.nabl-logo__dot`, including the low-opacity amber drop shadow and its hover state. |
 | `src/lib/welcomeDoc.js` | Inlines the wordmark so the generated welcome document is a single self-contained file. Has its own print stylesheet. |
 | `scripts/build-logos.mjs` | Generates the six PNGs in `logos/`. |

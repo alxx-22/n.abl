@@ -29,9 +29,9 @@ All of it is static, in `index.html:4-27`.
 | `charset` | UTF-8 |
 | `viewport` | `width=device-width, initial-scale=1.0` |
 | `theme-color` | `#0E0C0A` — the brand ground, so the mobile browser chrome matches the page |
-| `<title>` | n.abl — Technology implementation for small business |
+| `<title>` | n.abl — AI for your sales process |
 | `description` | 211 characters. Names the offer, the market, the four kinds of work and the pricing model. |
-| `icon` | `/favicon.svg` — the drawn mark in a rounded espresso tile |
+| `icon` | `/favicon.svg` — the leaf in a rounded espresso tile |
 | `og:title` | n.abl — Tell us what's costing you. We build the fix. |
 | `og:description` | A technology implementation partner for small businesses. We start with the problem, not the technology. Fixed prices, no retainers. |
 | `og:type` | `website` |
@@ -42,7 +42,7 @@ All of it is static, in `index.html:4-27`.
 Two font preloads (`SpaceGrotesk-latin.woff2`, `InterTight-latin.woff2`) and one
 stylesheet (`/fonts/fonts.css`), all same-origin.
 
-The title is 52 characters, which fits a search result. The description is 211,
+The title is 33 characters, which fits a search result. The description is 211,
 which does not — a result snippet is usually cut around 155 to 160 characters,
 so the last sentence, "Fixed prices, no retainers", will often be truncated
 away. That sentence is one of the strongest things the business can say, so if

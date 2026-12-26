@@ -84,11 +84,17 @@ and the content funnel.
    free tier too: prompts are not used to improve its products. Even so, the
    engine sends only n.abl's own material and public sources to models: no
    client or lead data (section 6).
-6. **The brief's positioning is older than the site's.** The brief leads with
-   "We make your business work smarter" and the pillars Innovation,
-   Automation, Optimisation. The site (December) leads with "Close deals, not
-   tabs" and "AI for B2B start-up sales teams". The brand memory follows the
-   site and keeps the brief's line and pillars as a sign-off or strapline
+6. **The logo changed on 26 December 2026.** It is the leaf, then the wordmark.
+   The memory's `vis.logo*` facts say how to use it, and `rule.leaf_meaning`
+   keeps the leaf from becoming a green claim. Only `public/brand/leaf.svg`,
+   `public/favicon.svg` and the site carry it so far: the PNGs in `logos/`, the
+   social card, the emails and the reels are still the old artwork, so phase 2
+   (visuals) should draw from the SVG masters, not from `logos/`.
+7. **The brief's positioning is older than the site's.** The brief leads with
+   "We make your business work smarter" and the pillars Innovation, Automation,
+   Optimisation. The site (26 December) leads with "AI keeps changing. So can
+   you." and "AI for your sales process". The brand memory follows the site and
+   keeps the brief's line and pillars as a sign-off or strapline
    (`pos.promise`), never as the structure of a post. Change it in the Brand
    memory page if that is the wrong way round.
 
@@ -251,7 +257,7 @@ nothing is published that is not `approved`.
 
 **Phase 1:** `supabase/migrations/202612161200_content_engine.sql` (the schema,
 the rules and the scheduled run) and `202612162208_content_brand_21ef1348.sql`
-(the starting brand memory: 84 facts and 6 pillars, written by
+(the starting brand memory: 90 facts and 6 pillars, written by
 `npm run content:brand` from `brand-memory.json`; the suffix is the file's
 hash, and `npm run test:content` fails if the JSON changed without a new
 migration). Running the brand migration again updates only the facts nobody

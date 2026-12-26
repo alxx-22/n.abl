@@ -74,7 +74,7 @@ export default function Services() {
             </Reveal>
             <Reveal delay={0.12}>
               <p className="section__sub prose">
-                n.abl builds AI into start-up sales teams, and into hospitality. We also still do the work
+                n.abl builds AI into how small businesses sell, and into hospitality. We also still do the work
                 underneath it: automation, data and analytics, and websites that do the job.
                 Sometimes that is the right answer on its own, and we will say so.
               </p>

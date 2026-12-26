@@ -78,7 +78,7 @@ The glyphs come from [Font Awesome Free](https://fontawesome.com/license/free) b
 
 ## Brand notes
 
-**n.abl.** Generated from `public/brand/wordmark.svg` and `public/favicon.svg`. The geometry is unchanged. The build only removes comments and sets the colours from the brand guide as fixed values.
+**n.abl.** Generated from `public/brand/wordmark.svg` and `public/favicon.svg`. **Still the old logo:** the images here were built before the leaf (26 December 2026), so the icon is the retired `n` and the lockups are the wordmark alone. The build only removes comments and sets the colours from the brand guide as fixed values.
 
 - `nabl-icon.svg` is the brand's own rounded tile, the one enclosure the guide allows. It has an espresso ground, a cream n and an amber dot, so it looks the same on light and dark email.
 - `nabl-lockup.svg` is espresso with a deep-amber `#B87718` dot, for light grounds.

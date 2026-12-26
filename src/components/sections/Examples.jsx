@@ -26,7 +26,7 @@ export const CASES = [
     provenance: 'illustrative',
     client: null,
     capability: 'Call co-pilot',
-    problem: 'New reps lose deals to the same objections.',
+    problem: 'The same objections keep losing you deals.',
     fix: 'A co-pilot that answers them live.',
     result: 'Objections handled, follow-ups written.',
     tools: ['Call co-pilot', 'Zoom and Teams', 'CRM'],

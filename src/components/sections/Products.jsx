@@ -123,7 +123,7 @@ export default function Products() {
                   {/* what goes, struck through like "tabs" in the headline;
                       the lines draw across as the list comes into view */}
                   <Reveal className="product__off">
-                    <h4 className="product__k">Off your team’s plate</h4>
+                    <h4 className="product__k">Off your plate</h4>
                     <ul>
                       {p.off.map((x, i) => (
                         <li key={x} style={{ '--i': i }}><span className="product__x" data-x={x}><span>{x}</span></span></li>

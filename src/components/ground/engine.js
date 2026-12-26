@@ -178,7 +178,7 @@ const rgb = (h) => [parseInt(h.slice(1, 3), 16) / 255, parseInt(h.slice(3, 5), 1
 const clamp01 = (x) => Math.max(0, Math.min(1, x))
 const ss = (x) => x * x * (3 - 2 * x)
 
-export function createGround(canvas, { reduced = false, shields: shieldSel = '[data-shield]' } = {}) {
+export function createGround(canvas, { reduced = false, shields: shieldSel = '[data-shield]', opening = 0 } = {}) {
   let gl = null
   try {
     gl = canvas.getContext('webgl', { antialias: false, alpha: false, depth: false, stencil: false, premultipliedAlpha: false, powerPreference: 'low-power' })
@@ -345,6 +345,19 @@ export function createGround(canvas, { reduced = false, shields: shieldSel = '[d
   let cur = null, last = t0, lastY = window.scrollY, lastMoveAt = 0, frameN = 0, fpsAvg = 60, raf = 0, alive = true
   /* the light fades up out of the dark when the page opens at the top */
   const introOn = !RM && window.scrollY < 10
+  /* After the logo's opening it does more than fade: the glows start
+     together, small, where the logo's dot was, and open out to their places
+     one after another. `opening` is when that starts, in seconds. */
+  const BLOOM = 1.15, STAGGER = 0.05
+  function bloom(s, t) {
+    s.k *= ss(clamp01(t / 0.7))
+    for (let i = 0; i < NG; i++) {
+      const e = 1 - Math.pow(1 - clamp01((t - i * STAGGER) / BLOOM), 3)
+      s[`g${i}x`] = 0.5 + (s[`g${i}x`] - 0.5) * e
+      s[`g${i}y`] = 0.5 + (s[`g${i}y`] - 0.5) * e
+      s[`g${i}r`] *= 0.25 + 0.75 * e
+    }
+  }
   function step(now) {
     const dt = Math.min(0.05, Math.max(0.001, (now - last) / 1000))
     last = now
@@ -377,7 +390,9 @@ export function createGround(canvas, { reduced = false, shields: shieldSel = '[d
     if (Math.abs(ptr.tx - ptr.x) + Math.abs(ptr.ty - ptr.y) > 0.001 || Math.abs(vsm) > 0.002) moving = true
     if (introOn) {
       const t = (now - t0) / 1000
-      if (t < 1.6) { s.k *= ss(clamp01(t / 1.4)); moving = true }
+      if (opening) {
+        if (t < opening + BLOOM + NG * STAGGER) { bloom(s, t - opening); moving = true }
+      } else if (t < 1.6) { s.k *= ss(clamp01(t / 1.4)); moving = true }
     }
 
     shields()

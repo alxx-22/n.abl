@@ -245,9 +245,9 @@ meant to read as competence, not as noise.
 Full detail lives in `business/02-brand/`. Three rules matter to anyone writing
 about n.abl:
 
-1. **The logo is drawn artwork, not type.** It is a 13-unit monoline stroke with
-   butt caps and true-circle curves. Masters are `public/brand/wordmark.svg` and
-   `public/brand/mark.svg`. Never write that the wordmark is "set in" any
+1. **The logo is drawn artwork, not type.** It is the leaf, then the wordmark, a
+   13-unit monoline stroke with butt caps and true-circle curves. Masters are
+   `public/brand/leaf.svg` and `public/brand/wordmark.svg`. Never write that the wordmark is "set in" any
    typeface, in any document, ever. The old pack says exactly this and the old
    pack is wrong.
 2. **The name is lower case with a full stop: `n.abl`.** The full stop is a

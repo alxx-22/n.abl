@@ -30,6 +30,8 @@
      as black. Was written out four times in three files before it was a
      token, which is how a palette decision quietly becomes a magic number. */
   --on-accent:   #24170A;
+  /* Where the logo's leaf crosses its dot. In the logo and nowhere else. */
+  --logo-over:   #A8620F;
 
   /* Stacking order, named. The scale in use was 1/2/3 for in-flow layering,
      40 for the sticky header and 60 for overlays; the skip link sat on 9999,

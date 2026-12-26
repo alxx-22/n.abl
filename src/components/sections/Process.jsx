@@ -39,11 +39,11 @@ export const STEPS = [
   { n: '01', title: 'Listen', scene: listen, icon: 'listen', label: 'Discovery call',
     body: 'Tell us where the time goes.' },
   { n: '02', title: 'Map', scene: map, icon: 'map', label: 'Process map',
-    body: 'We see how your team works today.' },
+    body: 'We see how you work today.' },
   { n: '03', title: 'Build', scene: buildIt, icon: 'build', label: 'Build and test',
     body: 'Built for your process, tested on your real cases.' },
   { n: '04', title: 'Launch', scene: launch, icon: 'launch', label: 'Go live',
-    body: 'Live next to your team, with a person checking its work.' },
+    body: 'Live alongside you, with a person checking its work.' },
   { n: '05', title: 'Run and improve', scene: improve, icon: 'improve', label: 'Every month',
     body: 'Checked, tuned and added to, every month.' },
 ].map((s) => ({
