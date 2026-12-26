@@ -18,14 +18,14 @@
 // IMAGE BASE URL: change this to wherever the PNGs are hosted,
 // then re-run the build. Must be public HTTPS and end in "/".
 // ------------------------------------------------------------
-const IMAGE_BASE_URL = 'https://nabl.agency/email-signature/'
+const IMAGE_BASE_URL = 'https://www.nabl.agency/email-signature/'
 
 // ------------------------------------------------------------
 // Signature content. Leave PHONE empty to omit the phone link.
 // ------------------------------------------------------------
 const NAME     = 'Alex Cohen'
 const LINKEDIN = 'https://www.linkedin.com/in/alexander-alton-cohen-688018304/'
-const WEBSITE  = 'https://nabl.agency'
+const WEBSITE  = 'https://www.nabl.agency'
 const PHONE    = ''            // e.g. '+44 7700 900000'
 
 // n.abl's own social accounts (shown under the n.abl icon, separate
@@ -398,7 +398,7 @@ function previewHtml(sig) {
   console.log('  signature.html, preview.html')
 
   // Only publish to the site when the images are meant to live there.
-  if (IMAGE_BASE_URL === 'https://nabl.agency/email-signature/') {
+  if (IMAGE_BASE_URL === 'https://www.nabl.agency/email-signature/') {
     const SITE = path.join(ROOT, 'public', 'email-signature')
     fs.mkdirSync(SITE, { recursive: true })
     fs.writeFileSync(path.join(SITE, 'index.html'), copyPageHtml(sig))

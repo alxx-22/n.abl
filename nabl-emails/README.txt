@@ -26,7 +26,7 @@ Each footer carries an unsubscribe token plus links to the privacy policy
 and terms.
 
 The wordmark is the drawn artwork, served from
-https://nabl.agency/brand/wordmark-email.png — the same paths as the logo on
+https://www.nabl.agency/brand/wordmark-email.png — the same paths as the logo on
 the site and the favicon, so the letterforms match everywhere. It is an image
 because SVG does not render in Outlook, and the drawn n cannot be reproduced
 in email-safe CSS without border-radius, which Outlook also ignores.

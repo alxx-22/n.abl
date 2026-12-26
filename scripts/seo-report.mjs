@@ -17,8 +17,9 @@
 
    SETUP — ABOUT TEN MINUTES, ONCE
 
-   1. Verify https://nabl.agency/ in Google Search Console. A DNS TXT
-      record on the domain is the sturdiest method: it survives a host
+   1. Verify nabl.agency in Google Search Console as a DOMAIN property,
+      which covers www, the bare address, http and https together. It is
+      verified by a DNS TXT record, which is also the sturdiest method: it survives a host
       move, which an HTML file does not, and this site has already moved
       host once.
    2. In Google Cloud, create a project, enable the "Google Search
@@ -51,7 +52,7 @@ const arg = (flag, fallback) => {
 }
 
 const KEY_FILE = process.env.GSC_KEY_FILE || ''
-const SITE = process.env.GSC_SITE || 'https://nabl.agency/'
+const SITE = process.env.GSC_SITE || 'sc-domain:nabl.agency'
 const DAYS = Number(arg('--days', 28))
 const OUT = arg('--out', '')
 

@@ -58,7 +58,7 @@ const SSR = join(ROOT, 'dist-ssr', 'prerender.js')
    has moved host once already and may again. Either is fine — Search
    Console accepts both, and a property can hold more than one. */
 const GSC = (process.env.GSC_VERIFICATION || '').trim()
-const ORIGIN = 'https://nabl.agency'
+const ORIGIN = 'https://www.nabl.agency'
 
 const ROUTES = [
   {

@@ -48,4 +48,4 @@ Allow: /
 #
 # One group, no exceptions, and the wildcard already covers them.
 
-Sitemap: https://nabl.agency/sitemap.xml
+Sitemap: https://www.nabl.agency/sitemap.xml

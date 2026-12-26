@@ -9,7 +9,7 @@
    before DNS and the live domain after it.
 
      node scripts/verify-deploy.mjs https://n-abl.someone.workers.dev
-     node scripts/verify-deploy.mjs https://nabl.agency
+     node scripts/verify-deploy.mjs https://www.nabl.agency
 */
 
 import { readFileSync } from 'node:fs'

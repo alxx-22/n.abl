@@ -26,7 +26,7 @@ import { Field, Loading } from './ui/index.jsx'
    reported instead of being quietly duplicated.
    ============================================================ */
 
-const PORTAL_URL = 'https://nabl.agency/portal'
+const PORTAL_URL = 'https://www.nabl.agency/portal'
 
 /** The welcome email, filled in. Plain text: it is meant to be pasted
     into a real mail client and sent by a person, not blasted. */

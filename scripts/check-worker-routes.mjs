@@ -16,7 +16,7 @@
 */
 
 import { spawn } from 'node:child_process'
-import { createServer } from 'node:http'
+import { createServer, request as httpRequest } from 'node:http'
 import { createHash } from 'node:crypto'
 
 const PORT = 8791
@@ -65,13 +65,29 @@ let log = ''
 dev.stdout.on('data', (d) => { log += d })
 dev.stderr.on('data', (d) => { log += d })
 
-/* Browsers send Sec-Fetch-Mode: navigate on a top-level navigation, and that
-   is what not_found_handling keys on. A bare fetch is not the case that
-   broke. */
-const nav = (path) => fetch(`${BASE}${path}`, {
-  redirect: 'follow',
-  headers: { 'Sec-Fetch-Mode': 'navigate', accept: 'text/html' },
-  signal: AbortSignal.timeout(10_000),
+/* A page load, as a browser makes it: Sec-Fetch-Mode: navigate, which is what
+   Workers keys on.
+
+   Sent with node:http, not fetch. fetch sets Sec-Fetch-Mode itself and
+   overwrites whatever it is given, so for months this check asked for
+   navigations, sent "cors", and passed, while every person opening a demo link
+   got the site's "Nothing here" page. */
+const nav = (path) => new Promise((resolve, reject) => {
+  const req = httpRequest(`${BASE}${path}`, {
+    headers: { 'Sec-Fetch-Mode': 'navigate', 'Sec-Fetch-Dest': 'document', accept: 'text/html' },
+    timeout: 10_000,
+  }, (res) => {
+    let body = ''
+    res.setEncoding('utf8')
+    res.on('data', (c) => { body += c })
+    res.on('end', () => resolve({
+      status: res.statusCode, text: async () => body,
+      headers: { get: (k) => res.headers[k.toLowerCase()] ?? null },
+    }))
+  })
+  req.on('timeout', () => req.destroy(new Error(`${path} timed out`)))
+  req.on('error', reject)
+  req.end()
 })
 
 async function ready() {
@@ -104,11 +120,22 @@ try {
     check(`${path} returns the app shell`, /<div id="root">/.test(html))
   }
 
-  /* A route React Router does not know about still gets the shell; the app
-     renders its own 404 inside it. That is the SPA contract. */
+  /* A route React Router does not know about still gets the shell, so the app
+     shows its own "Nothing here" page, but the status says what it is. */
   const missing = await nav('/definitely-not-a-page')
-  check('an unknown route also gets the shell for the app to handle',
-    missing.status === 200 && /<div id="root">/.test(await missing.text()))
+  const missingBody = await missing.text()
+  check('an unknown route answers 404', missing.status === 404, `got ${missing.status}`)
+  check('and still gets the shell, so the visitor sees the site\'s own page', /<div id="root">/.test(missingBody))
+  check('with the security headers on it', /default-src 'self'/.test(missing.headers.get('content-security-policy') ?? ''))
+  for (const path of ['/.env', '/wp-login.php', '/assets/index-old.js']) {
+    const res = await fetch(`${BASE}${path}`, { signal: AbortSignal.timeout(10_000) })
+    await res.text()
+    check(`${path} is a 404 to a script too`, res.status === 404, `got ${res.status}`)
+  }
+  for (const path of ['/crm/deck/abc', '/crm/calculator/abc', '/sales-intelligence']) {
+    const res = await nav(path)
+    check(`${path} is one of the app's screens, so 200`, res.status === 200, `got ${res.status}`)
+  }
 
   /* The other half: an unknown API path must stay an error. Handing it the
      shell would turn a broken fetch into a page of HTML the caller then tries

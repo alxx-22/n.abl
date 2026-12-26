@@ -491,6 +491,23 @@ async function answerOnGroq(apiKey: string, history: Turn[], message: string): P
   return { reply: "That's one for the team rather than me. A free 30-minute call is the quickest way to a proper answer.", intent: 'book_call', enquiry: message.slice(0, 300) }
 }
 
+/* The routes React Router owns (src/App.jsx). The public pages are real files
+   and never reach this script. */
+const APP_ROUTES = /^\/(crm|portal|team|sales-intelligence)(\/|$)/
+
+/* A path with no file: one of the app's own screens, or nothing at all.
+
+   Both get the shell, so a mistyped address still shows the site's own "Nothing
+   here" page. Only the status differs. Everything used to answer 200, so a
+   search engine was told that every address it tried was a real page with the
+   home page's words on it, and a scanner asking for /.env or /wp-login.php was
+   told it had found one. */
+async function page(request: Request, url: URL, env: Env): Promise<Response> {
+  const res = await env.ASSETS.fetch(request)
+  if (res.status !== 200 || APP_ROUTES.test(url.pathname)) return res
+  return new Response(res.body, { status: 404, headers: res.headers })
+}
+
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url)
@@ -510,26 +527,12 @@ export default {
 
        /api/* stays a 404 rather than falling through: an unknown API path is
        a mistake, and answering it with an HTML page hides that. */
-    /* Anything that is not an API call belongs to the site, not to this
-       script — and handing it back has to be explicit.
-
-       Workers Static Assets checks for a matching file first, so real files
-       never reach here. Paths with no file do: /crm, /portal, /team and every
-       other client-side route. Without a Worker script those fell through to
-       not_found_handling and got the SPA shell. With one, they reach this
-       handler instead, and the first version answered them with a flat 404 —
-       which took the CRM, the portal and the team space off the live site
-       until verify-deploy noticed. The assets binding still applies
-       not_found_handling, so forwarding restores the shell.
-
-       /api/* stays a 404 rather than falling through: an unknown API path is
-       a mistake, and answering it with an HTML page hides that. */
     if (url.pathname === '/demo' || url.pathname.startsWith('/demo/')) return forwardToDemo(request, url, env)
 
     if (url.pathname.startsWith('/api/')) {
       if (url.pathname !== '/api/chat/public') return new Response('Not found', { status: 404 })
     } else {
-      return env.ASSETS.fetch(request)
+      return page(request, url, env)
     }
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors(origin) })
     if (request.method !== 'POST') return json({ error: 'POST only' }, 405, origin)

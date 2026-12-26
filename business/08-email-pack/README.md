@@ -60,7 +60,7 @@ files before this was written.
       anywhere in the pack.
 - [x] The wordmark in the header and footer is the drawn artwork, served as a
       PNG from the live site. It is not type, and it is not reconstructed in
-      CSS. `https://nabl.agency/brand/wordmark-email.png` returns 200 and the
+      CSS. `https://www.nabl.agency/brand/wordmark-email.png` returns 200 and the
       same 10,538 bytes as the local master.
 - [x] Contrast is verified by rendering each template in a browser and measuring
       the composited colours. `npm run test:emails` reports 6/6 and exits

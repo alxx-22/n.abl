@@ -3,6 +3,20 @@
 What has changed on the public site, newest first. Commit hashes are from this
 repository, so any entry can be read in full with `git show <hash>`.
 
+## 2026-12-26 · www is the address, demo links open, missing pages say so
+
+- **www.nabl.agency** is now the address the site gives for itself: canonical tags,
+  sitemap, share card, structured data, portal links, emails and signature. The
+  redirect from the bare domain is set in Cloudflare; the steps are in
+  `seo-and-metadata.md`, "One address".
+- **Demo links open in a browser.** `/demo/*` showed "Nothing here" to every person
+  who opened one. Cloudflare answers a browser's page loads without asking the
+  Worker unless told otherwise (`compatibility_flags` in `wrangler.jsonc`).
+  `check-worker-routes` missed it because `fetch` cannot send the header a browser
+  does; it uses `node:http` now, and fails without the flag.
+- **A page that does not exist answers 404**, still with the site's own page. It
+  used to answer 200, as did `/.env` and the like.
+
 ## 2026-12-26 · The sales deck's animations follow the scroll
 
 They looped on their own clock and restarted between steps. Now a slide with an

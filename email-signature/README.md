@@ -4,7 +4,7 @@ The n.abl icon is the main brand. HPE appears on the job-title line. The HTML is
 
 ## The quick way
 
-Once the site is deployed, open **https://nabl.agency/email-signature** on a computer. Click **Copy signature**, then paste into Outlook.com or Gmail; the steps are on that page.
+Once the site is deployed, open **https://www.nabl.agency/email-signature** on a computer. Click **Copy signature**, then paste into Outlook.com or Gmail; the steps are on that page.
 
 The page and its five images are in `public/email-signature/`, so they go live with the next deploy of `main`. The page is marked `noindex` and isn't linked from the site. The build rewrites that folder, so edit `build.cjs` rather than those files.
 
@@ -24,7 +24,7 @@ The rest of this file covers the details.
 The signature loads its images from:
 
 ```
-https://nabl.agency/email-signature/
+https://www.nabl.agency/email-signature/
 ```
 
 The simplest way to host them is to copy `png/` into the site's `public/` folder and deploy:
@@ -41,7 +41,7 @@ To host them somewhere else, change `IMAGE_BASE_URL` in `build.cjs` (keep the tr
 NODE_PATH=$(npm root -g) node email-signature/build.cjs
 ```
 
-Then open `https://nabl.agency/email-signature/nabl-icon.png` in a browser to check it loads.
+Then open `https://www.nabl.agency/email-signature/nabl-icon.png` in a browser to check it loads.
 
 ## 2. Install in Outlook.com (Hotmail)
 

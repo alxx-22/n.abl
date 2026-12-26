@@ -211,7 +211,7 @@ This folder describes. It does not store. The generator is in the application.
 | `supabase/functions/summarise-transcript/index.ts` | The optional Edge Function. Written, not deployed. |
 
 Constants worth knowing without opening the file: the portal address in the
-document is `https://nabl.agency/portal`, the contact address is
+document is `https://www.nabl.agency/portal`, the contact address is
 `hello@nabl.agency`, the stored file is named `welcome-pack.html` and lands at
 `[client_id]/[timestamp]-welcome-pack.html` in the private `documents` bucket,
 and the downloaded file is named `nabl-welcome-[business-name].html`.

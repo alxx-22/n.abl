@@ -14,6 +14,16 @@
   "name": "n-abl",
   "compatibility_date": "2026-08-22",
 
+  // Send every path with no matching file to the script, page loads included.
+  //
+  // Since the 2025-04-01 compatibility date, a request a browser marks as a
+  // page load (Sec-Fetch-Mode: navigate) gets the site's shell without the
+  // script being asked. So nabl.agency/demo/* worked for a script and showed
+  // "Nothing here" to every person who opened a demo link, and a page that
+  // does not exist could only ever answer 200. check-worker-routes.mjs sends
+  // that header, and fails without this line.
+  "compatibility_flags": ["assets_navigation_has_no_effect"],
+
   // The public assistant. Static assets are matched first, so every real file
   // is served without this script running at all.
   //
@@ -59,8 +69,8 @@
     "directory": "./dist",
 
     // No run_worker_first for /demo: paths with no file already reach the
-    // script, navigations included (check-worker-routes.mjs proves it), and
-    // listing routes there changed how every other unmatched path was handled
+    // script, navigations included (the compatibility flag above is what makes
+    // that true, and check-worker-routes.mjs proves it), and listing routes there changed how every other unmatched path was handled
     // (/api/* began getting the SPA shell).
 
     // Named so the Worker can call env.ASSETS.fetch(). Without this binding

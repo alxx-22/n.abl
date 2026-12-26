@@ -37,7 +37,8 @@ const arg = (flag, fallback) => {
   return i > -1 && process.argv[i + 1] ? process.argv[i + 1] : fallback
 }
 const LIVE = process.argv.includes('--live')
-const ORIGIN = arg('--origin', 'https://nabl.agency')
+const SITE = 'https://www.nabl.agency'
+const ORIGIN = arg('--origin', SITE)
 
 /* The five public URLs. Same list as sitemap.xml and src/prerender.jsx;
    if a page is added it goes in all three, in the same commit. */
@@ -121,6 +122,11 @@ async function main() {
     check('canonical points at itself', !!canonical && canonical[1] === want,
       canonical ? `got ${canonical[1]}, want ${want}` : 'no canonical')
 
+    /* The share card, the structured data and the links all have to say the
+       same address, or a search engine is told two different ones. */
+    const other = html.match(/https?:\/\/(www\.)?nabl\.agency/g)?.filter((u) => u !== SITE) ?? []
+    check('states no other address for the site', !other.length, `also says ${[...new Set(other)].join(', ')}`)
+
     check('declares en-GB', /<html[^>]+lang="en-GB"/i.test(html))
     check('no stray noindex', !/content="[^"]*noindex/i.test(html))
     console.log('')
@@ -171,11 +177,53 @@ async function main() {
     }
     console.log('')
 
+    /* The address. www is the one address; the bare domain and plain http
+       both lead to it. The redirect lives in the Cloudflare dashboard, not in
+       this repository, so nothing else would notice it being changed. See
+       business/03-website/seo-and-metadata.md, "One address". */
+    const www = new URL(ORIGIN)
+    if (www.hostname.startsWith('www.')) {
+      console.log('one address')
+      const bare = `https://${www.hostname.slice(4)}`
+      const land = async (from, want) => {
+        let at = from
+        for (let hop = 0; hop < 4; hop++) {
+          const res = await get(at).catch((err) => ({ status: err.message }))
+          if (![301, 308].includes(res.status)) return { at, ok: res.status === 200 && at === want, status: res.status, hop }
+          at = new URL(res.location, at).href
+        }
+        return { at, ok: false, status: 'more than 3 redirects' }
+      }
+      for (const [from, want] of [
+        [`${bare}/`, `${ORIGIN}/`],
+        [`${bare}/services`, `${ORIGIN}/services`],
+        [`${bare.replace('https', 'http')}/`, `${ORIGIN}/`],
+        [`${ORIGIN.replace('https', 'http')}/`, `${ORIGIN}/`],
+      ]) {
+        const r = await land(from, want)
+        check(`${from} leads to ${want}`, r.ok, `ended at ${r.at} (${r.status})`)
+      }
+      /* The demo-keys function POSTs to the bare address, and a 301 turns a
+         POST into a GET. So /demo/ is left out of the redirect. */
+      const demo = await get(`${bare}/demo/api/me`)
+      check('the demo\'s API still answers on the bare address, not redirected', ![301, 302, 307, 308].includes(demo.status), `got ${demo.status} → ${demo.location}`)
+      const none = await get(`${ORIGIN}/definitely-not-a-page`)
+      check('a page that does not exist answers 404', none.status === 404, `got ${none.status}`)
+      console.log('')
+    }
+
     console.log('robots and sitemap')
     for (const path of ['/robots.txt', '/sitemap.xml']) {
       const res = await fetch(ORIGIN + path, { signal: AbortSignal.timeout(15_000) })
       check(`${path} is reachable`, res.ok, `got ${res.status}`)
     }
+    /* Cloudflare can put its own rules above ours ("Bot Preference Sync"),
+       and they block the crawlers our robots.txt says are welcome. The user
+       agent check above cannot see that: the page still answers 200. */
+    const robots = await (await fetch(ORIGIN + '/robots.txt')).text()
+    const blocked = ['GPTBot', 'ClaudeBot', 'Google-Extended'].filter((bot) =>
+      new RegExp(`User-agent: ${bot}\\s+Disallow: /\\s`, 'i').test(robots))
+    check('robots.txt does not turn AI crawlers away', !blocked.length, `it blocks ${blocked.join(', ')}`)
     const sm = await (await fetch(ORIGIN + '/sitemap.xml')).text()
     for (const r of ROUTES) {
       const loc = ORIGIN + (r.path === '/' ? '/' : r.path)
