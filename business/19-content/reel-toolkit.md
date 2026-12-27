@@ -123,7 +123,7 @@ seconds on a phone, facing a window, in one take with a mistake left in.
 
 Public on GitHub does not mean free to use. The author keeps the copyright, and the licence file says
 what everyone else may do. Making reels to win clients is commercial use, even when nobody pays for
-the reel. Read in full on 27 December 2026:
+the reel. From each repo's licence file, 27 December 2026; read it again before building on one:
 
 | Repo | May n.abl use it? | What the licence says |
 |---|---|---|
@@ -133,6 +133,6 @@ the reel. Read in full on 27 December 2026:
 | [lemo-opuscar](https://github.com/lemomo-ai/lemo-opuscar) (99 film styles) | Yes, for making videos | "Films you make with the library are yours, commercial films included." Its guides cannot be resold. The styles are not our brand, so use the gallery for reference only |
 | [OpenMontage](https://github.com/calesthio/OpenMontage) | Yes, for making videos | AGPL. If we changed it and let clients use it online, we would have to offer them our source code |
 
-Everything recommended in sections 2 to 6 is MIT, Apache, BSD, CC0 or public domain, all of which allow
+Every other repo recommended in sections 2 to 6 is MIT, Apache, BSD, CC0 or public domain, all of which allow
 business use. Keep the copyright notice if we copy the code of an MIT, Apache or BSD one into this repo.
 This is a plain reading, not legal advice.
