@@ -1,8 +1,9 @@
 # Hooks
 
 ```
-Status:   rules agreed from research, 27 December 2026. The hooks in section 5 are
-          drafts: none has been posted, so nothing here is proven for n.abl yet
+Status:   27 December 2026. Rules from research and Alex's notes. Section 5 has ten hooks:
+          the first, Day 1, has a first cut; the rest are scripts. None has been posted,
+          so nothing here is proven for n.abl yet
 Owner:    Alex
 Use with: reel-toolkit.md (the tools), brand-memory.json (what may be claimed),
           marketing/reel-lab/watch.py (measures a hook)
@@ -76,7 +77,8 @@ after about twenty posts.
 9. **Readable at 0.0 s.** The first frame is lit and already shows the thing. It is also what
    a paused feed and the cover show.
 10. **The message whole by 1.0 s.** Never typed out a word at a time across the hook.
-11. **Something moves by 1.5 s, and the turn lands by about 4 s.**
+11. **Something moves by 1.5 s, and the first surprise lands by about 4 s.** The big turn can come later,
+    as long as something new keeps arriving before it.
 12. **Works on mute, better with sound.** One sound that belongs to the scene (a phone, a key,
     a notification), not a whoosh.
 13. **The logo waits.** Nothing says n.abl until the end: the line *AI keeps changing. So can you.*
@@ -84,6 +86,15 @@ after about twenty posts.
 
 14. **The hook may be off brand.** It should look like its own world: a chat, a documentary, a game.
     The brand arrives with the turn, and from there everything follows the guidelines.
+
+15. **Big hook, big turn.** Three movements: a small, odd world; the moment it turns out to be real; then
+    one picture that carries the last line. In *Day 1* that is the dish, the robots, and the flowers that
+    turned to the light. If the turn does not change what the first frame meant, it is not big enough.
+16. **Fear, with a way out.** Fear of the pace, of being the last to notice, of the thing that stops
+    asking. Never fear aimed at a person, and never a threat we cannot stand behind. The last line always
+    hands them something they can do.
+17. **If we say it is real, it is real.** Any footage under a line like *This is real* is filmed, never
+    generated, and the small print says honestly what it shows.
 
 **The three parts do different jobs.** If the voice says what the text already says, one of
 them is wasted.
@@ -118,22 +129,101 @@ worst three, not first with second. Run every cut through `watch.py` before post
 
 ## 5. The ten
 
-Second round, 27 December 2026. Drafts, none posted. Every one ends on *AI keeps changing. So can you.*
+Third round, 27 December 2026. *Day 1* has a first cut; the rest are scripts. None is posted.
+Every one ends on *AI keeps changing. So can you.*
 
-| # | Name | Seen and heard first | The turn |
-|---|---|---|---|
-| **1** | Day 1 | A petri dish, shot like a science documentary. Something starts to grow. "Day 1. It can hold a conversation. Day 104. It passes a law exam. Day 964. Gold-medal maths." | "Today is day 1,488. This isn't bacteria. It's AI." What has grown in the dish is the leaf |
-| **2** | Before GTA 6 | *Things we got before GTA 6.* A new King. A new Pope. AI that builds apps | "You waited thirteen years for a game. Don't wait that long for this." |
-| **3** | How long will it last? | A ranking. A phone on 1%. A talking stage. A January gym membership | Last place: "That AI tip you saved last week." |
-| **4** | Don't be the horse | *Find the car.* The 1900 street, in colour and moving. "Thirteen years later. Now find the horse." | "The horse didn't get slower. Everything else got faster. Don't be the horse." |
-| **5** | Did you know | "Did you know that in 1930s Britain, you could pay someone to wake you up? They'd walk the streets before dawn with a long pole, tapping on bedroom windows. Whole streets paid for it. Then alarm clocks got cheap." | "So what is your business still doing with a stick?" |
-| **6** | Look at their feet | An airport, two people side by side. "Same flight. Same bags. Same speed, look at their feet. So why is she winning?" | The camera drops to the moving walkway. "She's not working harder. She just stepped onto something that was already moving." |
-| **7** | The voice note | A voice note from a mate: "Right. You can NOT tell anyone I told you this…" | "…because it never happened. I'm not real. Somebody typed me." |
-| **8** | Remind me tomorrow | *Update available.* A thumb taps *Remind me tomorrow*. Again. Again. The days fly past, faster | "You've been doing this with AI since 2022." |
-| **9** | Left on read | A chat. *hey, is this still available?* Seen Monday. Tuesday. Wednesday. "Three days on read." | "She wasn't flirting. She was trying to buy something." |
-| **10** | The fourth flatmate | Four faces. *One of these flatmates isn't real. Which one?* | "Trick question. None of them are." |
+| # | Name | Feeling | Seen and heard first | The turn |
+|---|---|---|---|---|
+| **1** | Day 1 | Fear | Something growing in a petri dish, shot like a science documentary | "This next part is real." It gets out |
+| **2** | Before GTA 6 | Funny | *Things we got before GTA 6.* A new King. A new Pope. AI that builds apps | "You waited thirteen years for a game. Don't wait that long for this." |
+| **3** | How long will it last? | Funny | A ranking. A phone on 1%. A talking stage. A January gym membership | Last place: "That AI tip you saved last week." |
+| **4** | Don't be the horse | Fear | *Find the car.* A street in 1900, in colour and moving | "You're standing in the first photo." |
+| **5** | Did you know | Curious | "Did you know that in 1930s Britain, you could pay someone to wake you up?" | "So what is your business still doing with a stick?" |
+| **6** | Look at their feet | Curious | An airport, two people side by side. "Same flight. Same bags. Same speed, look at their feet. So why is she winning?" | The camera drops to the moving walkway. "She just stepped onto something that was already moving." |
+| **7** | The voice note | Fear | A voice note from a mate: "Right. You can NOT tell anyone I told you this…" | "I'm not your mate. I'm not anyone." |
+| **8** | Remind me tomorrow | Fear | *Update available.* A thumb taps *Remind me tomorrow* | "One day, it stops asking." |
+| **9** | Left on read | Funny, then a sting | A chat. *hey, is this still available?* Seen | "She was trying to buy a sofa." |
+| **10** | The fourth flatmate | Fear | Four faces. *One of these flatmates isn't real. Which one?* | "None of them are." |
 
-**5 is a series, not one reel.** Next two: *"Computer" used to be a job title*, about rooms of people paid to
+### The scripts
+
+**1. Day 1** (45 seconds, first cut in `marketing/reel-lab/day-one/`)
+
+| Picture | Voice |
+|---|---|
+| A petri dish. A counter: DAY 001. Something branches out from the middle | Day one. It could talk. |
+| The counter jumps to 104. It has doubled | Day one hundred and four. It passed a law exam. |
+| The counter races to today. It reaches the edge of the glass | Nobody worried. It was only in a dish. |
+| It touches the glass. The picture breaks up. A humanoid robot, standing, looking at you | This next part is real. |
+| It walks at the camera | It grew legs. |
+| A robot outside, on gravel | It left the lab. |
+| A robot stacking shelves, then its own eyes, pouring coffee | It got a job. |
+| A data centre, running to the horizon | It got a place of its own. |
+| An office at night, then a robot's face, close | It moved into the business. |
+| Vaults, towers, notes and coins, cutting faster and faster, then black and silence | Then the bank that lent the business the money. |
+| The thing from the dish, now the size of the world | The world is changing. |
+| The year rolls: 2027, 2031, 2044, 2050 | 2027 is the new 2050. |
+| A flower bed in the dark, one shaft of light | Same soil. Same sun. |
+| The light slides to the right | Then the light moved. |
+| The right side opens. The left side greys and folds | And some of them moved with it. |
+| The one in the light, wide open | Adapt. Or get left behind. |
+| The bloom closes into the leaf, and the amber square lands | *(on screen)* AI keeps changing. So can you. |
+
+**4. Don't be the horse**
+
+> There's one car in this picture. Find it.
+> *(a beat; the camera pushes through carriages)* There.
+> Now watch. Thirteen years. Same street.
+> *(the street floods with cars)* There's one horse in this picture. Find it.
+> The horse didn't get slower. It didn't get worse at its job. It turned up every single day.
+> Everything around it just got faster, and nobody told the horse.
+> *(back to the first street, now with people looking at phones)* You're standing in the first photo.
+> Don't be the horse.
+
+**7. The voice note**
+
+> *(a voice note, a mate, half laughing)* Right. You can NOT tell anyone I told you this.
+> So last night, yeah, I'm outside, it's about two in the morning, and my phone goes…
+> *(the waveform keeps moving, the voice stops being warm)* …except I wasn't outside. There was no last night.
+> I'm not your mate. I'm not anyone. Somebody typed this sentence, and I said it.
+> You believed me for eleven seconds.
+> I can ring your nan. *(silence)* Or I can answer your phone at two in the morning, when a customer calls and
+> you're asleep.
+> I'm the same voice either way. It depends who learns to use me first.
+
+**8. Remind me tomorrow**
+
+> *(no voice; taps, and a day counter)* Update available. **Remind me tomorrow.**
+> Update available. **Remind me tomorrow.** *(faster; seasons pass in the window behind)*
+> *(voice, quiet)* You did it on your laptop. You did it on your phone. You've been doing it with AI since 2022.
+> *(the wording starts to change)* Update recommended. Update required.
+> *(the thumb goes to tap; there is no button)* One day, it stops asking.
+> *This version is no longer supported.* *(the screen goes black, and the person sees their own face in it)*
+> *(the screen lights again)* Today it's still asking.
+
+**9. Left on read**
+
+> Monday. She messages first. That never happens.
+> Tuesday. She checks that it sent. It sent.
+> Wednesday. She can see you've been online.
+> Thursday. She messages someone else. He replies in nine seconds.
+> They're very happy together.
+> *(the chat scrolls up to the first message)* She was trying to buy a sofa.
+> And he was asleep. His AI wasn't.
+
+**10. The fourth flatmate**
+
+> Four flatmates. Josh, who's never once bought milk. Priya, who labels it. Callum, who drinks it anyway.
+> And Beth. Beth's just nice.
+> One of them isn't real. You've got five seconds.
+> *(a timer; faces blink and breathe)* If you said Beth, you're right. If you said Josh, you're right.
+> There's no flat. There's no milk. Nobody was ever born with any of these faces.
+> *(the four faces melt into four more, then forty)* Now think about the last person who messaged you first.
+> You can be the one who gets fooled by this, or the one who knows how it works.
+
+**5 is a series, not one reel.** The first: "Did you know that in 1930s Britain, you could pay someone to wake you
+up? They'd walk the streets before dawn with a long pole, tapping on bedroom windows. Whole streets paid for it.
+Then alarm clocks got cheap." Next two: *"Computer" used to be a job title*, about rooms of people paid to
 do sums by hand; and the peppered moth, the British moth that turned black when factory soot blackened the
 trees: "The moths didn't get a choice. You do."
 
@@ -142,13 +232,16 @@ and the shrinking safe zone from battle royale games (*the circle's closing and 
 
 ### Before making each one
 
-- **1:** the day count is from ChatGPT's release, 30 November 2022. Update it to the day it is posted. The
-  three milestones are different AIs, so say "AI", never one product.
+- **1:** the day count is from ChatGPT's release, 30 November 2022. Change `TODAY` in `script.js` to the day it
+  is posted, and render that part again. Day 104 is GPT-4's release and its bar exam result. The robots are
+  separate machines from different makers, so never say or caption them as one product. The voice is generated:
+  turn on Instagram's AI label. Footage and what still needs clearing: `marketing/reel-lab/day-one/README.md`.
 - **2:** check whether the game is out on the day, and word it to match. No game footage, logo or lettering.
 - **3:** post it in January.
 - **4:** get both photos from the archives, confirm they are free to use, and look for other horses.
 - **7 and 10:** the voice and the faces are generated, never copied from a real person. Turn on
   Instagram's AI label.
+- **7:** a few seconds of voice is the whole reel, so spend the time on the performance. Never imitate a real person.
 - **8 and 9:** our own invented phone screens, not a copy of a real app. Do not pay to promote 8 without
   checking the advert rules on fake system messages.
 

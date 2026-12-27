@@ -1,0 +1,8 @@
+@font-face{font-family:Manjari;font-weight:100;src:url(/public/fonts/Manjari-Thin-latin.woff2)}
+@font-face{font-family:Manjari;font-weight:400;src:url(/public/fonts/Manjari-Regular-latin.woff2)}
+@font-face{font-family:Manjari;font-weight:700;src:url(/public/fonts/Manjari-Bold-latin.woff2)}
+@font-face{font-family:ISerif;font-style:italic;src:url(/public/fonts/InstrumentSerif-Italic-latin.woff2)}
+@font-face{font-family:JB;src:url(/public/fonts/JetBrainsMono-latin.woff2);font-weight:100 800}
+html,body{margin:0;background:#000;overflow:hidden}
+#stage{position:relative;width:1080px;height:1920px}
+canvas{position:absolute;inset:0;width:1080px;height:1920px}
