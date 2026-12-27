@@ -1,10 +1,11 @@
 """The sound of the film. Everything here was recorded: a voice take, an orchestra playing Grieg (Musopen, public domain), and foley.
 The narrator is a generated voice. Nothing else is.
-python -I sound.py <voice.wav> <cues.json> <sfx dir> <mountain king.wav> <morning.wav> <out.wav>"""
+python -I sound.py <story voice.wav> <ending voice.wav> <cues.json> <sfx dir> <mountain king.wav> <aase's death.wav> <out.wav> [locked mix.wav]
+The story's sound is finished and approved. Give its mix as the last argument and everything up to "Sounds familiar?" is copied from it, sample for sample."""
 import sys, os, glob, json, numpy as np, soundfile as sf
 from scipy.signal import butter, sosfilt, resample_poly
 from scipy.ndimage import minimum_filter1d, uniform_filter1d
-voice, cues, SFX, HALL, ENDM, out = sys.argv[1:7]; SR = 48000
+voice, voice2, cues, SFX, HALL, ENDM, out = sys.argv[1:8]; LOCKED = sys.argv[8] if len(sys.argv) > 8 else None; SR = 48000
 Q = {c['id']: c for c in json.load(open(cues))}; LEN = Q['you']['end'] + 1.8 + .0; LEN = float(open(cues.replace('.json', '.js')).read().split('LENGTH = ')[1].split()[0]); N = int(LEN * SR); T = np.arange(N) / SR
 rng = np.random.default_rng(7); vo, mus, fx = (np.zeros((N, 2)) for _ in range(3)); db = lambda x: 10 ** (x / 20)
 def load(p):
@@ -29,11 +30,13 @@ def bed(name, a, b, g, start=0, fi=.4, fo=.5, rate=1.0):
 w = lambda i, k: Q[i]['w'][k]; at = lambda i: Q[i]['at']; end = lambda i: Q[i]['end']
 
 # ---- the voice, line by line
-V = load(voice); V = sosfilt(butter(2, 75, 'highpass', fs=SR, output='sos'), V, axis=0)
+TAKE = {k: sosfilt(butter(2, 75, 'highpass', fs=SR, output='sos'), load(p), axis=0) for k, p in ((1, voice), (2, voice2))}
 for c in Q.values():
-    t = c['at']; seg = []
+    t = c['at']; V = TAKE[c.get('take', 1)]
     for a, b in c['segs']: put(vo, t, fade(V[int(a * SR):int(b * SR)], .006, .012)); t += b - a
-rms = lambda x: np.sqrt((x ** 2).mean()); act = np.abs(vo[:, 0]) > .02; vo *= .115 / rms(vo[act]); vo = np.tanh(vo * 1.25) / 1.25
+rms = lambda x: np.sqrt((x ** 2).mean()); FAM = int((at('fam') - .2) * SR)
+for i, j in ((0, FAM), (FAM, N)): v = vo[i:j]; vo[i:j] = v * .115 / rms(v[np.abs(v[:, 0]) > .02])       # both takes sit at the same level
+vo = np.tanh(vo * 1.25) / 1.25
 
 # ---- the music: a tiptoe, a chase, a dead stop
 def level(M, to, k=.72):                                                # an orchestra whispers 25 dB under its loudest: bring the whispers up to where a phone can play them
@@ -45,8 +48,9 @@ t_law = at('law') - .02; cutm(H, 5.50, 5.50 + t_law + .05, 0, -1, .02, .05)     
 a0 = 101.24 - (at('biz') - t_law); cutm(H, a0, a0 + T_BANK - t_law, t_law, 0, .03, .02)                            # one take again, exam to bank, so the whole orchestra comes in on "running the business"
 cutm(H, 135.12, 136.08, T_BANK - .03, 1.5, .004, .05); cutm(H, 136.10, 136.10 + T_IN - T_LEGS + .03, T_LEGS - .03, 1.5, .004, .25)   # its two great hits: the bank wakes, the bank stands up
 cutm(H, 7.28, 7.28 + (at('else') + 1.0 - T_IN), T_IN + .35, -4, .5, .9)                                            # at the window: back to tiptoe
-o = 143.92 - at('r1'); t0 = at('r1') - .06; cutm(H, t0 + o, 151.0, t0, 1.0, .006, .5)                               # the orchestra's own ending, uncut: hits, a hush, the roll, and the last chord on 2027
-P0 = end('new') - .20; a0 = 50.0 - (end('left') + .54 - P0); y = MO[int(a0 * SR):int((a0 + LEN - P0) * SR)]; put(mus, P0, fade(y, .7, 1.4), db(.5))    # the sunrise from the same suite. it breaks as the lily becomes the leaf
+o = 143.92 - at('r1'); t0 = at('r1') - .06; cutm(H, t0 + o, 151.3, t0, 1.0, .006, .8)                               # the orchestra's own ending, uncut: hits, a hush, the roll, and the last chord on 2027
+P0 = end('new') + .30; B0 = end('left') + .02; P1 = B0 + .52; LAND = P1 + 1.06                                      # the flowers, the push in, the bloom, the leaf
+a0 = 249.0 - (LAND - P0) - .15; y = MO[int(a0 * SR):int((a0 + LEN - P0 + .15) * SR)]; put(mus, P0 - .15, fade(y, .45, 1.6), db(7))   # Åse's Death, from the same suite: strings only, B minor. its last close, coming to rest as the leaf lands
 env = np.convolve(np.abs(vo[:, 0]), np.ones(int(.12 * SR)) / int(.12 * SR), 'same')[::480]; env = np.clip(env / .05, 0, 1); k = np.exp(-1 / 28); d = np.zeros(len(env)); s = 0
 for i, x in enumerate(env): s = max(x, s * k); d[i] = s
 duck = np.interp(np.arange(N), np.arange(len(d)) * 480, d); story = (T < T_IN); mus *= (1 - (.52 * story + .42 * (T > P0)) * duck)[:, None]
@@ -101,13 +105,18 @@ S('light-switch-click-off', BLK, -2)
 
 # ---- what was filmed
 for i, t in enumerate([at('r2') - .07, at('r3') - .07, at('r4') - .07]): S(['Swish_1', 'Classic_Swish_1', 'Swish_6'][i], t - .12, -13)
-for k, t in enumerate([w('r5', 1) - .05, w('r5', 2) - .05, w('r5', 2) + .19, w('r5', 4) - .11, w('r5', 4) + .17]): S('camera-shutter-snap', t, -11, rate=1 + .05 * k)
-S('jinglescript-sfx__footstep-concrete', w('r2', 1), -7); S('jinglescript-sfx__footstep-concrete', w('r2', 1) + .42, -9); S('cardFan2', w('new', 3) - .08, -5, rate=1.7); S('Thunk_1', w('new', 3) + .4, -3, rate=.8)
+bed('Computer_Fan', at('r3') - .07, at('r4') - .07, -20, 5, .04, .08); S('glass-clink', w('r4', 1) + .05, -14, rate=.9)
+for k, t in enumerate([w('r3', 1) + .30, w('r5', 2) - .05, w('r5', 2) + .19, w('r5', 4) - .05]): S('camera-shutter-snap', t, -11, rate=1 + .05 * k)
+S('jinglescript-sfx__coin-drop', w('r5', 4), -13); S('jinglescript-sfx__footstep-concrete', w('r2', 1), -7); S('jinglescript-sfx__footstep-concrete', w('r2', 1) + .42, -9)
+# 2050: the year turns, the city's windows switch over, and it looks up
+TN = w('new', 3); S('cardFan2', TN - .08, -5, rate=1.7); S('Thunk_1', TN + .4, -3, rate=.8)
+for i in range(18): S('light-switch-click.', TN + .02 + .58 * (i / 18), -15, pan=rng.uniform(-.8, .8), rate=rng.uniform(.85, 1.3))
+for d in (0, .04): S('light-switch-click-off', TN + .54 + d, -6, pan=(-.4, .4)[d > 0], rate=.7)
 
 # ---- the bed, the bloom, the leaf
-P1 = end('left') + .02 + .52; bed('Outside', P0, P1 + .6, -27, 5, .8, .8); S('Gentle_Swish', w('light', 4) - .1, -15, rate=.8); S('cloth-1', at('some') + .5, -20, rate=.7); S('Paper_Flutter_3', at('dont') + .2, -23, rate=.7, cut=1.0, tail=.5)
+bed('Outside', P0, P1 + .3, -30, 5, .4, .6); S('Gentle_Swish', P0 + .05, -14, rate=.8); S('cloth-1', at('adapt') - .1, -17, rate=.7); S('Paper_Flutter_3', at('left') + .1, -18, rate=.7, cut=1.0, tail=.5)
 S('Swish_3', P1 - .5, -13, rate=.85); S('low-bubble-pop', P1 - .06, -9, rate=.9)
-for i, t in enumerate((0, .10, .16)): S('Swish_5', P1 + t, -14, rate=.9 + i * .1, pan=(0, -.5, .5)[i]); 
+for i, t in enumerate((0, .10, .16)): S('Swish_5', P1 + t, -14, rate=.9 + i * .1, pan=(0, -.5, .5)[i])
 S('Classic_Swish_2', P1 + .72, -11); S('Thunk_1', P1 + 1.02, -11, rate=1.2)
 
 LOUD = 1.6; vo *= LOUD; mus *= .52 * LOUD; fx *= .62 * LOUD; mix = vo + mus + fx; thr = .77
@@ -118,6 +127,9 @@ for c in Q.values():
     i, j = int(c['at'] * SR), int(c['end'] * SR); want = 7.5 if c['id'][0] == 'r' else 10; d0 = lv(vo, i, j) - lv(mus + fx, i, j); G[max(0, i - int(.05 * SR)):j + int(.10 * SR)] = np.minimum(G[max(0, i - int(.05 * SR)):j + int(.10 * SR)], min(0, d0 - want))
 G = uniform_filter1d(minimum_filter1d(G, int(.16 * SR)), int(.16 * SR)); mus *= db(G)[:, None]; fx *= db(G * .75)[:, None]; mix = vo + mus + fx; pk = np.abs(mix).max(1)
 g = np.minimum(1, thr / np.maximum(pk, 1e-6)); g = uniform_filter1d(minimum_filter1d(g, int(.012 * SR)), int(.012 * SR)); mix = np.clip(mix * g[:, None], -.98, .98); mix[-int(.25 * SR):] *= np.linspace(1, 0, int(.25 * SR))[:, None]
+if LOCKED:
+    L0 = load(LOCKED); j = int((at('fam') - .22) * SR); n = int(.03 * SR); k = np.linspace(0, 1, n)[:, None]                # joined in the silence before the question
+    print('level at the join, dB:', round(lv(L0, j, j + n), 1), round(lv(mix, j, j + n), 1)); mix[:j] = L0[:j]; mix[j:j + n] = L0[j:j + n] * (1 - k) + mix[j:j + n] * k
 sf.write(out, mix, SR, subtype='PCM_24')
 for n, x in (('voice', vo), ('music', mus), ('effects', fx)): sf.write(out.replace('.wav', f'-{n}.wav'), np.clip(x, -1, 1), SR)
 print('voice over everything else, dB:', ' '.join(f"{c['id']}:{lv(vo, int(c['at'] * SR), int(c['end'] * SR)) - lv(mus + fx, int(c['at'] * SR), int(c['end'] * SR)):.0f}" for c in Q.values()))

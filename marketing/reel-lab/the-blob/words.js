@@ -5,7 +5,7 @@ import { REAL, BL } from './real.js'
 const SAY = { y: 'In *2022,*', lab: 'something started *growing* in a lab.', small: 'It was *small.*', green: 'It was *green.*', cute: 'And honestly? | It was quite *cute.*', eyes: 'Then it grew *eyes.*', hands: 'Then *hands.*', legs: 'Then *legs.*', dish: "And you can't keep something | with *legs* in a dish.",
   walk: 'So it went for a *walk.*', street: 'Down *every* *street* it could find.', sign: 'It read every *sign.*', book: 'Every *book.*', comment: 'Every *comment* *section.*', law: 'It passed a *law* *exam.*', maths: 'It won *gold* in maths.', job: 'So it got a *job.*', fast: 'It was *fast.*', cheap: 'It was *cheap.*', slept: 'It *never* slept.', desk: 'It learned the *next* *desk* along.', next1: 'And the *next.*', next2: 'And the *next.*',
   biz: 'Before long, it was running the *business.*', bank: 'Then it was running the *bank* | that lent the business the *money.*', window: 'And then it looked out of the window.', else: 'At *everything* *else.*' }
-const PLAIN = { soil: 'Same soil.', sun: 'Same sun.', light: 'But when the light moves,', some: 'some things move with it.', dont: "And some don't.", adapt: 'Adapt.', left: 'Or get left behind.' }
+const PLAIN = { adapt: 'Adapt.', left: 'Or get left behind.' }
 const split = (s, id) => { const out = []; let cur = [], i = 0; for (const w of s.split(' ')) { if (w === '|') { out.push(cur); cur = []; continue } cur.push({ s: w.replace(/\*/g, ''), hi: w.includes('*'), at: Q[id].w[i++] }) } out.push(cur); return out }
 const CAP = []; for (const [set, big] of [[SAY, 1], [PLAIN, 0]]) for (const id in set) split(set[id], id).forEach((ws, i, L) => CAP.push({ ws, big, a: i ? ws[0].at : Q[id].at, z: i < L.length - 1 ? L[i + 1][0].at - .02 : Q[id].end + .28 }))
 CAP.sort((p, q) => p.a - q.a).forEach((c, i) => { if (CAP[i + 1]) c.z = Math.min(c.z, CAP[i + 1].a - .01) })
@@ -13,7 +13,7 @@ function lines(ws, max) { const c = ctx(); const m = ws.map(w => c.measureText(w
 export function words(t) {
   const c = ctx(), k = CAP.find(q => t >= q.a - .06 && t < q.z)
   if (k) {
-    const px = k.big ? 74 : 66, wt = k.big ? 700 : 400; c.font = F(px, wt); const L = lines(k.ws, 840), lh = px * 1.2, y0 = 1392 - (L.length - 1) * lh, gone = map(t, k.z - .08, k.z)
+    const px = k.big ? 74 : 88, wt = k.big ? 700 : 400; c.font = F(px, wt); const L = lines(k.ws, 840), lh = px * 1.2, y0 = 1392 - (L.length - 1) * lh, gone = map(t, k.z - .08, k.z)
     if (k.big) A(.5 * map(t, k.a - .06, k.a + .1) * (1 - gone), () => { const wd = Math.max(...L.map(l => l.at(-1).x + l.at(-1).w)) / 2 + 150, y = y0 + (L.length - 1) * lh / 2 - px * .3, h = L.length * lh / 2 + 80; c.translate(540, y); c.scale(wd, h); c.fillStyle = (() => { const g = c.createRadialGradient(0, 0, 0, 0, 0, 1); g.addColorStop(0, 'rgba(3,22,30,.95)'); g.addColorStop(.55, 'rgba(3,22,30,.62)'); g.addColorStop(1, 'rgba(3,22,30,0)'); return g })(); c.fillRect(-1, -1, 2, 2) })
     L.forEach((l, i) => { const e = l.at(-1), x0 = 540 - (e.x + e.w) / 2; l.forEach(w => { const p = map(t, w.at - .07, w.at + .11), s = k.big ? E.b(p, 1.6) : 1; if (p <= 0) return; A(Math.min(1, p * 2) * (1 - gone), () => { c.save(); c.translate(x0 + w.x + w.w / 2, y0 + i * lh - px * .3 + (k.big ? 0 : (1 - E.o(p)) * 14)); c.scale(lerp(.7, 1, s), lerp(.7, 1, s)); if (k.big) { c.shadowColor = 'rgba(3,22,30,.75)'; c.shadowBlur = 22; c.shadowOffsetY = 5 } txt(w.s, 0, px * .3, px, k.big ? (w.hi ? '#FFD65A' : '#FFFFFF') : '#FBF6EC', { w: wt, ...(k.big ? { st: 'rgba(4,28,38,.55)', sw: 13 } : {}) }); c.restore() }) }) })
   }

@@ -2,7 +2,7 @@
 
 ```
 Status:   27 December 2026. Rules from research and Alex's notes. Section 5 has ten hooks:
-          the first, Day 1, is on its second cut; the rest are scripts. None has been posted,
+          the first, Day 1, is on its third cut; the rest are scripts. None has been posted,
           so nothing here is proven for n.abl yet
 Owner:    Alex
 Use with: reel-toolkit.md (the tools), brand-memory.json (what may be claimed),
@@ -82,7 +82,8 @@ after about twenty posts.
 12. **Works on mute, better with sound.** One sound that belongs to the scene (a phone, a key,
     a notification), not a whoosh.
 13. **The logo waits.** Nothing says n.abl until the end: the line *AI keeps changing. So can you.*
-    and the leaf.
+    and the leaf. The one exception is the watermark: "n.abl", small and faint, top right, there only if you
+    look for it.
 
 14. **The hook may be off brand.** It should look like its own world: a chat, a documentary, a game.
     The brand arrives with the turn, and from there everything follows the guidelines.
@@ -105,6 +106,13 @@ after about twenty posts.
 21. **Nothing cropped without a reason.** If a flower, a face or a robot is the point, all of it is in shot.
 22. **Read the licence on the clip's own page.** "Free stock" often means personal use only. It has to allow a
     company's social posts.
+23. **One narrator, one manner, one take.** Give the voice a single direction for the whole film. A calmer one for
+    the ending sounded like a different person.
+24. **No subject twice.** Each real clip shows something new. One robot in four shots reads as having one clip.
+25. **Real footage has to look expensive.** 1080p or better. If a softer clip is the only one, rebuild it with
+    `sharpen.py`. Then give every clip the same colour and the same grain.
+26. **The moral is one breath.** About three seconds: *Adapt. Or get left behind.* If the picture says it, cut the line.
+27. **The music agrees with the picture.** A wilting flower gets a minor key, never a sunrise.
 
 **The three parts do different jobs.** If the voice says what the text already says, one of
 them is wasted.
@@ -139,7 +147,7 @@ worst three, not first with second. Run every cut through `watch.py` before post
 
 ## 5. The ten
 
-Third round, 27 December 2026. *Day 1* is on its second cut; the rest are scripts. None is posted.
+Third round, 27 December 2026. *Day 1* is on its third cut; the rest are scripts. None is posted.
 Every one ends on *AI keeps changing. So can you.*
 
 | # | Name | Feeling | Seen and heard first | The turn |
@@ -157,7 +165,7 @@ Every one ends on *AI keeps changing. So can you.*
 
 ### The scripts
 
-**1. Day 1** (67 seconds, second cut in `marketing/reel-lab/the-blob/`)
+**1. Day 1** (60 seconds, third cut in `marketing/reel-lab/the-blob/`). Everything before "Sounds familiar?" is approved and locked.
 
 | Picture | Voice |
 |---|---|
@@ -170,9 +178,9 @@ Every one ends on *AI keeps changing. So can you.*
 | The boss's chair turns round. Then the bank grows eyes and stands up | Before long it was running the business. Then it was running the bank that lent the business the money. |
 | Night. It stands at a window. Every light in the city turns green, then looks at you | And then it looked out of the window. At everything else. |
 | Black | Sounds familiar? |
-| Real footage, a word at a time: server racks, robots, money | It grew. It walked. It learned. It worked. And it followed the money. |
-| A humanoid robot, looking at you | 2027 is the new 2050. |
-| Two buds in the same soil. The light moves; one follows it, one doesn't | Same soil. Same sun. But when the light moves, some things move with it. And some don't. Adapt. Or get left behind. |
+| Real footage, a word at a time, never the same thing twice: a robot snake rising, a humanoid, server racks, a robot hand making a drink, money | It grew. It walked. It learned. It worked. And it followed the money. |
+| A real city at dusk. Its windows turn green, and it opens its eyes | 2027 is the new 2050. |
+| Two buds in the same soil. One opens, one wilts. Three seconds, and the music is a lament | Adapt. Or get left behind. |
 | The open flower's petals become the bloom, and fold into the leaf | AI keeps changing. So can you. |
 
 **4. Don't be the horse**
