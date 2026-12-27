@@ -12,8 +12,9 @@
    proposes; a person confirms; the form that already exists does the work —
    the same shape as the outreach gates and the compliance gate.
 
-   Static assets are matched before this script runs, so every real file is
-   served without touching it. Only /api/* reaches here.
+   This script also stands in front of the site's pages (run_worker_first in
+   wrangler.jsonc): it sends the bare domain to www, forwards /demo, and hands
+   everything else back to the static assets.
 */
 
 import { KNOWLEDGE, KNOWLEDGE_SECTIONS } from './knowledge.generated'
@@ -491,36 +492,71 @@ async function answerOnGroq(apiKey: string, history: Turn[], message: string): P
   return { reply: "That's one for the team rather than me. A free 30-minute call is the quickest way to a proper answer.", intent: 'book_call', enquiry: message.slice(0, 300) }
 }
 
+const SITE_HOST = 'www.nabl.agency'
+const BARE_HOST = 'nabl.agency'
+
+/* The bare domain sends page loads to www, the site's one address.
+
+   Until 27 December 2026 it was the other way round, with a 301 that carried no
+   expiry. Chrome keeps such a redirect for good, so for anyone who had visited
+   www, a plain redirect here is a loop: bare to www (us), www to bare (their own
+   cache), "too many redirects". Hence the cookie. It lasts ten seconds and says
+   "you were just sent to www for this page"; a browser that comes straight back
+   for the same one is in that loop, and gets the page where it stands. no-store keeps this redirect
+   out of the cache, or the second visit would never reach us.
+
+   Not redirected: anything but a GET or HEAD, because a 301 turns a POST into a
+   GET, and /demo and /api, which other servers call on the bare address. */
+function toWww(request: Request, url: URL): Response | null {
+  if (url.hostname !== BARE_HOST) return null
+  if (request.method !== 'GET' && request.method !== 'HEAD') return null
+  if (/^\/(demo|api)(\/|$)/.test(url.pathname)) return null
+  const sent = `to_www=${encodeURIComponent(url.pathname + url.search).slice(0, 300)}`
+  if ((request.headers.get('cookie') ?? '').split(/;\s*/).includes(sent)) return null
+  return new Response(null, {
+    status: 301,
+    headers: {
+      Location: `https://${SITE_HOST}${url.pathname}${url.search}`,
+      'Cache-Control': 'no-store',
+      'Set-Cookie': `${sent}; Max-Age=10; Path=/; Secure; HttpOnly; SameSite=Lax`,
+      'Strict-Transport-Security': 'max-age=31536000; includeSubDomains',
+    },
+  })
+}
+
+/* The screens React Router owns that have no file of their own (src/App.jsx). */
+const APP_ROUTES = /^\/(crm|portal|team|sales-intelligence)(\/|$)/
+
+/* A page: a real file, one of the app's own screens, or nothing at all.
+
+   The last two both get the app's shell, so a mistyped address shows the site's
+   own "Nothing here" page. Only the status differs. Everything used to answer
+   200, so a search engine was told that every address it tried was a real page
+   with the home page's words on it, and a scanner asking for /.env or
+   /wp-login.php was told it had found one. */
+async function page(request: Request, url: URL, env: Env): Promise<Response> {
+  const res = await env.ASSETS.fetch(request)
+  if (res.status !== 404) return res
+  const screen = APP_ROUTES.test(url.pathname)
+  const shell = await env.ASSETS.fetch(new Request(new URL('/', url), {
+    method: request.method,
+    headers: screen ? request.headers : {},   // a 404 is never "not modified"
+  }))
+  return screen ? shell : new Response(shell.body, { status: 404, headers: shell.headers })
+}
+
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url)
     const origin = request.headers.get('origin')
 
+    const www = toWww(request, url)
+    if (www) return www
+
     /* Anything that is not an API call belongs to the site, not to this
-       script — and handing it back has to be explicit.
-
-       Workers Static Assets checks for a matching file first, so real files
-       never reach here. Paths with no file do: /crm, /portal, /team and every
-       other client-side route. Without a Worker script those fell through to
-       not_found_handling and got the SPA shell. With one, they reach this
-       handler instead, and the first version answered them with a flat 404 —
-       which took the CRM, the portal and the team space off the live site
-       until verify-deploy noticed. The assets binding still applies
-       not_found_handling, so forwarding restores the shell.
-
-       /api/* stays a 404 rather than falling through: an unknown API path is
-       a mistake, and answering it with an HTML page hides that. */
-    /* Anything that is not an API call belongs to the site, not to this
-       script — and handing it back has to be explicit.
-
-       Workers Static Assets checks for a matching file first, so real files
-       never reach here. Paths with no file do: /crm, /portal, /team and every
-       other client-side route. Without a Worker script those fell through to
-       not_found_handling and got the SPA shell. With one, they reach this
-       handler instead, and the first version answered them with a flat 404 —
-       which took the CRM, the portal and the team space off the live site
-       until verify-deploy noticed. The assets binding still applies
-       not_found_handling, so forwarding restores the shell.
+       script, and handing it back has to be explicit: the first version
+       answered every other path with a flat 404, which took the CRM, the
+       portal and the team space off the live site until verify-deploy noticed.
 
        /api/* stays a 404 rather than falling through: an unknown API path is
        a mistake, and answering it with an HTML page hides that. */
@@ -529,7 +565,7 @@ export default {
     if (url.pathname.startsWith('/api/')) {
       if (url.pathname !== '/api/chat/public') return new Response('Not found', { status: 404 })
     } else {
-      return env.ASSETS.fetch(request)
+      return page(request, url, env)
     }
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors(origin) })
     if (request.method !== 'POST') return json({ error: 'POST only' }, 405, origin)

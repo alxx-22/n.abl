@@ -341,7 +341,7 @@ export function Payback({ net, live }) {
         <line className="z" x1={L} x2={W - R} y1={y(0)} y2={y(0)} /><text x={L - 6} y={y(0) + 4} textAnchor="end">£0</text>
         {lo < 0 && y(lo) - y(0) > 14 && <text x={L - 6} y={y(lo) + 4} textAnchor="end">{short(lo)}</text>}
         {[12, 24, 36].map((m) => <text key={m} x={x(m)} y={H - 6} textAnchor={m === 36 ? 'end' : 'middle'}>{m === 12 ? 'Year 1' : m === 24 ? 'Year 2' : 'Year 3'}</text>)}
-        <path className="l" d={d} />
+        <path className="l" d={d} pathLength="1" />
         {net.payback && at == null && <circle className="p" cx={x(net.payback)} cy={y(s[net.payback])} r="5" />}
         {at != null && <><line className="c" x1={x(at)} x2={x(at)} y1={T} y2={H - B} /><circle className="p" cx={x(at)} cy={y(s[at])} r="5" /></>}
       </svg>

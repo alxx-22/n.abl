@@ -226,19 +226,21 @@
 .product__title .dot { scale: 0; transition: scale .3s var(--ease); }
 .product__title.in .dot { scale: 1; transition: scale .5s var(--ease-out) .4s; }
 
-/* The figure, in order: the line draws, the number rolls up a character at a
-   time, then its words. Leaving, the number rolls on out of the top. */
+/* The figure is the one thing on the card that is meant to catch the eye
+   (2026-12): the amber square runs along the top and draws the line behind
+   it, the digits count up and stop (styles/count.css), a light passes through
+   them, and only then the words. Once, on the way in; nothing loops. */
 .product__stat::before { transform: scaleX(0); transition: transform .4s var(--ease); }
-.product__stat.in::before { transform: none; transition: transform .9s var(--ease-out); }
-.roll { display: inline-flex; overflow: hidden; vertical-align: bottom; }
-.roll i { font-style: normal; opacity: 0; transform: translateY(105%); transition: transform .4s var(--ease), opacity .3s var(--ease); }
-.roll i::before { content: attr(data-c); }
-.out-up .roll i { transform: translateY(-105%); }
-.in .roll i {
-  opacity: 1; transform: none;
-  transition: transform .8s var(--ease-out), opacity .3s var(--ease);
-  transition-delay: calc(.12s + var(--c, 0) * .07s);
+.product__stat.in::before { transform: none; transition: transform 1.15s cubic-bezier(.45, 0, .2, 1); }
+.product__lead { position: absolute; left: 0; right: 0; top: 0; height: 0; pointer-events: none; }
+.product__lead b {
+  position: absolute; left: -3px; top: -3px; width: 7px; height: 7px; opacity: 0;
+  background: var(--accent-400); box-shadow: 0 0 14px 2px rgba(var(--accent-rgb), 0.55);
 }
+.product__stat.in .product__lead b { animation: lead-run 1.15s cubic-bezier(.45, 0, .2, 1) both, lead-glow 1.15s linear both; }
+/* left, not a transform: a transformed full-width box widened the page on a phone */
+@keyframes lead-run { from { left: -3px; } to { left: calc(100% - 7px); } }
+@keyframes lead-glow { 0% { opacity: 0; } 12%, 62% { opacity: 1; } 100% { opacity: 0; } }
 /* the pieces inside a chunk, each a moment after the last (--d) */
 .w-step { opacity: 0; transform: translate3d(0, 14px, 0); transition: opacity .3s var(--ease), transform .4s var(--ease); }
 .out-up .w-step { transform: translate3d(0, -14px, 0); }
@@ -247,8 +249,9 @@
 /* a phone drops frames filtering text as it scrolls */
 @media (hover: none), (pointer: coarse) { .w-rise { filter: none; } }
 @media (prefers-reduced-motion: reduce) {
-  .w-rise, .w-step, .roll i, .product__stat::before { opacity: 1 !important; transform: none !important; filter: none !important; transition: none !important; }
+  .w-rise, .w-step, .product__stat::before { opacity: 1 !important; transform: none !important; filter: none !important; transition: none !important; }
   .product__title .dot { scale: 1; transition: none; }
+  .product__lead { display: none; }
 }
 
 /* ---------- the animation's place on a phone (hidden on a wide screen) ---------- */

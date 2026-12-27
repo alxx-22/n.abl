@@ -228,7 +228,7 @@ here emails anybody. Sending is a person's job, using the templates in
 
 1. Take `nabl-emails/email-welcome.html` (or the `.eml` build of it).
 2. Fill the placeholders: `[First Name]`, `[Your Name]`, `[Client Portal Link]`
-   which is `https://nabl.agency/portal`.
+   which is `https://www.nabl.agency/portal`.
 3. Attach the PDF, or point them at the pack already sitting in their portal.
 4. **Send the access key in the body of that email**, and say plainly that it is
    the only thing protecting their information and should be treated as a

@@ -120,7 +120,39 @@ try {
   check('and back', (await at()).startsWith('2 '))
   let steps = 0
   while (!(await deck.locator('.dk-nav [aria-label="Next"]').isDisabled()) && steps++ < 30) { await deck.keyboard.press('PageDown'); await deck.waitForTimeout(80) }
+  await deck.waitForFunction(() => { const y = window.scrollY, was = window.__y; window.__y = y; return y === was }, null, { polling: 300 })
   check('and reaches the end', /If it’s a yes/.test(await text(deck, '#next')) && await deck.locator('#next h2').evaluate((e) => { const r = e.getBoundingClientRect(); return r.top > 0 && r.bottom < innerHeight }))
+
+  console.log('\nTHE ANIMATIONS FOLLOW THE SCROLL')
+  await deck.emulateMedia({ reducedMotion: 'no-preference' })
+  /* the Build step: its count of checks passed goes from 0 to 24 and nowhere else */
+  const build = deck.locator('.dk-steps__stage .dk-scene__in').nth(2)
+  const count = () => build.locator('.pass b').textContent()
+  const to = async (q) => {
+    await deck.evaluate((k) => {
+      const e = document.querySelector('#step-build'), b = e.getBoundingClientRect()
+      window.scrollTo({ top: b.top + scrollY + (b.height - innerHeight) * k, behavior: 'instant' })
+    }, q)
+    await deck.waitForTimeout(900)
+  }
+  await to(0.02); const first = await count()
+  await deck.waitForTimeout(1500); const waited = await count()
+  await to(0.95); const done = await count()
+  await to(0.02); const back = await count()
+  check('forward plays it, back rewinds it', first === '0 / 24' && done === '24 / 24' && back === first, [first, done, back].join(', '))
+  check('and stopping stops it', waited === first, `${first} then ${waited}`)
+  await deck.evaluate(() => { const b = document.querySelector('#step-map').getBoundingClientRect(); window.scrollTo({ top: b.top + scrollY + b.height - innerHeight - 40, behavior: 'instant' }) })
+  await deck.waitForTimeout(300)
+  await deck.keyboard.press('PageDown'); await deck.waitForTimeout(6000)
+  const seen = await build.evaluate((e) => Number(getComputedStyle(e).opacity))
+  check('a click plays the next one and rests on the finished picture', (await count()) === '24 / 24' && seen === 1, `${await count()}, ${seen}`)
+  const cut = await deck.locator('.dk-scene .f-stage').evaluateAll((all) => all.filter((e) => getComputedStyle(e).overflow !== 'visible' || getComputedStyle(e.closest('.dk-scene__in')).maskImage !== 'none').length)
+  check('no animation is cut at the edge of its box', cut === 0, cut)
+  await deck.emulateMedia({ reducedMotion: 'reduce' })
+  await deck.evaluate(() => document.querySelector('#step-build').scrollIntoView({ block: 'center', behavior: 'instant' }))
+  await deck.waitForTimeout(400)
+  check('with motion off it is the finished picture, still', (await count()) === '24 / 24' && await build.evaluate((e) => getComputedStyle(e).opacity === '1'), await count())
+  await deck.emulateMedia({ reducedMotion: 'no-preference' })
 
   console.log('\nSMALL SCREENS')
   for (const [name, p] of [['deck', deck], ['calculator', calc], ['CRM view', crm]]) {

@@ -743,7 +743,13 @@ Each product reads in one pass, top to bottom:
    tick, such as "Nothing sent without your approval".
    Every one of these chunks arrives and leaves (`products/words.js`): out of a
    soft blur and rising as it is reached, away the same way as it is left, up or
-   down with the page. The figure rolls a character at a time, like a counter.
+   down with the page. **The figure is the one meant to catch the eye** (since
+   26 December 2026): the amber square runs along the top and draws the line
+   behind it, the digits count up and stop on the number, one pass of light goes
+   through them, then the words arrive. About two seconds, once on the way in,
+   never looping, and at the same quiet size. The founder's four figures count
+   the same way, one after another, with the light in amber (`ui/Count.jsx`,
+   `styles/count.css`).
    Leaving is quicker than arriving. No blur on touch, nothing under reduced
    motion.
    On a phone the order is the name and its line, then the animation, then the

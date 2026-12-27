@@ -162,7 +162,9 @@ li.rc-row { padding-right: 2.6rem; }
 .dk-top { position: fixed; inset: 0 0 auto; z-index: var(--z-sticky); display: flex; justify-content: space-between; align-items: center; padding: var(--s-4) var(--dk-pad); color: var(--cream-100); font-size: var(--t-sm); pointer-events: none; background: linear-gradient(rgba(14, 12, 10, 0.75), transparent); }
 .dk-top span { color: var(--cream-300); }
 .dk-part { min-height: 100vh; min-height: 100svh; display: grid; align-items: center; padding: clamp(5rem, 11vh, 7.5rem) var(--dk-pad); }
-.dk-in { width: 100%; max-width: 82rem; margin: 0 auto; }
+/* clip, not hidden: hidden would stop the slides from holding */
+.dk { --dk-w: max(82rem, 80vw); overflow-x: clip; }
+.dk-in { width: 100%; max-width: var(--dk-w); margin: 0 auto; }
 .dk h1 { font-size: clamp(2.9rem, 1.2rem + 6.2vw, 7rem); font-weight: 100; line-height: 1.03; letter-spacing: var(--track-display); word-spacing: var(--word-display); max-width: 15ch; margin-top: var(--s-5); overflow-wrap: break-word; }
 .dk h2 { font-size: clamp(2.3rem, 1.3rem + 3.6vw, 4.9rem); font-weight: 100; line-height: 1.04; letter-spacing: var(--track-display); word-spacing: var(--word-display); max-width: 20ch; margin-top: var(--s-4); }
 .dk-lede { margin-top: var(--s-5); max-width: 36ch; font-size: clamp(1.15rem, 1rem + 0.6vw, 1.55rem); line-height: 1.45; color: var(--cream-200); }
@@ -185,11 +187,19 @@ li.rc-row { padding-right: 2.6rem; }
 .dk-plan i { font-style: normal; font-size: 1.05rem; line-height: 1.45; color: var(--cream-300); }
 .dk-plan a:hover b { color: var(--accent-200); }
 
+/* a slide with an animation holds still while the scroll plays it (ScrollScene.jsx) */
+.dk-hold { min-height: 100vh; min-height: 100svh; display: grid; align-items: center; padding: clamp(4.5rem, 10vh, 7rem) var(--dk-pad); }
+@media (min-width: 900px) and (prefers-reduced-motion: no-preference) {
+  .dk-hold { position: sticky; top: min(0px, calc(100vh - var(--hold, 0px))); }
+  .dk-pin::after { content: ''; display: block; height: 120vh; }
+}
 @media (min-width: 900px) { .dk-svc .dk-in { display: grid; grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr); gap: clamp(2rem, 5vw, 5.5rem); align-items: center; } }
-.dk-scene { width: 100%; max-width: 660px; aspect-ratio: 8 / 7; max-height: 74vh; margin-inline: auto; position: relative; }
-.dk-scene__in { position: absolute; inset: 0; margin: 0;
-  -webkit-mask-image: linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent); mask-image: linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent); }
-.dk-scene .f-stage { background: transparent; }
+.dk-scene { width: 100%; max-width: max(660px, 44vw); aspect-ratio: 8 / 7; max-height: 74vh; margin-inline: auto; position: relative; }
+/* Nothing is cut at the edge of the box: a piece the camera carries past it is
+   shown whole, over the margin (2026-12: it sliced the side off the invoice,
+   the answer and the calendar). */
+.dk-scene__in { position: absolute; inset: 0; }
+.dk-scene .f-stage { background: transparent; overflow: visible; }
 .dk-scene .f-ground, .dk-scene .f-vignette { display: none; }
 .dk .product__off { max-width: 30rem; }
 .dk .product__off li { font-size: 1.05rem; }
@@ -204,14 +214,14 @@ li.rc-row { padding-right: 2.6rem; }
 
 /* onboarding: the five steps on one line, then each in turn */
 .dk-line { margin-top: clamp(2.5rem, 8vh, 5rem) !important; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; position: relative; }
-.dk-line::before { content: ''; position: absolute; left: 0; right: 0; top: 6px; height: 2px; background: var(--grad-trio); }
+.dk-line::before { content: ''; position: absolute; left: 0; right: 0; top: 6px; height: 2px; background: var(--grad-trio); clip-path: inset(0 calc((1 - var(--p, 1)) * 100%) 0 0); }
 .dk-line li { position: relative; padding: var(--s-6) var(--s-3) 0 0; }
-.dk-line li::before { content: ''; position: absolute; left: 0; top: 0; width: 14px; height: 14px; background: var(--accent-400); box-shadow: 0 0 0 5px var(--bg); }
+.dk-line li::before { content: ''; position: absolute; left: 0; top: 0; width: 14px; height: 14px; background: var(--accent-400); box-shadow: 0 0 0 5px var(--bg); scale: clamp(0, calc((var(--p, 1) - var(--i, 0) * 0.2) * 9), 1); }
 .dk-line b { display: block; font-weight: 400; font-size: clamp(1.05rem, 0.9rem + 0.6vw, 1.5rem); color: var(--cream-100); }
 .dk-line span { display: block; margin-top: 4px; color: var(--cream-300); }
-.dk-steps { max-width: calc(82rem + 2 * var(--dk-pad)); margin: 0 auto; padding: 0 var(--dk-pad); }
+.dk-steps { max-width: calc(var(--dk-w) + 2 * var(--dk-pad)); margin: 0 auto; padding: 0 var(--dk-pad); }
 @media (min-width: 900px) { .dk-steps { display: grid; grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr); gap: clamp(2rem, 5vw, 5.5rem); } }
-.dk-steps li { min-height: 92vh; display: flex; flex-direction: column; justify-content: center; padding: 4rem 0; }
+.dk-steps .dk-hold { align-content: center; padding-inline: 0; }
 .dk-step__head { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0 var(--s-4); }
 .dk-step__head span { font-size: clamp(2.3rem, 1.3rem + 3vw, 4.2rem); font-weight: 100; color: var(--accent-300); }
 .dk-step__head h3 { font-size: clamp(2.3rem, 1.3rem + 3vw, 4.2rem); font-weight: 100; line-height: 1.08; letter-spacing: var(--track-display); word-spacing: var(--word-display); }
@@ -222,8 +232,8 @@ li.rc-row { padding-right: 2.6rem; }
 .dk-steps dt { color: var(--cream-400); }
 .dk-steps dd { margin: 0; font-size: clamp(1.1rem, 1rem + 0.4vw, 1.35rem); line-height: 1.4; color: var(--cream-100); }
 .dk-steps .is-get dt { color: var(--ice-300); }
-.dk-steps__stage { position: sticky; top: 0; height: 100vh; display: grid; align-items: center; }
-@media (max-width: 899px) { .dk-steps__stage { display: none; } .dk-steps li { min-height: 0; } }
+.dk-steps__stage { position: sticky; top: 0; height: 100vh; height: 100svh; display: grid; align-items: center; }
+@media (max-width: 899px) { .dk-steps__stage { display: none; } .dk-steps .dk-hold { min-height: 0; } }
 .dk-needs { margin-top: clamp(1.75rem, 5vh, 3.25rem) !important; display: grid; gap: 0 clamp(2rem, 5vw, 5rem); grid-template-columns: repeat(auto-fit, minmax(min(24rem, 100%), 1fr)); }
 .dk-needs li { padding: clamp(1rem, 2.6vh, 1.6rem) 0; border-top: 1px solid var(--line); font-size: clamp(1.15rem, 1rem + 0.7vw, 1.6rem); line-height: 1.35; color: var(--cream-100); }
 
@@ -235,6 +245,9 @@ li.rc-row { padding-right: 2.6rem; }
 .dk-kinds li { padding: 0.8rem 0; border-top: 1px solid var(--line); font-size: 1.15rem; color: var(--cream-300); }
 .dk-kinds b { margin-right: 0.45em; font-weight: 400; font-size: 1.35rem; color: var(--cream-100); }
 .dk-glass .rc-pay { margin-top: 0; }
+.dk-glass .rc-pay h3 { font-size: 1.2rem; line-height: 1.4; }
+.dk-glass .rc-pay .l { stroke-dasharray: 1; stroke-dashoffset: calc(1 - var(--p, 1)); }
+.dk-glass .rc-pay .p { opacity: clamp(0, calc((var(--p, 1) - 0.9) * 10), 1); }
 .dk-lines li { display: flex; justify-content: space-between; gap: var(--s-4); padding: 0.85rem 0; border-bottom: 1px solid var(--line); font-size: 1.1rem; }
 .dk-lines b { font-weight: 400; color: var(--cream-100); }
 
@@ -269,7 +282,7 @@ li.rc-row { padding-right: 2.6rem; }
   .dk-plan a { grid-template-columns: 2.4rem minmax(0, 1fr); }
   .dk-plan i { grid-column: 2; }
   .dk-line { grid-auto-flow: row; gap: var(--s-4); }
-  .dk-line::before { left: 6px; right: auto; top: 0; bottom: 0; width: 2px; height: auto; background: linear-gradient(var(--ember-400), var(--accent-400), var(--ice-400)); }
+  .dk-line::before { left: 6px; right: auto; top: 0; bottom: 0; width: 2px; height: auto; background: linear-gradient(var(--ember-400), var(--accent-400), var(--ice-400)); clip-path: inset(0 0 calc((1 - var(--p, 1)) * 100%) 0); }
   .dk-line li { padding: 0 0 0 var(--s-6); }
   .rc-bar__who { display: none; }
 }

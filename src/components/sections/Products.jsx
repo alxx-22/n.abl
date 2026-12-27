@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Reveal, useReducedMotion } from '../ui/index.jsx'
+import Count from '../ui/Count.jsx'
 import { Chapter } from '../Journey.jsx'
 import { PRODUCTS } from '../products/data.js'
 import { createProductStage } from '../products/stage.js'
@@ -23,20 +24,6 @@ import { ProductIcon, KeepIcon } from '../products/icons.jsx'
    ============================================================ */
 /* Phones get the narrow layout: each animation in the page, among its words. */
 const NARROW = '(max-width: 980px)'
-
-/* The figure, a character at a time, so it rolls in and out like a counter.
-   CSS draws the characters from data-c; the real text is the hidden copy, so
-   it is read out, found and copied once and whole. */
-function Figure({ children }) {
-  return (
-    <span className="product__num">
-      <span className="sr-only">{children}</span>
-      <span className="roll" aria-hidden="true">
-        {[...children].map((c, i) => <i key={i} data-c={c === ' ' ? '\u00a0' : c} style={{ '--c': i }} />)}
-      </span>
-    </span>
-  )
-}
 
 export default function Products() {
   const track = useRef(null)
@@ -128,15 +115,16 @@ export default function Products() {
 
                   <div className="product__more" data-shield=".85">
                     {/* a published figure, in time or money, with its source (products/data.js) */}
-                    <div className="product__stat" data-word="">
+                    <div className="product__stat" data-word="figure">
+                      <i className="product__lead" aria-hidden="true"><b /></i>
                       <p className="product__figure">
-                        <Figure>{p.stat.num}</Figure>
-                        {p.stat.unit && <span className="product__unit w-step" style={{ '--d': '.32s' }}>{p.stat.unit}</span>}
+                        <span className="product__num"><Count>{p.stat.num}</Count></span>
+                        {p.stat.unit && <span className="product__unit w-step" style={{ '--d': '.7s' }}>{p.stat.unit}</span>}
                       </p>
-                      <p className="product__line w-step" style={{ '--d': '.42s' }}>{p.stat.line}</p>
+                      <p className="product__line w-step" style={{ '--d': '.82s' }}>{p.stat.line}</p>
                       {p.stat.src && (p.stat.more
-                        ? <details className="product__src w-step" style={{ '--d': '.54s' }}><summary>{p.stat.src}</summary><span>{p.stat.more}</span></details>
-                        : <p className="product__src w-step" style={{ '--d': '.54s' }}>{p.stat.src}</p>)}
+                        ? <details className="product__src w-step" style={{ '--d': '.96s' }}><summary>{p.stat.src}</summary><span>{p.stat.more}</span></details>
+                        : <p className="product__src w-step" style={{ '--d': '.96s' }}>{p.stat.src}</p>)}
                     </div>
 
                     {/* what goes, struck through; the lines draw across as

@@ -20,6 +20,52 @@ deliberate.**
 
 ---
 
+## One address
+
+The site's address is `https://www.nabl.agency` (from 26 December 2026; before
+that it was the bare domain). The canonical tags, sitemap, share card, structured
+data, emails and signature all say so, and `npm run test:seo` fails if a page
+names another.
+
+The bare domain's redirect to www is in the site itself: `toWww` in
+`worker/index.ts`. It leaves alone anything that is not a page load, and `/demo`
+and `/api`, which other servers call on the bare address.
+
+It is not a Cloudflare redirect rule, on purpose. Until 27 December 2026 www
+redirected to the bare domain, and browsers keep that redirect for good. For
+anyone who had visited www, a plain redirect back the other way is an endless
+loop and an error page (reproduced in Chrome). `toWww` spots the loop with a
+ten-second cookie and shows the page instead.
+
+Three Cloudflare settings go with it:
+
+1. **Both names point at the site.** Workers & Pages → `n-abl` → Settings →
+   Domains & Routes: custom domains `www.nabl.agency` and `nabl.agency`.
+2. **No redirect rule between the two**, in either direction. With one from www to
+   the bare domain switched on, neither address works.
+3. **Always Use HTTPS is on** (SSL/TLS → Edge Certificates).
+
+Check it with `npm run test:seo:live`, section "one address", and
+`npm run test:routes` for the redirect itself.
+
+A browser keeps sign-ins and prepared sales calls per address, so the move signs
+everyone out once, and calls prepared on the bare address stay there.
+
+### When a company's web filter blocks the site
+
+www or not makes no difference to Zscaler and the like: they judge the domain.
+nabl.agency was registered on 30 May 2026 and probably has no category yet, which
+many companies block by default. Zscaler's "newly registered" label lasts 30 days,
+so it should not be that one. The fix is to ask for a category (Professional
+Services, or the nearest) at sitereview.zscaler.com, and the same with any other
+filter that blocks it.
+
+What the site can do is not look careless: https everywhere, and a real 404 for
+pages that do not exist. It used to answer 200 to everything, `/.env` and
+`/wp-login.php` included.
+
+---
+
 ## What ships today
 
 All of it is static, in `index.html:4-27`.
@@ -35,8 +81,8 @@ All of it is static, in `index.html:4-27`.
 | `og:title` | n.abl — Tell us what's costing you. We build the fix. |
 | `og:description` | A technology implementation partner for small businesses. We start with the problem, not the technology. Fixed prices, no retainers. |
 | `og:type` | `website` |
-| `og:url` | `https://nabl.agency/` |
-| `og:image` | `https://nabl.agency/brand/og.png`, declared 1200 × 630 |
+| `og:url` | `https://www.nabl.agency/` |
+| `og:image` | `https://www.nabl.agency/brand/og.png`, declared 1200 × 630 |
 | `twitter:card` | `summary_large_image` |
 
 Two font preloads (`SpaceGrotesk-latin.woff2`, `InterTight-latin.woff2`) and one

@@ -60,7 +60,7 @@ actions.
 - Two font stacks only: `Arial, Helvetica, sans-serif` for body and
   `'Arial Black', Gadget, sans-serif` for headings. Web-safe by necessity — the
   self-hosted brand faces cannot be used in email.
-- The wordmark is an image, `https://nabl.agency/brand/wordmark-email.png`,
+- The wordmark is an image, `https://www.nabl.agency/brand/wordmark-email.png`,
   10,538 bytes, the same drawn master the site and favicon use. It is an image
   because SVG does not render in Outlook, and the drawn `n` cannot be reproduced
   in email-safe CSS without border-radius, which Outlook also ignores.
@@ -99,7 +99,7 @@ and in the meeting template `[Name]` is us, not them. Renaming it is in the
 next-actions list.
 
 Values already filled in and not to be changed: `hello@nabl.agency`,
-`www.nabl.agency`, `https://nabl.agency/privacy`, `https://nabl.agency/terms`,
+`www.nabl.agency`, `https://www.nabl.agency/privacy`, `https://www.nabl.agency/terms`,
 `© 2026 n.abl`.
 
 ---

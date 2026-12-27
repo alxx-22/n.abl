@@ -24,7 +24,7 @@ const esc = (v) => String(v ?? '')
   .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
   .replace(/"/g, '&quot;').replace(/'/g, '&#39;')
 
-const PORTAL_URL = 'https://nabl.agency/portal'
+const PORTAL_URL = 'https://www.nabl.agency/portal'
 const CONTACT_EMAIL = 'hello@nabl.agency'
 
 /** The drawn wordmark, inlined so the document is a single self-contained file. */

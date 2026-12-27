@@ -3,6 +3,38 @@
 What has changed on the public site, newest first. Commit hashes are from this
 repository, so any entry can be read in full with `git show <hash>`.
 
+## 2026-12-26 · www is the address, demo links open, missing pages say so
+
+- **www.nabl.agency** is now the address the site gives for itself: canonical tags,
+  sitemap, share card, structured data, portal links, emails and signature. The
+  bare domain sends page loads there (`toWww` in `worker/index.ts`), without the
+  endless loop a plain redirect gives anyone who had visited www before. How it
+  fits together, and the Cloudflare settings: `seo-and-metadata.md`, "One address".
+- **Demo links open in a browser.** `/demo/*` showed "Nothing here" to every person
+  who opened one. Cloudflare answered a browser's page loads without asking the
+  Worker; page addresses now go to it first (`run_worker_first` in
+  `wrangler.jsonc`). `check-worker-routes` missed it because `fetch` cannot send
+  the header a browser does; it uses `node:http` now.
+- **A page that does not exist answers 404**, still with the site's own page. It
+  used to answer 200, as did `/.env` and the like.
+
+## 2026-12-26 · The sales deck's animations follow the scroll
+
+They looped on their own clock and restarted between steps. Now a slide with an
+animation holds still while the scroll plays it, and a click plays it through and
+rests on the finished picture (`components/calls/ScrollScene.jsx`). The five-step
+line and the payback chart draw as their slides arrive. Nothing is cut at the edge
+of its box, the light is dimmed behind each animation, and the slides use more of a
+large screen. `e2e-calls` checks all of it.
+
+## 2026-12-26 · The figures count up
+
+The amber square draws the line over each product's figure, the digits count up
+and stop, and one pass of light goes through the number before its words arrive.
+The founder's four figures do the same, one after another
+(`components/ui/Count.jsx`, `styles/count.css`). Their size has not changed.
+`e2e-motion` checks that every figure stops on its own number.
+
 ## 2026-12-26 · No purple
 
 "AI" in the headline is in ice with a glint of cream; the violet it was first drawn

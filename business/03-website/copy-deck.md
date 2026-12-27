@@ -31,8 +31,8 @@ only the order.
 | `description` | n.abl is a technology implementation partner for small UK businesses. Tell us what's costing you time, money or accuracy, and we build the fix — automation, software, web or training. Fixed prices, no retainers. |
 | `og:title` | n.abl — Tell us what's costing you. We build the fix. |
 | `og:description` | A technology implementation partner for small businesses. We start with the problem, not the technology. Fixed prices, no retainers. |
-| `og:url` | `https://nabl.agency/` |
-| `og:image` | `https://nabl.agency/brand/og.png`, 1200 × 630 |
+| `og:url` | `https://www.nabl.agency/` |
+| `og:image` | `https://www.nabl.agency/brand/og.png`, 1200 × 630 |
 | `twitter:card` | `summary_large_image` |
 
 **Outstanding.** The metadata still carries the pre-realignment hero. The

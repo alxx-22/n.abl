@@ -94,10 +94,11 @@ somewhere.
 - [ ] Images-off preview: the wordmark falls back to the alt text "n.abl" and
       the message still reads. Check this by disabling images in your own client
       and sending yourself a copy.
-- [ ] The links resolve. `https://nabl.agency/privacy`,
-      `https://nabl.agency/terms` and
-      `https://nabl.agency/brand/wordmark-email.png` all return 200 as of
-      2026-08-16. Any link you added yourself is your responsibility.
+- [ ] The links resolve. `https://www.nabl.agency/privacy`,
+      `https://www.nabl.agency/terms` and
+      `https://www.nabl.agency/brand/wordmark-email.png` all return 200.
+      Last checked on 2026-08-16, at the bare address; check again once www is live.
+      Any link you added yourself is your responsibility.
 - [ ] `[Unsubscribe Link]` has been dealt with. See section 5 — for a one-to-one
       client email you remove it; for anything list-shaped you cannot yet fill
       it in, because there is no list provider.
