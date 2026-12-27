@@ -53,25 +53,29 @@ after about twenty posts.
 **The line**
 
 1. **The swap test.** If another AI agency could post it unchanged, bin it.
-2. **A moment, not a subject.** A time, a place, a thing on a desk, a sentence somebody
-   really typed. *Friday, 21:47* beats *slow response times*.
-3. **Name the thing, hold back the outcome.** Clear enough to know it is about you, not so
-   complete there is nothing left to watch for.
-4. **Nine words at most on screen.** Under twelve spoken.
-5. **No warm-up.** Not "In today's world", "Imagine", "Let's talk about", "AI is changing".
-6. **No borrowed formulas.** "Nobody talks about this", "Stop scrolling", a bare "POV:", and
+2. **Something everybody knows, not one trade's problem.** School shoes, a pint of milk, a
+   sound from 1998. If only people who send invoices would stop for it, it is too narrow.
+3. **It should not look like an advert.** For the first two or three seconds it is a family
+   photo, a puzzle, a brain teaser. Then it turns. The turn has to be true and worth the
+   wait: a trick with nothing behind it costs more trust than it wins.
+4. **Clear picture, open question.** They know at once what they are looking at, but not why
+   they are being shown it.
+5. **Nine words at most on screen.** Under twelve spoken.
+6. **No warm-up.** Not "In today's world", "Imagine", "Let's talk about", "AI is changing".
+7. **No borrowed formulas.** "Nobody talks about this", "Stop scrolling", a bare "POV:", and
    questions the viewer can answer with no.
-7. **True.** Every number has its source on screen. Nothing implies a client n.abl does not have.
+8. **True.** Every number has its source on screen. Nothing implies a client n.abl does not have.
 
 **The picture**
 
-8. **Readable at 0.0 s.** The first frame is lit and already shows the thing. It is also what
+9. **Readable at 0.0 s.** The first frame is lit and already shows the thing. It is also what
    a paused feed and the cover show.
-9. **The message whole by 1.0 s.** Never typed out a word at a time across the hook.
-10. **Something changes by 1.5 s,** and the change is the problem, not a transition.
-11. **Works on mute, better with sound.** One sound that belongs to the scene (a phone, a key,
+10. **The message whole by 1.0 s.** Never typed out a word at a time across the hook.
+11. **Something moves by 1.5 s, and the turn lands by about 4 s.**
+12. **Works on mute, better with sound.** One sound that belongs to the scene (a phone, a key,
     a notification), not a whoosh.
-12. **The logo waits.** The leaf comes at the end.
+13. **The logo waits.** Nothing says n.abl until the end: the line *AI keeps changing. So can you.*
+    and the leaf.
 
 **The three parts do different jobs.** If the voice says what the text already says, one of
 them is wasted.
@@ -82,39 +86,75 @@ them is wasted.
 | Voice | Opens the question |
 | Text | Tells someone on mute what this is about |
 
-**The next ten seconds must answer the hook.** Do not jump to "we're n.abl". If the hook is an
-unanswered enquiry, the next shot is what that enquiry cost, then it being answered.
+**The next ten seconds must answer the hook.** Do not jump to "we're n.abl". If the hook is a
+pair of school shoes, stay with the child and the four years before getting to the business.
 
-Rules 8 to 10 use thresholds chosen from the measurements in section 1. They are house rules
+Rules 9 to 11 use thresholds chosen from the measurements in section 1. They are house rules
 to test, not published findings.
 
-## 4. How we find out
+## 4. Ten rods
 
-- Make the same reel with **two openings**. Change only the hook and the few seconds that lead
-  on from it.
-- Post them as Instagram **trial reels** if the account offers them: they go to people who do
-  not follow you first.
-- Read the numbers in order. The skip rate judges the picture and text. Average watch time
-  judges what follows. Sends judge the idea.
-- The number to beat is **65.5% skipped**, the average for accounts of 1,000 to 5,000 followers.
-- Run every cut through `watch.py` before posting.
+Start wide, then narrow. Do not guess the winner in advance.
 
-## 5. The first set
+1. **Ten in the water.** One short reel for each hook, 10 to 20 seconds, made simply.
+   Same ending on all ten, so the only thing being tested is the opening.
+2. **Keep three.** Read the numbers in order: the skip rate judges the opening, average watch
+   time judges the turn, sends judge the idea. The figure to beat is **65.5% skipped**, the average
+   for accounts of 1,000 to 5,000 followers.
+3. **Improve the three.** Two new openings each, changing one thing at a time.
+4. **Then narrow.** Only now make versions for one kind of business, from the hook that won.
 
-Built from facts already approved in `brand-memory.json` and the figures on the website. The
-stage is an amber-lit desk, phone or screen: the brand's colours, with the thing itself in light.
+Use Instagram **trial reels** if the account offers them: they go to people who do not follow you
+first. On a small account a few hundred plays can swing either way, so compare the best three with the
+worst three, not first with second. Run every cut through `watch.py` before posting.
 
-| # | On screen | Picture | Voice | Then | For |
-|---|---|---|---|---|---|
-| **1** | *"Just following up on this…"* | The line being typed, deleted, and typed again, over an invoice whose date runs from due to 34 days late | "UK firms that get paid late lose eighty-six hours a year to chasing it." | The back-office agent sends the reminders; you see only the reply that needs you | Any small business. Source: Department for Business and Trade, 2025 |
-| **2** | *Friday, 21:47. Someone wants a quote.* | A phone lights up on a dark kitchen worktop. The clock runs on to Sunday, 15:47 | "On average, they hear back in forty-two hours." | The same enquiry answered at 21:47, with a call booked for Monday | Anyone who sells from a website. Source: Harvard Business Review, 2011; say the year |
-| **3** | *Don't hire a salesperson yet.* | A real-looking job advert. The lines that are admin turn amber, one by one, until most of it is | "Read your own job advert first. How much of it is selling?" | Which of those lines AI can take, then what is left: the job you wanted to hire for | Firms with a sales role open, our strongest signal. Best to camera |
-| 4 | *Last note: "sounded keen".* | A CRM record. One note, dated March | "Somewhere in your CRM is a deal that ended like this." | The agentic CRM writes the call up and sets the next step | Owners who sell |
-| 5 | *This invoice has been typed three times.* | The same number moving from an email to a spreadsheet to the accounts | "Same number. Three places. One of them is wrong." | Document AI reads it once | Firms that handle paperwork |
-| 6 | *Table for six. Nobody picked up.* | A phone ringing on a bar during a full service | Only the ringing, for two seconds | The receptionist answers the next one | Hospitality |
-| 7 | *90 salespeople. 560 hours back.* | Alex, to camera, no graphics for two seconds | "And none of it came from selling faster." | What the hours were: reports and call logging. Say it was at Hewlett Packard Enterprise | LinkedIn |
-| 8 | *Things I couldn't have built you last Christmas.* | Alex, to camera, a list that ticks off | Names the first one straight away | Three examples, each true and each shown working | The headline, "AI keeps changing. So can you." Check every example before filming |
+## 5. The ten
 
-Start with 1, 2 and 3. They cover three different buyers and three kinds of opening (a sentence
-you have typed, a moment that is costing you, advice you did not expect), so the results teach us
-something whichever wins.
+Agreed direction, 27 December 2026: the pace of AI, and how much is still done by hand, for any business
+owner. Drafts, none posted. Every one ends on *AI keeps changing. So can you.*
+
+### The pace of AI
+
+| # | Seen and heard first | Looks like | The turn |
+|---|---|---|---|
+| **1** | *They grow up so fast.* Tiny school shoes by a front door | A parent's first-day photo | "She started school in September. She's older than ChatGPT." |
+| **2** | A school report: *Struggles to count the letters in "strawberry".* | A funny school report | "Eleven months later: gold-medal standard at the International Mathematical Olympiad." The pupil was AI |
+| **3** | A bottle of milk. *Best before: Friday* | A fridge | "This will outlast most AI advice." |
+| **4** | *Find the car.* A street full of horses, New York, 1900 | A picture puzzle | "Same street, thirteen years later. Now find the horse." |
+| **5** | The dial-up sound, a photo loading a strip at a time. *If you know this sound…* | Nostalgia | "…you've already lived through one of these." |
+
+### Still done by hand
+
+| # | Seen and heard first | Looks like | The turn |
+|---|---|---|---|
+| **6** | *Relaxing office sounds, 1986.* A stamp, a typewriter, paper | One of those satisfying sound videos | *Relaxing office sounds, 2026.* Copy. Paste. Copy. Paste |
+| **7** | *Remember this number: 40719286* | A brain teaser | "Now type it again. And again. That's data entry." |
+| **8** | *Now hiring. Must own a long stick.* An old job advert, 4 a.m. start | A joke advert | "A real job in Britain: waking people up by tapping on their windows. Then alarm clocks got cheap." |
+
+### Both
+
+| # | Seen and heard first | Looks like | The turn |
+|---|---|---|---|
+| **9** | *They're walking at the same speed.* Two people, side by side, one pulling ahead | An optical illusion | One of them is on a moving walkway. "Same effort. Different floor." |
+| **10** | A voice note: "Hiya, running ten minutes late, stick the kettle on." | A message from a friend | "Nobody said that. It was typed." |
+
+### What makes them true
+
+| # | Fact | Source |
+|---|---|---|
+| 1 | Children in England usually start school in the September after they turn four, so this year's were born by 31 August 2022. ChatGPT came out on 30 November 2022. Say "England" in the caption | [GOV.UK](https://www.gov.uk/schools-admissions/school-starting-age) |
+| 2 | Leading chatbots were getting the r's in "strawberry" wrong in August 2024. Google DeepMind's AI was officially graded at gold-medal standard on 21 July 2025. Not the same AI, so never say it was | [TechCrunch](https://techcrunch.com/2024/08/27/why-ai-cant-spell-strawberry/), [Google DeepMind](https://deepmind.google/blog/advanced-version-of-gemini-with-deep-think-officially-achieves-gold-medal-standard-at-the-international-mathematical-olympiad/) |
+| 4 | Fifth Avenue at Easter, 1900 and 1913. **Before making it:** get both photos from the archives, confirm they are free to use, and count the cars and horses, because descriptions differ | [US National Archives](https://www.archives.gov/exhibits/picturing_the_century/newcent/newcent_img1.html) |
+| 8 | Knocker-uppers used long poles, and some a pea shooter. Mostly gone by the 1950s, a few into the 1970s | [JSTOR Daily](https://daily.jstor.org/who-and-what-was-a-knocker-upper) |
+| 10 | The voice must really be generated, not a real person's voice copied. Turn on Instagram's AI label | |
+
+3, 5, 6, 7 and 9 make no factual claim. There is no good study showing that reels which do not look like
+adverts do better: agencies say so, without data. That is what the ten are for.
+
+## 6. Bookmarked and parked
+
+- **Bookmarked: *Don't hire a salesperson yet.*** Alex likes this one and will explain where it fits.
+  Do not develop it until then.
+- **Parked, too narrow to start with:** the late invoice, the Friday-night quote, the CRM note, the invoice
+  typed three times, the table for six, and the HPE figures. They may come back at step 4 above, aimed at one
+  kind of business.
