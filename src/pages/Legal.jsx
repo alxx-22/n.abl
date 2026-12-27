@@ -131,6 +131,7 @@ const DOCS = {
   cookies: {
     label: 'Cookies',
     title: 'Cookie Policy',
+    updated: '27 December 2026',
     intro: 'What this site stores in your browser — which is very little.',
     body: [
       ['The short version', [
@@ -138,6 +139,7 @@ const DOCS = {
         'We do count anonymous events — which buttons get used, how far down the page people read — but we do so without storing anything in your browser at all. There is no cookie, no local storage and no identifier that survives you closing the tab, which is why this is not a consent question.',
       ]],
       ['What we do store', [
+        'Address cookie. If you open nabl.agency without the www, we send you to www.nabl.agency and set one cookie that lasts ten seconds. It holds the page you asked for and nothing about you, and it is there only so your browser cannot get stuck going back and forth between the two addresses. It is strictly necessary for the page to load.',
         'Team authentication session. If you are a member of the n.abl team and sign in to the internal team space, your browser stores an authentication session so you are not asked to sign in on every page. This is strictly necessary for the sign-in to function and is only ever set after you deliberately sign in.',
         'Client portal. The portal deliberately stores nothing. Your access key is held in memory for the length of your visit and is discarded the moment you close the tab or log out.',
         'The assistant. Nothing again. Your conversation with the AI assistant exists only in the page you have open. It is not written to a cookie, not written to storage, and not kept by us after you close the tab.',
@@ -251,7 +253,7 @@ export default function Legal({ doc }) {
                   Questions about this document? Email{' '}
                   <a href="mailto:hello@nabl.agency">hello@nabl.agency</a>.
                 </p>
-                <p className="legal__updated">Last updated {LAST_UPDATED}</p>
+                <p className="legal__updated">Last updated {d.updated || LAST_UPDATED}</p>
               </section>
             </div>
           </div>

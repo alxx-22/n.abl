@@ -72,9 +72,10 @@ dev.stderr.on('data', (d) => { log += d })
    overwrites whatever it is given, so for months this check asked for
    navigations, sent "cors", and passed, while every person opening a demo link
    got the site's "Nothing here" page. */
-const nav = (path) => new Promise((resolve, reject) => {
+const nav = (path, { host, method = 'GET', headers = {} } = {}) => new Promise((resolve, reject) => {
   const req = httpRequest(`${BASE}${path}`, {
-    headers: { 'Sec-Fetch-Mode': 'navigate', 'Sec-Fetch-Dest': 'document', accept: 'text/html' },
+    method,
+    headers: { 'Sec-Fetch-Mode': 'navigate', 'Sec-Fetch-Dest': 'document', accept: 'text/html', ...(host ? { host } : {}), ...headers },
     timeout: 10_000,
   }, (res) => {
     let body = ''
@@ -111,7 +112,7 @@ try {
     process.exit(2)
   }
 
-  for (const path of ['/crm', '/portal', '/team', '/privacy', '/terms', '/cookies', '/']) {
+  for (const path of ['/crm', '/portal', '/team', '/privacy', '/terms', '/cookies', '/services', '/']) {
     const res = await nav(path)
     const html = await res.text()
     check(`${path} is served, not 404ed by the Worker`, res.status === 200, `got ${res.status}`)
@@ -135,6 +136,35 @@ try {
   for (const path of ['/crm/deck/abc', '/crm/calculator/abc', '/sales-intelligence']) {
     const res = await nav(path)
     check(`${path} is one of the app's screens, so 200`, res.status === 200, `got ${res.status}`)
+  }
+
+  for (const [path, type] of [['/robots.txt', 'text/plain'], ['/sitemap.xml', 'xml'], ['/favicon.svg', 'svg'], ['/brand/og.png', 'image/png'], ['/email-signature', 'text/html']]) {
+    const res = await fetch(`${BASE}${path}`, { signal: AbortSignal.timeout(10_000) })
+    await res.arrayBuffer()
+    check(`${path} is served as itself`, res.status === 200 && (res.headers.get('content-type') ?? '').includes(type), `got ${res.status} ${res.headers.get('content-type')}`)
+  }
+  const services = await nav('/services')
+  check('/services gets its own page, not the home page', /<title>Other services/.test(await services.text()))
+  check('with the security headers', /default-src 'self'/.test(services.headers.get('content-security-policy') ?? ''))
+
+  /* One address: the bare domain sends page loads to www. */
+  console.log('\nTHE BARE DOMAIN GOES TO WWW\n')
+  const bare1 = await nav('/services?x=1', { host: 'nabl.agency' })
+  check('a page on the bare domain is a 301 to the same page on www', bare1.status === 301 && bare1.headers.get('location') === 'https://www.nabl.agency/services?x=1',
+    `got ${bare1.status} ${bare1.headers.get('location')}`)
+  check('which no browser may keep', bare1.headers.get('cache-control') === 'no-store', `got ${bare1.headers.get('cache-control')}`)
+  const cookie = `a=1; ${String(bare1.headers.get('set-cookie')).split(';')[0]}`
+  const back = await nav('/services?x=1', { host: 'nabl.agency', headers: { cookie } })
+  check('a browser sent straight back is shown the page, not looped', back.status === 200, `got ${back.status}`)
+  const next = await nav('/privacy', { host: 'nabl.agency', headers: { cookie } })
+  check('but another page still goes to www', next.status === 301, `got ${next.status}`)
+  for (const [path, method] of [['/demo/api/me', 'GET'], ['/demo/api/session', 'POST'], ['/api/chat/public', 'POST'], ['/brand/og.png', 'GET']]) {
+    const res = await nav(path, { host: 'nabl.agency', method })
+    check(`${method} ${path} on the bare domain is not redirected`, res.status !== 301, `got ${res.status}`)
+  }
+  for (const host of ['www.nabl.agency', 'n-abl.example.workers.dev']) {
+    const res = await nav('/', { host })
+    check(`${host} is served, not redirected`, res.status === 200, `got ${res.status}`)
   }
 
   /* The other half: an unknown API path must stay an error. Handing it the

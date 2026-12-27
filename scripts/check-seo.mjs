@@ -178,8 +178,8 @@ async function main() {
     console.log('')
 
     /* The address. www is the one address; the bare domain and plain http
-       both lead to it. The redirect lives in the Cloudflare dashboard, not in
-       this repository, so nothing else would notice it being changed. See
+       both lead to it. Half of that is in worker/index.ts (toWww) and half is
+       Cloudflare settings, so only the live site can say whether it works. See
        business/03-website/seo-and-metadata.md, "One address". */
     const www = new URL(ORIGIN)
     if (www.hostname.startsWith('www.')) {

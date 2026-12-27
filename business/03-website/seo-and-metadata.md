@@ -27,26 +27,28 @@ that it was the bare domain). The canonical tags, sitemap, share card, structure
 data, emails and signature all say so, and `npm run test:seo` fails if a page
 names another.
 
-The redirects are set in the Cloudflare dashboard, not in this repository:
+The bare domain's redirect to www is in the site itself: `toWww` in
+`worker/index.ts`. It leaves alone anything that is not a page load, and `/demo`
+and `/api`, which other servers call on the bare address.
 
-1. **The site answers on www.** Workers & Pages → `n-abl` → Settings → Domains &
-   Routes: custom domains `www.nabl.agency` and `nabl.agency`, both. If Cloudflare
-   says `www` already has a DNS record, delete that record and add it again.
-2. **The bare address redirects to www.** Rules → the redirect rule, one only:
-   - When (custom filter expression):
-     `(http.host eq "nabl.agency" and not starts_with(http.request.uri.path, "/demo/"))`
-   - Then: dynamic, `concat("https://www.nabl.agency", http.request.uri.path)`,
-     301, preserve query string.
-   - Edit the old www-to-bare rule into this one. With both switched on, the two
-     addresses send visitors back and forth and neither loads.
-3. **Plain http goes to https.** SSL/TLS → Edge Certificates → Always Use HTTPS: on.
+It is not a Cloudflare redirect rule, on purpose. Until 27 December 2026 www
+redirected to the bare domain, and browsers keep that redirect for good. For
+anyone who had visited www, a plain redirect back the other way is an endless
+loop and an error page (reproduced in Chrome). `toWww` spots the loop with a
+ten-second cookie and shows the page instead.
 
-`/demo/` is left out because the `demo-keys` function and the demo links use the
-bare address, and a 301 turns the function's POST into a GET.
+Three Cloudflare settings go with it:
 
-Check it with `npm run test:seo:live`, section "one address".
+1. **Both names point at the site.** Workers & Pages → `n-abl` → Settings →
+   Domains & Routes: custom domains `www.nabl.agency` and `nabl.agency`.
+2. **No redirect rule between the two**, in either direction. With one from www to
+   the bare domain switched on, neither address works.
+3. **Always Use HTTPS is on** (SSL/TLS → Edge Certificates).
 
-A browser keeps sign-ins and prepared sales calls per address, so moving signs
+Check it with `npm run test:seo:live`, section "one address", and
+`npm run test:routes` for the redirect itself.
+
+A browser keeps sign-ins and prepared sales calls per address, so the move signs
 everyone out once, and calls prepared on the bare address stay there.
 
 ### When a company's web filter blocks the site

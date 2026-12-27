@@ -7,13 +7,14 @@ repository, so any entry can be read in full with `git show <hash>`.
 
 - **www.nabl.agency** is now the address the site gives for itself: canonical tags,
   sitemap, share card, structured data, portal links, emails and signature. The
-  redirect from the bare domain is set in Cloudflare; the steps are in
-  `seo-and-metadata.md`, "One address".
+  bare domain sends page loads there (`toWww` in `worker/index.ts`), without the
+  endless loop a plain redirect gives anyone who had visited www before. How it
+  fits together, and the Cloudflare settings: `seo-and-metadata.md`, "One address".
 - **Demo links open in a browser.** `/demo/*` showed "Nothing here" to every person
-  who opened one. Cloudflare answers a browser's page loads without asking the
-  Worker unless told otherwise (`compatibility_flags` in `wrangler.jsonc`).
-  `check-worker-routes` missed it because `fetch` cannot send the header a browser
-  does; it uses `node:http` now, and fails without the flag.
+  who opened one. Cloudflare answered a browser's page loads without asking the
+  Worker; page addresses now go to it first (`run_worker_first` in
+  `wrangler.jsonc`). `check-worker-routes` missed it because `fetch` cannot send
+  the header a browser does; it uses `node:http` now.
 - **A page that does not exist answers 404**, still with the site's own page. It
   used to answer 200, as did `/.env` and the like.
 
