@@ -13,3 +13,4 @@ c=np.cumsum(tr!=0,0); best=[]
 for i in range(n):
   k=c[i]-(c[i-30] if i>=30 else 0); best.append(np.percentile(k,75)//2)      # flashes seen by at least a quarter of the frame
 best=np.array(best); print('frames',n,'worst flashes in any second over 25% of the frame:',int(best.max()),'around',round(int(best.argmax())/30,1),'s; limit 3')
+print('every second over the limit:',sorted({round(i/30) for i in range(n) if best[i]>3}))

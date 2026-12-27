@@ -1,5 +1,7 @@
 # Day one
 
+**Do not post this one.** Its Mixkit clips turned out to be for personal use only, and `../the-blob` has replaced it.
+
 The first cut of hook 1 in `business/19-content/hook-rules.md`. 45.6 seconds, 1080 × 1920, 30 frames a second.
 The dish, the year and the flower bed are drawn in code. **The robots, the data centre, the office and the bank
 are real filmed footage**, because the voice says so.

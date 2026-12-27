@@ -2,7 +2,7 @@
 
 ```
 Status:   27 December 2026. Rules from research and Alex's notes. Section 5 has ten hooks:
-          the first, Day 1, has a first cut; the rest are scripts. None has been posted,
+          the first, Day 1, is on its second cut; the rest are scripts. None has been posted,
           so nothing here is proven for n.abl yet
 Owner:    Alex
 Use with: reel-toolkit.md (the tools), brand-memory.json (what may be claimed),
@@ -96,6 +96,16 @@ after about twenty posts.
 17. **If we say it is real, it is real.** Any footage under a line like *This is real* is filmed, never
     generated, and the small print says honestly what it shows.
 
+18. **A documentary voice, not a horror one.** Warm, clear, a little amused, at a normal speaking pitch. The
+    story can be frightening. The narrator never is.
+19. **Real sounds and real players only.** Effects are recordings, music is people playing instruments. Nothing
+    synthesised, and no recording slowed down until it hums like one.
+20. **Tell the story in animation, then prove it with footage.** Bright, flat, simple shapes for the story; filmed
+    clips only for the quick recap, a word at a time.
+21. **Nothing cropped without a reason.** If a flower, a face or a robot is the point, all of it is in shot.
+22. **Read the licence on the clip's own page.** "Free stock" often means personal use only. It has to allow a
+    company's social posts.
+
 **The three parts do different jobs.** If the voice says what the text already says, one of
 them is wasted.
 
@@ -129,12 +139,12 @@ worst three, not first with second. Run every cut through `watch.py` before post
 
 ## 5. The ten
 
-Third round, 27 December 2026. *Day 1* has a first cut; the rest are scripts. None is posted.
+Third round, 27 December 2026. *Day 1* is on its second cut; the rest are scripts. None is posted.
 Every one ends on *AI keeps changing. So can you.*
 
 | # | Name | Feeling | Seen and heard first | The turn |
 |---|---|---|---|---|
-| **1** | Day 1 | Fear | Something growing in a petri dish, shot like a science documentary | "This next part is real." It gets out |
+| **1** | Day 1 | Cute, then fear | A small green blob growing in a petri dish, told like an animated documentary | It ends up running the bank. Then: "Sounds familiar?" |
 | **2** | Before GTA 6 | Funny | *Things we got before GTA 6.* A new King. A new Pope. AI that builds apps | "You waited thirteen years for a game. Don't wait that long for this." |
 | **3** | How long will it last? | Funny | A ranking. A phone on 1%. A talking stage. A January gym membership | Last place: "That AI tip you saved last week." |
 | **4** | Don't be the horse | Fear | *Find the car.* A street in 1900, in colour and moving | "You're standing in the first photo." |
@@ -147,27 +157,23 @@ Every one ends on *AI keeps changing. So can you.*
 
 ### The scripts
 
-**1. Day 1** (45 seconds, first cut in `marketing/reel-lab/day-one/`)
+**1. Day 1** (67 seconds, second cut in `marketing/reel-lab/the-blob/`)
 
 | Picture | Voice |
 |---|---|
-| A petri dish. A counter: DAY 001. Something branches out from the middle | Day one. It could talk. |
-| The counter jumps to 104. It has doubled | Day one hundred and four. It passed a law exam. |
-| The counter races to today. It reaches the edge of the glass | Nobody worried. It was only in a dish. |
-| It touches the glass. The picture breaks up. A humanoid robot, standing, looking at you | This next part is real. |
-| It walks at the camera | It grew legs. |
-| A robot outside, on gravel | It left the lab. |
-| A robot stacking shelves, then its own eyes, pouring coffee | It got a job. |
-| A data centre, running to the horizon | It got a place of its own. |
-| An office at night, then a robot's face, close | It moved into the business. |
-| Vaults, towers, notes and coins, cutting faster and faster, then black and silence | Then the bank that lent the business the money. |
-| The thing from the dish, now the size of the world | The world is changing. |
-| The year rolls: 2027, 2031, 2044, 2050 | 2027 is the new 2050. |
-| A flower bed in the dark, one shaft of light | Same soil. Same sun. |
-| The light slides to the right | Then the light moved. |
-| The right side opens. The left side greys and folds | And some of them moved with it. |
-| The one in the light, wide open | Adapt. Or get left behind. |
-| The bloom closes into the leaf, and the amber square lands | *(on screen)* AI keeps changing. So can you. |
+| Animated. A green blob in a dish. A calendar: November 2022 | In 2022, something started growing in a lab. It was small. It was green. And honestly, it was quite cute. |
+| Eyes pop open, then two small hands, then legs | Then it grew eyes. Then hands. Then legs. |
+| It wriggles free and hops out past the scientist | And you can't keep something with legs in a dish. |
+| Street after street, a library, a comment section, and the words fly into its head | So it went for a walk, down every street it could find. It read every sign, every book, every comment section. |
+| A barrister's wig and a big PASSED stamp. A gold medal | It passed a law exam. It won gold in maths. |
+| A handshake and a lanyard. A desk, then the next desk, then all of them | So it got a job. It was fast. It was cheap. It never slept. It learned the next desk along. And the next. And the next. |
+| The boss's chair turns round. Then the bank grows eyes and stands up | Before long it was running the business. Then it was running the bank that lent the business the money. |
+| Night. It stands at a window. Every light in the city turns green, then looks at you | And then it looked out of the window. At everything else. |
+| Black | Sounds familiar? |
+| Real footage, a word at a time: server racks, robots, money | It grew. It walked. It learned. It worked. And it followed the money. |
+| A humanoid robot, looking at you | 2027 is the new 2050. |
+| Two buds in the same soil. The light moves; one follows it, one doesn't | Same soil. Same sun. But when the light moves, some things move with it. And some don't. Adapt. Or get left behind. |
+| The open flower's petals become the bloom, and fold into the leaf | AI keeps changing. So can you. |
 
 **4. Don't be the horse**
 
@@ -232,10 +238,9 @@ and the shrinking safe zone from battle royale games (*the circle's closing and 
 
 ### Before making each one
 
-- **1:** the day count is from ChatGPT's release, 30 November 2022. Change `TODAY` in `script.js` to the day it
-  is posted, and render that part again. Day 104 is GPT-4's release and its bar exam result. The robots are
-  separate machines from different makers, so never say or caption them as one product. The voice is generated:
-  turn on Instagram's AI label. Footage and what still needs clearing: `marketing/reel-lab/day-one/README.md`.
+- **1:** *passed a law exam* is GPT-4's bar exam in 2023, and *gold in maths* is the gold-medal scores at the 2025
+  International Mathematical Olympiad. They were different AIs, so never caption the blob or the robots as one
+  product. The voice is generated: turn on Instagram's AI label. Sources: `marketing/reel-lab/the-blob/README.md`.
 - **2:** check whether the game is out on the day, and word it to match. No game footage, logo or lettering.
 - **3:** post it in January.
 - **4:** get both photos from the archives, confirm they are free to use, and look for other horses.
