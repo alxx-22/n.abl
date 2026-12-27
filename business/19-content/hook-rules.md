@@ -8,6 +8,9 @@ Use with: reel-toolkit.md (the tools), brand-memory.json (what may be claimed),
           marketing/reel-lab/watch.py (measures a hook)
 ```
 
+**Who the reels are for: people aged 18 to 30.** Group chats, dating apps, games, airports, their
+phone. If it needs a memory of the 1990s, it is out.
+
 A hook is the first two seconds of a reel: what is seen, what is heard and what
 is written, working together. It is not a line of copy.
 
@@ -53,11 +56,13 @@ after about twenty posts.
 **The line**
 
 1. **The swap test.** If another AI agency could post it unchanged, bin it.
-2. **Something everybody knows, not one trade's problem.** School shoes, a pint of milk, a
-   sound from 1998. If only people who send invoices would stop for it, it is too narrow.
+2. **Something an 18 to 30 year old knows, not one trade's problem.** Being left on read, 1%
+   battery, *remind me tomorrow*. If only people who send invoices would stop for it, it is too narrow.
 3. **It should not look like an advert.** For the first two or three seconds it is a family
    photo, a puzzle, a brain teaser. Then it turns. The turn has to be true and worth the
    wait: a trick with nothing behind it costs more trust than it wins.
+   **History is allowed only as a documentary:** *Did you know that in Britain in the 1930s…*, then
+   the job, who paid for it, and the thing that came along and replaced it. Never as nostalgia.
 4. **Clear picture, open question.** They know at once what they are looking at, but not why
    they are being shown it.
 5. **Nine words at most on screen.** Under twelve spoken.
@@ -77,6 +82,9 @@ after about twenty posts.
 13. **The logo waits.** Nothing says n.abl until the end: the line *AI keeps changing. So can you.*
     and the leaf.
 
+14. **The hook may be off brand.** It should look like its own world: a chat, a documentary, a game.
+    The brand arrives with the turn, and from there everything follows the guidelines.
+
 **The three parts do different jobs.** If the voice says what the text already says, one of
 them is wasted.
 
@@ -87,7 +95,7 @@ them is wasted.
 | Text | Tells someone on mute what this is about |
 
 **The next ten seconds must answer the hook.** Do not jump to "we're n.abl". If the hook is a
-pair of school shoes, stay with the child and the four years before getting to the business.
+chat left on read, stay in that chat until we learn who was waiting.
 
 Rules 9 to 11 use thresholds chosen from the measurements in section 1. They are house rules
 to test, not published findings.
@@ -110,51 +118,45 @@ worst three, not first with second. Run every cut through `watch.py` before post
 
 ## 5. The ten
 
-Agreed direction, 27 December 2026: the pace of AI, and how much is still done by hand, for any business
-owner. Drafts, none posted. Every one ends on *AI keeps changing. So can you.*
+Second round, 27 December 2026. Drafts, none posted. Every one ends on *AI keeps changing. So can you.*
 
-### The pace of AI
-
-| # | Seen and heard first | Looks like | The turn |
+| # | Name | Seen and heard first | The turn |
 |---|---|---|---|
-| **1** | *They grow up so fast.* Tiny school shoes by a front door | A parent's first-day photo | "She started school in September. She's older than ChatGPT." |
-| **2** | A school report: *Struggles to count the letters in "strawberry".* | A funny school report | "Eleven months later: gold-medal standard at the International Mathematical Olympiad." The pupil was AI |
-| **3** | A bottle of milk. *Best before: Friday* | A fridge | "This will outlast most AI advice." |
-| **4** | *Find the car.* A street full of horses, New York, 1900 | A picture puzzle | "Same street, thirteen years later. Now find the horse." |
-| **5** | The dial-up sound, a photo loading a strip at a time. *If you know this sound…* | Nostalgia | "…you've already lived through one of these." |
+| **1** | Day 1 | A petri dish, shot like a science documentary. Something starts to grow. "Day 1. It can hold a conversation. Day 104. It passes a law exam. Day 964. Gold-medal maths." | "Today is day 1,488. This isn't bacteria. It's AI." What has grown in the dish is the leaf |
+| **2** | Before GTA 6 | *Things we got before GTA 6.* A new King. A new Pope. AI that builds apps | "You waited thirteen years for a game. Don't wait that long for this." |
+| **3** | How long will it last? | A ranking. A phone on 1%. A talking stage. A January gym membership | Last place: "That AI tip you saved last week." |
+| **4** | Don't be the horse | *Find the car.* The 1900 street, in colour and moving. "Thirteen years later. Now find the horse." | "The horse didn't get slower. Everything else got faster. Don't be the horse." |
+| **5** | Did you know | "Did you know that in 1930s Britain, you could pay someone to wake you up? They'd walk the streets before dawn with a long pole, tapping on bedroom windows. Whole streets paid for it. Then alarm clocks got cheap." | "So what is your business still doing with a stick?" |
+| **6** | Look at their feet | An airport, two people side by side. "Same flight. Same bags. Same speed, look at their feet. So why is she winning?" | The camera drops to the moving walkway. "She's not working harder. She just stepped onto something that was already moving." |
+| **7** | The voice note | A voice note from a mate: "Right. You can NOT tell anyone I told you this…" | "…because it never happened. I'm not real. Somebody typed me." |
+| **8** | Remind me tomorrow | *Update available.* A thumb taps *Remind me tomorrow*. Again. Again. The days fly past, faster | "You've been doing this with AI since 2022." |
+| **9** | Left on read | A chat. *hey, is this still available?* Seen Monday. Tuesday. Wednesday. "Three days on read." | "She wasn't flirting. She was trying to buy something." |
+| **10** | The fourth flatmate | Four faces. *One of these flatmates isn't real. Which one?* | "Trick question. None of them are." |
 
-### Still done by hand
+**5 is a series, not one reel.** Next two: *"Computer" used to be a job title*, about rooms of people paid to
+do sums by hand; and the peppered moth, the British moth that turned black when factory soot blackened the
+trees: "The moths didn't get a choice. You do."
 
-| # | Seen and heard first | Looks like | The turn |
-|---|---|---|---|
-| **6** | *Relaxing office sounds, 1986.* A stamp, a typewriter, paper | One of those satisfying sound videos | *Relaxing office sounds, 2026.* Copy. Paste. Copy. Paste |
-| **7** | *Remember this number: 40719286* | A brain teaser | "Now type it again. And again. That's data entry." |
-| **8** | *Now hiring. Must own a long stick.* An old job advert, 4 a.m. start | A joke advert | "A real job in Britain: waking people up by tapping on their windows. Then alarm clocks got cheap." |
+**In reserve:** the glow-up (*me in 2022*, seven fingers and a melted face, *me in 2026*; the speaker is AI),
+and the shrinking safe zone from battle royale games (*the circle's closing and you're still looting*).
 
-### Both
+### Before making each one
 
-| # | Seen and heard first | Looks like | The turn |
-|---|---|---|---|
-| **9** | *They're walking at the same speed.* Two people, side by side, one pulling ahead | An optical illusion | One of them is on a moving walkway. "Same effort. Different floor." |
-| **10** | A voice note: "Hiya, running ten minutes late, stick the kettle on." | A message from a friend | "Nobody said that. It was typed." |
+- **1:** the day count is from ChatGPT's release, 30 November 2022. Update it to the day it is posted. The
+  three milestones are different AIs, so say "AI", never one product.
+- **2:** check whether the game is out on the day, and word it to match. No game footage, logo or lettering.
+- **3:** post it in January.
+- **4:** get both photos from the archives, confirm they are free to use, and look for other horses.
+- **7 and 10:** the voice and the faces are generated, never copied from a real person. Turn on
+  Instagram's AI label.
+- **8 and 9:** our own invented phone screens, not a copy of a real app. Do not pay to promote 8 without
+  checking the advert rules on fake system messages.
 
-### What makes them true
-
-| # | Fact | Source |
-|---|---|---|
-| 1 | Children in England usually start school in the September after they turn four, so this year's were born by 31 August 2022. ChatGPT came out on 30 November 2022. Say "England" in the caption | [GOV.UK](https://www.gov.uk/schools-admissions/school-starting-age) |
-| 2 | Leading chatbots were getting the r's in "strawberry" wrong in August 2024. Google DeepMind's AI was officially graded at gold-medal standard on 21 July 2025. Not the same AI, so never say it was | [TechCrunch](https://techcrunch.com/2024/08/27/why-ai-cant-spell-strawberry/), [Google DeepMind](https://deepmind.google/blog/advanced-version-of-gemini-with-deep-think-officially-achieves-gold-medal-standard-at-the-international-mathematical-olympiad/) |
-| 4 | Fifth Avenue at Easter, 1900 and 1913. **Before making it:** get both photos from the archives, confirm they are free to use, and count the cars and horses, because descriptions differ | [US National Archives](https://www.archives.gov/exhibits/picturing_the_century/newcent/newcent_img1.html) |
-| 8 | Knocker-uppers used long poles, and some a pea shooter. Mostly gone by the 1950s, a few into the 1970s | [JSTOR Daily](https://daily.jstor.org/who-and-what-was-a-knocker-upper) |
-| 10 | The voice must really be generated, not a real person's voice copied. Turn on Instagram's AI label | |
-
-3, 5, 6, 7 and 9 make no factual claim. There is no good study showing that reels which do not look like
-adverts do better: agencies say so, without data. That is what the ten are for.
-
-## 6. Bookmarked and parked
+## 6. Bookmarked and dropped
 
 - **Bookmarked: *Don't hire a salesperson yet.*** Alex likes this one and will explain where it fits.
   Do not develop it until then.
+- **Dropped, too old for the audience:** the school report, dial-up (Alex will explain why), office sounds in
+  1986, the number to remember, and the school shoes.
 - **Parked, too narrow to start with:** the late invoice, the Friday-night quote, the CRM note, the invoice
-  typed three times, the table for six, and the HPE figures. They may come back at step 4 above, aimed at one
-  kind of business.
+  typed three times, the table for six, and the HPE figures.
