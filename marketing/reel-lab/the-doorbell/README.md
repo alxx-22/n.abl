@@ -1,5 +1,8 @@
 # The doorbell
 
+**Parked on 28 December 2026**: too similar to Day 1 to post next. If it comes back, it needs a new shot for "This is tomorrow", because *The test*
+uses the same driverless taxi.
+
 Hook 8 in `business/19-content/hook-rules.md`. Alex approved the story on 28 December 2026. **The finished cut is waiting for Alex's yes or
 changes.** 66 seconds, 1080 × 1920, 30 frames a second.
 
