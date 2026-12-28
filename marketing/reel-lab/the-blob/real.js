@@ -44,15 +44,13 @@ async function wake(t, place) {
 }
 
 /* ---------------------------------------------------------------- adapt, or get left behind.
-   a train comes in. it goes, and somebody is still standing there. the lights go off, and then there is another train */
+   a train comes in. it goes, and somebody is still standing there. then the lights go off. nothing filmed comes after that */
 const P1 = HT.adapt + .55, GONE = HT.hush, OFF = [HT.chord - .52, HT.chord - .34, HT.chord - .15]
-const LX = [[22, 893], [33, 884], [49, 871], [57, 862], [65, 845], [73, 813]], LY = [[22, 950], [33, 953], [49, 965], [57, 976], [65, 994], [73, 1021]]      // where its headlight is, by frame
-const headlight = t => clamp((t - HT.chord) / .80, 0, 1.4) * 40 + 24
 export async function station(t) {
   const c = ctx(), put = (im, flt, x, y, z, w = W, h = H) => { o.setTransform(1, 0, 0, 1, 0, 0); o.fillStyle = '#04070A'; o.fillRect(0, 0, W, H); o.filter = flt; o.drawImage(im, x, y, w * z, h * z); o.filter = 'none' }
   if (t < P1) {                                                                // it comes in
     const z = lerp(1.0, 1.14, (t - HT.adapt) / (P1 - HT.adapt)); put(await img(`seq/doors/${n4(4 + (t - HT.adapt) * 30 * 1.6)}.jpg`), 'contrast(1.22) brightness(1.08)', 840 - 840 * z, 900 - 900 * z, z); look(t, .42, '#1B4C58'); tear(t, clamp(1 - (t - HT.adapt) / .13))
-  } else if (t < HT.chord) {                                                   // it goes. full frame while it passes, then back, until there is only the platform and the dark around it
+  } else {                                                   // it goes. full frame while it passes, then back, until there is only the platform and the dark around it
     const src = kf(t, [[P1, 9.80], [GONE, 10.42, 'l'], [GONE + .35, 10.60, 'l'], [HT.chord, 11.05, 'l']]), z = kf(t, [[P1, 1.92], [GONE - .16, 1.80, 'l'], [GONE + .42, .97, 'o'], [HT.chord, .93, 'l']]), fx = kf(t, [[P1, 960], [GONE - .16, 980, 'l'], [GONE + .42, 1100, 'o'], [HT.chord, 1096, 'l']])
     const X = x => 540 + (x - fx) * z, Y = y => 860 + (y - 480) * z; put(await img(`seq/leave/${n4(Math.min(108, 1 + (src - 9.6) * 75))}.jpg`), 'contrast(1.28) brightness(1.02)', X(0), Y(0), z, 1920, 1080)
     const e = o.createLinearGradient(0, Y(0), 0, Y(1080)); for (const [k, q] of [[0, 1], [.09, 0], [.80, 0], [.97, 1]]) e.addColorStop(k, `rgba(4,7,10,${q})`); o.fillStyle = e; o.fillRect(0, Y(0) - 2, W, 1080 * z + 4)          // the shot's own black runs on to the edges of the frame
@@ -62,39 +60,30 @@ export async function station(t) {
     if (d[1]) { const g = o.createRadialGradient(px, py, 60, px, py, 330); g.addColorStop(0, 'rgba(4,7,10,0)'); g.addColorStop(1, `rgba(4,7,10,${.96 * d[1]})`); o.fillStyle = g; o.fillRect(0, 0, W, H) }
     if (d[2]) { o.fillStyle = `rgba(4,7,10,${d[2]})`; o.fillRect(0, 0, W, H) }
     look(t, .34, '#1B4C58'); tear(t, clamp(1 - (t - P1) / .13) * .9)
-  } else {                                                                     // the next one. in, through its light
-    const k = headlight(t), q = L => { const i = Math.max(1, L.findIndex(p => p[0] >= k)); return k >= 73 ? L.at(-1)[1] : lerp(L[i - 1][1], L[i][1], (k - L[i - 1][0]) / (L[i][0] - L[i - 1][0])) }, L0 = HT.chord + .80
-    const z = kf(t, [[HT.chord, 1.5], [HT.chord + .38, 1.8, 'l'], [L0 + .1, 7, 'i']]), dx = kf(t, [[HT.chord, 806], [HT.chord + .38, 758, 'l'], [L0 - .02, 540, 's']]), dy = kf(t, [[HT.chord, 900], [L0 - .02, 800, 's']]), warm = E.s(map(t, HT.chord + .28, L0)), up = map(t, HT.chord - .01, HT.chord + .12)
-    put(await img(`seq/next/${n4(Math.min(90, k))}.jpg`), `contrast(1.5) brightness(${lerp(.30, .80, up).toFixed(3)})${z > 2.6 ? ` blur(${((z - 2.6) * 2.2).toFixed(1)}px)` : ''}`, dx - q(LX) * z, dy - q(LY) * z, z)
-    look(t, lerp(.45, .78, warm), warm > .5 ? '#A8620F' : '#1B4C58')
-    c.drawImage(off, 0, 0); const f = .9 + .1 * Math.sin(t * 61); glow(dx, dy, 150 + 520 * warm, mix('#D9F1FF', '#E9AC57', warm), (.55 * up + .35 * warm) * f); glow(dx, dy, 60 + 150 * warm, mix('#FFFFFF', '#FFE9C4', warm), (.7 * up + .3 * warm) * f)
   }
   shade()
 }
 
-/* ---------------------------------------------------------------- the light, then leaves, then the leaf */
+/* ---------------------------------------------------------------- one light comes on, then leaves, then the leaf */
 const LEAF = 'M8 8H42A34 34 0 0 1 76 42V76H42A34 34 0 0 1 8 42Z', CREAM = '#FBF6EC', AMB = '#E9AC57', OVER = '#A8620F', leafP = new Path2D(LEAF)
-export const BL = { L0: HT.chord + .80, WASH: HT.chord + 1.04, FOLD: HT.chord + 1.42, LAND: HT.chord + 1.76 }, STOP = Q.you.end + .06
+export const BL = { ON: HT.chord, L0: HT.chord + .30, WASH: HT.chord + .54, FOLD: HT.chord + 1.02, LAND: HT.chord + 1.36 }, STOP = Q.you.end + .06
 export async function bloom(t) {
-  const c = ctx(), { L0, WASH, FOLD, LAND } = BL, out = map(t, L0 - .02, L0 + .36)
+  const c = ctx(), { ON, L0, WASH, FOLD, LAND } = BL
   c.fillStyle = '#0E0C0A'; c.fillRect(0, 0, W, H)
-  if (out < 1) { await station(t); c.fillStyle = `rgba(14,12,10,${E.s(out)})`; c.fillRect(0, 0, W, H) }
   // the site's own light comes up behind the mark
   const li = map(t, WASH, LAND + .6); A(li, () => { c.globalCompositeOperation = 'screen'; c.fillStyle = rad(860, 1500, 1000, ['rgba(233,172,87,.34)', 'rgba(168,98,15,.12)', 'rgba(168,98,15,0)']); c.fillRect(0, 0, W, H); c.fillStyle = rad(120, 260, 900, ['rgba(58,168,255,.20)', 'rgba(58,168,255,.06)', 'rgba(58,168,255,0)']); c.fillRect(0, 0, W, H) })
   const fold = E.io(map(t, FOLD, FOLD + .34)), land = E.io(map(t, FOLD + .30, LAND + .2)), spin = lerp(45, 0, fold) + (1 - map(t, L0, FOLD)) * -10, u = lerp(lerp(4.9, 5.0, fold), 3.5, land), px = lerp(540, 540 + 25 * u * fold, 1), py = lerp(800, 690 + 25 * u, Math.max(fold * .5, land))
   const M = (ang, k) => new DOMMatrix().translate(px, py).rotate(spin + ang).scale(u * k).translate(-75, -75)
-  const still = t < WASH + .42 ? await img(`seq/doors/${n4(Math.min(130, 36 + (t - L0) * 30 * 1.6))}.jpg`) : null            // the train runs on inside the leaves
   const leaves = [[-88, .10], [88, .16], [0, 0]]
   for (const [turn, dl] of leaves) {
     const k = E.oo(map(t, L0 + dl, L0 + dl + .42)) * lerp(.9, 1, fold), an = turn * (1 - fold), tone = turn ? lerp(.70, 1, fold) : 1; if (k < .01) continue
     const p = new Path2D(); p.addPath(leafP, M(an, k)); c.save(); c.clip(p)
-    if (still) { c.save(); c.filter = 'brightness(1.9) contrast(1.1) sepia(.75) saturate(1.5)'; c.drawImage(still, px - 620, py - 1010, 1242, 2208); c.restore() }
+    c.fillStyle = rad(px, py, 74 * u, ['#FFD79A', [.35, 'rgba(233,172,87,.85)'], 'rgba(168,98,15,.30)']); c.fillRect(0, 0, W, H)                // lit by the dot as they open
     // colour runs out from the middle and leaves cream
     const wr = E.io(map(t, WASH + dl * .4, WASH + dl * .4 + .36)) * 640; if (wr > 1) { c.save(); c.beginPath(); c.arc(px, py, wr, 0, TAU); c.clip(); c.fillStyle = turn ? mix('#0E0C0A', CREAM, tone) : CREAM; c.fillRect(0, 0, W, H); c.restore() }
     c.restore()
-    if (still) { c.save(); c.globalAlpha = 1 - map(t, WASH, WASH + .4); c.strokeStyle = 'rgba(255,220,160,.75)'; c.lineWidth = 3; c.stroke(p); c.restore() }
   }
-  const dk = E.b(map(t, L0 - .06, L0 + .24), 2.2), dm = new DOMMatrix().translate(px, py).rotate(spin).scale(u * dk).translate(-75, -75), ds = new Path2D(), sq = new Path2D(), ov = new Path2D(); sq.rect(58, 58, 34, 34); ds.addPath(sq, dm); glow(px, py, 330, '#FFB95E', .5 * map(t, L0 - .1, L0 + .2) * (1 - land * .7)); c.fillStyle = AMB; c.fill(ds)
+  const lamp = t < ON + .034 ? 1 : t < ON + .067 ? .25 : 1, dk = lerp(.86, 1, E.b(map(t, ON, ON + .22), 2.4)), dm = new DOMMatrix().translate(px, py).rotate(spin).scale(u * dk).translate(-75, -75), ds = new Path2D(), sq = new Path2D(), ov = new Path2D(); sq.rect(58, 58, 34, 34); ds.addPath(sq, dm); glow(px, py, 620, '#E9AC57', .34 * lamp * (1 - fold)); glow(px, py, 330, '#FFB95E', .6 * lamp * (1 - land * .75)); A(lamp, () => { c.fillStyle = AMB; c.fill(ds) })
   const oq = new Path2D(); oq.rect(58, 58, 18, 18); ov.addPath(oq, dm); A(map(fold, .7, 1), () => { c.fillStyle = OVER; c.fill(ov) })
   endline(t)
 }

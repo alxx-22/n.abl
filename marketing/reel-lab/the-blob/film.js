@@ -21,7 +21,7 @@ window.seek = async t => {
   else if (t < NT.BLACK) night(t)
   else if (t < REAL[0]) { c.fillStyle = '#020A0E'; c.fillRect(0, 0, W, H) }
   else if (t < REAL[1]) await recap(t)
-  else if (t < BL.L0 - .1) await station(t)
+  else if (t < BL.ON) await station(t)
   else await bloom(t)
   words(t); mark(t)
 }

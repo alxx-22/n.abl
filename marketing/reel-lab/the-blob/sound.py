@@ -116,7 +116,7 @@ TN = w('new', 3); S('cardFan2', TN - .08, -5, rate=1.7)
 for i in range(18): S('light-switch-click.', TN + .02 + .58 * (i / 18), -15, pan=rng.uniform(-.8, .8), rate=rng.uniform(.85, 1.3))
 for d in (0, .04): S('light-switch-click-off', HT['eyes'] - .01 + d, -6, pan=(-.4, .4)[d > 0], rate=.7)
 
-# ---- a train. an express, recorded on a platform in New York by Peter Stets: one take for the one that goes, another part of it for the one that is coming
+# ---- a train. an express, recorded on a platform in New York by Peter Stets: one take for the pass, the rest of it for the tunnel afterwards
 R = load(sorted(glob.glob(SFX + '/*express_train*'))[0]); R = R / np.sqrt((R[int(25 * SR):int(33 * SR)] ** 2).mean()) * .1
 def train(a, b, t, g, fi, fo, low=None):
     y = R[int(a * SR):int(b * SR)]; y = y if low is None else sosfilt(butter(2, low, 'lowpass', fs=SR, output='sos'), y, axis=0); put(fx, t, fade(y, fi, fo), db(g))
@@ -124,12 +124,12 @@ IN, GONE, CH = HT['adapt'], HT['hush'], HT['chord']
 train(24.2, 24.2 + GONE + .22 - IN + .42, IN - .42, 10, .40, .34); train(36.0, 38.2, GONE - .10, 1, .10, 1.9, 900)   # in, past, and away down the tunnel
 S('whoosh__fs-683101', IN - .20, -8); S('whoosh__fs-264777', GONE - .26, -7, rate=.85)
 for i, t in enumerate((CH - .52, CH - .34, CH - .15)): S('light-switch-click-off', t, -1, pan=(.5, .2, -.3)[i], rate=(.80, .74, .62)[i]); S('Thunk_1', t, -9, pan=(.5, .2, -.3)[i], rate=(1.0, .9, .75)[i])
-train(18.6, 20.2, CH - .05, 13, .12, .55); train(79.0, 79.0 + LEN - CH - .3, CH + .3, -4, 1.0, 1.2, 1400); L0 = CH + .80                                                              # the next one
+train(79.0, 79.0 + LEN - CH - .3, CH + .3, -4, 1.0, 1.2, 1400); L0, FOLD, LAND = CH + .30, CH + 1.02, CH + 1.36
 
-# ---- the light, the leaves, the leaf
-S('whoosh__fs-169867', L0 - .34, -9); S('low-bubble-pop', L0 - .02, -11, rate=.9)
+# ---- three lights went off. one comes on, and opens
+S('light-switch-click.', CH - .01, 0, rate=.78); S('glass-ding', CH, -20, rate=.8)
 for i, t in enumerate((0, .10, .16)): S('Swish_5', L0 + t, -14, rate=.9 + i * .1, pan=(0, -.5, .5)[i])
-S('Classic_Swish_2', L0 + .62, -11); S('Thunk_1', L0 + .92, -9, rate=1.1)
+S('Classic_Swish_2', FOLD, -11); S('Thunk_1', LAND - .04, -9, rate=1.1)
 
 LOUD = 1.6; vo *= LOUD; mus *= .52 * LOUD; fx *= .62 * LOUD; mix = vo + mus + fx; thr = .77
 lv = lambda x, i, j: 20 * np.log10(rms(x[i:j]) + 1e-6)

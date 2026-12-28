@@ -1,6 +1,6 @@
 # The blob
 
-Fourth cut of hook 1, *Day 1*, in `business/19-content/hook-rules.md`. 61.6 seconds, 1080 × 1920, 30 frames a second.
+Fifth cut of hook 1, *Day 1*, in `business/19-content/hook-rules.md`. 61.6 seconds, 1080 × 1920, 30 frames a second.
 It replaces `../day-one`, which Alex turned down: eerie voice, synth sounds, not animated, flowers cropped.
 
 | Part | Seconds | What it is |
@@ -9,7 +9,7 @@ It replaces `../day-one`, which Alex turned down: eerie voice, synth sounds, not
 | "Sounds familiar?" | 41.5 to 49 | Black, then real footage, one word at a time. Every shot is of something different, and the cuts land on the orchestra |
 | 2027 is the new 2050 | 49 to 53 | A real city at dusk. Its windows turn the blob's green, and it opens its eyes |
 | **The message** | 53 to 55.8 | "Adapt." a train tears in, and takes the word with it. "Or get left behind." one person on an empty platform, and the lights go off |
-| The logo | 55.8 to 61.6 | The next train's headlight becomes the amber dot. The leaves open with the train still running inside them, and fold into the leaf |
+| The logo | 55.8 to 61.6 | The amber dot switches on in the dark, on the last chord. The leaves open in its light and fold into the leaf. Alex: nothing filmed comes after the platform |
 
 The flowers are gone. Alex: the jump from machines and cities to a garden "just feels wrong". The message had to stay in real footage, at the same
 pace, and the music had to stay one piece.
@@ -38,7 +38,6 @@ The footage, music and sound effects are not in the repo. `$FOOT` holds `seq/<cl
 python -I timing.py locked/voice-ending.flac locked/voice-ending.json cues.js --from fam     # times the ending only
 python -I sharpen.py <weights or plain> $FOOT/seq/<clip> <video> <start> <seconds> <speed> <middle>   # settings below
 ffmpeg -ss 3.9 -t 4.4 -i underground-subway-arrival-6847.mp4 -vf fps=30,scale=1080:1920:flags=lanczos -q:v 2 $FOOT/seq/doors/%04d.jpg
-ffmpeg -ss 1.2 -t 3.0 -i underground-subway-arrival-6847.mp4 -vf fps=30,scale=1080:1920:flags=lanczos -q:v 2 $FOOT/seq/next/%04d.jpg
 ffmpeg -ss 9.6 -t 1.52 -i moving-subway-3744.mp4 -vf minterpolate=fps=75:mi_mode=mci:mc_mode=aobmc:vsbmc=1 -q:v 2 $FOOT/seq/leave/%04d.jpg
 node render.mjs --foot $FOOT --out look --stills 0,12.7,34,52.2,54.9     # look first
 node render.mjs --foot $FOOT --out frames                         # about 10 minutes; --from and --to redo a part
@@ -66,7 +65,7 @@ All of it can be used in a company's posts. Checked 27 December 2026.
 | It learned (`aisle`, `chip`) | NASA Ames, *Modular Supercomputing Facility* b-roll, 2019. `85.6 .7 1.5 .36` and `196 .7 1.5 .42`, redrawn | NASA media, free to use. Same rules as above |
 | It worked (`hands`) | `RoboCOIN/Unitree_G1edu_u3_pour_drink` on Hugging Face, episode 0. `5.6 1.1 2.8 .50`, redrawn | Apache 2.0. A person was guiding it, so never say it acted alone |
 | The money (`screens`, `nyse`, `count`, `heap`), the city (`dusk`) | Coverr: stock-market platform 4862, New York Stock Exchange 5368, calculating expenses, old coins 4647, Houston at night 4130. All `plain` | Free for commercial use. No credit needed. Skip anything named `coverr-temp-…`: it looks AI-made |
-| The train that comes in, and the next one's headlight (`doors`, `next`) | Coverr: underground subway arrival 6847, filmed upright in 4K | Free for commercial use. No credit needed |
+| The train that comes in (`doors`) | Coverr: underground subway arrival 6847, filmed upright in 4K | Free for commercial use. No credit needed |
 | The train that leaves, and the platform (`leave`) | Coverr: moving subway 3744. Black and white, 1080p | Same |
 | The sound of the train | *Kingston-Throop Aves. station, Brooklyn*, Peter Stets, radio aporee on archive.org (`aporee_62767_72211`), saved in the sfx folder as `aporee_62767_express_train.wav` | Marked public domain |
 | Music: *In the Hall of the Mountain King*, by Grieg, start to finish | A real orchestra, the Musopen Collection on archive.org | Public domain. No credit needed |

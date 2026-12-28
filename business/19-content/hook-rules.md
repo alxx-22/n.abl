@@ -2,7 +2,7 @@
 
 ```
 Status:   27 December 2026. Rules from research and Alex's notes. Section 5 has ten hooks:
-          the first, Day 1, is on its fourth cut; the rest are scripts. None has been posted,
+          the first, Day 1, is on its fifth cut; the rest are scripts. None has been posted,
           so nothing here is proven for n.abl yet
 Owner:    Alex
 Use with: reel-toolkit.md (the tools), brand-memory.json (what may be claimed),
@@ -115,8 +115,8 @@ after about twenty posts.
 27. **One world, one piece of music.** Once the film has turned real, it stays real, at the same pace, until the logo. A garden
     after robots and cities felt like a different film, whatever was playing under it. Cut the picture to the hits in the
     recording, and let the piece end on its own last chord.
-28. **Show the message literally.** *Left behind* is a person on an empty platform. If the picture needs working out, it is
-    the wrong picture.
+28. **Show the message literally, then stop.** *Left behind* is a person on an empty platform. If the picture needs working
+    out, it is the wrong picture. And nothing filmed comes after it: go to black, then the logo.
 29. **The last line is a dare, not a hug.** *So can you* is said straight, with the weight on *you*. No soft music under it.
 
 **The three parts do different jobs.** If the voice says what the text already says, one of
@@ -152,7 +152,7 @@ worst three, not first with second. Run every cut through `watch.py` before post
 
 ## 5. The ten
 
-Third round, 27 December 2026. *Day 1* is on its fourth cut; the rest are scripts. None is posted.
+Third round, 27 December 2026. *Day 1* is on its fifth cut; the rest are scripts. None is posted.
 Every one ends on *AI keeps changing. So can you.*
 
 | # | Name | Feeling | Seen and heard first | The turn |
@@ -170,7 +170,7 @@ Every one ends on *AI keeps changing. So can you.*
 
 ### The scripts
 
-**1. Day 1** (62 seconds, fourth cut in `marketing/reel-lab/the-blob/`). Everything before "Sounds familiar?" is approved and locked.
+**1. Day 1** (62 seconds, fifth cut in `marketing/reel-lab/the-blob/`). Everything before "Sounds familiar?" is approved and locked.
 
 | Picture | Voice |
 |---|---|
@@ -185,8 +185,8 @@ Every one ends on *AI keeps changing. So can you.*
 | Black | Sounds familiar? |
 | Real footage, a word at a time, never the same thing twice: a robot snake rising, a humanoid, server racks, a robot hand making a drink, money | It grew. It walked. It learned. It worked. And it followed the money. |
 | A real city at dusk. Its windows turn green, and it opens its eyes | 2027 is the new 2050. |
-| A real train tears in on the word. It leaves, and one person is still on the platform. The lights go off. Then the next train's headlight becomes the logo | Adapt. Or get left behind. |
-| The leaves open out of the headlight with the train still running in them, and fold into the logo | AI keeps changing. So can you. |
+| A real train tears in on the word. It leaves, and one person is still on the platform. The lights go off, one by one | Adapt. Or get left behind. |
+| One amber light switches on in the dark. The leaves open in it, and fold into the logo | AI keeps changing. So can you. |
 
 **4. Don't be the horse**
 
