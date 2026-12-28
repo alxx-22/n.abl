@@ -145,9 +145,11 @@ invented results.
 **Three ideas with checked numbers.** None is approved yet.
 
 - **The snail.** The fastest snail on record is Archie: 13 inches in 2 minutes, Norfolk, 1995. At that speed he runs the 400 metres in 40 hours. The average
-  company took 42 hours to answer a website lead (Harvard Business Review, 2011, American companies, so say so). A snail wins. Service: chat and messaging.
+  company took 42 hours to answer a website lead (Harvard Business Review, 2011, American companies, so say so). A snail wins. Service: chat and messaging. Watch out: the
+  punchline is the same as the planet reel's.
 - **To the Moon and back.** Apollo 11 took 195 hours, there and back. UK small business owners spend 11 hours a week on admin (American Express and
-  Small Business Saturday, 1,000 owners, July 2026). That is 572 hours a year: nearly three trips to the Moon and back, in paperwork. Service: back-office agent.
+  Small Business Saturday, 1,000 owners, July 2026). That is 572 hours a year: nearly three trips to the Moon and back, in paperwork. Service: back-office agent. **The first
+  choice:** the newest number, it is British, and the punchline is ours.
 - **Engaged.** 70% of small business owners have taken a business call on the toilet (Penelope, 2013: old, and they sell call answering). "The last
   business you rang might have been on the toilet." Service: voice receptionist.
 
