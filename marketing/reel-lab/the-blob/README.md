@@ -1,6 +1,6 @@
 # The blob
 
-Fifth cut of hook 1, *Day 1*, in `business/19-content/hook-rules.md`. 61.6 seconds, 1080 × 1920, 30 frames a second.
+Fifth cut of hook 1, *Day 1*, in `business/19-content/hook-rules.md`. **Approved by Alex.** 61.6 seconds, 1080 × 1920, 30 frames a second.
 It replaces `../day-one`, which Alex turned down: eerie voice, synth sounds, not animated, flowers cropped.
 
 | Part | Seconds | What it is |
@@ -45,6 +45,23 @@ python -I sound.py locked/voice-story.flac locked/voice-ending.flac cues.json <s
 ffmpeg -framerate 30 -i frames/%05d.jpg -i mix.wav -c:v libx264 -preset fast -crf 20 -maxrate 11M -bufsize 16M -pix_fmt yuv420p -c:a aac -b:a 256k -movflags +faststart -shortest the-blob.mp4
 python -I ../day-one/flash.py frames                              # no more than three flashes a second
 ```
+
+### The four files to export
+
+`--scale 2` draws the film at 2160 × 3840. It is the same drawing with real extra detail, not a stretched copy (`scale.js`). Of the footage,
+only the train that comes in was filmed in 4K; the rest is 1080p, enlarged. For 4K, take `doors` again with `scale=2160:3840`.
+
+```
+node render.mjs --foot $FOOT --out fr --scale 2
+C="-pix_fmt yuv420p -colorspace bt709 -color_primaries bt709 -color_trc bt709 -color_range tv -profile:v high -bf 2 -flags +cgop -g 60 -c:a aac -ar 48000 -movflags +faststart -shortest"
+F="out_range=tv:out_color_matrix=bt709"; Y="crop=2160:2700:0:'if(between(t,43.26,49.14),150,330)'"      # 4:5; higher up while the robot is on screen
+ffmpeg -framerate 30 -i fr/%05d.jpg -i mix.wav -vf "scale=1080:1920:flags=area:$F"    -c:v libx264 -preset medium   -crf 17 -maxrate 14M -bufsize 21M $C -b:a 256k day-1-post-9x16-1080p.mp4
+ffmpeg -framerate 30 -i fr/%05d.jpg -i mix.wav -vf "$Y,scale=1080:1350:flags=area:$F" -c:v libx264 -preset medium   -crf 17 -maxrate 14M -bufsize 21M $C -b:a 256k day-1-post-4x5-1080p.mp4
+ffmpeg -framerate 30 -i fr/%05d.jpg -i mix.wav -vf "scale=$F"                         -c:v libx264 -preset veryfast -crf 16 -maxrate 45M -bufsize 90M $C -b:a 320k day-1-master-9x16-4K.mp4
+ffmpeg -framerate 30 -i fr/%05d.jpg -i mix.wav -vf "$Y,scale=$F"                      -c:v libx264 -preset veryfast -crf 16 -maxrate 40M -bufsize 80M $C -b:a 320k day-1-master-4x5-4K.mp4
+```
+
+Which file goes where is in `business/19-content/story-craft.md`, section 7.
 
 A new voice take: `say.py`, then `align.py`. The story's take was sped up a tenth (`ffmpeg -af rubberband=tempo=1.1`) and is approved like that.
 **Never do it again, and never shift the pitch.** The third cut's ending was sped up and pitched to match the story, and Alex heard "really bad" quality

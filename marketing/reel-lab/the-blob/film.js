@@ -1,3 +1,4 @@
+import { sheet } from './scale.js'
 import { W, H, use, ctx, K, A, txt, map, lerp } from './kit.js'
 import { LENGTH, FPS, Q, HITS } from './clock.js'
 import { lab } from './lab.js'
@@ -6,7 +7,7 @@ import { exam, medal, job, office, iris, CUT } from './work.js'
 import { empire, night, NT } from './power.js'
 import { recap, station, bloom, REAL, BL } from './real.js'
 import { words } from './words.js'
-const cv = document.getElementById('film'), c = cv.getContext('2d', { alpha: false })
+const cv = sheet(W, H, document.getElementById('film')), c = cv.getContext('2d', { alpha: false })
 use(c)
 window.LENGTH = LENGTH; window.FPS = FPS
 window.seek = async t => {

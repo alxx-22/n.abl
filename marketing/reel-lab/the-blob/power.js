@@ -1,3 +1,4 @@
+import { sheet } from './scale.js'
 import { K, W, H, E, R, TAU, ctx, clamp, lerp, map, kf, mix, al, lin, rad, at, A, circ, ell, ring, rr, poly, path, ln, bez, clip, glow, blur, txt, cam, ball, coin, discs, motes, stars, ground, spring, wob, nz, blob, mini } from './kit.js'
 import { Q } from './clock.js'
 
@@ -42,7 +43,7 @@ function bank(t) {
   })
 }
 /* a fast camera blurs along its own path. it looks right, and rows of bright windows stop strobing */
-const sm = Object.assign(document.createElement('canvas'), { width: W, height: H }), sc = sm.getContext('2d')
+const sm = sheet(W, H), sc = sm.getContext('2d')
 export function smear(vx, vy) {
   const c = ctx(), n = Math.min(28, Math.ceil(Math.hypot(vx, vy) / 7)); if (n < 2) return; sc.drawImage(c.canvas, 0, 0); c.save(); c.setTransform(1, 0, 0, 1, 0, 0)
   for (let i = 0; i < n; i++) { const q = i / (n - 1) - .5, x = vx * q, y = vy * q; c.globalAlpha = 1 / (i + 1); c.drawImage(sm, x, y); if (x > 0) c.drawImage(sm, 0, 0, 1, H, 0, y, x, H); if (x < 0) c.drawImage(sm, W - 1, 0, 1, H, W + x, y, -x, H); if (y > 0) c.drawImage(sm, 0, 0, W, 1, x, 0, W, y); if (y < 0) c.drawImage(sm, 0, H - 1, W, 1, x, H + y, W, -y) } c.restore()

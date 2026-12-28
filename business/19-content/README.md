@@ -18,7 +18,8 @@ learns from what happened.
 This file is the audit, the architecture and the plan. The researched facts
 about outside services (free allowances, API access, terms) are in
 [`services-and-apis.md`](services-and-apis.md), with sources. How to open
-a reel, and the first set of openings, is in [`hook-rules.md`](hook-rules.md).
+a reel, and the first set of openings, is in [`hook-rules.md`](hook-rules.md). How a whole
+reel is written, paced and checked is in [`story-craft.md`](story-craft.md).
 The tools for making, watching, scoring and editing reels are in
 [`reel-toolkit.md`](reel-toolkit.md). The brand memory
 the engine starts from is [`brand-memory.json`](brand-memory.json).

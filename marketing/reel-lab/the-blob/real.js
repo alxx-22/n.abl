@@ -1,9 +1,10 @@
+import { sheet } from './scale.js'
 import { K, W, H, E, R, TAU, ctx, clamp, lerp, map, kf, mix, al, lin, rad, at, A, circ, ell, ring, rr, poly, path, ln, bez, clip, glow, blur, txt, cam, F, stars, spring, wob, nz } from './kit.js'
 import { Q, HITS as HT, LENGTH } from './clock.js'
 const FOOT = new URLSearchParams(location.search).get('foot') || '/foot/', cache = new Map()
 const img = async u => { if (cache.has(u)) return cache.get(u); const i = new Image(); i.src = FOOT + u; await i.decode(); cache.set(u, i); if (cache.size > 90) cache.delete(cache.keys().next().value); return i }
 const n4 = n => String(Math.max(1, Math.round(n))).padStart(4, '0')
-const off = Object.assign(document.createElement('canvas'), { width: W, height: H }), o = off.getContext('2d')
+const off = sheet(W, H), o = off.getContext('2d')
 
 /* ---------------------------------------------------------------- the recap: every shot here was filmed, and no two are of the same thing.
    [from, clip, first frame, frames in the clip, speed, zoom from, zoom to, focus x, focus y, exposure, whose it is] */
@@ -18,7 +19,7 @@ const SHOTS = [
 export const REAL = [SHOTS[0][0], SHOTS.at(-1)[0]], TURN = Q.new.w[3]
 export const CUTS = SHOTS.map(s => [s[0], s[1]])
 const grain = Array.from({ length: 4 }, (_, k) => { const g = Object.assign(document.createElement('canvas'), { width: 540, height: 960 }), x = g.getContext('2d'), d = x.createImageData(540, 960); let s = 9871 * (k + 1); for (let i = 0; i < d.data.length; i += 4) { s = (s * 16807) % 2147483647; const q = 128 + (s / 2147483647 - .5) * 150; d.data[i] = d.data[i + 1] = d.data[i + 2] = q; d.data[i + 3] = 255 } x.putImageData(d, 0, 0); return g })
-const lit = Object.assign(document.createElement('canvas'), { width: W, height: H }), lx2 = lit.getContext('2d')
+const lit = sheet(W, H), lx2 = lit.getContext('2d')
 /* one look for all of it: the same cold cast, the same grain. a cut tears for four frames */
 function look(t, k, col) { o.globalCompositeOperation = 'color'; o.globalAlpha = k; o.fillStyle = col; o.fillRect(0, 0, W, H); o.globalAlpha = .22; o.globalCompositeOperation = 'overlay'; o.drawImage(grain[Math.floor(t * 30) % 4], 0, 0, W, H); o.globalAlpha = 1; o.globalCompositeOperation = 'source-over' }
 function tear(t, g) {

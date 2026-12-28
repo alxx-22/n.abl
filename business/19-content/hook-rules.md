@@ -1,11 +1,11 @@
 # Hooks
 
 ```
-Status:   27 December 2026. Rules from research and Alex's notes. Section 5 has ten hooks:
-          the first, Day 1, is on its fifth cut; the rest are scripts. None has been posted,
-          so nothing here is proven for n.abl yet
+Status:   28 December 2026. Rules from research and Alex's notes. Section 5 has ten hooks:
+          Day 1 is approved, The doorbell is a rough, the rest are scripts. None has been
+          posted, so nothing here is proven for n.abl yet
 Owner:    Alex
-Use with: reel-toolkit.md (the tools), brand-memory.json (what may be claimed),
+Use with: story-craft.md (how a reel is written), reel-toolkit.md (the tools), brand-memory.json (what may be claimed),
           marketing/reel-lab/watch.py (measures a hook)
 ```
 
@@ -152,7 +152,8 @@ worst three, not first with second. Run every cut through `watch.py` before post
 
 ## 5. The ten
 
-Third round, 27 December 2026. *Day 1* is on its fifth cut; the rest are scripts. None is posted.
+Third round, 27 December 2026. *Day 1* is approved and exported. *The doorbell* is next, as a rough. The rest are scripts. None is posted.
+We make them one at a time.
 Every one ends on *AI keeps changing. So can you.*
 
 | # | Name | Feeling | Seen and heard first | The turn |
@@ -164,13 +165,13 @@ Every one ends on *AI keeps changing. So can you.*
 | **5** | Did you know | Curious | "Did you know that in 1930s Britain, you could pay someone to wake you up?" | "So what is your business still doing with a stick?" |
 | **6** | Look at their feet | Curious | An airport, two people side by side. "Same flight. Same bags. Same speed, look at their feet. So why is she winning?" | The camera drops to the moving walkway. "She just stepped onto something that was already moving." |
 | **7** | The voice note | Fear | A voice note from a mate: "Right. You can NOT tell anyone I told you this…" | "I'm not your mate. I'm not anyone." |
-| **8** | Remind me tomorrow | Fear | *Update available.* A thumb taps *Remind me tomorrow* | "One day, it stops asking." |
+| **8** | The doorbell | Funny, then fear | A doorbell camera at night in 2022. Something small and green, with a suitcase | One morning it doesn't ring. It is next door |
 | **9** | Left on read | Funny, then a sting | A chat. *hey, is this still available?* Seen | "She was trying to buy a sofa." |
 | **10** | The fourth flatmate | Fear | Four faces. *One of these flatmates isn't real. Which one?* | "None of them are." |
 
 ### The scripts
 
-**1. Day 1** (62 seconds, fifth cut in `marketing/reel-lab/the-blob/`). Everything before "Sounds familiar?" is approved and locked.
+**1. Day 1** (62 seconds, approved, in `marketing/reel-lab/the-blob/`). Everything before "Sounds familiar?" is approved and locked.
 
 | Picture | Voice |
 |---|---|
@@ -210,15 +211,19 @@ Every one ends on *AI keeps changing. So can you.*
 > you're asleep.
 > I'm the same voice either way. It depends who learns to use me first.
 
-**8. Remind me tomorrow**
+**8. The doorbell** (rough in `marketing/reel-lab/the-doorbell/`, waiting for Alex). It grew out of *Remind me tomorrow*.
 
-> *(no voice; taps, and a day counter)* Update available. **Remind me tomorrow.**
-> Update available. **Remind me tomorrow.** *(faster; seasons pass in the window behind)*
-> *(voice, quiet)* You did it on your laptop. You did it on your phone. You've been doing it with AI since 2022.
-> *(the wording starts to change)* Update recommended. Update required.
-> *(the thumb goes to tap; there is no button)* One day, it stops asking.
-> *This version is no longer supported.* *(the screen goes black, and the person sees their own face in it)*
-> *(the screen lights again)* Today it's still asking.
+> One night in 2022, something rang your doorbell. It was small. It was green. And it had packed a suitcase.
+> It said it could help. It had seven fingers. And you said: maybe tomorrow.
+> Tomorrow, it came back. It had fixed its fingers. Maybe tomorrow.
+> The next day, it could paint. Then it did your tax return, on the doorstep. Maybe tomorrow.
+> It came back in the rain. It came back in the snow. It came back on Christmas Day. And every time you looked,
+> it was a little bit bigger.
+> Then, one morning, it didn't ring. *(the big silence)* So you opened the door. It was next door.
+> Next door had said: come in. So had the house after that. And the house after that.
+> It wasn't angry. It just stopped asking.
+> *(black, then real footage, a word at a time)* It wrote. It drew. It spoke. It worked.
+> You said tomorrow. This *is* tomorrow. Open the door. Or get left behind.
 
 **9. Left on read**
 
@@ -254,14 +259,14 @@ and the shrinking safe zone from battle royale games (*the circle's closing and 
 - **1:** *passed a law exam* is GPT-4's bar exam in 2023, and *gold in maths* is the gold-medal scores at the 2025
   International Mathematical Olympiad. They were different AIs, so never caption the blob or the robots as one
   product. The voice is generated: turn on Instagram's AI label. Sources: `marketing/reel-lab/the-blob/README.md`.
-- **2:** check whether the game is out on the day, and word it to match. No game footage, logo or lettering.
+- **2:** the game was due on 19 November 2026 and we haven't confirmed that it came out. If it did, this hook is finished. Check on the day, and word it to match. No game footage, logo or lettering.
 - **3:** post it in January.
 - **4:** get both photos from the archives, confirm they are free to use, and look for other horses.
 - **7 and 10:** the voice and the faces are generated, never copied from a real person. Turn on
   Instagram's AI label.
 - **7:** a few seconds of voice is the whole reel, so spend the time on the performance. Never imitate a real person.
-- **8 and 9:** our own invented phone screens, not a copy of a real app. Do not pay to promote 8 without
-  checking the advert rules on fake system messages.
+- **8:** our own doorbell camera, chime and phone screen, not a copy of a real brand's. New footage only: nothing that was in Day 1.
+- **9:** our own invented phone screen, not a copy of a real app.
 
 ## 6. Bookmarked and dropped
 

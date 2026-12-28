@@ -1,0 +1,114 @@
+# How our reels are written and made
+
+```
+Status:   28 December 2026. Written from Day 1, five cuts, the first reel Alex approved.
+          Nothing has been posted yet, so this is Alex's taste, not proof of what performs
+Owner:    Alex
+Read:     before writing a story. hook-rules.md has the openings, reel-toolkit.md the tools
+```
+
+The goal, in Alex's words: after enough repetitions, a reel "of that quality and that creativity entirely
+yourself". So every note Alex gives goes in here, as a rule for the next one.
+
+## 1. The shape
+
+Measured from the approved cut of Day 1 (61.6 seconds).
+
+| Part | Length | Its job |
+|---|---|---|
+| **The story** | 40 s | A small, funny, animated story that never says "AI" and never feels like an advert |
+| **The question** | 2 s | One long silence, then black: "Sounds familiar?" |
+| **The proof** | 7 s | Real footage, a word at a time, retelling the story: *It grew. It walked. It learned.* |
+| **The claim** | 4 s | One line that sounds impossible: *2027 is the new 2050.* |
+| **The message** | 3 s | *Adapt. Or get left behind.* Always here, always short |
+| **The logo** | 6 s | *AI keeps changing. So can you.* Nothing filmed comes after the message |
+
+Keep the shape and change the way in. If every reel turns on "Sounds familiar?" people will see it coming, so
+each one needs its own turn.
+
+## 2. The writing
+
+1. **Every line is true twice.** "You can't keep something with legs in a dish" is about a blob, and about AI. This
+   is what makes people watch it again.
+2. **One line, one new picture.** If a line doesn't change what is on screen, cut it.
+3. **Short lines.** Day 1 averages 4.6 words a line. The longest is 12.
+4. **Cute, then funny, then a bit worrying.** The fear comes from how reasonable each step was. Nobody in the
+   story is evil.
+5. **A joke every few seconds, early on.** Then they stop, and people notice.
+6. **Threes, then break the pattern.** "And the next. And the next. And the next." Then the boss's chair turns round.
+7. **Plain words anyone uses.** No business words, no job titles, no kind of customer, no features.
+8. **Say what happened. Never explain what it means.** The question on black does that.
+9. **Cut the clever line.** Alex took out "same source, same sun, the light moves" and it got better.
+
+## 3. The pace
+
+- About 125 words for a 40-second story: 3.9 words a second while speaking.
+- Gaps between lines are .1 to .5 seconds. **There is one big silence, and it is saved for just before the turn.**
+- The whole reel is 60 to 65 seconds. If it is long, cut lines. Never speed up the voice.
+- The cuts in the real footage land on the music.
+
+## 4. Voice, sound and picture
+
+| | Do | Never |
+|---|---|---|
+| **Voice** | A bright documentary narrator with a smile. One voice for the whole reel. Use the take exactly as recorded | Eerie, whispered or comforting. Sped up or pitched to match: Alex heard "really bad" quality straight away |
+| **Last line** | A dare. "So can **you**", short and hard | Reassuring |
+| **Music** | One real recording that belongs to the whole story | A new mood halfway through. Cheerful music under a warning |
+| **Effects** | Real recordings, on the action | Synth sounds |
+| **Animation** | Flat, bright, rounded, always moving. Our own characters | Copying a studio's characters, or a real narrator |
+| **Footage** | Sharp, full frame, a different subject in every shot, one colour and grain across all of it | The same robot twice. Cropping for no reason. Soft clips left as they are |
+| **Joins** | From machines to more machines, at the same speed | A garden after a city. Alex: it "just feels wrong" |
+
+## 5. How one gets made
+
+One reel at a time.
+
+1. Write three stories. Read them out loud. Keep the one with the best turn.
+2. Record a read, time it, and cut lines until the story is about 40 seconds.
+3. Make a **rough**: every scene drawn once, with the voice, sounds and music in place, and cards where footage will go.
+4. **Stop and show Alex.** Changing a line now takes minutes. After the animation it takes hours.
+5. Animate, find the footage, finish the sound.
+6. Show Alex again, then export (section 7).
+
+## 6. Before showing Alex
+
+- [ ] Muted, does the first second make you want the next one?
+- [ ] Could anyone tell it is an advert before the turn? If so, change it
+- [ ] Would someone aged 18 to 30 send it to a mate?
+- [ ] Is there one line people will repeat?
+- [ ] Is every line true of AI as well as of the story?
+- [ ] Is the message in there, in under three seconds?
+- [ ] Do the voice, the music and the pace feel like one film from start to end?
+- [ ] Read a transcript of the finished file, and look at a frame from every second
+
+## 7. Sizes to export
+
+| File | Size | Where |
+|---|---|---|
+| `post-9x16-1080p` | 1080 × 1920 | Instagram Reels, TikTok, X |
+| `post-4x5-1080p` | 1080 × 1350 | LinkedIn, and feed posts anywhere |
+| `master-9x16-4K` and `master-4x5-4K` | 2160 wide | To keep, for re-edits and big screens. Not for posting |
+
+Post the 1080p files. Instagram's publishing service [takes at most 1,920 pixels across](https://developers.facebook.com/docs/instagram-platform/instagram-graph-api/reference/ig-user/media),
+so it can't take the 4K one. TikTok [takes up to 4,096](https://developers.tiktok.com/doc/content-posting-api-media-requirements), LinkedIn
+[the same](https://www.linkedin.com/help/linkedin/answer/a548372), and X [recommends 720 × 1280, and plays 1080p for some accounts](https://docs.x.com/x-api/media/quickstart/best-practices).
+Every one of them compresses what it is given, so we hand over a clean file at the size it will be shown. No square version.
+
+For 4:5, look at every shot. The first crop of Day 1 cut the robot's head off.
+
+## 8. The reels so far
+
+| Reel | Where it is | What it taught us |
+|---|---|---|
+| **1. Day 1** | Approved, exported | Everything above |
+| **2. The doorbell** | Rough, with Alex. `marketing/reel-lab/the-doorbell/` | |
+
+**The doorbell** in one line: in 2022 a small green thing rings your doorbell and offers to help. You keep saying "maybe tomorrow". It keeps
+coming back, better and bigger. One day it doesn't ring, because it is next door.
+
+**Two more in reserve**
+
+- **The best horse in London.** Gary is never late and never ill, and he is employee of the month every month. Everyone laughs at the car, because it broke
+  down. Gary never did anything wrong. It takes over from hook 4, *Don't be the horse*.
+- **Everyone laughed at the new guy.** On his first day he drew a hand with seven fingers and couldn't spell strawberry. Everyone sent it to
+  the group chat. "That was the worst he'll ever be."
