@@ -1,6 +1,6 @@
 # Slow news
 
-Reel 4. 65 seconds. First cut, 28 December 2026. **Waiting for Alex.**
+Reel 4, first go. 65 seconds, 28 December 2026. **Replaced by [Eleven](../eleven/README.md).** Alex liked it, but wanted animation all the way through, a more recent story than HS2, and a link that isn't a jump. Its channel, captions and sound carry on there.
 
 A rolling news channel, played completely straight: a snail is beating HS2. Archie, the fastest snail on record, would have got to Birmingham and back
 since building started, and be on his way there again. Underneath London a boring machine called Karen works day and night, and even Karen got Christmas off.

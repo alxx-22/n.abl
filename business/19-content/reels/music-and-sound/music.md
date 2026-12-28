@@ -9,8 +9,8 @@ Real orchestras and pianists, with recordings that are free to use. **Never the 
 | Beethoven, *Egmont*, the opening | Musopen orchestra | The doorbell, the ending | One long note, then single heavy chords |
 | Bach, Prelude in C minor | Kimiko Ishizaka, piano | The test, the story | A machine that never stops, until it is switched off |
 | Brahms, Symphony no. 1, the opening | Musopen orchestra | The test, the ending | Heavy and slow. Gone before "Adapt" |
-| Mozart, *The Magic Flute* overture | Musopen orchestra | Slow news, the bulletin | A chord like a news jingle, then a quiet, busy tune that builds |
-| Beethoven, *Coriolan*, the opening | Musopen orchestra | Slow news, from the paperwork on | One long growl that slams into a chord, then silence |
+| Mozart, *The Magic Flute* overture | Musopen orchestra | Slow news, then Eleven, the bulletin | A chord like a news jingle, then a quiet, busy tune that builds |
+| Beethoven, *Coriolan*, the opening | Musopen orchestra | Slow news, then Eleven, after the turn | One long growl that slams into a chord, then silence |
 
 ## How to use it
 

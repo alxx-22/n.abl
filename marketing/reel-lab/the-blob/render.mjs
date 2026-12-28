@@ -16,7 +16,7 @@ const b = await chromium.launch({ ...(fs.existsSync('/opt/pw-browsers/chromium')
 async function open() {
   const p = await b.newPage({ viewport: { width: 1080, height: 1920 }, deviceScaleFactor: 1 })
   p.on('pageerror', e => { console.error('page:', e.message); process.exit(1) }); p.on('console', m => m.type() === 'error' && !/404/.test(m.text()) && console.error('console:', m.text()))
-  await p.goto(`http://127.0.0.1:${srv.address().port}/marketing/reel-lab/${opt('film', 'the-blob')}/index.html?foot=/foot/&s=${opt('scale', 1)}`)
+  await p.goto(`http://127.0.0.1:${srv.address().port}/marketing/reel-lab/${opt('film', 'the-blob')}/${opt('page', 'index.html')}?foot=/foot/&s=${opt('scale', 1)}`)
   await p.waitForFunction(() => window.READY || window.ERROR, null, { timeout: 40000 }); const e = await p.evaluate(() => window.ERROR); if (e) throw new Error(e)
   return p
 }

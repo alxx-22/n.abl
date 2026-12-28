@@ -8,8 +8,8 @@ phone. If it needs a memory of the 1990s, it is out.
 | Kind | What it is for | Length | Status |
 |---|---|---|---|
 | **Story** | Being remembered. A strange little story that turns out to be about AI, and you | 60 to 65 s | Day 1 and The test, both approved |
-| **Absurd fact, with a news story** | Being shared. Something you would repeat to a friend, tied to a story Britain already knows, then one real problem we fix | 60 to 65 s | Slow news, first cut with Alex |
-| **What we do** | Showing the work. High-end motion design, no story | Not decided | Next, after Slow news |
+| **Absurd fact, with a news story** | Being shared. Something you would repeat to a friend, tied to something people aged 18 to 30 already follow, then one real problem we fix | 60 to 65 s | Eleven, first cut with Alex |
+| **What we do** | Showing the work. High-end motion design, no story | Not decided | Next, after Eleven |
 | **Did you know** | A series. British history told like a documentary | 20 to 40 s | Scripts only, in [`../hooks/bank.md`](../hooks/bank.md) |
 | **Filmed** | Trust. Alex talking to camera | Not decided | When Alex starts filming. Tools in [`../tools/`](../tools/README.md) |
 

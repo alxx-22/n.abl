@@ -9,8 +9,8 @@ is written, working together. It is not a line of copy.
 |---|---|---|---|
 | [Cute story](cute-story.md) | A small odd thing happens, told like a documentary | Day 1, The doorbell | Works. Rest it: used twice |
 | [The thing you've done](the-thing-youve-done.md) | Something everyone has done, turned round | The test | Works |
-| [Absurd fact](absurd-fact.md) | A silly true fact, said completely straight | Slow news | First cut with Alex |
-| [Breaking news](breaking-news.md) | Told like news or gossip | Slow news | First cut with Alex |
+| [Absurd fact](absurd-fact.md) | A silly true fact, said completely straight | Slow news | Replaced |
+| [Breaking news](breaking-news.md) | Told like news or gossip | Slow news, then Eleven | First cut with Alex |
 | [Did you know](did-you-know.md) | British history, as a documentary | None yet | Alex likes the direction |
 | [Spot it](spot-it.md) | A game with a timer | None yet | Scripts only |
 | [A message](a-message.md) | A chat or a voice note that isn't what it seems | None yet | Scripts only |

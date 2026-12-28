@@ -135,7 +135,10 @@ and the shrinking safe zone from battle royale games (*the circle's closing and 
 
 **More news stories we could use:**
 
-- **Potholes.** £18.62 billion to fix, 12 years of work, and a road is resurfaced once every 97 years. A second bulletin for the same channel.
+- **Side missions.** On the day GTA 6 came out, 19 November 2026, UK sick days were 56% up on the week before (BrightHR, about 70,000 businesses). Your admin is the side mission.
+  Source: [PA, on Yahoo](https://uk.news.yahoo.com/gta-6-launch-triggers-thousands-112055350.html). Goes stale fast.
+- **The Traitors.** The fifth series starts on 1 January 2027. One of your apps is a Traitor. Invented game only: no castle, cloak, music or presenter.
+- **The darts.** Luke Littler plays for a third title in a row, final on 3 January 2027. Check the result first, and don't use anyone's face.
 - **The £925 undecillion bill.** Cornwall Council sent it to a chef by mistake. Service: invoices that check themselves. Find the date and a second source first.
 
 **Three more stories.** Only the stories: each needs a look of its own, and none has the green creature in it.
@@ -149,6 +152,8 @@ and the shrinking safe zone from battle royale games (*the circle's closing and 
   the group chat. "That was the worst he'll ever be."
 
 ## Bookmarked and dropped
+
+- **Dropped as openings, because this audience would scroll:** HS2, potholes, energy bills, and the elf's grave holding up a cable. Real football facts, one after another, too.
 
 - **Bookmarked: *Don't hire a salesperson yet.*** Alex likes this one and will explain where it fits.
   Do not develop it until then.
