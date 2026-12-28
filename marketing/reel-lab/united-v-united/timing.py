@@ -2,12 +2,13 @@
 Each line keeps its own sound and gets the pause written beside it. Nothing is sped up."""
 import sys, json, re, numpy as np, soundfile as sf
 take, words, out, wav = sys.argv[1:5]
-L = [('rep', 'manchester united have been replaced', .16), ('cones', 'by 11 traffic cones', .58), ('nobody', 'nobody noticed', .14), ('half', 'until half time', .62), ('nil', 'it was nil nil', .32), ('best', 'their best half of the season', .52),
-     ('shape', 'the cones held their shape', .34), ('ball', 'they never gave the ball away', .46), ('motm', 'and one of them got man of the match', .50), ('mon', 'by monday', .16), ('sold', 'one had been sold to saudi arabia', .46), ('pod', 'another one had a podcast', .72),
-     ('say', 'but say what you like about the cones', .24), ('least', 'at least there were 11 of them', 1.20), ('many', 'how many of you got', .95), ('small', 'because in a small business', .20), ('goal', "it's you in goal", .18), ('def', 'you in defence', .18), ('mid', 'you in midfield', .18), ('up', 'you up front', .50), ('bench', 'and on the bench', .62), ('acone', 'a cone', .90),
-     ('eleven', '11 hours a week', .14), ('admin', 'just on admin', .26), ('inv', 'invoices', .26), ('chase', 'chasing', .26), ('twice', 'typing the same thing in twice', .56), ('seven', "that's seven full matches", .22), ('week', 'every week', .40), ('won', "and you've never won one", .74),
-     ('so', 'so', .34), ('sub', 'make a sub', .60), ('build', 'we build ai that comes off the bench', .16), ('paper', 'and does the paperwork', .62), ('score', 'so you can go and score', 1.30), ('adapt', 'adapt', .98), ('behind', 'or get left behind', .80), ('by', 'by a cone', 1.70),
-     ('comment', 'comment cone', .18), ('yours', "and tell us which job you'd swap first", 1.9)]          # the recogniser hears "how many have you got" as "of you got"
+L = [('last', 'last night', .10), ('played', 'manchester united played manchester united', .60), ('lost', 'and lost', .66), ('scored', 'when united scored', .12), ('post1', 'the fans posted', .12), ('back', 'we are so back', .50), ('conc', 'when united conceded', .12), ('post2', 'the fans posted', .12), ('over', "it's so over", .55), ('same', 'it was the same goal', .60),
+     ('left', 'the left back got injured', .16), ('toss', 'in the coin toss', .50), ('wing', 'the winger spun round three times', .24), ('nobody', 'and passed it to nobody', .50), ('cap', 'and the captain had a blazing row', .20), ('cap2', 'with the captain', .60),
+     ('half', 'at half time', .12), ('sack', 'they sacked both managers', .52), ('swap', "then gave them each other's jobs", .60), ('full', 'by full time', .12), ('had', "they'd had 11", .52), ('team', 'which is a whole team', .36), ('won', 'they did one', .66),
+     ('strk', 'and the 90 million striker', .10), ('fin', 'finally scored', .56), ('saudi', 'in saudi arabia', .80), ('prob', "but that's the problem with playing yourself", .42), ('cant', "you can't win", 1.25),
+     ('night', 'and you do it every night', .70), ('job', 'you win the job', .50), ('slip', 'pause', None), ('eve', 'then you lose the evening', .16), ('pape', 'doing the paperwork', .60), ('hrs', '11 hours a week', .60), ('vs', 'you against you', .85),
+     ('build', 'so we build ai that plays on your side', .62), ('late', 'it stays late', .42), ('home', 'you go home', 1.05), ('adapt', 'adapt', .98), ('behind', 'or get left behind', .80), ('by', 'by yourself', 2.60),
+     ('comment', 'comment pass', .18), ('yours', "and tell us what you'd pass on first", 1.6)]          # the voice read one <pause> out loud: "slip" is thrown away. The recogniser hears "they'd have won" as "they did one"
 HIT = {}
 n = lambda s: re.sub(r"[^a-z0-9']", '', s.lower()); W = json.load(open(words)); y, sr = sf.read(take); y = y if y.ndim == 1 else y[:, 0]
 BREATH = {}
@@ -48,4 +49,4 @@ for (i, t, g), (a, b) in zip(L, sp):
     E = at(e); cut += sum(q - p for p, q in H)
     cues.append(dict(id=i, at=round(T + .04, 3), end=round(E - .09, 3), w=[round(at(max(s, W[j][1])), 3) for j in range(a, b)], s=t)); T = E - .05 + g
 LEN = round(T, 2); sf.write(wav, mix[:int(LEN * sr)], sr); open(out, 'w').write('export const LENGTH = %s\nexport const CUES = %s\n' % (LEN, json.dumps(cues))); json.dump(cues, open(out.replace('.js', '.json'), 'w'))
-print('length', LEN, 'dead air cut', round(cut, 2), 'turn at', cues[[c['id'] for c in cues].index('many')]['at'], 'words', sum(len(c['w']) for c in cues))
+print('length', LEN, 'dead air cut', round(cut, 2), 'turn at', cues[[c['id'] for c in cues].index('night')]['at'], 'words', sum(len(c['w']) for c in cues))

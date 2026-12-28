@@ -13,8 +13,10 @@
 
 ## The ending
 
-- Dark brown, then the bloom folds into the leaf, then *AI keeps changing. So can you.* and "n.abl".
-- **Give the bloom a job first.** In Slow news it is the cutting face of a boring machine. In The test it was the last square. In Eleven the cone's square base, seen from above, becomes the logo's square.
+- **Exactly as the website loads:** the amber square, three leaves turning out of it, folding into the one leaf, then the light spreading and *AI keeps changing. So can
+  you.* The times and curves are the ones in `src/components/ui/leaf.js` and `src/styles/home.css`, and `ending()` in United v United has them ready to copy. `siteLight()` there runs the website's real light behind it. Never the six-petal bloom of the first reels:
+  Alex saw that it "doesn't match the three leaf one".
+- **Give the square a job first.** In The test it was the last square. In United v United the lit doorway closes until only a square of light is left, and that is the logo's square.
 - The finished logo is never turned, mirrored or recoloured.
 - Nothing filmed comes after the message.
 - If the reel asks for something, the button sits under the line and is also said out loud.

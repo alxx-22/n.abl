@@ -5,7 +5,7 @@ entirely in code.
 
 ## How it is made
 
-- **Everything is a model** in `world.js`: the table, the rods, the players, the cones, the trophy, the jet seat, the bench. No photos, no downloads.
+- **Everything is a model** in `world.js`: the table, the rods, the players, the managers, the trophy, the desert, the doorway. No photos, no downloads.
 - **A virtual camera** moves like a match camera: low, behind a shoulder, from above for tactics.
 - **Fast things blur.** Each fast frame is five to nine exposures laid on top of each other.
 - **The crowd is out of focus.** It is dots, and it only has to feel full.
@@ -14,14 +14,16 @@ entirely in code.
 
 ## Why it works
 
-Everyone has played it, and the players can't move their arms, so nothing they do can help. The cones have no face at all, which is why they are funnier than the men.
+Everyone has played it, and the players can't move their arms, so nothing they do can help. Two teams in the same shirt are funny before anybody says a word.
 
 ## Watch out for
 
 - **Plain shirts.** No badge, sponsor or real kit, and nobody who looks like a real player.
 - **Lift the action.** The bottom third is captions and Instagram's buttons, so the camera is shifted up in every shot.
+- **Off the rods when they need to be.** For a walk, a spin or a row, use `loose()`: the same player, standing on his own feet.
+- **Show who the shot is about.** For a goal, hide every rod except the two that matter.
 - **Light the face.** With the lamp behind them, the players' faces go dark.
 - **White paper near the camera flashes.** Keep it low and off-white, and run the flash check.
 - **Render it in four separate commands:** six minutes instead of 25. The README has the line.
 
-**The code:** `marketing/reel-lab/eleven/`
+**The code:** `marketing/reel-lab/united-v-united/`

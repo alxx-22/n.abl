@@ -7,8 +7,8 @@ One file for each look. This is only about how things are **drawn and moved**. H
 |---|---|---|---|
 | [Flat creature documentary](flat-creature.md) | Bright, round, simple shapes, like an animated explainer | Day 1, The doorbell | **Retired.** Don't bring it back |
 | [Familiar screen](familiar-screen.md) | A thing people use every day, made of real photos | The test | Used once |
-| [News channel](news-channel.md) | Rolling news: a map, a scoreboard, a ticker | Slow news. Its captions are in Eleven too | Used. Can become a series |
-| [Table football](table-football.md) | A real 3D table, moulded players, filmed like a match | Eleven | First cut with Alex |
+| [News channel](news-channel.md) | Rolling news: a map, a scoreboard, a ticker | Slow news. Its captions are in United v United too | Used. Can become a series |
+| [Table football](table-football.md) | A real 3D table, moulded players, filmed like a match | United v United | First cut with Alex |
 | [Product motion design](product-motion.md) | High-end brand film: our leaf, real screens, big type | Not yet | **Next** |
 
 **Not tried yet:** paper cut-outs, an old school atlas that comes to life, a board game, a nature documentary with a real animal, a

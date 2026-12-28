@@ -18,8 +18,12 @@
 - **The test: would it be in their group chat tonight?** Football, games, telly, celebrities at work. Not trains, potholes, bills or an odd story from page nine. They would scroll before the number arrives.
 - **The first three words decide it.** "Manchester United" stops people. "Energy bills" doesn't.
 - **Make it funny, not informative.** Take the feeling everyone already has about the story and push it somewhere impossible. A list of true facts is a news report.
+- **Use the jokes the audience already tells.** Fans have been laughing at the managers, the spinning winger, the captain and the big signing for years, so they only need reminding.
+  Our own joke, a team of traffic cones, needed explaining, and Alex said it "doesn't work".
+- **The type, never the person.** "The ninety million pound striker", not a name or a face. An advert can't mock a real person without asking them.
+- **Keep the problem short.** One line and one number. The first go spent 15 seconds on tasks: "too much detail". Say "paperwork", never "admin".
 - **A made-up story has to be obviously made up,** in the first line. Then no result can make it wrong. No invented quotes, and nothing about a real person.
-- **The link is the same thing, not the same word.** Eleven players, eleven cones, and one of you. "Boring machine" was a pun, and it felt like a jump.
+- **The link is the same thing, not the same word.** A team playing itself can't win, and neither can you. "Boring machine" was a pun, and it felt like a jump.
 - **Not** tragedies, elections or anyone's private life.
 - **Never joke about a live dispute** where people are losing pay. That is why the Birmingham bins are out.
 - **Our own channel.** Never a real broadcaster's name, logo, colours or music.
@@ -27,7 +31,7 @@
 
 ## Where we have used it
 
-- **Eleven:** Manchester United, replaced by traffic cones.
+- **United v United:** Manchester United play Manchester United, and lose. It replaced a version with traffic cones.
 - **Slow news:** HS2, 2020 to 2036. Replaced.
 
 ## What Alex said
@@ -41,3 +45,7 @@ On an elf's grave holding up a cable: "Something realistic and relatable and new
 On energy bills: "It needs to be something about like a current story that people are actually interested in following at a young age … they're going to scroll off before they even get to the 26%."
 
 On a script of real football facts: "it needs to have some sort of humor to it, right? Or entertainingness rather than just facts, because no one cares if it's just facts, then facts, then facts."
+
+On traffic cones: "doesn't work, I like table football principle, maybe do man united vs man united".
+
+On what to joke about: "how much they change the manager, and then also certain players and you know, maybe what, like, football Twitter might have stereotypes about them".
