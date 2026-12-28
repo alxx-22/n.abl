@@ -5,7 +5,8 @@ take, words, out, wav = sys.argv[1:5]
 L = [('lights', 'click all the traffic lights', .50), ('easy', 'easy', .32), ('pole', 'does the poll count', .56), ('nobody', 'nobody knows', .36),
      ('buses', 'now the buses', .16), ('bikes', 'now the bikes', .16), ('hyd', 'now the fire hydrants', .48), ('never', 'you have never seen a fire hydrant in your life', .42),
      ('school', "you've been doing this since school to prove you're not a robot", .75),
-     ('test', 'but it was never just a test', .20), ('lesson', 'it was a lesson', .24), ('teacher', 'you were the teacher', .20), ('student', 'and the student was ai', .70),
+     ('test', 'but it was never just a test', .20), ('lesson', 'it was a lesson', .24), ('teacher', 'you were the teacher', .70), ('student', 'and the student was ai', None),      # None: in the take, but left out. It gave the hook away too early
+    
      ('books', 'you taught it to read one wobbly word at a time', .22), ('doors', "you taught it numbers off people's front doors", .18), ('every', 'you taught it buses bikes crossings', .16), ('millions', 'millions of times a day', .14), ('free', 'for free', .85),
      ('took', 'then it took the test itself', .26), ('got', 'it got a hundred percent', .50), ('job', 'so it got a job', .22), ('job2', 'then another one', .22), ('job3', 'and another one', .62), ('still', "meanwhile you still don't know about the poll", 1.5),
      ('last', 'last question', .4), ('click', 'click the human', .4), ('acc', 'not the accountant', .4), ('sales', 'not the sales advisor', .4), ('rec', 'not the receptionist', .4), ('here', "and here's you", .4), ('bed', 'in bed', .4), ('phone', 'on your phone', .4), ('watch', 'watching this', .4), ('learn', "it's still learning", .4), ('are', 'are you', .4),

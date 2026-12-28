@@ -152,7 +152,7 @@ worst three, not first with second. Run every cut through `watch.py` before post
 
 ## 5. The ten
 
-Third round, 27 December 2026. *Day 1* is approved and exported. *The doorbell* is parked: it is too similar to Day 1 to post next. *The test* is new, with a look of its own, and its third finished cut is with Alex (`marketing/reel-lab/the-test/`). The rest are scripts. None is posted.
+Third round, 27 December 2026. *Day 1* is approved and exported. *The doorbell* is parked: it is too similar to Day 1 to post next. *The test* is new, with a look of its own, and its fourth cut is with Alex (`marketing/reel-lab/the-test/`). The rest are scripts. None is posted.
 We make them one at a time.
 Every one ends on *AI keeps changing. So can you.*
 

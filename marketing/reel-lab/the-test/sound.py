@@ -1,6 +1,6 @@
 """The finished sound. Recordings only, nothing synthesised. Every click is on the hand's own list in clock.js.
    python -I sound.py <voice.wav> <cues.json> <sfx dir> <music dir> <out.wav>
-   From "Last question" on there is no music: an office at night, working by itself. ENDING=brahms puts an orchestra there instead."""
+   From "Last question" on the music is Brahms, and it stops dead just before "Adapt". ENDING=none leaves it out."""
 import sys, json, glob, os, subprocess, numpy as np, soundfile as sf
 from scipy.signal import butter, sosfilt, fftconvolve
 from scipy.ndimage import uniform_filter1d as smooth
@@ -29,7 +29,7 @@ click(K['TICK'], 1, 3); S('glass-ding', K['TICK'] + .03, -15)
 # what it was for
 S('deep-bass-thump', T['test'] + .02, -6); S('air-whoosh', T['lesson'] - .02, -14, .9, .9, .25)
 for f, p in ((.925, .4), (.196, -.5), (.71, .2)): S('camera-shutter-snap', T['lesson'] + .75 * f + .04, -13, 1.15, pan=p)
-S('Thunk_1', w('teacher', 3) - .02, -7); S('Thunk_1', w('student', 4) - .02, -6, .85); S('camera-shutter-snap', w('student', 4), -14)
+S('Thunk_1', w('teacher', 3) - .02, -7)
 S('Riffle_Pages_2', T['books'] - .02, -11, 1.1, .8, .2); S('Paper_Flutter_3', T['word2'] - .02, -13, 1.2, .5, .15); S('Hardcover_Tap_1', T['books'] + .32, -14)
 for a in K['KEYS']: keys(*a)
 for k, r in (('doors', 1.0), ('d2', 1.12), ('d3', .9)): [S('impactWood_heavy_000', T[k] + .02 + j * .10, -12 - 2 * j, r * 1.25) for j in range(2)]
@@ -48,7 +48,7 @@ for i, (k, p) in enumerate((('j1', -.35), ('j2', 0), ('j3', -.35))): S('Classic_
 S('light-switch-click-off', T['cut'] - .01, -3, .75)                      # lights out. then nothing at all
 # the last question. eight desks typing to themselves
 for i, t in enumerate(K['L']): S('Hardcover_Tap_1', t, -14, .95 + .03 * i, pan=(-.4, 0, .4)[i % 3])
-ORCH = os.environ.get('ENDING') == 'brahms'; soft = -5 if ORCH else 0; KEYB = ('fs-447909', 'fs-79388', 'Keyboard_-_Typing_2'); tiny = lambda y: sosfilt(butter(3, [520, 3400], 'band', fs=SR, output='sos'), y, axis=0)
+ORCH = os.environ.get('ENDING') != 'none'; soft = -5 if ORCH else 0; KEYB = ('fs-447909', 'fs-79388', 'Keyboard_-_Typing_2'); tiny = lambda y: sosfilt(butter(3, [520, 3400], 'band', fs=SR, output='sos'), y, axis=0)
 def bed(name, a, b, g, i=.4, o=.3, rate=1.0, pan=0, off=0, thin=0):              # a real recording, looped for as long as the scene lasts. g is its loudness, not its peak
     if ('bed', name) not in bank: y = load(next(p for p in sorted(glob.glob(SFX + '/*')) if name in os.path.basename(p))); m = n(.06); y[:m] = y[:m] * np.linspace(0, 1, m)[:, None] + y[-m:] * np.linspace(1, 0, m)[:, None]; y = y[:-m]; bank['bed', name] = y / rms(y)
     y = bank['bed', name]; q = (np.arange(n(b - a)) * rate + n(off)) % (len(y) - 1); y = np.c_[[np.interp(q, np.arange(len(y)), y[:, c]) for c in (0, 1)]].T; y = tiny(y) * 1.5 if thin else y
@@ -76,14 +76,14 @@ click(K['LAST'], 1, 6)
 # Bach's C minor prelude on one piano (Kimiko Ishizaka, the Open Well-Tempered Clavier): a machine that never stops, until it is switched off
 raw = load(f'{music}/cm.wav')[n(.385):]; m = raw; e = np.sqrt(smooth((m ** 2).mean(1), n(1.5))) + 1e-6; m = m * np.minimum(db(12), db(-20) / e)[:, None]
 def tune(a, b, g, i, o, f=None): y = m[n(a):n(b)]; y = lp(y, f, 4) if f else y; put(mu, fade(y * db(g), i, o), a)
-tune(0, T['test'] + .04, 0, .002, .05); tune(T['test'], T['books'] + .05, -1.5, .05, .06, 420); tune(T['books'], T['took'] + .05, 0, .05, .06); tune(T['took'], T['got'] + .03, -1.5, .05, .04, 520); tune(T['got'], T['still'], -1, .02, .05); tune(T['still'], T['cut'], -3, .02, .012)
-# The other ending: Brahms, the first bars of his First Symphony. In the bedroom it is only a phone playing. Through the glass it is everywhere
+tune(0, T['test'] + .04, 0, .002, .05); tune(T['test'], T['books'] + .05, -1.5, .05, .06, 420); tune(T['books'], T['took'] + .05, 0, .05, .06); tune(T['took'], T['got'] + .03, -1.5, .05, .04, 520); tune(T['got'], T['still'], -1, .02, .05); tune(T['still'], T['cut'], -1.5, .05, .012, 600)
+# Brahms, the first bars of his First Symphony: low under the question, only a phone playing in the bedroom, everywhere once we are through the glass, and gone before "Adapt"
 if ORCH:
-    N2 = N - n(T['grid']); b = load(f'{music}/brahms1.wav'); b = b[np.argmax(np.abs(b).max(1) > .02):][:N2]; b[n(K['LAST'] - T['grid'] + .04):] = 0; ir = rng.normal(size=(n(2.4), 2)) * np.exp(-np.arange(n(2.4)) / n(.42))[:, None]; ir = sosfilt(butter(2, [120, 2600], 'band', fs=SR, output='sos'), ir, axis=0); ir /= np.sqrt((ir ** 2).sum(0))
-    wet = np.c_[[fftconvolve(b[:, c], ir[:, c])[:N2] for c in (0, 1)]].T; b = b / rms(b[n(1):n(15)]) * .9 + wet / rms(wet[n(1):n(15)]) * .25; far = lp(b, 700, 2) * .75; small = tiny(b) * 1.1; x = np.arange(N2) / SR + T['grid']; k = np.clip((x - T['bed']) / .4, 0, 1); full = np.clip((x - T['land'] + .12) / .14, 0, 1); b = far * (1 - k)[:, None] + small * (k * (1 - full))[:, None] + b * (1.35 * full)[:, None]; put(mu, fade(b * db(-18.5), .01, .5), T['grid'])
+    N2 = N - n(T['grid']); b = load(f'{music}/brahms1.wav'); b = b[np.argmax(np.abs(b).max(1) > .02):][:N2]; STOP = w('adapt', 0) - .20; ir = rng.normal(size=(n(2.4), 2)) * np.exp(-np.arange(n(2.4)) / n(.42))[:, None]; ir = sosfilt(butter(2, [120, 2600], 'band', fs=SR, output='sos'), ir, axis=0); ir /= np.sqrt((ir ** 2).sum(0))
+    wet = np.c_[[fftconvolve(b[:, c], ir[:, c])[:N2] for c in (0, 1)]].T; b = b / rms(b[n(1):n(15)]) * .9 + wet / rms(wet[n(1):n(15)]) * .25; far = lp(b, 700, 2) * .75; small = tiny(b) * 1.1; x = np.arange(N2) / SR + T['grid']; k = np.clip((x - T['bed']) / .4, 0, 1); full = np.clip((x - T['land'] + .12) / .14, 0, 1); b = db(-4.5) * (far * (1 - k)[:, None] + small * (k * (1 - full))[:, None]) + b * (1.35 * full)[:, None]; put(mu, fade(b[:n(STOP - T['grid'])] * db(-18.5), .01, .03), T['grid'])
 v *= db(-18.8) / rms(v[np.abs(v[:, 0]) > .02]); env = smooth(np.abs(v[:, 0]), 9600); talk = np.clip(env / .05, 0, 1); a = n(T['cut']); mu[:a] *= db(-7) * (1 - .42 * talk[:a])[:, None]; mu[a:] *= db(-5.5) * (1 - .62 * talk[a:])[:, None]
 for q in Q.values():                                                       # a chord may land on a word, but never on top of it
-    if q['at'] > T['cut']: i, j = n(q['at'] - .04), n(q['end'] + .02); r = rms(mu[i:j]) / rms(v[i:j]); lim = db(-5.5); r > lim and mu.__setitem__(slice(i - n(.10), j + n(.25)), mu[i - n(.10):j + n(.25)] * (1 + (lim / r - 1) * np.interp(np.arange(j - i + n(.10) + n(.25)), [0, n(.10), n(.10) + j - i, j - i + n(.10) + n(.25)], [0, 1, 1, 0]))[:, None])
+    if q['at'] > T['cut']: i, j = n(q['at'] - .04), n(q['end'] + .02); r = rms(mu[i:j]) / rms(v[i:j]); lim = db(-11 if T['grid'] < q['at'] < T['land'] - .3 else -5.5); r > lim and mu.__setitem__(slice(i - n(.10), j + n(.25)), mu[i - n(.10):j + n(.25)] * (1 + (lim / r - 1) * np.interp(np.arange(j - i + n(.10) + n(.25)), [0, n(.10), n(.10) + j - i, j - i + n(.10) + n(.25)], [0, 1, 1, 0]))[:, None])
 pre = float(os.environ.get('PRE', '1.72')); x = np.tanh((v + fx * .55 + mu) * pre); x *= .885 / np.abs(x).max(); sf.write(out, x, SR)
 for name, b in (('voice', v), ('music', mu), ('effects', fx * .55)): sf.write(out.replace('.wav', f'.{name}.wav'), b * .9, SR)
 print('seconds', round(N / SR, 2), ' music under the voice, dB:', {q['id']: round(20 * np.log10((rms(mu[n(q['at']):n(q['end'])]) + 1e-9) / rms(v[n(q['at']):n(q['end'])]))) for q in Q.values()})
