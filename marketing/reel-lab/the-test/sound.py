@@ -1,5 +1,6 @@
 """The finished sound. Recordings only, nothing synthesised. Every click is on the hand's own list in clock.js.
-   python -I sound.py <voice.wav> <cues.json> <sfx dir> <music dir> <out.wav>"""
+   python -I sound.py <voice.wav> <cues.json> <sfx dir> <music dir> <out.wav>
+   From "Last question" on there is no music: an office at night, working by itself. ENDING=brahms puts an orchestra there instead."""
 import sys, json, glob, os, subprocess, numpy as np, soundfile as sf
 from scipy.signal import butter, sosfilt, fftconvolve
 from scipy.ndimage import uniform_filter1d as smooth
@@ -42,14 +43,27 @@ S('paper-3', T['free'] + .02, -7); S('cash-register-closing', w('free', 1) - .02
 S('air-whoosh', T['took'] - .02, -17, .8, .9, .3)
 for j in range(4): click(T['auto'] + j * .012, 1, -1, (-1) ** j * .3)
 S('impactGlass_light_001', T['auto'] + .02, -16); S('deep-bass-thump', T['got'], -4); S('typewriter-ding', T['got'] + .01, -11)
-for i, k in enumerate(('j1', 'j2', 'j3')): S('Hardcover_Tap_1', T[k] + .10, -5, 1.0 - .08 * i); S('Thunk_1', T[k] + .10, -8 + i, 1.05 - .10 * i); S('Classic_Swish_1', T[k] - .04, -16, 1.2)
+for i in range(9): S('Hardcover_Tap_1', T['jobs'] + .03 + i * .012, -19, 1.2 + .03 * i, pan=(-.4, 0, .4)[i % 3])
+for i, (k, p) in enumerate((('j1', -.35), ('j2', 0), ('j3', -.35))): S('Classic_Swish_2', T[k] - .38, -17, 1.15, pan=p); click(T[k], 1, 4, p); S(f'Chair_Roll_{(1, 3, 1)[i]}', T[k] + .05, -9, (1.15, 1.0, .92)[i], .75, .3, p); S('camera-shutter-snap', T[k] + .15, -17, .9, pan=p)
 S('light-switch-click-off', T['cut'] - .01, -3, .75)                      # lights out. then nothing at all
 # the last question. eight desks typing to themselves
 for i, t in enumerate(K['L']): S('Hardcover_Tap_1', t, -14, .95 + .03 * i, pan=(-.4, 0, .4)[i % 3])
-t = T['grid'] + .5
-while t < T['bed']: S('Keyboard_-_Typing_2', t, -27 + 4 * rng.random(), float(rng.uniform(1.1, 1.5)), .09, .04, float(rng.uniform(-.7, .7))); t += float(rng.uniform(.05, .16))
+ORCH = os.environ.get('ENDING') == 'brahms'; soft = -5 if ORCH else 0; KEYB = ('fs-447909', 'fs-79388', 'Keyboard_-_Typing_2'); tiny = lambda y: sosfilt(butter(3, [520, 3400], 'band', fs=SR, output='sos'), y, axis=0)
+def bed(name, a, b, g, i=.4, o=.3, rate=1.0, pan=0, off=0, thin=0):              # a real recording, looped for as long as the scene lasts. g is its loudness, not its peak
+    if ('bed', name) not in bank: y = load(next(p for p in sorted(glob.glob(SFX + '/*')) if name in os.path.basename(p))); m = n(.06); y[:m] = y[:m] * np.linspace(0, 1, m)[:, None] + y[-m:] * np.linspace(1, 0, m)[:, None]; y = y[:-m]; bank['bed', name] = y / rms(y)
+    y = bank['bed', name]; q = (np.arange(n(b - a)) * rate + n(off)) % (len(y) - 1); y = np.c_[[np.interp(q, np.arange(len(y)), y[:, c]) for c in (0, 1)]].T; y = tiny(y) * 1.5 if thin else y
+    put(fx, fade(y * db(g), i, o) * np.array([1 - max(0, pan), 1 + min(0, pan)]), a)
+QUIET = w('are', 0) - .06                                                  # "Are you?" is asked in silence
+bed('Computer_Fan', T['grid'] - .05, T['bed'] + .2, -33 + soft, .9, .3); bed('Air_Vent', T['grid'] - .05, T['bed'] + .2, -34 + soft, .9, .3)
+for i, (a, g, p) in enumerate(((.45, -33, -.6), (.9, -35, .55), (1.6, -36, .05))): bed(KEYB[i], T['grid'] + a, T['bed'] + .1, g + soft, .15, .15, (1.0, 1.08, .94)[i], p, i * 1.1); bed(KEYB[i], T['bed'] + .1, T['land'] - .05, g - 5 + soft, .1, .1, (1.0, 1.08, .94)[i], .1, i * 1.7, 1)
+bed(KEYB[0], w('acc', 2) - .1, w('acc', 2) + .85, -27 + soft, .05, .2, 1.12, -.3, 2); [S('fs-571513', w('sales', 2) + d, g + soft, rt, pan=.05) for d, g, rt in ((.02, -17, 1.0), (.36, -20, 1.12))]; S('jinglescript-sfx__bell-ding', w('rec', 2) + .02, -13 + soft, 1.0, pan=-.3)
+bed('room-tone', T['bed'], T['dive'] + .5, -31, .3, .4, 1, 0, 2)
+keep, fx = fx, np.zeros((N, 2))                                           # hundreds of them, learning. They wait for the words, then swell
+for i in range(3): bed(KEYB[i], T['land'] - .04, QUIET, -29 + soft, .03, .012, (1.0, 1.08, .94)[i], (-.6, .6, 0)[i], i)
+for i in range(34): u = (i / 34) ** .6; bed(KEYB[i % 3], T['spread'] + .05 + 1.25 * u, QUIET, -29 + 1.5 * u + soft, .12, .012, float(rng.uniform(.82, 1.25)), float(rng.uniform(-.9, .9)), float(rng.uniform(0, 3)))
+e = smooth(np.abs(v[:, 0]), 7200); fx = keep + fx * (1.25 - .85 * np.clip(e / (.35 * np.percentile(e, 95)), 0, 1))[:, None]
+bed('room-tone', QUIET + .25, N / SR, -41, .8, 1.2, 1, 0, 5)
 for k, a in K['PICK']: S('Classic_Swish_2', w(k, 2) - .28, -17, 1.1); S('Thunk_1', w(k, 2) - .05, -14, 1.15); S('camera-shutter-snap', a, -9, .95)
-S('glass-ding', w('rec', 2) + .02, -17, 1.2)
 for i in range(5): S('camera-shutter-snap', T['tag'] + i * .06, -12, 1 + .05 * i, pan=(-1) ** i * .4)
 click(K['HERE'], 1, 5); S('impactSoft_heavy_001', K['HERE'], -10); S('air-whoosh', T['bed'] - .06, -14, .9, .8, .3)
 # in the room with you, then through the glass
@@ -63,11 +77,10 @@ click(K['LAST'], 1, 6)
 raw = load(f'{music}/cm.wav')[n(.385):]; m = raw; e = np.sqrt(smooth((m ** 2).mean(1), n(1.5))) + 1e-6; m = m * np.minimum(db(12), db(-20) / e)[:, None]
 def tune(a, b, g, i, o, f=None): y = m[n(a):n(b)]; y = lp(y, f, 4) if f else y; put(mu, fade(y * db(g), i, o), a)
 tune(0, T['test'] + .04, 0, .002, .05); tune(T['test'], T['books'] + .05, -1.5, .05, .06, 420); tune(T['books'], T['took'] + .05, 0, .05, .06); tune(T['took'], T['got'] + .03, -1.5, .05, .04, 520); tune(T['got'], T['still'], -1, .02, .05); tune(T['still'], T['cut'], -3, .02, .012)
-# The same recording again for the last question, slowed right down, in a big empty room. In the bedroom it is only a phone playing. Through the glass it is everywhere
-SLOW, N2 = .72, N - n(K['START']); q = np.arange(0, N2) * SLOW; b = np.c_[[np.interp(q, np.arange(len(raw)), raw[:, c]) for c in (0, 1)]].T; b[n(K['LAST'] - K['START'] + .04):] = 0
-e = np.sqrt(smooth((b ** 2).mean(1), n(.6))) + 1e-5; b = b * (np.clip(db(-24) / e, .25, 5) ** .5)[:, None]; ir = rng.normal(size=(n(2.4), 2)) * np.exp(-np.arange(n(2.4)) / n(.42))[:, None]; ir = sosfilt(butter(2, [180, 2600], 'band', fs=SR, output='sos'), ir, axis=0); ir /= np.sqrt((ir ** 2).sum(0))
-wet = np.c_[[fftconvolve(b[:, c], ir[:, c])[:N2] for c in (0, 1)]].T; b = b / rms(b[n(1):n(15)]) * .82 + wet / rms(wet[n(1):n(15)]) * .42; small = sosfilt(butter(3, [520, 3400], 'band', fs=SR, output='sos'), b, axis=0) * 1.25
-x = np.arange(N2) / SR + K['START']; k = np.clip((x - T['bed']) / .4, 0, 1) * (1 - np.clip((x - T['land'] + .12) / .14, 0, 1)); big = 1 + .25 * np.clip((x - T['land']) / .1, 0, 1); b = b * ((1 - k) * big)[:, None] + small * k[:, None]; put(mu, fade(b * db(-19.0), .01, .4), K['START'])
+# The other ending: Brahms, the first bars of his First Symphony. In the bedroom it is only a phone playing. Through the glass it is everywhere
+if ORCH:
+    N2 = N - n(T['grid']); b = load(f'{music}/brahms1.wav'); b = b[np.argmax(np.abs(b).max(1) > .02):][:N2]; b[n(K['LAST'] - T['grid'] + .04):] = 0; ir = rng.normal(size=(n(2.4), 2)) * np.exp(-np.arange(n(2.4)) / n(.42))[:, None]; ir = sosfilt(butter(2, [120, 2600], 'band', fs=SR, output='sos'), ir, axis=0); ir /= np.sqrt((ir ** 2).sum(0))
+    wet = np.c_[[fftconvolve(b[:, c], ir[:, c])[:N2] for c in (0, 1)]].T; b = b / rms(b[n(1):n(15)]) * .9 + wet / rms(wet[n(1):n(15)]) * .25; far = lp(b, 700, 2) * .75; small = tiny(b) * 1.1; x = np.arange(N2) / SR + T['grid']; k = np.clip((x - T['bed']) / .4, 0, 1); full = np.clip((x - T['land'] + .12) / .14, 0, 1); b = far * (1 - k)[:, None] + small * (k * (1 - full))[:, None] + b * (1.35 * full)[:, None]; put(mu, fade(b * db(-18.5), .01, .5), T['grid'])
 v *= db(-18.8) / rms(v[np.abs(v[:, 0]) > .02]); env = smooth(np.abs(v[:, 0]), 9600); talk = np.clip(env / .05, 0, 1); a = n(T['cut']); mu[:a] *= db(-7) * (1 - .42 * talk[:a])[:, None]; mu[a:] *= db(-5.5) * (1 - .62 * talk[a:])[:, None]
 for q in Q.values():                                                       # a chord may land on a word, but never on top of it
     if q['at'] > T['cut']: i, j = n(q['at'] - .04), n(q['end'] + .02); r = rms(mu[i:j]) / rms(v[i:j]); lim = db(-5.5); r > lim and mu.__setitem__(slice(i - n(.10), j + n(.25)), mu[i - n(.10):j + n(.25)] * (1 + (lim / r - 1) * np.interp(np.arange(j - i + n(.10) + n(.25)), [0, n(.10), n(.10) + j - i, j - i + n(.10) + n(.25)], [0, 1, 1, 0]))[:, None])

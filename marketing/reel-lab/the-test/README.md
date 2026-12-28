@@ -1,6 +1,6 @@
 # The test
 
-Reel 3. 69 seconds. Second cut, 28 December 2026. No creature and no cartoon: the whole film is one of those "click all the
+Reel 3. 69 seconds. Third cut, 28 December 2026. No creature and no cartoon: the whole film is one of those "click all the
 traffic lights" tests, made of real photos. The header of the test is the caption, so it works with the sound off.
 
 You were never just being tested, you were teaching it, and the student was AI. Then it takes the test, gets 100%, and gets a job: accountant,
@@ -13,7 +13,13 @@ you, in bed, on your phone, watching this film. We go into the phone, and back i
 - "Click the human" did not lead to "adapt". Now the jobs come first, the squares are those jobs, and "It's still learning. Are you?" joins the two.
 - Roles a small business has, not driver, cleaner and striker. Only one human in the grid.
 - A person in bed on their phone, going into the phone and back into the film.
-- Music in the last part changed slightly: it is now the tune from the start, slowed right down.
+
+## What Alex asked for on the second cut
+
+- "So it got a job" was three staff passes, which is only text, and it gave the ending away too early. Now it stays inside the test: nine real people at
+  work, it ticks one, the person fades out, and the desk carries on without them. The later desks are the same desks.
+- The slowed-down piano at the end is gone. There are two endings to choose from: no music at all (an office at night, working by itself), or the
+  opening of Brahms's First Symphony. `ENDING=brahms` makes the second.
 
 | File | What it is |
 |---|---|
@@ -22,6 +28,7 @@ you, in bed, on your phone, watching this film. We go into the phone, and back i
 | `clock.js` | When every shot, click and key happens. The picture and the sound both read it |
 | `film.js`, `index.html` | The film |
 | `desks.js` | The eight working desks: what is on their screens, laid on in true perspective |
+| `prep_people.py` | The nine real people at work, from Coverr clips. Colour and brightness only |
 | `prep_stills.py`, `prep_desks.py`, `track.py` | Cut the photos, take the desks down to night, turn the bed clip upright, and follow the phone's screen |
 | `sound.py` | The mix |
 
@@ -52,10 +59,11 @@ node ../the-blob/render.mjs --film the-test --foot $FOOT --out frames        # -
 |---|---|---|
 | Street photos | UK-Road-DashCam, Hugging Face | MIT. Number plates and shop names are blurred where they can be read |
 | Bikes, London bus, crossing | Coverr | Free for business use |
+| Nine people at work | Coverr. The clip names are in `prep_people.py` | Free for business use. Never edit the people |
 | The person in bed | Coverr, *Girl waking up and using phone* | Free for business use. Only the phone's screen was replaced. Never edit the person |
 | The eight desks | StockSnap: BK73EFUAWY, 7YVISD8ADQ, 0061559E5D, 298J6VAE28, DGPONB4TR9, APBHDAWG0F, W35FN4QNGR, 0NV2FAVPAX | CC0. Darkened, product logos painted out, our own screens |
 | Page 100 of *On the Origin of Species* | archive.org | Public domain. The two wobbly words really are on that page: "those which do survive, the best adapted" |
-| Piano | Bach, prelude in C minor, Kimiko Ishizaka. For the ending the same recording is played at 0.72 speed in a big room, *Open Well-Tempered Clavier* | Public domain |
+| Piano | Bach, prelude in C minor, Kimiko Ishizaka. It stops for good when the lights go out. The orchestra ending is Brahms, Symphony no. 1, Czech National Symphony Orchestra, Musopen on archive.org, public domain, *Open Well-Tempered Clavier* | Public domain |
 | Effects | Day 1's CC0 set | CC0 |
 
 The door numbers are ours, set on real brickwork. The card is our own design: never copy a real test's logo, colours or layout.
@@ -65,5 +73,5 @@ Turn on the AI label, because the narrator is a generated voice.
 
 ## Checks on this cut
 
-Every word heard back correctly. -14.9 LUFS, peak -1.0 dB. Flashing: 3 a second at worst, during the wall of photos, which is the limit. Don't speed that shot up or
-brighten it. A cold viewing by a video model understood the link by itself: AI working, a person scrolling, so adapt. It scored the ending's music 3 out of 10 for upbeat.
+Every word heard back correctly. -16.3 LUFS without music and -15.2 with the orchestra, peaks under -1 dB. Flashing: 3 a second at worst, during the wall of photos, which is the limit. Don't speed that shot up or
+brighten it. A cold viewing by a video model understood the link by itself: AI working, a person scrolling, so adapt. It scored the ending 2 (no music) and 3 (orchestra) out of 10 for upbeat. It first suspected an advert between 0:16 and 0:37.

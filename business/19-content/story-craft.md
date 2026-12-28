@@ -110,13 +110,48 @@ For 4:5, look at every shot. The first crop of Day 1 cut the robot's head off.
 |---|---|---|
 | **1. Day 1** | Approved, exported | Everything above |
 | **2. The doorbell** | **Parked** 28 December: too similar to Day 1 to post next. Come back to it later. `marketing/reel-lab/the-doorbell/` | A rough with cards is enough to approve a story. Two reels in one style is the limit. One piece of music can carry a story if it is stopped, muffled and let back in, but the turn needs its own, heavier piece |
-| **3. The test** | Second finished cut with Alex. `marketing/reel-lab/the-test/` | A new reel needs a new look, a new shape and a new main character, not a new story in the same one. Here the main character is the viewer. Something everyone has done, turned round, beats something they have never seen. A format people already know how to read (a test with squares) carries the captions, the jokes and the ending. **Every line has to cause the next one.** The first cut went from "click the human" to "adapt" with nothing between them, and it didn't make sense. Use jobs our customers have: accountant, sales advisor, receptionist |
+| **3. The test** | Third finished cut with Alex. `marketing/reel-lab/the-test/` | A new reel needs a new look, a new shape and a new main character, not a new story in the same one. Here the main character is the viewer. Something everyone has done, turned round, beats something they have never seen. A format people already know how to read (a test with squares) carries the captions, the jokes and the ending. **Every line has to cause the next one.** The first cut went from "click the human" to "adapt" with nothing between them, and it didn't make sense. Use jobs our customers have: accountant, sales advisor, receptionist. **Show it, never print it**, and stay inside the hook's own world until the turn: staff passes with job titles gave the ending away |
 
 **The doorbell** in one line: in 2022 a small green thing rings your doorbell and offers to help. You keep saying "maybe tomorrow". It keeps
 coming back, better and bigger. One day it doesn't ring, because it is next door.
 
 **The test** in one line: the "click all the traffic lights" test was a lesson, you were the teacher, and now there is one more question: click
 the human. Eight desks work with nobody at them. The ninth square is you, in bed, on your phone, watching this. It's still learning. Are you?
+
+## 9. The next reel: a hook you would repeat to a friend
+
+Alex sent two reels from another agency on 28 December 2026 and said "this is the sort of hook style I am on about". The next reel should also say more about
+what n.abl can do, and play on words with a real statistic. Learn the shape. Don't copy their jokes, scripts or look.
+
+| | The absurd fact | The breaking story |
+|---|---|---|
+| First line | A rude pun on a planet's name, asked as a serious science question | A famous boss is out, told like gossip |
+| Next | "Three, two, one, fire." It makes you take part | It corrects itself with a joke, then puts a number on the damage |
+| Middle | Real physics that keeps getting stranger, one simple picture a line | What happened, a fact every three or four seconds |
+| The turn | About 60% in: "still faster than most businesses reply to a new lead" | About 60% in: "Here's the lesson", then "Be honest" |
+| The offer | About 75% in. One service, one sentence | About 80% in. One service, one sentence |
+| The end | One word to send them | One word to comment |
+
+What to take from both:
+
+- **The first line is worth repeating by itself.** It is funny, rude or shocking, and has nothing to do with business.
+- **It plays it straight.** The voice is serious and the facts are true. That is the joke.
+- **The turn is a comparison with a number.** The silly thing beats a normal business at something.
+- **Then one service, and one thing to do.** Our first three reels end on the logo and never ask for anything.
+
+Our limits: only true facts, with the date on old ones. No allegations about anyone's private life, even if other people are posting them. No
+invented results.
+
+**Three ideas with checked numbers.** None is approved yet.
+
+- **The snail.** The fastest snail on record is Archie: 13 inches in 2 minutes, Norfolk, 1995. At that speed he runs the 400 metres in 40 hours. The average
+  company took 42 hours to answer a website lead (Harvard Business Review, 2011, American companies, so say so). A snail wins. Service: chat and messaging.
+- **To the Moon and back.** Apollo 11 took 195 hours, there and back. UK small business owners spend 11 hours a week on admin (American Express and
+  Small Business Saturday, 1,000 owners, July 2026). That is 572 hours a year: nearly three trips to the Moon and back, in paperwork. Service: back-office agent.
+- **Engaged.** 70% of small business owners have taken a business call on the toilet (Penelope, 2013: old, and they sell call answering). "The last
+  business you rang might have been on the toilet." Service: voice receptionist.
+
+## 10. Older stories in reserve
 
 **Three more in reserve.** Only the stories: each needs a look of its own, and none has the green creature in it.
 
