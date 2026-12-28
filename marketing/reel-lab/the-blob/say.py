@@ -1,6 +1,6 @@
 """The narrator. python -I say.py <out folder> <voice>@<model> ...   Listen for stage directions read aloud: timing.py cuts "long pause".
 The approved takes are in locked/. This only makes a new one, and no two takes come out alike.
-One film, one style. The second cut gave the ending its own calmer style, and Alex heard "the voice changed"."""
+One film, one style, told where it turns. The second cut gave the ending its own calmer style, and Alex heard "the voice changed"."""
 import json,os,urllib.request,base64,sys,wave,concurrent.futures as cf
 K=os.environ['GEMINI_API_KEY']; O=sys.argv.pop(1).rstrip('/')+'/'
 P=[("In twenty twenty-two, something started growing in a lab. <short pause> It was small. It was green. And honestly, it was quite cute. <long pause> "
@@ -14,8 +14,8 @@ P=[("In twenty twenty-two, something started growing in a lab. <short pause> It 
  ("And then it looked out of the window. <short pause> At everything else. <long pause> Sounds familiar? <long pause> "
  "It grew. <short pause> It walked. <short pause> It learned. <short pause> It worked. <short pause> And it followed the money. <long pause> "
  "Twenty twenty-seven, is the new twenty fifty. <long pause> Adapt. <short pause> Or get left behind. <long pause> "
- "A.I. keeps changing. <short pause> So can you.", None)]
-STYLE=P[0][1]
+ "A.I. keeps changing. <pause> So can YOU. <long pause> A.I. keeps changing. <pause> Can YOU?", None)]
+STYLE=P[0][1].rstrip('. ')+". In the last lines, from 'Adapt', the same voice stops smiling: blunt, matter-of-fact, full volume, looking the listener in the eye. The very last words are a dare, hit hard on 'you', short and clipped, with no warmth and no reassurance."
 def go(a):
   v,m=a.split('@')
   b={"contents":[{"parts":[{"text":t,"speechMetadata":{"speaker":"Narrator","style":STYLE}} for t,_ in P]}],"generationConfig":{"responseModalities":["AUDIO"],"speechConfig":{"voiceConfig":{"voice":v}}}}

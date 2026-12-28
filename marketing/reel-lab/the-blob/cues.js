@@ -1,5 +1,6 @@
 /* made by timing.py from the voice take: when each line and each word lands, in film seconds */
-export const LENGTH = 60.46
+export const LENGTH = 61.60
+export const HITS = {"grew": 43.27, "walked": 44.24, "followed": 47.21, "money": 48.16, "swell": 49.15, "year": 51.09, "eyes": 52.02, "adapt": 52.97, "hush": 54.02, "chord": 55.77}
 export const CUES = [{"id": "y", "at": 0.22, "end": 1.47, "segs": [[0, 1.25]], "say": "in 2022", "w": [0.22, 0.32]},
   {"id": "lab", "at": 1.57, "end": 3.55, "segs": [[1.33, 3.31]], "say": "something started growing in a lab", "w": [1.57, 1.86, 2.08, 2.56, 3.0, 3.1]},
   {"id": "small", "at": 3.77, "end": 4.48, "segs": [[3.76, 4.47]], "say": "it was small", "w": [3.77, 3.83, 3.93]},
@@ -27,15 +28,15 @@ export const CUES = [{"id": "y", "at": 0.22, "end": 1.47, "segs": [[0, 1.25]], "
   {"id": "bank", "at": 33.7, "end": 36.31, "segs": [[37.11, 37.466], [37.566, 39.82]], "say": "then it was running the bank that lent the business the money", "w": [33.7, 33.87, 34.15, 34.27, 34.47, 34.63, 34.87, 35.13, 35.33, 35.53, 35.75, 35.97]},
   {"id": "window", "at": 37.06, "end": 38.69, "segs": [[40.95, 41.536], [42.266, 43.31]], "say": "and then it looked out of the window", "w": [37.06, 37.19, 37.41, 37.72, 37.88, 38.08, 38.22, 38.3]},
   {"id": "else", "at": 39.04, "end": 40.06, "segs": [[44.11, 44.276], [44.336, 45.19]], "say": "at everything else", "w": [39.04, 39.13, 39.49]},
-  {"id": "fam", "take": 2, "at": 41.81, "end": 42.48, "segs": [[16.37, 17.04]], "say": "sounds familiar", "w": [41.81, 41.92]},
-  {"id": "r1", "take": 2, "at": 43.33, "end": 43.88, "segs": [[17.52, 18.07]], "say": "it grew", "w": [43.33, 43.41]},
-  {"id": "r2", "take": 2, "at": 44.22, "end": 44.87, "segs": [[18.22, 18.87]], "say": "it walked", "w": [44.22, 44.32]},
-  {"id": "r3", "take": 2, "at": 45.21, "end": 45.84, "segs": [[19.13, 19.76]], "say": "it learned", "w": [45.21, 45.24]},
-  {"id": "r4", "take": 2, "at": 46.18, "end": 46.86, "segs": [[19.97, 20.65]], "say": "it worked", "w": [46.18, 46.25]},
-  {"id": "r5", "take": 2, "at": 47.2, "end": 48.53, "segs": [[20.84, 21.326], [21.466, 22.31]], "say": "and it followed the money", "w": [47.2, 47.38, 47.62, 47.86, 48.14]},
-  {"id": "now", "take": 2, "at": 49.04, "end": 49.88, "segs": [[22.92, 23.76]], "say": "2027", "w": [49.04]},
-  {"id": "new", "take": 2, "at": 49.98, "end": 51.35, "segs": [[23.83, 25.2]], "say": "is the new 2050", "w": [49.98, 50.07, 50.17, 50.33]},
-  {"id": "adapt", "take": 2, "at": 52.6, "end": 53.03, "segs": [[25.41, 25.84]], "say": "adapt", "w": [52.65]},
-  {"id": "left", "take": 2, "at": 53.58, "end": 54.49, "segs": [[26.25, 27.16]], "say": "or get left behind", "w": [53.58, 53.65, 53.79, 53.97]},
-  {"id": "ai", "take": 2, "at": 56.54, "end": 57.64, "segs": [[27.72, 28.82]], "say": "ai keeps changing", "w": [56.64, 56.68, 57.06]},
-  {"id": "you", "take": 2, "at": 58.06, "end": 58.56, "segs": [[29.33, 29.83]], "say": "so can you", "w": [58.11, 58.13, 58.29]}]
+  {"id": "fam", "take": 2, "at": 41.81, "end": 42.55, "segs": [[31.29, 32.03]], "say": "sounds familiar", "w": [41.81, 42.0]},
+  {"id": "r1", "take": 2, "at": 43.4, "end": 43.94, "segs": [[32.86, 33.4]], "say": "it grew", "w": [43.42, 43.48]},
+  {"id": "r2", "take": 2, "at": 44.37, "end": 44.97, "segs": [[33.85, 34.45]], "say": "it walked", "w": [44.38, 44.44]},
+  {"id": "r3", "take": 2, "at": 45.37, "end": 45.98, "segs": [[34.85, 35.46]], "say": "it learned", "w": [45.38, 45.46]},
+  {"id": "r4", "take": 2, "at": 46.35, "end": 47.08, "segs": [[35.91, 36.64]], "say": "it worked", "w": [46.4, 46.46]},
+  {"id": "r5", "take": 2, "at": 47.34, "end": 48.62, "segs": [[37.04, 37.366], [37.456, 37.906], [37.966, 38.47]], "say": "and it followed the money", "w": [47.38, 47.42, 47.56, 47.83, 48.19]},
+  {"id": "now", "take": 2, "at": 49.86, "end": 50.71, "segs": [[39.61, 40.46]], "say": "2027", "w": [49.86]},
+  {"id": "new", "take": 2, "at": 50.73, "end": 52.09, "segs": [[40.46, 41.82]], "say": "is the new 2050", "w": [50.73, 50.81, 50.95, 51.19]},
+  {"id": "adapt", "take": 2, "at": 53.1, "end": 53.58, "segs": [[42.51, 42.99]], "say": "adapt", "w": [53.11]},
+  {"id": "left", "take": 2, "at": 54.15, "end": 55.45, "segs": [[43.48, 44.78]], "say": "or get left behind", "w": [54.21, 54.31, 54.63, 54.85]},
+  {"id": "ai", "take": 2, "at": 57.47, "end": 58.62, "segs": [[45.63, 46.086], [46.156, 46.85]], "say": "ai keeps changing", "w": [57.47, 57.6, 57.97]},
+  {"id": "you", "take": 2, "at": 59.02, "end": 59.8, "segs": [[47.17, 47.95]], "say": "so can you", "w": [59.02, 59.13, 59.33]}]

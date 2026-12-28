@@ -13,8 +13,13 @@ L = [('y', 'in 2022', .10), ('lab', 'something started growing in a lab', .22), 
      ('biz', 'before long it was running the business', .42), ('bank', 'then it was running the bank that lent the business the money', .75),
      ('window', 'and then it looked out of the window', .35), ('else', 'at everything else', 1.75), ('fam', 'sounds familiar', .85),
      ('r1', 'it grew', .34), ('r2', 'it walked', .34), ('r3', 'it learned', .34), ('r4', 'it worked', .34), ('r5', 'and it followed the money', .51),
-     ('now', '2027', .10), ('new', 'is the new 2050', 1.25),
-     ('adapt', 'adapt', .55), ('left', 'or get left behind', 2.05), ('ai', 'ai keeps changing', .42), ('you', 'so can you', 1.9)]
+     ('now', '2027', .02), ('new', 'is the new 2050', 1.25),
+     ('adapt', 'adapt', .55), ('left', 'or get left behind', 2.05), ('ai', 'ai keeps changing', .40), ('you', 'so can you', 1.8)]
+# The ending is laid on the orchestra, not the other way round. Where its last hits fall in the recording, and so in the film.
+# One bar is lifted out of the run after the last hit, under the noise of the train.
+REC, SPLICE, T0 = dict(grew=135.14, walked=136.11, followed=139.08, money=140.03, swell=141.02, year=142.96, eyes=143.89, adapt=144.84, hush=146.90, chord=148.65), (145.36, 146.37), 43.27
+HITS = {k: round(T0 + v - REC['grew'] - (SPLICE[1] - SPLICE[0] if v > SPLICE[0] else 0), 3) for k, v in REC.items()}
+LEAD = .13                                                              # the hit and the picture first, then the word
 LOCK = []
 if FROM:
     LOCK = json.load(open(out.replace('.js', '.json'))); g0 = next(g for (i, _, g), (j, _, _) in zip(L, L[1:]) if j == FROM); L = L[[l[0] for l in L].index(FROM):]; LOCK = LOCK[:[c['id'] for c in LOCK].index(FROM)]
@@ -60,7 +65,12 @@ for (i, t, g), b, e, sp in zip(L, B, E, spans):
             o += v - u
         return round(o, 2)
     C.append(dict(id=i, take=2 if FROM else 1, at=round(at, 3), end=0, segs=[[round(u, 3), round(v, 3)] for u, v in segs], say=t, w=[film(x) for x in sp[2]])); at += sum(v - u for u, v in segs); C[-1]['end'] = round(at, 3); at += g
+def move(c, to): d = to - c['at']; c['at'], c['end'], c['w'] = round(c['at'] + d, 3), round(c['end'] + d, 3), [round(x + d, 2) for x in c['w']]
+if FROM:
+    c = {x['id']: x for x in C}
+    for i, to in dict(r1=HITS['grew'] + LEAD, r2=HITS['walked'] + LEAD, r3=HITS['walked'] + 1.0 + LEAD, r4=HITS['walked'] + 1.98 + LEAD, r5=HITS['followed'] + LEAD, adapt=HITS['adapt'] + LEAD, left=HITS['hush'] + LEAD, ai=HITS['chord'] + 1.70).items(): move(c[i], to)
+    move(c['new'], HITS['year'] + .10 - (c['new']['w'][3] - c['new']['at'])); move(c['now'], c['new']['at'] - .02 - (c['now']['end'] - c['now']['at'])); move(c['you'], c['ai']['end'] + .40); at = c['you']['end'] + 1.8
 C = LOCK + C
 json.dump(C, open(out.replace('.js', '.json'), 'w'), indent=0)
-open(out, 'w').write('/* made by timing.py from the voice take: when each line and each word lands, in film seconds */\nexport const LENGTH = %.2f\nexport const CUES = %s\n' % (at, json.dumps(C).replace('}, {', '},\n  {')))
+open(out, 'w').write('/* made by timing.py from the voice take: when each line and each word lands, in film seconds */\nexport const LENGTH = %.2f\nexport const HITS = %s\nexport const CUES = %s\n' % (at, json.dumps(HITS), json.dumps(C).replace('}, {', '},\n  {')))
 print('length', round(at, 2)); print(' '.join(f"{c['id']}@{c['at']:.2f}-{c['end']:.2f}" for c in C))

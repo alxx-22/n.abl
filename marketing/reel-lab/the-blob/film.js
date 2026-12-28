@@ -1,10 +1,10 @@
 import { W, H, use, ctx, K, A, txt, map, lerp } from './kit.js'
-import { LENGTH, FPS, Q } from './clock.js'
+import { LENGTH, FPS, Q, HITS } from './clock.js'
 import { lab } from './lab.js'
 import { street } from './street.js'
 import { exam, medal, job, office, iris, CUT } from './work.js'
 import { empire, night, NT } from './power.js'
-import { recap, patch, bloom, REAL, BL } from './real.js'
+import { recap, station, bloom, REAL, BL } from './real.js'
 import { words } from './words.js'
 const cv = document.getElementById('film'), c = cv.getContext('2d', { alpha: false })
 use(c)
@@ -21,13 +21,13 @@ window.seek = async t => {
   else if (t < NT.BLACK) night(t)
   else if (t < REAL[0]) { c.fillStyle = '#020A0E'; c.fillRect(0, 0, W, H) }
   else if (t < REAL[1]) await recap(t)
-  else if (t < BL.L0 - .1) await patch(t)
+  else if (t < BL.L0 - .1) await station(t)
   else await bloom(t)
   words(t); mark(t)
 }
 /* the name, small and faint, in the corner that no app covers. it steps back on black, and goes when the logo comes */
 function mark(t) {
-  const dim = Math.max(map(t, NT.OFF, NT.BLACK) * (1 - map(t, REAL[0] - .1, REAL[0])), 0), a = lerp(.30, .13, dim) * (1 - map(t, BL.B0, BL.B0 + .4)); if (a <= .005) return
+  const dim = Math.max(map(t, NT.OFF, NT.BLACK) * (1 - map(t, REAL[0] - .1, REAL[0])), 0), a = lerp(.30, .13, dim) * (1 - map(t, HITS.chord, HITS.chord + .4)); if (a <= .005) return
   A(a, () => { c.shadowColor = 'rgba(3,22,30,.9)'; c.shadowBlur = 5; txt('n.abl', 1016, 292, 27, '#FBF6EC', { w: 400, al: 'right' }) })
 }
 window.grab = q => cv.toDataURL('image/jpeg', q)

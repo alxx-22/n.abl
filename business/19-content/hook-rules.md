@@ -2,7 +2,7 @@
 
 ```
 Status:   27 December 2026. Rules from research and Alex's notes. Section 5 has ten hooks:
-          the first, Day 1, is on its third cut; the rest are scripts. None has been posted,
+          the first, Day 1, is on its fourth cut; the rest are scripts. None has been posted,
           so nothing here is proven for n.abl yet
 Owner:    Alex
 Use with: reel-toolkit.md (the tools), brand-memory.json (what may be claimed),
@@ -89,8 +89,8 @@ after about twenty posts.
     The brand arrives with the turn, and from there everything follows the guidelines.
 
 15. **Big hook, big turn.** Three movements: a small, odd world; the moment it turns out to be real; then
-    one picture that carries the last line. In *Day 1* that is the dish, the robots, and the flowers that
-    turned to the light. If the turn does not change what the first frame meant, it is not big enough.
+    one picture that carries the last line. In *Day 1* that is the dish, the robots, and the train that
+    leaves without you. If the turn does not change what the first frame meant, it is not big enough.
 16. **Fear, with a way out.** Fear of the pace, of being the last to notice, of the thing that stops
     asking. Never fear aimed at a person, and never a threat we cannot stand behind. The last line always
     hands them something they can do.
@@ -106,13 +106,18 @@ after about twenty posts.
 21. **Nothing cropped without a reason.** If a flower, a face or a robot is the point, all of it is in shot.
 22. **Read the licence on the clip's own page.** "Free stock" often means personal use only. It has to allow a
     company's social posts.
-23. **One narrator, one manner, one take.** Give the voice a single direction for the whole film. A calmer one for
-    the ending sounded like a different person.
+23. **One narrator, one manner, straight from the take.** Never speed a voice up, never shift its pitch, never patch one
+    line with a calmer reading. People hear it at once. If it doesn't match, record it again.
 24. **No subject twice.** Each real clip shows something new. One robot in four shots reads as having one clip.
 25. **Real footage has to look expensive.** 1080p or better. If a softer clip is the only one, rebuild it with
     `sharpen.py`. Then give every clip the same colour and the same grain.
 26. **The moral is one breath.** About three seconds: *Adapt. Or get left behind.* If the picture says it, cut the line.
-27. **The music agrees with the picture.** A wilting flower gets a minor key, never a sunrise.
+27. **One world, one piece of music.** Once the film has turned real, it stays real, at the same pace, until the logo. A garden
+    after robots and cities felt like a different film, whatever was playing under it. Cut the picture to the hits in the
+    recording, and let the piece end on its own last chord.
+28. **Show the message literally.** *Left behind* is a person on an empty platform. If the picture needs working out, it is
+    the wrong picture.
+29. **The last line is a dare, not a hug.** *So can you* is said straight, with the weight on *you*. No soft music under it.
 
 **The three parts do different jobs.** If the voice says what the text already says, one of
 them is wasted.
@@ -147,7 +152,7 @@ worst three, not first with second. Run every cut through `watch.py` before post
 
 ## 5. The ten
 
-Third round, 27 December 2026. *Day 1* is on its third cut; the rest are scripts. None is posted.
+Third round, 27 December 2026. *Day 1* is on its fourth cut; the rest are scripts. None is posted.
 Every one ends on *AI keeps changing. So can you.*
 
 | # | Name | Feeling | Seen and heard first | The turn |
@@ -165,7 +170,7 @@ Every one ends on *AI keeps changing. So can you.*
 
 ### The scripts
 
-**1. Day 1** (60 seconds, third cut in `marketing/reel-lab/the-blob/`). Everything before "Sounds familiar?" is approved and locked.
+**1. Day 1** (62 seconds, fourth cut in `marketing/reel-lab/the-blob/`). Everything before "Sounds familiar?" is approved and locked.
 
 | Picture | Voice |
 |---|---|
@@ -180,8 +185,8 @@ Every one ends on *AI keeps changing. So can you.*
 | Black | Sounds familiar? |
 | Real footage, a word at a time, never the same thing twice: a robot snake rising, a humanoid, server racks, a robot hand making a drink, money | It grew. It walked. It learned. It worked. And it followed the money. |
 | A real city at dusk. Its windows turn green, and it opens its eyes | 2027 is the new 2050. |
-| Two buds in the same soil. One opens, one wilts. Three seconds, and the music is a lament | Adapt. Or get left behind. |
-| The open flower's petals become the bloom, and fold into the leaf | AI keeps changing. So can you. |
+| A real train tears in on the word. It leaves, and one person is still on the platform. The lights go off. Then the next train's headlight becomes the logo | Adapt. Or get left behind. |
+| The leaves open out of the headlight with the train still running in them, and fold into the logo | AI keeps changing. So can you. |
 
 **4. Don't be the horse**
 

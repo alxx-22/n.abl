@@ -1,12 +1,12 @@
 """The sound of the film. Everything here was recorded: a voice take, an orchestra playing Grieg (Musopen, public domain), and foley.
 The narrator is a generated voice. Nothing else is.
-python -I sound.py <story voice.wav> <ending voice.wav> <cues.json> <sfx dir> <mountain king.wav> <aase's death.wav> <out.wav> [locked mix.wav]
+python -I sound.py <story voice.wav> <ending voice.wav> <cues.json> <sfx dir> <mountain king.wav> <out.wav> [locked mix.wav]
 The story's sound is finished and approved. Give its mix as the last argument and everything up to "Sounds familiar?" is copied from it, sample for sample."""
 import sys, os, glob, json, numpy as np, soundfile as sf
 from scipy.signal import butter, sosfilt, resample_poly
 from scipy.ndimage import minimum_filter1d, uniform_filter1d
-voice, voice2, cues, SFX, HALL, ENDM, out = sys.argv[1:8]; LOCKED = sys.argv[8] if len(sys.argv) > 8 else None; SR = 48000
-Q = {c['id']: c for c in json.load(open(cues))}; LEN = Q['you']['end'] + 1.8 + .0; LEN = float(open(cues.replace('.json', '.js')).read().split('LENGTH = ')[1].split()[0]); N = int(LEN * SR); T = np.arange(N) / SR
+voice, voice2, cues, SFX, HALL, out = sys.argv[1:7]; LOCKED = sys.argv[7] if len(sys.argv) > 7 else None; SR = 48000
+Q = {c['id']: c for c in json.load(open(cues))}; JS = open(cues.replace('.json', '.js')).read(); LEN = float(JS.split('LENGTH = ')[1].split()[0]); HT = json.loads(JS.split('HITS = ')[1].split('\n')[0]); N = int(LEN * SR); T = np.arange(N) / SR
 rng = np.random.default_rng(7); vo, mus, fx = (np.zeros((N, 2)) for _ in range(3)); db = lambda x: 10 ** (x / 20)
 def load(p):
     y, sr = sf.read(p, always_2d=True); y = y if sr == SR else resample_poly(y, SR // np.gcd(SR, sr), sr // np.gcd(SR, sr), axis=0); return (y if y.shape[1] == 2 else np.repeat(y[:, :1], 2, 1))[:, :2]
@@ -36,24 +36,27 @@ for c in Q.values():
     for a, b in c['segs']: put(vo, t, fade(V[int(a * SR):int(b * SR)], .006, .012)); t += b - a
 rms = lambda x: np.sqrt((x ** 2).mean()); FAM = int((at('fam') - .2) * SR)
 for i, j in ((0, FAM), (FAM, N)): v = vo[i:j]; vo[i:j] = v * .115 / rms(v[np.abs(v[:, 0]) > .02])       # both takes sit at the same level
+e = np.sqrt(uniform_filter1d((vo[FAM:] ** 2).mean(1), int(.22 * SR)) + 1e-9); e = uniform_filter1d(np.clip(-19.5 - 20 * np.log10(e), -5, 9) * (e > .012) * .45, int(.12 * SR)); vo[FAM:] *= db(e)[:, None]      # a hand on the fader: the ends of his lines come up a little
 vo = np.tanh(vo * 1.25) / 1.25
 
 # ---- the music: a tiptoe, a chase, a dead stop
 def level(M, to, k=.72):                                                # an orchestra whispers 25 dB under its loudest: bring the whispers up to where a phone can play them
     e = np.sqrt(uniform_filter1d((M ** 2).mean(1), int(1.6 * SR)) + 1e-10); return M * db(np.clip((to - 20 * np.log10(e)) * k, -8, 20))[:, None]
-K0, M0 = load(HALL), load(ENDM); H, MO = level(K0, -16), level(M0, -15, .55)
+K0 = load(HALL); H, HE = level(K0, -16), level(K0, -14, .45)
 T_BANK, T_LEGS, T_IN = w('bank', 5) - .04, w('bank', 10) - .04, at('window') - .04
 def cutm(M, a, b, t, g, fi=.02, fo=.03): put(mus, t, fade(M[int(a * SR):int(b * SR)], fi, fo), db(g))
 t_law = at('law') - .02; cutm(H, 5.50, 5.50 + t_law + .05, 0, -1, .02, .05)                                        # sneaking about: one take, dish to comment section
 a0 = 101.24 - (at('biz') - t_law); cutm(H, a0, a0 + T_BANK - t_law, t_law, 0, .03, .02)                            # one take again, exam to bank, so the whole orchestra comes in on "running the business"
 cutm(H, 135.12, 136.08, T_BANK - .03, 1.5, .004, .05); cutm(H, 136.10, 136.10 + T_IN - T_LEGS + .03, T_LEGS - .03, 1.5, .004, .25)   # its two great hits: the bank wakes, the bank stands up
 cutm(H, 7.28, 7.28 + (at('else') + 1.0 - T_IN), T_IN + .35, -4, .5, .9)                                            # at the window: back to tiptoe
-o = 143.92 - at('r1'); t0 = at('r1') - .06; cutm(H, t0 + o, 151.3, t0, 1.0, .006, .8)                               # the orchestra's own ending, uncut: hits, a hush, the roll, and the last chord on 2027
-P0 = end('new') + .30; B0 = end('left') + .02; P1 = B0 + .52; LAND = P1 + 1.06                                      # the flowers, the push in, the bloom, the leaf
-a0 = 249.0 - (LAND - P0) - .15; y = MO[int(a0 * SR):int((a0 + LEN - P0 + .15) * SR)]; put(mus, P0 - .15, fade(y, .45, 1.6), db(7))   # Åse's Death, from the same suite: strings only, B minor. its last close, coming to rest as the leaf lands
+# the recap, the train and the logo are one piece: the last sixteen seconds of the recording, to its own final chord. timing.py laid the lines on its hits
+A0, B0 = 145.36, 146.37; o = 135.14 - HT['grew']; X = A0 - o; STOP = end('you') + .06
+cutm(HE, 134.98, A0 + .02, 134.98 - o, 2, .02, .03); cutm(HE, B0 - .01, 147.02, X - .01, 2, .02, .12)                # a bar comes out under the train
+cutm(K0, 147.72, 151.4, HT['chord'] - (148.65 - 147.72), 1, .30, .9)                                               # a hush, then the roll, then the chord
+cutm(HE, 140.02, 141.0, STOP - .02, 1, .003, .45)                                                                  # and one hit, for a full stop
 env = np.convolve(np.abs(vo[:, 0]), np.ones(int(.12 * SR)) / int(.12 * SR), 'same')[::480]; env = np.clip(env / .05, 0, 1); k = np.exp(-1 / 28); d = np.zeros(len(env)); s = 0
 for i, x in enumerate(env): s = max(x, s * k); d[i] = s
-duck = np.interp(np.arange(N), np.arange(len(d)) * 480, d); story = (T < T_IN); mus *= (1 - (.52 * story + .42 * (T > P0)) * duck)[:, None]
+duck = np.interp(np.arange(N), np.arange(len(d)) * 480, d); story = (T < T_IN); mus *= (1 - .52 * story * duck)[:, None]
 
 # ---- the lab
 bed('Computer_Fan', 0, at('walk') + .1, -30, 5, .05, .3); bed('loop_bubbles', 0, at('walk'), -27, 0, .05, .4)
@@ -104,28 +107,37 @@ for i, t in enumerate((OFF, OFF + .11, OFF + .2, OFF + .28)): S('light-switch-cl
 S('light-switch-click-off', BLK, -2)
 
 # ---- what was filmed
-for i, t in enumerate([at('r2') - .07, at('r3') - .07, at('r4') - .07]): S(['Swish_1', 'Classic_Swish_1', 'Swish_6'][i], t - .12, -13)
-bed('Computer_Fan', at('r3') - .07, at('r4') - .07, -20, 5, .04, .08); S('glass-clink', w('r4', 1) + .05, -14, rate=.9)
-for k, t in enumerate([w('r3', 1) + .30, w('r5', 2) - .05, w('r5', 2) + .19, w('r5', 4) - .05]): S('camera-shutter-snap', t, -11, rate=1 + .05 * k)
+for i, t in enumerate([at('r2') - .13, at('r3') - .13, at('r4') - .13]): S(['Swish_1', 'Classic_Swish_1', 'Swish_6'][i], t - .12, -13)
+bed('Computer_Fan', at('r3') - .13, at('r4') - .13, -20, 5, .04, .08); S('glass-clink', w('r4', 1) + .05, -14, rate=.9)
+for k, t in enumerate([w('r3', 1) + .30, w('r5', 2) - .09, w('r5', 3) - .07, HT['money']]): S('camera-shutter-snap', t, -11, rate=1 + .05 * k)
 S('jinglescript-sfx__coin-drop', w('r5', 4), -13); S('jinglescript-sfx__footstep-concrete', w('r2', 1), -7); S('jinglescript-sfx__footstep-concrete', w('r2', 1) + .42, -9)
 # 2050: the year turns, the city's windows switch over, and it looks up
-TN = w('new', 3); S('cardFan2', TN - .08, -5, rate=1.7); S('Thunk_1', TN + .4, -3, rate=.8)
+TN = w('new', 3); S('cardFan2', TN - .08, -5, rate=1.7)
 for i in range(18): S('light-switch-click.', TN + .02 + .58 * (i / 18), -15, pan=rng.uniform(-.8, .8), rate=rng.uniform(.85, 1.3))
-for d in (0, .04): S('light-switch-click-off', TN + .54 + d, -6, pan=(-.4, .4)[d > 0], rate=.7)
+for d in (0, .04): S('light-switch-click-off', HT['eyes'] - .01 + d, -6, pan=(-.4, .4)[d > 0], rate=.7)
 
-# ---- the bed, the bloom, the leaf
-bed('Outside', P0, P1 + .3, -30, 5, .4, .6); S('Gentle_Swish', P0 + .05, -14, rate=.8); S('cloth-1', at('adapt') - .1, -17, rate=.7); S('Paper_Flutter_3', at('left') + .1, -18, rate=.7, cut=1.0, tail=.5)
-S('Swish_3', P1 - .5, -13, rate=.85); S('low-bubble-pop', P1 - .06, -9, rate=.9)
-for i, t in enumerate((0, .10, .16)): S('Swish_5', P1 + t, -14, rate=.9 + i * .1, pan=(0, -.5, .5)[i])
-S('Classic_Swish_2', P1 + .72, -11); S('Thunk_1', P1 + 1.02, -11, rate=1.2)
+# ---- a train. an express, recorded on a platform in New York by Peter Stets: one take for the one that goes, another part of it for the one that is coming
+R = load(sorted(glob.glob(SFX + '/*express_train*'))[0]); R = R / np.sqrt((R[int(25 * SR):int(33 * SR)] ** 2).mean()) * .1
+def train(a, b, t, g, fi, fo, low=None):
+    y = R[int(a * SR):int(b * SR)]; y = y if low is None else sosfilt(butter(2, low, 'lowpass', fs=SR, output='sos'), y, axis=0); put(fx, t, fade(y, fi, fo), db(g))
+IN, GONE, CH = HT['adapt'], HT['hush'], HT['chord']
+train(24.2, 24.2 + GONE + .22 - IN + .42, IN - .42, 10, .40, .34); train(36.0, 38.2, GONE - .10, 1, .10, 1.9, 900)   # in, past, and away down the tunnel
+S('whoosh__fs-683101', IN - .20, -8); S('whoosh__fs-264777', GONE - .26, -7, rate=.85)
+for i, t in enumerate((CH - .52, CH - .34, CH - .15)): S('light-switch-click-off', t, -1, pan=(.5, .2, -.3)[i], rate=(.80, .74, .62)[i]); S('Thunk_1', t, -9, pan=(.5, .2, -.3)[i], rate=(1.0, .9, .75)[i])
+train(18.6, 20.2, CH - .05, 13, .12, .55); train(79.0, 79.0 + LEN - CH - .3, CH + .3, -4, 1.0, 1.2, 1400); L0 = CH + .80                                                              # the next one
+
+# ---- the light, the leaves, the leaf
+S('whoosh__fs-169867', L0 - .34, -9); S('low-bubble-pop', L0 - .02, -11, rate=.9)
+for i, t in enumerate((0, .10, .16)): S('Swish_5', L0 + t, -14, rate=.9 + i * .1, pan=(0, -.5, .5)[i])
+S('Classic_Swish_2', L0 + .62, -11); S('Thunk_1', L0 + .92, -9, rate=1.1)
 
 LOUD = 1.6; vo *= LOUD; mus *= .52 * LOUD; fx *= .62 * LOUD; mix = vo + mus + fx; thr = .77
 lv = lambda x, i, j: 20 * np.log10(rms(x[i:j]) + 1e-6)
 # the narrator is always clearly on top: whatever is under a line drops until it is at least this far below it
 G = np.zeros(N)
 for c in Q.values():
-    i, j = int(c['at'] * SR), int(c['end'] * SR); want = 7.5 if c['id'][0] == 'r' else 10; d0 = lv(vo, i, j) - lv(mus + fx, i, j); G[max(0, i - int(.05 * SR)):j + int(.10 * SR)] = np.minimum(G[max(0, i - int(.05 * SR)):j + int(.10 * SR)], min(0, d0 - want))
-G = uniform_filter1d(minimum_filter1d(G, int(.16 * SR)), int(.16 * SR)); mus *= db(G)[:, None]; fx *= db(G * .75)[:, None]; mix = vo + mus + fx; pk = np.abs(mix).max(1)
+    i, j = int(c['at'] * SR), int(c['end'] * SR); want = 7.5 if c['id'][0] == 'r' else 10; pre, post = (-.05, -.03) if c.get('take', 1) == 2 else (.05, .10); d0 = lv(vo, i, j) - lv(mus + fx, i, j); G[max(0, i - int(pre * SR)):j + int(post * SR)] = np.minimum(G[max(0, i - int(pre * SR)):j + int(post * SR)], min(0, d0 - want))
+G = uniform_filter1d(minimum_filter1d(G, int(.10 * SR)), int(.10 * SR)); mus *= db(G)[:, None]; fx *= db(G * .75)[:, None]; mix = vo + mus + fx; pk = np.abs(mix).max(1)
 g = np.minimum(1, thr / np.maximum(pk, 1e-6)); g = uniform_filter1d(minimum_filter1d(g, int(.012 * SR)), int(.012 * SR)); mix = np.clip(mix * g[:, None], -.98, .98); mix[-int(.25 * SR):] *= np.linspace(1, 0, int(.25 * SR))[:, None]
 if LOCKED:
     L0 = load(LOCKED); j = int((at('fam') - .22) * SR); n = int(.03 * SR); k = np.linspace(0, 1, n)[:, None]                # joined in the silence before the question
