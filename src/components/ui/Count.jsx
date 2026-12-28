@@ -25,7 +25,7 @@ export default function Count({ children }) {
       <span className="count__row" aria-hidden="true">
         {[...children].map((c, i) => {
           const s = strip(c, i)
-          return <i key={i} data-c={c === ' ' ? '\u00a0' : c} style={{ '--c': i, '--n': s.length }}><b data-s={`\n${s.join('\n')}`} /></i>
+          return <i key={i} data-c={c === ' ' ? '\u00a0' : c} style={{ '--c': i }}><b data-s={`\n${s.join('\n')}`} /></i>
         })}
       </span>
       <span className="count__light" aria-hidden="true" data-c={children} />

@@ -187,6 +187,15 @@ const RUNNING = 8
   }
   check('every figure stops on its own number', total >= 12 && !wrong.length, `${total} found; ${wrong.join(', ')}`)
   check('and none widens a phone while it moves', widest === 390, `${widest}px`)
+  // Safari drops the soft-edge mask while the strips move, and rounds every line down (2026-12).
+  // Neither can be seen in Chromium, so both are forced here.
+  await page.addStyleTag({ content: '.count__row { -webkit-mask-image: none !important; mask-image: none !important } .count__row i, .count__row b { line-height: calc(var(--lh) - .6px) } .count__row b { transition: none !important }' })
+  const loose = await page.evaluate(() => [...document.querySelectorAll('.in .count')].flatMap((e) => {
+    const row = e.querySelector('.count__row'), R = row.getBoundingClientRect(), n = e.querySelector('.sr-only').textContent
+    const off = Math.max(...[...row.querySelectorAll('b')].map((b) => Math.abs(b.getBoundingClientRect().bottom - R.bottom)))
+    return [getComputedStyle(row).overflowY !== 'hidden' && `${n} is not clipped`, off > 1 && `${n} lands ${off.toFixed(1)}px out`].filter(Boolean)
+  }))
+  check('in Safari the spare digits stay hidden, and each figure lands on its line', !loose.length, loose.join(', '))
   await page.close()
 
   const still = await browser.newPage({ viewport: { width: 1200, height: 900 }, reducedMotion: 'reduce' })
