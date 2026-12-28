@@ -3,6 +3,15 @@
 What has changed on the public site, newest first. Commit hashes are from this
 repository, so any entry can be read in full with `git show <hash>`.
 
+## 2026-12-28 · The counting figures, fixed on iPhone
+
+On an iPhone the spare digits of each counting figure ran up over the page, and
+the founder's results had their tops cut off. Two Safari habits, neither visible
+in Chrome: it drops a CSS mask while something moves behind it, and it rounds each
+line's height down, so a strip of fifteen digits landed 9px too high. The strips
+are now properly clipped, and land by their own end (`styles/count.css`). Checked
+in WebKit, Safari's engine; `e2e-motion` forces both habits so they cannot return.
+
 ## 2026-12-26 · www is the address, demo links open, missing pages say so
 
 - **www.nabl.agency** is now the address the site gives for itself: canonical tags,

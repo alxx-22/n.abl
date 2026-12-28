@@ -3,9 +3,13 @@
    The parent is the [data-word] chunk itself: a Reveal further up also wears
    .in, and would set it off before anyone had reached it. */
 .count { position: relative; display: inline-block; white-space: nowrap; font-kerning: none; --lh: 1.4em; line-height: var(--lh); margin-block: -.15em; }
-/* the window the strips run behind, soft at its top and bottom edge */
+/* the window the strips run behind, soft at its top and bottom edge.
+   overflow does the hiding and the mask only softens it: Safari on an iPhone
+   drops the mask while the strips are moving, and with nothing else to stop
+   them every digit ran up over the page (2026-12). */
 .count__row {
   display: inline-flex; vertical-align: bottom; height: var(--lh); padding-inline: .12em; margin-inline: -.12em;
+  overflow: hidden;
   -webkit-mask-image: linear-gradient(transparent 4%, #000 18%, #000 92%, transparent); mask-image: linear-gradient(transparent 4%, #000 18%, #000 92%, transparent);
 }
 .count__row i { position: relative; display: block; height: var(--lh); font-style: normal; }
@@ -16,9 +20,12 @@
   transition: transform .4s var(--ease);
 }
 .count__row b::before { content: attr(data-s); }
-.out-up .count__row b { transform: translateY(calc((var(--n, 1) + 1) * -1 * var(--lh))); }
+/* A strip lands by its own end (-100% and one line back), never by adding up
+   lines: Safari rounds each line down, so by the fifteenth digit the sum was
+   9px too far and the tops of the figures were cut off. */
+.out-up .count__row b { transform: translateY(-100%); }
 [data-word].in .count__row b {
-  transform: translateY(calc(var(--n, 1) * -1 * var(--lh)));
+  transform: translateY(calc(var(--lh) - 100%));
   transition: transform calc(1.05s + var(--c, 0) * .09s) cubic-bezier(.18, .9, .24, 1) calc(var(--at, 0s) + .12s + var(--c, 0) * .04s);
 }
 /* the light that passes through once the number has landed */
@@ -32,6 +39,6 @@
 [data-word].in .count__light { animation: count-light 1.1s cubic-bezier(.45, 0, .4, 1) calc(var(--at, 0s) + .95s) both; }
 @keyframes count-light { from { background-position: 100% 0; } to { background-position: 0% 0; } }
 @media (prefers-reduced-motion: reduce) {
-  .count__row b { transform: translateY(calc(var(--n, 1) * -1 * var(--lh))) !important; transition: none !important; }
+  .count__row b { transform: translateY(calc(var(--lh) - 100%)) !important; transition: none !important; }
   .count__light { display: none; }
 }
