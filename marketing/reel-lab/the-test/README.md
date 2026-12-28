@@ -1,6 +1,6 @@
 # The test
 
-Reel 3. 67 seconds. Fourth cut, 28 December 2026. No creature and no cartoon: the whole film is one of those "click all the
+Reel 3. 67 seconds. Fourth cut, 28 December 2026. **Approved by Alex.** No creature and no cartoon: the whole film is one of those "click all the
 traffic lights" tests, made of real photos. The header of the test is the caption, so it works with the sound off.
 
 You were never just being tested, you were teaching it. What "it" is, nobody says. Then it takes the test, gets 100%, and gets a job: accountant,

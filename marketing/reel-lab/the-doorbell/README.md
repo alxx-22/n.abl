@@ -3,7 +3,7 @@
 **Parked on 28 December 2026**: too similar to Day 1 to post next. The test no longer uses its driverless taxi, so the
 shot can stay.
 
-Hook 8 in `business/19-content/hook-rules.md`. Alex approved the story on 28 December 2026. **The finished cut is waiting for Alex's yes or
+Hook 8 in `business/19-content/reels/hooks/bank.md`. Alex approved the story on 28 December 2026. **The finished cut is waiting for Alex's yes or
 changes.** 66 seconds, 1080 × 1920, 30 frames a second.
 
 **It is the last reel with the green creature, and the last in this animation style.** Alex: "we can't just rinse the same idea in

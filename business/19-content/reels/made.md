@@ -1,0 +1,17 @@
+# The reels we have made
+
+| Reel | Where it is | What it taught us |
+|---|---|---|
+| **1. Day 1** | Approved, exported | Everything above |
+| **2. The doorbell** | **Parked** 28 December: too similar to Day 1 to post next. Come back to it later. `marketing/reel-lab/the-doorbell/` | A rough with cards is enough to approve a story. Two reels in one style is the limit. One piece of music can carry a story if it is stopped, muffled and let back in, but the turn needs its own, heavier piece |
+| **3. The test** | **Approved** 28 December, exported. `marketing/reel-lab/the-test/` | A new reel needs a new look, a new shape and a new main character, not a new story in the same one. Here the main character is the viewer. Something everyone has done, turned round, beats something they have never seen. A format people already know how to read (a test with squares) carries the captions, the jokes and the ending. **Every line has to cause the next one.** The first cut went from "click the human" to "adapt" with nothing between them, and it didn't make sense. Use jobs our customers have: accountant, sales advisor, receptionist. **Show it, never print it**, and stay inside the hook's own world until the turn: staff passes with job titles gave the ending away. **Don't name it early.** "You taught it to read" pulls people in because nobody says what "it" is; "the student was AI" answered the question too soon, so Alex cut it. **Stop the music before the most important word.** Silence is what makes "Adapt" land |
+| **4. Slow news** | First cut with Alex. `marketing/reel-lab/slow-news/` | Waiting for Alex. Already learnt: check the music list first. The first mix used Day 1's piece again |
+
+**The doorbell** in one line: in 2022 a small green thing rings your doorbell and offers to help. You keep saying "maybe tomorrow". It keeps
+coming back, better and bigger. One day it doesn't ring, because it is next door.
+
+**The test** in one line: the "click all the traffic lights" test was a lesson, you were the teacher, and now there is one more question: click
+the human. Eight desks work with nobody at them. The ninth square is you, in bed, on your phone, watching this. It's still learning. Are you?
+
+**Slow news** in one line: a news channel reports, completely straight, that a snail is beating HS2. Underneath London a boring machine called Karen works day
+and night, and even Karen got Christmas off. Did you? Every small business has a boring machine. It's you. So we build boring machines, too.

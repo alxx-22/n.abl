@@ -1,0 +1,27 @@
+# Animation styles
+
+One file for each look. This is only about how things are **drawn and moved**. How shots are cut together is in
+[`../editing/`](../editing/README.md).
+
+| Style | Looks like | Used in | Status |
+|---|---|---|---|
+| [Flat creature documentary](flat-creature.md) | Bright, round, simple shapes, like an animated explainer | Day 1, The doorbell | **Retired.** Don't bring it back |
+| [Familiar screen](familiar-screen.md) | A thing people use every day, made of real photos | The test | Used once |
+| [News channel](news-channel.md) | Rolling news: a map, a scoreboard, a ticker | Slow news | Used once. Can become a series |
+| [Product motion design](product-motion.md) | High-end brand film: our leaf, real screens, big type | Not yet | **Next** |
+
+**Not tried yet:** paper cut-outs, an old school atlas that comes to life, a board game, a nature documentary with a real animal, a
+video game's menus, everything made from one receipt.
+
+## The rules
+
+| | Do | Never |
+|---|---|---|
+| **Animation** | A new look for each reel, always moving, always our own | The green creature again. Copying a studio's characters, or a real narrator |
+
+- **Say in one line how it looks different from the last two** before drawing anything.
+- **Real things beat drawn things.** A photo of a snail, moved gently, is funnier than a cartoon of one.
+- **One light, one set of colours, one kind of line** in a scene.
+- **Things land, they don't stop.** Quick in, a small settle, then still enough to read.
+- **Tell the story in animation, then prove it with footage.** Bright, flat, simple shapes for the story; filmed
+   clips only for the quick recap, a word at a time.

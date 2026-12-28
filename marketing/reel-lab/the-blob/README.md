@@ -1,6 +1,6 @@
 # The blob
 
-Fifth cut of hook 1, *Day 1*, in `business/19-content/hook-rules.md`. **Approved by Alex.** 61.6 seconds, 1080 × 1920, 30 frames a second.
+Fifth cut of hook 1, *Day 1*, in `business/19-content/reels/hooks/bank.md`. **Approved by Alex.** 61.6 seconds, 1080 × 1920, 30 frames a second.
 It replaces `../day-one`, which Alex turned down: eerie voice, synth sounds, not animated, flowers cropped.
 
 | Part | Seconds | What it is |
@@ -61,7 +61,7 @@ ffmpeg -framerate 30 -i fr/%05d.jpg -i mix.wav -vf "scale=$F"                   
 ffmpeg -framerate 30 -i fr/%05d.jpg -i mix.wav -vf "$Y,scale=$F"                      -c:v libx264 -preset veryfast -crf 16 -maxrate 40M -bufsize 80M $C -b:a 320k day-1-master-4x5-4K.mp4
 ```
 
-Which file goes where is in `business/19-content/story-craft.md`, section 7.
+Which file goes where is in `business/19-content/reels/strategy/posting.md`.
 
 A new voice take: `say.py`, then `align.py`. The story's take was sped up a tenth (`ffmpeg -af rubberband=tempo=1.1`) and is approved like that.
 **Never do it again, and never shift the pitch.** The third cut's ending was sped up and pitched to match the story, and Alex heard "really bad" quality
