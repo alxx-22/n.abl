@@ -1,31 +1,51 @@
 # The doorbell
 
-Hook 8 in `business/19-content/hook-rules.md`. **A rough, waiting for Alex.** 68.8 seconds, 1080 × 1920, 30 frames a second.
+Hook 8 in `business/19-content/hook-rules.md`. Alex approved the story on 28 December 2026. **The finished cut is waiting for Alex's yes or
+changes.** 66 seconds, 1080 × 1920, 30 frames a second.
 
-It exists to test the story and the pace, so each scene is drawn once and simply, and the end has cards where real footage will go. The
-drawing kit and the green character are Day 1's (`../the-blob/kit.js`).
+**It is the last reel with the green creature, and the last in this animation style.** Alex: "we can't just rinse the same idea in
+different ways." Take the pacing and the craft from here, not the look.
 
 | File | What it is |
 |---|---|
-| `timing.py` | The script, line by line, with the pause after each. A line with `None` is in the voice take but cut from the film |
-| `film.js` | The scenes, the captions and the logo |
-| `sound.py` | The voice, effects and music. Recordings only |
-| `voice/` | The first voice take, and the time of each word. `say.py` asks for another |
+| `timing.py` | The script, line by line, with the pause after each. Lays the ending on the orchestra's own last 15 seconds |
+| `clock.js` | Where every shot starts, worked out from the voice |
+| `porch.js` | The doorbell camera: the street, the bent lens (WebGL), night vision, the hand |
+| `visits.js` | Every visit, the phone, the empty morning, next door |
+| `real.js`, `words.js` | The real footage, the door, the logo; the captions and big words |
+| `sound.py` | Voice, music, effects and weather. Recordings only |
+| `voice/` | The voice take, and the time of each word. `say.py` asks for another |
 
 ```
 python -I timing.py voice/take-1.flac voice/take-1.json cues.js voice.wav
-node ../the-blob/render.mjs --film the-doorbell --out frames
-MUS="4.75 1 -11" python -I sound.py voice.wav cues.json <sfx folder> anitra.wav mix.wav
+node ../the-blob/render.mjs --film the-doorbell --foot $FOOT --out frames        # --scale 2 for 4K
+python -I sound.py voice.wav cues.json <sfx folder> anitra.wav <weather folder> mix.wav
 python -I ../day-one/flash.py frames
 ```
 
-The music is *Anitra's Dance*, by Grieg, from the same orchestra recordings as Day 1 (the Musopen Collection on archive.org, public
-domain). It stops dead on the morning the bell doesn't ring. The sound effects are Day 1's.
+Encode it with the commands in `../the-blob/README.md`. To move a shot, change `clock.js`; the sound reads the same times.
 
-## Still to do, once Alex likes the story
+## The real footage
 
-- A new voice take at Day 1's pace. This one is slower, and brings the film to 69 seconds. Aim for 62.
-- Full animation, with proper moves between the scenes.
-- New real footage for the eight cards. Nothing that was in Day 1.
-- The date on the doorbell camera is the night ChatGPT came out: 30 November 2022.
-- Watermark, the leaves opening into the logo, and music for the ending.
+`$FOOT/seq/<name>/0001.jpg…`, 1080 × 1920, made with `../the-blob/sharpen.py`. Nothing here was in Day 1, and nothing appears twice.
+
+| Name | Words | Clip | From (s), speed, centre | Licence |
+|---|---|---|---|---|
+| `gpt` | It wrote | A Man Asks ChatGPT a Question about Wormholes, Coverr 7452 | 2.75, ×2, .42 | Coverr: free for business use, no credit |
+| `eyes` | It drew | Close-up of a Girl Working, Coverr 3611 | 1.0, ×1.5, .30 | Coverr |
+| `voice` | It spoke | AI Voice Generation Software, Coverr 4386 | .5, ×1.6, .59 | Coverr |
+| `shirt` | It worked | `lerobot/high_quality_folding`, Hugging Face, base camera, chunk 0 file 1, turned upright | 4.2 of the turned clip, ×6, .47 | Apache 2.0 |
+| `wake` | You said tomorrow | Girl waking up and using phone, Coverr 2292 | 40.9, ×1.7, .5 | Coverr |
+| `sun` | This is tomorrow | Sunrise in Buenos Aires, Coverr 5605 | 1.9, ×1.7, .84 | Coverr |
+| `door` | Open the door / Or get left behind | Old man closing a door, Coverr 240 | 8.4, ×1, .56 | Coverr |
+
+- **A person was guiding the robot** that folds the shirt, so never say it worked alone.
+- "Real footage" is only on the first four shots. The door is played backwards for "Open the door", so it doesn't get the label.
+
+## The sound
+
+- **Music:** *Anitra's Dance*, Grieg, the Musopen orchestra on archive.org, public domain. One take plays all along: it stops dead on the
+  morning the bell doesn't ring, comes back through the wall, opens up next door, and is shut out by the door. The film ends when the piece does.
+- **Weather:** Radio Aporee on archive.org, public domain: rain under trees (`aporee_42287_48220`), birds in the rain
+  (`aporee_64415_74346`), steps in the forest (`aporee_51994_59368`).
+- **Effects:** Day 1's CC0 set. The doorbell is a real glockenspiel.

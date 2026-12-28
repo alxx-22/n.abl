@@ -13,6 +13,8 @@ L = [('y', 'one night in 2022', .02), ('rang', 'something rang your doorbell', .
      ('angry', "it wasn't angry", .30), ('stop', 'it just stopped asking', 1.45), ('mt4', 'maybe tomorrow', None),
      ('wrote', 'it wrote', .26), ('drew', 'it drew', .26), ('spoke', 'it spoke', .26), ('worked', 'it worked', .62),
      ('ys', 'you said tomorrow', .34), ('this', 'this is tomorrow', .85), ('door', 'open the door', .42), ('left', 'or get left behind', 1.70), ('ai', 'ai keeps changing', .36), ('you', 'so can you', 1.8)]
+# The ending is laid on the orchestra: its own last 15 seconds, so the piece finishes when the film does. A hit in the recording is OFF seconds later in it.
+OFF = 164.90; HIT = dict(wrote=214.43, drew=215.33, spoke=216.22, worked=217.12, ys=218.49, this=219.81, door=222.41, left=223.72, you=228.85)
 n = lambda s: re.sub(r"[^a-z0-9']", '', s.lower()); W = json.load(open(words)); y, sr = sf.read(take); y = y if y.ndim == 1 else y[:, 0]
 k, sp = 0, []
 for i, t, g in L:
@@ -24,12 +26,28 @@ def edge(a, b, first):                                                 # where t
     I = [i for i in range(int(a * 200), min(int(b * 200) + 1, len(R))) if R[i] > thr]
     if not I: return b if first else a
     return I[0] / 200 if first else I[-1] / 200
-T, cues, mix = .62, [], np.zeros(int(sr * 120))
+def gap(p, q):                                                           # the quietest moment between two lines. the recogniser's word times are too rough to cut on
+    i0, i1 = int((p[1] + .5 * (p[2] - p[1])) * 200), int((q[1] + .6 * (q[2] - q[1])) * 200); Z = np.convolve(R[i0:i1], np.ones(8) / 8, 'same'); Z[:4] = Z[-4:] = 9; return (i0 + int(Z.argmin())) / 200
+def hush(a, b, keep=.10, least=.17):                                    # the dead air inside a line: anything longer than `least` is cut to `keep`
+    out, i0, i, hi = [], int(a * 200), int(a * 200), min(int(b * 200), len(R))
+    while i < hi:
+        if R[i] < thr * .8:
+            j = i
+            while j < hi and R[j] < thr * .8: j += 1
+            if (j - i) / 200 > least and i > i0 and j < hi: out.append((i / 200 + keep / 2, j / 200 - keep / 2))
+            i = j
+        else: i += 1
+    return out
+T, cues, mix, cut = .62, [], np.zeros(int(sr * 120)), 0
 for (i, t, g), (a, b) in zip(L, sp):
     if g is None: continue
-    lo = (W[a - 1][2] + W[a][1]) / 2 if a else 0; hi = (W[b - 1][2] + W[b][1]) / 2 if b < len(W) else len(y) / sr
-    s = max(lo, edge(max(lo, W[a][1] - .35), W[a][1] + .2, True) - .04); e = min(hi, edge(W[b - 1][1], hi, False) + .09)
-    seg = y[int(s * sr):int(e * sr)].copy(); f = int(.012 * sr); seg[:f] *= np.linspace(0, 1, f); seg[-3 * f:] *= np.linspace(1, 0, 3 * f); p = int(T * sr); mix[p:p + len(seg)] += seg
-    cues.append(dict(id=i, at=round(T + .04, 3), end=round(T + e - s - .09, 3), w=[round(T + max(0, W[j][1] - s), 3) for j in range(a, b)], s=t)); T += e - s - .05 + g
+    if i in HIT: T = HIT[i] - OFF - (.06 if i != 'you' else W[a + 2][1] - W[a][1] + .02)
+    lo = gap(W[a - 1], W[a]) if a else 0; hi = gap(W[b - 1], W[b]) if b < len(W) else len(y) / sr
+    s = max(lo, edge(max(lo, W[a][1] - .35), max(lo, W[a][1]) + .2, True) - .04); e = min(hi, edge(W[b - 1][1], hi, False) + .09)
+    H = hush(s, e); P = [s] + [q for h2 in H for q in h2] + [e]; at = lambda x: T + (x - s) - sum(min(max(x - p, 0), q - p) for p, q in H); f = int(.008 * sr)
+    for m in range(0, len(P), 2):
+        seg = y[int(P[m] * sr):int(P[m + 1] * sr)].copy(); seg[:f] *= np.linspace(0, 1, f); seg[-3 * f:] *= np.linspace(1, 0, 3 * f); p = int(at(P[m]) * sr); mix[p:p + len(seg)] += seg
+    E = at(e); cut += sum(q - p for p, q in H)
+    cues.append(dict(id=i, at=round(T + .04, 3), end=round(E - .09, 3), w=[round(at(max(s, W[j][1])), 3) for j in range(a, b)], s=t)); T = E - .05 + g
 LEN = round(T, 2); sf.write(wav, mix[:int(LEN * sr)], sr); open(out, 'w').write('export const LENGTH = %s\nexport const CUES = %s\n' % (LEN, json.dumps(cues))); json.dump(cues, open(out.replace('.js', '.json'), 'w'))
-print('length', LEN, 'story ends', cues[[c['id'] for c in cues].index('stop')]['end'], 'words', sum(len(c['w']) for c in cues))
+print('length', LEN, 'dead air cut', round(cut, 2), 'story ends', cues[[c['id'] for c in cues].index('stop')]['end'], 'words', sum(len(c['w']) for c in cues))

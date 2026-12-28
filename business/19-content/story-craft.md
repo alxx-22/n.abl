@@ -26,6 +26,10 @@ Measured from the approved cut of Day 1 (61.6 seconds).
 Keep the shape and change the way in. If every reel turns on "Sounds familiar?" people will see it coming, so
 each one needs its own turn.
 
+**Every reel also needs its own look and its own idea.** Alex, after the second one: "we can't just rinse the same idea in
+different ways." The green creature and its flat, round animation are used up. They were in Day 1 and The doorbell, and
+they don't come back. Before writing a story, say in one line how it will *look* different from the last two.
+
 ## 2. The writing
 
 1. **Every line is true twice.** "You can't keep something with legs in a dish" is about a blob, and about AI. This
@@ -55,7 +59,7 @@ each one needs its own turn.
 | **Last line** | A dare. "So can **you**", short and hard | Reassuring |
 | **Music** | One real recording that belongs to the whole story | A new mood halfway through. Cheerful music under a warning |
 | **Effects** | Real recordings, on the action | Synth sounds |
-| **Animation** | Flat, bright, rounded, always moving. Our own characters | Copying a studio's characters, or a real narrator |
+| **Animation** | A new look for each reel, always moving, always our own | The green creature again. Copying a studio's characters, or a real narrator |
 | **Footage** | Sharp, full frame, a different subject in every shot, one colour and grain across all of it | The same robot twice. Cropping for no reason. Soft clips left as they are |
 | **Joins** | From machines to more machines, at the same speed | A garden after a city. Alex: it "just feels wrong" |
 
@@ -72,6 +76,7 @@ One reel at a time.
 
 ## 6. Before showing Alex
 
+- [ ] Does it look nothing like the last two reels?
 - [ ] Muted, does the first second make you want the next one?
 - [ ] Could anyone tell it is an advert before the turn? If so, change it
 - [ ] Would someone aged 18 to 30 send it to a mate?
@@ -79,7 +84,8 @@ One reel at a time.
 - [ ] Is every line true of AI as well as of the story?
 - [ ] Is the message in there, in under three seconds?
 - [ ] Do the voice, the music and the pace feel like one film from start to end?
-- [ ] Read a transcript of the finished file, and look at a frame from every second
+- [ ] Read a transcript of the finished file, and look at a frame from every second. If a word comes back wrong, check
+      the edit first: in The doorbell a cut had gone through the middle of "morning"
 
 ## 7. Sizes to export
 
@@ -101,12 +107,12 @@ For 4:5, look at every shot. The first crop of Day 1 cut the robot's head off.
 | Reel | Where it is | What it taught us |
 |---|---|---|
 | **1. Day 1** | Approved, exported | Everything above |
-| **2. The doorbell** | Rough, with Alex. `marketing/reel-lab/the-doorbell/` | |
+| **2. The doorbell** | Story approved. Finished cut with Alex. `marketing/reel-lab/the-doorbell/` | A rough with cards is enough to approve a story. Two reels in one style is the limit. One piece of music can carry a whole film if it is stopped, muffled and let back in |
 
 **The doorbell** in one line: in 2022 a small green thing rings your doorbell and offers to help. You keep saying "maybe tomorrow". It keeps
 coming back, better and bigger. One day it doesn't ring, because it is next door.
 
-**Two more in reserve**
+**Two more in reserve.** Only the stories: each needs a look of its own, and neither has the green creature in it.
 
 - **The best horse in London.** Gary is never late and never ill, and he is employee of the month every month. Everyone laughs at the car, because it broke
   down. Gary never did anything wrong. It takes over from hook 4, *Don't be the horse*.

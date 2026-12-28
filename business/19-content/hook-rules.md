@@ -2,7 +2,7 @@
 
 ```
 Status:   28 December 2026. Rules from research and Alex's notes. Section 5 has ten hooks:
-          Day 1 is approved, The doorbell is a rough, the rest are scripts. None has been
+          Day 1 is approved, The doorbell's story is approved, the rest are scripts. None has been
           posted, so nothing here is proven for n.abl yet
 Owner:    Alex
 Use with: story-craft.md (how a reel is written), reel-toolkit.md (the tools), brand-memory.json (what may be claimed),
@@ -152,7 +152,7 @@ worst three, not first with second. Run every cut through `watch.py` before post
 
 ## 5. The ten
 
-Third round, 27 December 2026. *Day 1* is approved and exported. *The doorbell* is next, as a rough. The rest are scripts. None is posted.
+Third round, 27 December 2026. *Day 1* is approved and exported. *The doorbell*'s story is approved and the finished cut is with Alex. It is the last one with the green creature. The rest are scripts. None is posted.
 We make them one at a time.
 Every one ends on *AI keeps changing. So can you.*
 
@@ -211,7 +211,7 @@ Every one ends on *AI keeps changing. So can you.*
 > you're asleep.
 > I'm the same voice either way. It depends who learns to use me first.
 
-**8. The doorbell** (rough in `marketing/reel-lab/the-doorbell/`, waiting for Alex). It grew out of *Remind me tomorrow*.
+**8. The doorbell** (finished cut in `marketing/reel-lab/the-doorbell/`, waiting for Alex). It grew out of *Remind me tomorrow*.
 
 > One night in 2022, something rang your doorbell. It was small. It was green. And it had packed a suitcase.
 > It said it could help. It had seven fingers. And you said: maybe tomorrow.
