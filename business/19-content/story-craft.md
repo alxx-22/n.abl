@@ -110,13 +110,13 @@ For 4:5, look at every shot. The first crop of Day 1 cut the robot's head off.
 |---|---|---|
 | **1. Day 1** | Approved, exported | Everything above |
 | **2. The doorbell** | **Parked** 28 December: too similar to Day 1 to post next. Come back to it later. `marketing/reel-lab/the-doorbell/` | A rough with cards is enough to approve a story. Two reels in one style is the limit. One piece of music can carry a story if it is stopped, muffled and let back in, but the turn needs its own, heavier piece |
-| **3. The test** | First finished cut with Alex. `marketing/reel-lab/the-test/` | A new reel needs a new look, a new shape and a new main character, not a new story in the same one. Here the main character is the viewer. Something everyone has done, turned round, beats something they have never seen. A format people already know how to read (a test with squares) carries the captions, the jokes and the ending |
+| **3. The test** | Second finished cut with Alex. `marketing/reel-lab/the-test/` | A new reel needs a new look, a new shape and a new main character, not a new story in the same one. Here the main character is the viewer. Something everyone has done, turned round, beats something they have never seen. A format people already know how to read (a test with squares) carries the captions, the jokes and the ending. **Every line has to cause the next one.** The first cut went from "click the human" to "adapt" with nothing between them, and it didn't make sense. Use jobs our customers have: accountant, sales advisor, receptionist |
 
 **The doorbell** in one line: in 2022 a small green thing rings your doorbell and offers to help. You keep saying "maybe tomorrow". It keeps
 coming back, better and bigger. One day it doesn't ring, because it is next door.
 
 **The test** in one line: the "click all the traffic lights" test was a lesson, you were the teacher, and now there is one more question: click
-the human. The other eight squares are real machines doing people's jobs. The last square is you, and it turns into the square in our logo.
+the human. Eight desks work with nobody at them. The ninth square is you, in bed, on your phone, watching this. It's still learning. Are you?
 
 **Three more in reserve.** Only the stories: each needs a look of its own, and none has the green creature in it.
 

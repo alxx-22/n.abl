@@ -2,17 +2,18 @@
 Each line keeps its own sound and gets the pause written beside it. Nothing is sped up."""
 import sys, json, re, numpy as np, soundfile as sf
 take, words, out, wav = sys.argv[1:5]
-L = [('lights', 'click all the traffic lights', .62), ('easy', 'easy', .34), ('pole', 'does the poll count', .62), ('nobody', 'nobody knows', .42),
-     ('buses', 'now the buses', .20), ('bikes', 'now the bikes', .20), ('hyd', 'now the fire hydrants', .55), ('never', 'you have never seen a fire hydrant in your life', .50),
-     ('school', "you've been doing this since school to prove you're not a robot", .85),
-     ('test', 'but it was never just a test', .24), ('lesson', 'it was a lesson', .26), ('teacher', 'and you were the teacher', .80),
-     ('books', 'you read it old books one wobbly word at a time', .28), ('doors', "you read it the numbers on people's front doors", .22), ('every', 'you showed it every bus every bike every crossing', .16), ('millions', 'millions of times a day', .60),
-     ('hw', 'you did its homework', .16), ('free', 'for free', .95), ('gave', 'then somebody gave the computer the test', .55), ('got', 'it got 100', .60), ('still', "you still don't know about the poll", 1.9),
-     ('more', 'one more', .4), ('click', 'click the human', .4), ('driver', 'not the driver', .4), ('cleaner', 'not the cleaner', .4), ('striker', 'not the striker', .4), ('there', 'there you are', .4),
+L = [('lights', 'click all the traffic lights', .50), ('easy', 'easy', .32), ('pole', 'does the poll count', .56), ('nobody', 'nobody knows', .36),
+     ('buses', 'now the buses', .16), ('bikes', 'now the bikes', .16), ('hyd', 'now the fire hydrants', .48), ('never', 'you have never seen a fire hydrant in your life', .42),
+     ('school', "you've been doing this since school to prove you're not a robot", .75),
+     ('test', 'but it was never just a test', .20), ('lesson', 'it was a lesson', .24), ('teacher', 'you were the teacher', .20), ('student', 'and the student was ai', .70),
+     ('books', 'you taught it to read one wobbly word at a time', .22), ('doors', "you taught it numbers off people's front doors", .18), ('every', 'you taught it buses bikes crossings', .16), ('millions', 'millions of times a day', .14), ('free', 'for free', .85),
+     ('took', 'then it took the test itself', .26), ('got', 'it got a hundred percent', .50), ('job', 'so it got a job', .22), ('job2', 'then another one', .22), ('job3', 'and another one', .62), ('still', "meanwhile you still don't know about the poll", 1.5),
+     ('last', 'last question', .4), ('click', 'click the human', .4), ('acc', 'not the accountant', .4), ('sales', 'not the sales advisor', .4), ('rec', 'not the receptionist', .4), ('here', "and here's you", .4), ('bed', 'in bed', .4), ('phone', 'on your phone', .4), ('watch', 'watching this', .4), ('learn', "it's still learning", .4), ('are', 'are you', .4),
      ('adapt', 'adapt', .4), ('left', 'or get left behind', .4), ('ai', 'ai keeps changing', .4), ('you', 'so can you', 1.62)]
-# The ending is laid on the slow chords of Bach's prelude in E flat minor: `line: (seconds into the recording, which word lands there)`. START, the recording's zero on the film, follows the big silence.
-HIT = dict(more=(1.18, 0), click=(2.87, 0), driver=(6.11, 0), cleaner=(8.39, 0), striker=(9.93, 0), there=(11.75, 0), adapt=(14.00, 0), left=(15.48, 2), ai=(17.33, 0), you=(19.45, 2)); START = None
+# The ending is laid on the opening tune, played back at SLOW speed: `line: (seconds after START, which word lands there)`. START, where that music begins, follows the big silence.
+SLOW = .72; HIT = dict(last=(.06, 0), click=(1.76, 0), acc=(3.41, 2), sales=(5.05, 2), rec=(6.74, 2), here=(8.41, 1), bed=(9.72, 1), phone=(10.76, 2), watch=(11.71, 0), learn=(13.40, 1), are=(15.04, 0), adapt=(16.66, 0), left=(18.33, 2), ai=(20.00, 0), you=(21.65, 2)); START = None
 n = lambda s: re.sub(r"[^a-z0-9']", '', s.lower()); W = json.load(open(words)); y, sr = sf.read(take); y = y if y.ndim == 1 else y[:, 0]
+BREATH = dict(buses=5.42)                                              # start here: the recogniser swallowed a breath
 k, sp = 0, []
 for i, t, g in L:
     ws = t.split(); got = [n(w[0]) for w in W[k:k + len(ws)]]
@@ -40,7 +41,8 @@ for (i, t, g), (a, b) in zip(L, sp):
     if g is None: continue
     lo = gap(W[a - 1], W[a]) if a else 0; hi = gap(W[b - 1], W[b]) if b < len(W) else len(y) / sr
     s = max(lo, edge(max(lo, W[a][1] - .35), max(lo, W[a][1]) + .2, True) - .04); e = min(hi, edge(W[b - 1][1], hi, False) + .09)
-    if i == 'more': START = round(T - 1.18, 3)
+    s = BREATH.get(i, s)
+    if i == 'last': START = round(T - .06, 3)
     if i in HIT: T = START + HIT[i][0] - max(0, W[a + HIT[i][1]][1] - s) - .02
     H = hush(s, e); P = [s] + [q for h2 in H for q in h2] + [e]; at = lambda x: T + (x - s) - sum(min(max(x - p, 0), q - p) for p, q in H); f = int(.008 * sr)
     for m in range(0, len(P), 2):
