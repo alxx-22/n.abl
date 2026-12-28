@@ -20,7 +20,7 @@ export function words(t) {
   if (t < T.r1) return
   for (const [id, s, a, b] of [['wrote', 'wrote.', T.r1, T.r2], ['drew', 'drew.', T.r2, T.r3], ['spoke', 'spoke.', T.r3, T.r4], ['worked', 'worked.', T.r4, T.ys]]) if (t >= a && t < b) { const on = t >= w(id, 1) - .05, x = w(id, on ? 1 : 0), p = E.b(map(t, x - .05, x + .11), 1.5); c.save(); c.translate(540, 1270); c.scale(lerp(.84, 1, p), lerp(.84, 1, p)); c.shadowColor = 'rgba(0,0,0,.6)'; c.shadowBlur = 40; txt(on ? s : 'It', 0, 60, 176, CREAM); c.restore() }
   if (t >= T.ys && t < T.sun) { line(1190, [['You', 92, 400, w('ys', 0)], ['said', 92, 400, w('ys', 1)]]); say('tomorrow.', 540, 1346, 172, 700, w('ys', 2)) }
-  if (t >= T.sun && t < T.door) { line(1160, [['This', 128, 400, w('this', 0)], ['is', 128, 700, w('this', 1), AMB]]); say('tomorrow.', 540, 1346, 194, 700, w('this', 2), AMB) }
+  if (t >= T.sun && t < T.door) { line(352, [['This', 112, 400, w('this', 0)], ['is', 112, 700, w('this', 1), AMB]]); say('tomorrow.', 540, 520, 184, 700, w('this', 2), AMB) }
   if (t >= T.door && t < T.left) { line(1190, [['Open', 92, 400, w('door', 0)], ['the', 92, 400, w('door', 1)]]); say('door.', 540, 1380, 236, 700, w('door', 2)) }
   if (t >= T.left && t < T.line + .2) A(1 - map(t, T.line - .1, T.line + .16), () => { line(1230, [['Or', 88, 400, w('left', 0)], ['get', 88, 400, w('left', 1)]]); line(1384, [['left', 160, 700, w('left', 2)], ['behind.', 160, 700, w('left', 3)]]) })
 }

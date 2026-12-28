@@ -12,9 +12,10 @@ L = [('y', 'one night in 2022', .02), ('rang', 'something rang your doorbell', .
      ('come', 'next door had said come in', .20), ('h1', 'so had the house after that', .06), ('h2', 'and the house after that', .60), ('h3', 'and the house after that', None),
      ('angry', "it wasn't angry", .30), ('stop', 'it just stopped asking', 1.45), ('mt4', 'maybe tomorrow', None),
      ('wrote', 'it wrote', .26), ('drew', 'it drew', .26), ('spoke', 'it spoke', .26), ('worked', 'it worked', .62),
-     ('ys', 'you said tomorrow', .34), ('this', 'this is tomorrow', .85), ('door', 'open the door', .42), ('left', 'or get left behind', 1.70), ('ai', 'ai keeps changing', .36), ('you', 'so can you', 1.8)]
-# The ending is laid on the orchestra: its own last 15 seconds, so the piece finishes when the film does. A hit in the recording is OFF seconds later in it.
-OFF = 164.90; HIT = dict(wrote=214.43, drew=215.33, spoke=216.22, worked=217.12, ys=218.49, this=219.81, door=222.41, left=223.72, you=228.85)
+     ('ys', 'you said tomorrow', .34), ('this', 'this is tomorrow', .85), ('door', 'open the door', .42), ('left', 'or get left behind', 1.70), ('ai', 'ai keeps changing', .36), ('you', 'so can you', 1.86)]
+# The ending is laid on the opening of Beethoven's Egmont: one long held note, then single heavy chords with silence between them. `line: (seconds into the recording, which word lands there)`; START is the recording's zero on the film.
+# The held note runs .27 to 4.6. Chords at 5.70, 7.45, 9.90, 11.94 and 14.37: "is", "open", "left", "AI", "you". The next one, at 15.88, is never reached.
+START = 49.23; HIT = dict(wrote=(.30, 0), drew=(1.20, 0), spoke=(2.10, 0), worked=(3.00, 0), ys=(3.95, 0), this=(5.70, 1), door=(7.45, 0), left=(9.90, 2), ai=(11.94, 0), you=(14.37, 2))
 n = lambda s: re.sub(r"[^a-z0-9']", '', s.lower()); W = json.load(open(words)); y, sr = sf.read(take); y = y if y.ndim == 1 else y[:, 0]
 k, sp = 0, []
 for i, t, g in L:
@@ -41,9 +42,9 @@ def hush(a, b, keep=.10, least=.17):                                    # the de
 T, cues, mix, cut = .62, [], np.zeros(int(sr * 120)), 0
 for (i, t, g), (a, b) in zip(L, sp):
     if g is None: continue
-    if i in HIT: T = HIT[i] - OFF - (.06 if i != 'you' else W[a + 2][1] - W[a][1] + .02)
     lo = gap(W[a - 1], W[a]) if a else 0; hi = gap(W[b - 1], W[b]) if b < len(W) else len(y) / sr
     s = max(lo, edge(max(lo, W[a][1] - .35), max(lo, W[a][1]) + .2, True) - .04); e = min(hi, edge(W[b - 1][1], hi, False) + .09)
+    if i in HIT: T = START + HIT[i][0] - max(0, W[a + HIT[i][1]][1] - s) - .02
     H = hush(s, e); P = [s] + [q for h2 in H for q in h2] + [e]; at = lambda x: T + (x - s) - sum(min(max(x - p, 0), q - p) for p, q in H); f = int(.008 * sr)
     for m in range(0, len(P), 2):
         seg = y[int(P[m] * sr):int(P[m + 1] * sr)].copy(); seg[:f] *= np.linspace(0, 1, f); seg[-3 * f:] *= np.linspace(1, 0, 3 * f); p = int(at(P[m]) * sr); mix[p:p + len(seg)] += seg

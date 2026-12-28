@@ -1,6 +1,6 @@
 """The finished sound. Recordings only, nothing synthesised.
-   python -I sound.py <voice.wav> <cues.json> <sfx dir> <anitra.wav> <weather dir> <out.wav>     (run from anywhere; it asks clock.js for the shot times)"""
-import sys, json, glob, os, subprocess, numpy as np, soundfile as sf
+   python -I sound.py <voice.wav> <cues.json> <sfx dir> <music dir> <weather dir> <out.wav>     (run from anywhere; it asks clock.js for the shot times)"""
+import sys, json, glob, os, re, subprocess, numpy as np, soundfile as sf
 from scipy.signal import butter, sosfilt
 from scipy.ndimage import uniform_filter1d as smooth
 voice, cues, SFX, music, OUTSIDE, out = sys.argv[1:7]; SR = 48000; Q = {c['id']: c for c in json.load(open(cues))}; here = os.path.dirname(os.path.abspath(__file__))
@@ -20,7 +20,7 @@ def bed(f, src, a, b, g, i=.12, o=.18, low=None, high=None):                    
     y = W[f][n(src):n(src + b - a)]; y = hp(y, high) if high else y; y = lp(y, low) if low else y; put(air, fade(y / max(rms(y), 1e-6) * db(g), i, o), a)
 W = {k: load(f'{OUTSIDE}/{k}.wav') for k in ('rain_trees', 'birds', 'snowsteps')}
 at = lambda i: Q[i]['at']; end = lambda i: Q[i]['end']; w = lambda i, k: Q[i]['w'][k]
-def ring(t, g=-7): S('glockenspiel-chime', t, g, 1.0, .9, .5); S('glockenspiel-chime', t + .31, g, .794, 1.3, .8)
+def ring(t, g=-7, up=1.0): S('glockenspiel-chime', t, g, up, .9, .5); S('glockenspiel-chime', t + .31, g, .794 * up, 1.3, .8)
 steps = lambda a, b, k, g, r=1.0: [S(f'footstep_concrete_00{i % 5}', a + (b - a) * i / k, g, r + .08 * (i % 2)) for i in range(k)]
 # the visits
 ring(RINGS[0]); S('glockenspiel-chime', w('rang', 1) + .02, -17, 1.0, .6, .4)
@@ -51,12 +51,14 @@ S('door-close-1', T['shut'] - .02, -1); S('impactSoft_heavy_004', T['shut'], -5)
 # what was filmed
 for k in ('r1', 'r2', 'r3', 'r4'): S('fast-forward', T[k] - .02, -20, 1.0, .14, .04); S('impactSoft_heavy_003', w({'r1': 'wrote', 'r2': 'drew', 'r3': 'spoke', 'r4': 'worked'}[k], 1), -13, 1.1)
 S('Keyboard_-_Typing_2', T['r1'], -21, 1.2, .8, .1); S('Fine_Felt_Tip_Scribbles_1', T['r2'] + .05, -18, 1.1, .75, .1); S('Chair_Roll_3', T['r4'] + .1, -24, 1.5, .9, .2); S('cloth-1', T['ys'] + .02, -12, .9)
-S('Woom_2', T['sun'] - .02, -12, .9, 1.4, .6); bed('birds', 80, T['sun'], T['door'] - .1, -33, .3, .4, high=350); S('light-switch-click.', T['door'] - .10, -13, .7); S('Woom_2', w('door', 1) + .02, -19, .8, 1.2, .5); S('door-close-1', T['left'] + 1.52, -13, .82, low=1800); S('light-switch-click-off', T['on'] - .10, -9, .8)
-S('Gentle_Swish', T['on'] + .02, -13); S('cloth-2', T['on'] + .36, -15, 1.1); S('Classic_Swish_2', T['on'] + .92, -14); S('plop-2', T['on'] + 1.32, -16, .8); ring(RINGS[4], -6)
-# Grieg, Anitra's Dance. One take, playing all along; it is only ever let in, shut out, or heard through the wall
-m = load(music); k = n(1.6); e = np.sqrt(smooth((m ** 2).mean(1), k)) + 1e-6; m = m * np.minimum(db(30), (db(-20) / e) ** .72 * 1.0)[:, None]
+S('Woom_2', T['sun'] - .02, -14, .9, 1.4, .6); S('Air_Vent', T['sun'], -24, .8, T['door'] - T['sun'], .1); S('light-switch-click.', T['door'] - .10, -13, .7); S('Woom_2', w('door', 1) + .02, -19, .8, 1.2, .5); S('door-close-1', T['line'] - .42, -13, .82, low=1800); S('light-switch-click-off', T['on'] - .10, -10, .8)
+S('Gentle_Swish', T['on'] - .06, -14); S('cloth-2', T['on'] + .20, -16, 1.1); S('Classic_Swish_2', T['on'] + .76, -16); S('plop-2', T['on'] + 1.16, -17, .8); ring(RINGS[4], -8, 1.0595)      # up a semitone, so the bell belongs to the last chord
+# The story: Grieg, Anitra's Dance. One take, playing all along; it is only ever let in, shut out, or heard through the wall
+m = load(f'{music}/anitra.wav'); k = n(1.6); e = np.sqrt(smooth((m ** 2).mean(1), k)) + 1e-6; m = m * np.minimum(db(30), (db(-20) / e) ** .72 * 1.0)[:, None]
 def tune(rec, a, b, g, i, o, f=None): y = m[n(rec + a):n(rec + b)]; y = lp(y, f, 6) if f else y; put(mu, fade(y * db(g), i, o), a)
-A0, A1 = 4.75, 164.90; tune(A0, 0, T['morn'] + .02, -3, .5, .06); tune(A0, w('open', 1) - .04, T['next'] + .03, 0, .5, .06, 520); tune(A0, T['next'], T['shut'] + .01, -2, .04, .03); tune(A0, T['shut'] - .01, T['black'] + .25, 1, .01, .22, 420); tune(A1, T['r1'] - .05, N / SR, 0, .06, .5)
+A0 = 4.75; tune(A0, 0, T['morn'] + .02, -3, .5, .06); tune(A0, w('open', 1) - .04, T['next'] + .03, 0, .5, .06, 520); tune(A0, T['next'], T['shut'] + .01, -2, .04, .03); tune(A0, T['shut'] - .01, T['black'] + .25, 1, .01, .22, 420)
+# What was filmed: Beethoven, the opening of the Egmont overture. timing.py laid the lines on its chords; it stops in the gap before the next one, so the last bell rings alone. The held note is under four quiet words, so it is 3 dB down
+START = float(re.search(r'START = ([\d.]+)', open(f'{here}/timing.py').read())[1]); b = load(f'{music}/egmont.wav')[:n(15.74)].copy(); b[:n(5)] *= db(-3); put(mu, fade(b / rms(b) * db(-21.5), .01, .40), START)
 v *= db(-18.8) / rms(v[np.abs(v[:, 0]) > .02]); env = smooth(np.abs(v[:, 0]), 9600); mu *= db(-7) * (1 - .46 * np.clip(env / .05, 0, 1))[:, None]
 pre = float(os.environ.get('PRE', '1.72')); x = np.tanh((v + fx * .55 + air * .8 + mu) * pre); x *= .885 / np.abs(x).max(); sf.write(out, x, SR)
 for name, b in (('voice', v), ('music', mu), ('effects', fx * .55), ('outside', air * .8)): sf.write(out.replace('.wav', f'.{name}.wav'), b * .9, SR)
