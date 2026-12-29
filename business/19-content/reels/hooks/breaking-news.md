@@ -19,8 +19,9 @@
 - **The first three words decide it.** "Manchester United" stops people. "Energy bills" doesn't.
 - **Make it funny, not informative.** Take the feeling everyone already has about the story and push it somewhere impossible. A list of true facts is a news report.
 - **Use the jokes the audience already posts.** Research them first: [being funny](../story/being-funny.md) has how, and what flopped.
-- **The type, never the person.** "The ninety million pound striker", not a name or a face. An advert can't mock a real person without asking them.
-- **Keep the problem short.** One line and one number. The first go spent 15 seconds on tasks: "too much detail". Say "paperwork", never "admin".
+- **Naming real people** makes it land harder and carries a risk. Current ones only, gentle, about the job. The rules are in [being funny](../story/being-funny.md).
+- **The first line has to make sense as written.** Alex on one that contradicted itself: "I'd click off the second I saw that because it looks poorly put together."
+- **Keep the problem short, and never name a task.** No invoices, purchase orders, paperwork or "admin", and no hours. Say what it feels like: battling yourself, your team, a system that doesn't work. Why is in [asking](../strategy/asking.md).
 - **A made-up story has to be obviously made up,** in the first line. Then no result can make it wrong. No invented quotes, and nothing about a real person.
 - **The link is the same thing, not the same word.** A team playing itself can't win, and neither can you. "Boring machine" was a pun, and it felt like a jump.
 - **Not** tragedies, elections or anyone's private life.
@@ -30,7 +31,7 @@
 
 ## Where we have used it
 
-- **United v United:** Manchester United finally find a team they can beat. Manchester United. They lose.
+- **United v United:** Manchester United have run out of teams to lose to. So they play themselves. And lose.
 - **Slow news:** HS2, 2020 to 2036. Replaced.
 
 ## What Alex said

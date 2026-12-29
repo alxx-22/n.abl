@@ -12,19 +12,22 @@ For any reel where the hook is a joke. Written after three goes at the Mancheste
 
 | What fans post | What we made of it |
 |---|---|
-| Replying "SHOOOOT" to a defender | The whole stadium shouts it. He does. The ball leaves the planet |
-| A winger famous for spinning on the spot | He never stops. He digs himself into the pitch, and he is still going at the parade |
-| Every caretaker manager is brilliant until he gets the job for good | They bring in the actual caretaker, with a mop |
-| Everyone who leaves suddenly starts scoring | He scores before he has unpacked |
-| Turning the league table upside down so United are top | The fans turn the table upside down. The parade is on Tuesday |
+| Replying "SHOOOOT" to Diogo Dalot | The whole stadium shouts it. He does. The ball leaves the planet, and comes back down as the own goal that loses the match |
+| Bruno Fernandes waving his arms at the referee | He is complaining about Bruno Fernandes |
+| "Has Šeško touched the ball today?" | He finally gets in the box, and a self checkout goes off: unexpected item in the penalty area |
+| A new manager, the same system | Three changes at half time, all managers, all holding up the same drawing |
+| Maguire up front when they need a goal | He goes up front for both teams |
 
 ## How the jokes work
 
 - **Set it up, wait, then flip it in five words or fewer.** "The ninety million pound striker missed an open goal. From inside it."
 - **One joke, one picture.** If the picture isn't funny with the sound off, find another joke.
 - **Go further than people expect, then keep going.** Over the bar is a miss. Into space is a joke.
-- **Bring things back.** The ball that went into space comes down in Saudi Arabia. The winger is somewhere in every shot after his own.
+- **Bring things back, and let it matter.** The ball that went into space comes down 28 seconds later and loses them the match. The managers' drawing turns up again under your own team.
+- **Every joke is part of one story.** Read the lines without the pictures. If one can be cut and nobody would notice, it isn't in the story yet.
 - **The voice never knows it's funny.** The music carries on as if nothing is wrong, and stops dead for the punchline.
+- **The first line has to be true as written.** Read it once, fast, half asleep. "They finally found a team they can beat. They lost" contradicts itself, and people leave. "They have run out of teams to lose to. So they played themselves. And lost" does not.
+- **Up to date, or not at all.** A joke about someone who has left the club is a joke about nobody.
 - **No joke comes from nowhere.** Each one is set up out loud, in the line before it.
 
 ## What didn't work
@@ -34,8 +37,17 @@ For any reel where the hook is a joke. Written after three goes at the Mancheste
 | A list of true football facts | "no one cares if it's just facts, then facts, then facts" |
 | A team of eleven traffic cones | "doesn't work" |
 | One goal that is both "we are so back" and "it's so over", because it was the same goal | "that's not funny, it's just a mindfuck". **If they have to work it out, it isn't a joke** |
+| "They finally found a team they can beat. They lost." | "an oxymoron. Doesn't make sense … I'd click off the second I saw that because it looks poorly put together. It needs to actually make sense and flow" |
+| A winger who never stops spinning, based on a player who has left | "he no longer plays for Manchester United, so it's not relevant" |
+| "He scored before he'd unpacked" | "doesn't make sense. I don't like that" |
 | "By full time, they'd had eleven", about managers nobody had mentioned for two lines | "What? Where does that come from? It doesn't even make sense" |
 
-## Keep it safe
+## Real people
 
-Laugh at the type, never a named person. Make it so impossible that nobody could take it for news. No badges, no real accounts, no quotes.
+Alex, on the second cut: "use stereotypes around current Manchester United players. Also, can we name the players, please?"
+
+- **Laugh at what they do on the pitch, or what they cost.** Never an injury, a face, a private life, or whether they are a good person.
+- **The best ones are jokes they have made themselves,** or that their own fans sing.
+- **Tell Alex about the risk every time.** The advertising rules urge written permission before using a real person, and say nobody should be shown in an unkind way without it. It is Alex's decision, and there
+  should always be a version without names.
+- Make it so impossible that nobody could take it for news. No badges, no real accounts, no invented quotes.

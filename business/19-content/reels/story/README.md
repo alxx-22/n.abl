@@ -20,7 +20,7 @@ each one needs its own turn.
 different ways." The green creature and its flat, round animation are used up. They were in Day 1 and The doorbell, and
 they don't come back. Before writing a story, say in one line how it will *look* different from the last two.
 
-**A reel that shows what we do** has a different shape: the silly story to about 58%, the turn, one real number, what we build, *Adapt*, then the ask.
+**A reel that shows what we do** has a different shape: the silly story to about 58%, the turn, the problem as a feeling, what we build, *Adapt*, then the ask.
 
 ## The writing
 
@@ -32,7 +32,7 @@ they don't come back. Before writing a story, say in one line how it will *look*
    story is evil.
 5. **A joke every few seconds, early on.** Then they stop, and people notice. Facts are not jokes: Alex, on a script of true ones, "no one cares if it's just facts, then facts, then facts". [How to be funny](being-funny.md).
 6. **Threes, then break the pattern.** "And the next. And the next. And the next." Then the boss's chair turns round.
-7. **Plain words anyone uses.** No business words, no job titles, no kind of customer, no features.
+7. **Plain words anyone uses.** No business words, no job titles, no kind of customer, no features, and [no tasks](../strategy/asking.md).
 8. **Say what happened. Never explain what it means.** The question on black does that.
 9. **Cut the clever line.** Alex took out "same source, same sun, the light moves" and it got better.
 10. **Every line has to cause the next one.** The first cut of The test went from "click the human" to "adapt" with nothing between them, and it didn't make sense.

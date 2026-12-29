@@ -8,7 +8,7 @@ phone. If it needs a memory of the 1990s, it is out.
 | Kind | What it is for | Length | Status |
 |---|---|---|---|
 | **Story** | Being remembered. A strange little story that turns out to be about AI, and you | 60 to 65 s | Day 1 and The test, both approved |
-| **Absurd fact, with a news story** | Being shared. Something you would repeat to a friend, tied to something people aged 18 to 30 already follow, then one real problem we fix | 60 to 72 s | United v United, first cut with Alex |
+| **Absurd fact, with a news story** | Being shared. Something you would repeat to a friend, tied to something people aged 18 to 30 already follow, then one real problem we fix | 60 to 76 s | United v United, third cut with Alex |
 | **What we do** | Showing the work. High-end motion design, no story | Not decided | Next, after United v United |
 | **Did you know** | A series. British history told like a documentary | 20 to 40 s | Scripts only, in [`../hooks/bank.md`](../hooks/bank.md) |
 | **Filmed** | Trust. Alex talking to camera | Not decided | When Alex starts filming. Tools in [`../tools/`](../tools/README.md) |
@@ -18,5 +18,5 @@ phone. If it needs a memory of the 1990s, it is out.
 ## Also in this folder
 
 - [`testing.md`](testing.md): ten rods in the water, then narrow down
-- [`asking.md`](asking.md): the call to action
+- [`asking.md`](asking.md): the call to action, and how to say what we do
 - [`posting.md`](posting.md): sizes, labels and credits

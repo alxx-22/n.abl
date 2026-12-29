@@ -2,17 +2,18 @@
 Each line keeps its own sound and gets the pause written beside it. Nothing is sped up."""
 import sys, json, re, numpy as np, soundfile as sf
 take, words, out, wav = sys.argv[1:5]
-L = [('found', 'manchester united have finally found a team they can beat', .34), ('mu', 'manchester united', .62), ('lost', 'they lost', .92),
-     ('wing', 'the winger did a spin', .50), ('still', "he's still spinning", .80),
-     ('rb', 'every time the right back got the ball', .12), ('crowd', 'the whole stadium shouted', .16), ('shoot', 'shoot', .72), ('did', 'so he did', 2.10),
-     ('strk', 'the 90 million striker missed an open goal', .62), ('inside', 'from inside it', .85),
-     ('half', 'at half time', .10), ('sack', 'they sacked the manager', .42), ('care', 'and brought in the caretaker', .52), ('actual', 'the actual caretaker', .60), ('brill', 'he was brilliant', .50), ('gave', 'so they gave him the job', .56), ('terr', "now he's terrible", .80),
-     ('sold', 'they sold the striker to saudi arabia', .30), ('unpack', "he scored before he'd unpacked", .95),
-     ('bottom', 'that left them bottom of the league at christmas', .34), ('table', 'so the fans turned the table upside down', .66), ('top', "now they're top", .62), ('parade', 'the parades on tuesday', .95),
-     ('prob', "but that's the problem with playing yourself", .42), ('cant', "you can't win", 1.25),
-     ('night', 'and you do it every night', .70), ('job', 'you win the job', .56), ('eve', 'then you lose the evening', .16), ('pape', 'doing the paperwork', .60), ('hrs', '11 hours a week', .60), ('vs', 'you against you', .85),
-     ('build', 'so we build ai that plays on your side', .62), ('late', 'it stays late', .42), ('home', 'you go home', 1.05), ('adapt', 'adapt', .98), ('behind', 'or get left behind', .80), ('by', 'by yourself', 2.60),
-     ('comment', 'comment pass', .18), ('yours', "and tell us what you'd pass on first", 1.6)]
+L = [('mu', 'manchester united have run out of teams to lose to', .46), ('so', 'so they played themselves', .62), ('lost', 'and lost', .92),
+     ('rb', 'every time diogo dalot got the ball', .10), ('crowd', 'the whole stadium shouted', .16), ('shoot', 'shoot', .66), ('did', 'so he did', 2.10),
+     ('bruno', 'bruno fernandes complained to the referee', .46), ('about', 'about bruno fernandes', 1.05),
+     ('sesko', 'benjamin sesko', .10), ('strk', 'the 74 million striker', .20), ('box', 'finally got in the box', .46), ('item', 'unexpected item in the penalty area', 1.10),
+     ('half', 'at half time', .10), ('three', 'they made three changes', .50), ('mans', 'all managers', .56), ('same', 'same system', .95),
+     ('last', 'in the last minute', .10), ('mag', 'harry maguire went up front', .52), ('both', 'for both teams', 1.00),
+     ('then', 'and then', .62), ('down', "dalot's shot came back down", .46), ('own', 'own goal', .90),
+     ('prob', "that's the problem with playing yourself", .36), ('score', 'even when you score', .22), ('lose', 'you lose', 1.05),
+     ('day', 'and you do it every day', .52), ('self', 'battling yourself', .40), ('team', 'battling your own team', .66), ('notp', "it's not the players", .40), ('sys', "it's the system", .95),
+     ('build', 'so we build ai that plays on your side', .56), ('one', 'start with one signing', .50), ('more', 'then build the team around it', 1.90),
+     ('adapt', 'adapt', .98), ('behind', 'or get left behind', 2.20),
+     ('comment', 'comment system', .18), ('fix', "and tell us what you'd fix first", 1.6)]
 HIT = {}
 n = lambda s: re.sub(r"[^a-z0-9']", '', s.lower()); W = json.load(open(words)); y, sr = sf.read(take); y = y if y.ndim == 1 else y[:, 0]
 BREATH = {}
@@ -59,4 +60,4 @@ for (i, t, g), (a, b) in zip(L, sp):
     E = at(e); cut += sum(q - p for p, q in H)
     cues.append(dict(id=i, at=round(T + .04, 3), end=round(E - .09, 3), w=[round(at(s + .04 if j == a and s < s0 - .05 else max(s, W[j][1])), 3) for j in range(a, b)], s=t)); T = E - .05 + g
 LEN = round(T, 2); sf.write(wav, mix[:int(LEN * sr)], sr); open(out, 'w').write('export const LENGTH = %s\nexport const CUES = %s\n' % (LEN, json.dumps(cues))); json.dump(cues, open(out.replace('.js', '.json'), 'w'))
-print('length', LEN, 'dead air cut', round(cut, 2), 'turn at', cues[[c['id'] for c in cues].index('night')]['at'], 'words', sum(len(c['w']) for c in cues))
+print('length', LEN, 'dead air cut', round(cut, 2), 'turn at', cues[[c['id'] for c in cues].index('day')]['at'], 'words', sum(len(c['w']) for c in cues))
