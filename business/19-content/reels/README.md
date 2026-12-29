@@ -29,7 +29,7 @@ Start at: making-one.md
 | **2. The doorbell**, parked | Story | [Cute story](hooks/cute-story.md) | [Flat creature](animation-styles/flat-creature.md) | It stops | Grieg, *Anitra's Dance*, then Beethoven, *Egmont* |
 | **3. The test**, approved | Story | [The thing you've done](hooks/the-thing-youve-done.md) | [Familiar screen](animation-styles/familiar-screen.md) | The next question | Bach, Prelude in C minor, then Brahms, Symphony no. 1 |
 | **4. Slow news**, replaced | [Absurd fact, with a news story](strategy/README.md) | [Absurd fact](hooks/absurd-fact.md) and [breaking news](hooks/breaking-news.md) | [News channel](animation-styles/news-channel.md), with filmed footage | Same caption, different face | Mozart, *The Magic Flute*, then Beethoven, *Coriolan* |
-| **4. United v United**, first cut | [Absurd fact, with a news story](strategy/README.md) | [Breaking news](hooks/breaking-news.md), made up | [Table football](animation-styles/table-football.md) | The same picture, with you in it | The same two as Slow news, which it replaces |
+| **4. United v United**, second cut | [Absurd fact, with a news story](strategy/README.md) | [Breaking news](hooks/breaking-news.md), made up | [Table football](animation-styles/table-football.md) | The same picture, with you in it | Sousa, *The Liberty Bell*, then Beethoven, *Coriolan* |
 | **Next** | What we do | Not chosen | [Product motion design](animation-styles/product-motion.md) | Not chosen | Not chosen |
 
 **Used up:** the green creature, and *Sounds familiar?*

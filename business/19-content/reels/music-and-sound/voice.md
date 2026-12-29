@@ -11,7 +11,7 @@
    line with a calmer reading. People hear it at once. If it doesn't match, record it again.
 - **Say a joke as if it isn't one.** The news reel is read by a newsreader.
 - **Record the whole script in one take,** then cut the silences. Lines can be left out later. They can't be patched in.
-- **Check that a cut didn't go through a word.** In The doorbell one had gone through the middle of "morning".
+- **Check that a cut didn't go through a word.** In The doorbell one had gone through the middle of "morning". In United v United one took the "A" off "Adapt".
 
 The voice is Gemini's `en-gb-advisor-8`. The direction we give it is at the top of each reel's `say.py`. It only allows a few takes a day, so
 get the script right first.

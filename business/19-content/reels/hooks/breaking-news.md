@@ -18,8 +18,7 @@
 - **The test: would it be in their group chat tonight?** Football, games, telly, celebrities at work. Not trains, potholes, bills or an odd story from page nine. They would scroll before the number arrives.
 - **The first three words decide it.** "Manchester United" stops people. "Energy bills" doesn't.
 - **Make it funny, not informative.** Take the feeling everyone already has about the story and push it somewhere impossible. A list of true facts is a news report.
-- **Use the jokes the audience already tells.** Fans have been laughing at the managers, the spinning winger, the captain and the big signing for years, so they only need reminding.
-  Our own joke, a team of traffic cones, needed explaining, and Alex said it "doesn't work".
+- **Use the jokes the audience already posts.** Research them first: [being funny](../story/being-funny.md) has how, and what flopped.
 - **The type, never the person.** "The ninety million pound striker", not a name or a face. An advert can't mock a real person without asking them.
 - **Keep the problem short.** One line and one number. The first go spent 15 seconds on tasks: "too much detail". Say "paperwork", never "admin".
 - **A made-up story has to be obviously made up,** in the first line. Then no result can make it wrong. No invented quotes, and nothing about a real person.
@@ -31,7 +30,7 @@
 
 ## Where we have used it
 
-- **United v United:** Manchester United play Manchester United, and lose. It replaced a version with traffic cones.
+- **United v United:** Manchester United finally find a team they can beat. Manchester United. They lose.
 - **Slow news:** HS2, 2020 to 2036. Replaced.
 
 ## What Alex said
@@ -48,4 +47,4 @@ On a script of real football facts: "it needs to have some sort of humor to it, 
 
 On traffic cones: "doesn't work, I like table football principle, maybe do man united vs man united".
 
-On what to joke about: "how much they change the manager, and then also certain players and you know, maybe what, like, football Twitter might have stereotypes about them".
+On what to joke about: "how much they change the manager, and then also certain players and you know, maybe what, like, football Twitter might have stereotypes about them". Then: "use Twitter as, like, the main research or, like, joke generator."

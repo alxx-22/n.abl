@@ -30,7 +30,7 @@ they don't come back. Before writing a story, say in one line how it will *look*
 3. **Short lines.** Day 1 averages 4.6 words a line. The longest is 12.
 4. **Cute, then funny, then a bit worrying.** The fear comes from how reasonable each step was. Nobody in the
    story is evil.
-5. **A joke every few seconds, early on.** Then they stop, and people notice. Facts are not jokes: Alex, on a script of true ones, "no one cares if it's just facts, then facts, then facts".
+5. **A joke every few seconds, early on.** Then they stop, and people notice. Facts are not jokes: Alex, on a script of true ones, "no one cares if it's just facts, then facts, then facts". [How to be funny](being-funny.md).
 6. **Threes, then break the pattern.** "And the next. And the next. And the next." Then the boss's chair turns round.
 7. **Plain words anyone uses.** No business words, no job titles, no kind of customer, no features.
 8. **Say what happened. Never explain what it means.** The question on black does that.

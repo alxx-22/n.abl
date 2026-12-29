@@ -1,14 +1,13 @@
 """Asks for a voice take: python -I say.py <folder> <name> [<name>...]. One at a time: the daily allowance is small."""
 import json, os, urllib.request, urllib.error, base64, sys, wave
 K = os.environ['GEMINI_API_KEY']; O = sys.argv[1].rstrip('/') + '/'
-T = ["Last night, <short pause> Manchester United played Manchester United. <long pause> And lost. <long pause> "
-     "When United scored, <short pause> the fans posted: <short pause> we are so back. <long pause> When United conceded, <short pause> the fans posted: <short pause> it's so over. <long pause> It was the same goal. <long pause> "
-     "The left back got injured, <short pause> in the coin toss. <long pause> "
-     "The winger spun round three times, <short pause> and passed it to nobody. <long pause> "
-     "And the captain had a blazing row, <short pause> with the captain. <long pause> "
-     "At half time, <short pause> they sacked both managers. <long pause> Then gave them each other's jobs. <long pause> "
-     "By full time, <short pause> they'd had eleven. <long pause> Which is a whole team. <pause> They'd have won. <long pause> "
-     "And the ninety million pound striker <short pause> finally scored. <long pause> In Saudi Arabia. <long pause> "
+T = ["Manchester United have finally found a team they can beat. <long pause> Manchester United. <long pause> They lost. <long pause> "
+     "The winger did a spin. <long pause> He's still spinning. <long pause> "
+     "Every time the right back got the ball, <short pause> the whole stadium shouted: <short pause> shoot! <long pause> So he did. <long pause> "
+     "The ninety million pound striker <short pause> missed an open goal. <long pause> From inside it. <long pause> "
+     "At half time, they sacked the manager, <short pause> and brought in the caretaker. <long pause> The actual caretaker. <long pause> He was brilliant. <long pause> So they gave him the job. <long pause> Now he's terrible. <long pause> "
+     "They sold the striker to Saudi Arabia. <long pause> He scored before he'd unpacked. <long pause> "
+     "That left them bottom of the league at Christmas. <long pause> So the fans turned the table upside down. <long pause> Now they're top. <long pause> The parade's on Tuesday. <long pause> "
      "But that's the problem with playing yourself. <pause> You can't win. <long pause> ",
      "And you do it every night. <long pause> "
      "You win the job. <pause> Then you lose the evening, <short pause> doing the paperwork. <long pause> "
@@ -17,7 +16,7 @@ T = ["Last night, <short pause> Manchester United played Manchester United. <lon
      "It stays late. <pause> You go home. <long pause> "
      "Adapt. <long pause> Or get left behind. <long pause> By yourself. <long pause> "
      "Comment 'pass', <short pause> and tell us what you'd pass on first."]
-STYLE = "A British sports presenter in their thirties reading a completely absurd football story with total professional seriousness and a very dry sense of humour. Natural modern British English, crisp and clear, brisk and lively, full voice, the faint sense that they are enjoying this but would never admit it. Never whispered, never spooky, never a cartoon voice, no shouting, never laughing. 'Manchester United played Manchester United' is said as if it were perfectly normal. 'And lost' is flat, after a beat. 'We are so back' is read off a phone with polite, formal enthusiasm, and 'it's so over' with polite, formal despair. 'It was the same goal' is deadpan. 'In the coin toss' and 'with the captain' are quick, flat punchlines. 'They'd have won' is a dry aside. 'In Saudi Arabia' is deadpan. 'You can't win' is matter of fact. From 'And you do it every night' the presenter looks up from the script and talks straight to one person: warm, direct, a little pointed, same volume, same speed. 'You, against you' is quiet but full voiced. 'It stays late. You go home.' lifts, light and easy. 'Adapt. Or get left behind.' is firm and serious. 'By yourself' lands last, plain and pointed."
+STYLE = "A British sports presenter in their thirties reading a completely absurd football story with total professional seriousness and a very dry sense of humour. Natural modern British English, crisp and clear, brisk and lively, full voice, the faint sense that they are enjoying this but would never admit it. Great comic timing: a straight setup, a tiny beat, a flat punchline. Never whispered, never spooky, never a cartoon voice, no shouting, never laughing. 'A team they can beat' is genuinely proud. The second 'Manchester United' is said as if it were perfectly normal. 'They lost' is flat. 'He's still spinning' is mild concern. 'Shoot!' is read politely, as a quotation. 'So he did' is ominous and dry. 'From inside it' is quick and flat. 'The actual caretaker' is a helpful clarification. 'He was brilliant' is truly impressed, 'Now he's terrible' is instant and flat. 'Now they're top' is delighted. 'The parade's on Tuesday' is a dry aside. 'You can't win' is matter of fact. From 'And you do it every night' the presenter looks up from the script and talks straight to one person: warm, direct, a little pointed, same volume, same speed. 'You, against you' is quiet but full voiced. 'It stays late. You go home.' lifts, light and easy. 'Adapt. Or get left behind.' is firm and serious. 'By yourself' lands last, plain and pointed."
 b = {"contents": [{"parts": [{"text": t, "speechMetadata": {"speaker": "Narrator", "style": STYLE}} for t in T]}], "generationConfig": {"responseModalities": ["AUDIO"], "speechConfig": {"voiceConfig": {"voice": "en-gb-advisor-8"}}}}
 for i in sys.argv[2:]:
     r = urllib.request.Request('https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash-tts:generateContent', data=json.dumps(b).encode(), headers={'Content-Type': 'application/json', 'x-goog-api-key': K})

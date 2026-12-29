@@ -1,7 +1,8 @@
 """The finished sound. Recordings only, nothing synthesised.
-   python -I sound.py <voice.wav> <cues.json> <sfx dir> <magic flute.wav> <coriolan.wav> <out.wav>
-   Music: Mozart, the overture to The Magic Flute, a real orchestra (Musopen, public domain). It opens on a chord, like a bulletin, and stops dead before "And you do it every night".
-   After that: Beethoven, the opening of Coriolan, same collection. Single chords, never cheerful, and nothing at all under "Adapt"."""
+   python -I sound.py <voice.wav> <cues.json> <sfx dir> <liberty bell.wav> <coriolan.wav> <out.wav>
+   Music: Sousa, The Liberty Bell, a real brass band (United States Marine Band, public domain). It marches along under the football as if all of this were normal,
+   stops dead for the flat punchlines, runs down like a dying record on "terrible", and is gone before "But that's the problem".
+   After the turn: Beethoven, the opening of Coriolan (Musopen, public domain). Single chords, never cheerful, and nothing at all under "Adapt"."""
 import sys, json, glob, os, subprocess, numpy as np, soundfile as sf
 from scipy.signal import butter, sosfilt
 from scipy.ndimage import uniform_filter1d as smooth
@@ -24,38 +25,49 @@ def bed(name, a, b, g, i=.4, o=.3, rate=1.0, pan=0, off=0, thin=0):             
     y = bank['bed', name]; q = (np.arange(n(b - a)) * rate + n(off)) % (len(y) - 1); y = np.c_[[np.interp(q, np.arange(len(y)), y[:, c]) for c in (0, 1)]].T; y = tiny(y) * 1.5 if thin else y
     put(fx, fade(y * db(g), i, o) * np.array([1 - max(0, pan), 1 + min(0, pan)]), a)
 
-for k in ('toss', 'half', 'strk'): S('air-whoosh', T[k] - .24, -9, 1.35, .6, .25); S('Thunk_1', T[k] + .02, -10, .95)
-# a full ground, a long way off. It leaves when the two of "you" are alone, and comes back for one goal
-for a, b in ((0, T['prob']), (T['job'], T['eve'] + .5)): bed('stadium-crowd-applause', a, b, -37 if a == 0 else -34, .2, .3, .62, 0, .4)
-# kick-off. The same two rows, back and forth
-for i in range(9):
-    if .32 + i * .5 < T['flip'] - .1: S('impactPlank_medium_000', .32 + i * .5, -15, 1.1 + .12 * (i % 2), .2, .08, .35 * (-1) ** i); S('light-switch-click-off', .32 + i * .5, -19, 1.2, .06, .03)
-S('Gentle_Swish', T['flip'] - .08, -14); S('Fast_Drop', T['sag'] + .30, -27, .9, .7, .15)
-# one goal, twice
-for h, happy in ((T['hit'], 1), (T['hit2'], 0)):
-    S('impactPunch_heavy_000', h, -8); S('Classic_Swish_2', h + .03, -14, 1.2); S('fast-cloth-swish', h + .29, -9, .85)
-    if happy: S('stadium-crowd-applause', h + .30, -13, 1, T['conc'] - h - .35, .4)
-    else: S('popping-squeak', h + .72, -20, .8, .3, .1)
-for k in ('p1', 'p2'): S('air-whoosh', T[k] - .02, -17, 1.6, .3, .12); S('short-pop', T[k] + .20, -11, 1.0 if k == 'p1' else .8)
-S('Classic_Swish_1', T['same'] - .02, -13, 1.2); S('Classic_Swish_3', T['same'] + .06, -13, 1.1); S('impactPunch_heavy_000', T['same'] + .30, -13); S('short-pop', w('same', 3), -10, 1.2)
-# the coin
-S('coin-drop', T['toss'] + .28, -17, 1.3, .25, .1); S('Twirl_Smol_1', T['toss'] + .36, -15, 1.1); S('glass-ding', T['coin'] - .01, -9, 1.35, .9, .5); S('impactSoft_heavy_002', T['coin'] + .44, -9, .9); S('Stomp', T['coin'] + .52, -10); S('coin-drop', T['coin'] + .62, -16)
-# three spins, one pass, nobody
-for i in range(3): S('quick-air-whoosh', T['spin'] + .06 + i * .34, -12, 1.0 + .10 * i, .4, .15, .3 * (-1) ** i); S('short-pop', T['spin'] + .34 + i * .36, -15, .9 + .15 * i)
-S('impactPunch_heavy_002', T['pass'], -9, 1.1); S('Classic_Swish_1', T['pass'] + .04, -15, 1.0); S('triangle-open', T['nobody'], -15, 1.0, 1.2, .7)
-# the captain and the captain
-for i in range(int((T['half'] - T['cap']) / .34)):
-    t0 = T['cap'] + i * .34; S('popping-squeak', t0 + .04, -19, (.62, .80)[i % 2 if t0 > T['cap2'] else 0], .22, .08, .35 * (-1) ** i if t0 > T['cap2'] else 0); S('mouth-pop', t0 + .02, -21, .8 + .1 * (i % 3), .1, .04)
-S('Classic_Swish_2', T['cap2'] - .06, -12, 1.1); S('cardSlide1', T['cap2'] + .46, -12); S('cardSlide2', T['cap2'] + .56, -12)
-# both managers
-for k in ('sk1', 'sk2'): S('Stomp', T[k] + .10, -7); S('impactWood_heavy_001', T[k] + .10, -12); S('short-pop', T[k] + .20, -17, .8)
-for i in range(6): S(f'footstep_wood_00{i % 5}', T['swap'] + .06 + i * .16, -13, 1.1, pan=.4 * (-1) ** i)
-for i in range(2): S('Stomp', T['hired'] + .10 + i * .09, -9, 1.2); S('glass-ding', T['hired'] + .12 + i * .09, -18, 1.1 + .2 * i)
-for i in range(11): S('short-pop', T['eleven'] + .05 + i * .058, -13, .85 + .055 * i, .12, .05, -.5 + .1 * i)
-S('air-whoosh', T['cup'] - .28, -16, 1.5, .4, .1); S('impactPlate_heavy_001', T['cup'], -9, .9); S('jinglescript-sfx__applause', T['cup'] + .06, -16, 1, 1.0, .4)
+for k in ('wing', 'half', 'table'): S('air-whoosh', T[k] - .24, -10, 1.35, .6, .25); S('Thunk_1', T[k] + .02, -11, .95)
+CR = 'stadium-crowd-applause'                                              # a full ground, a long way off. It leaves when the two of "you" are alone, and comes back for one goal
+for a, b, g in ((0, T['sky'] + .2, -37), (T['strk'], T['sold'], -37), (T['table'], T['prob'] + .5, -35), (T['job'], T['eve'] + .5, -34)): bed(CR, a, b, g, .2, .3, .62, 0, .4)
+# the opening: one full turn of the rod, two kicks, and round to see who it is
+S('quick-air-whoosh', .10, -12, .9, .5, .2); S('impactPlank_medium_000', T['twirl'] + .30, -13, .9); S('light-switch-click-off', T['twirl'] + .30, -17, .9)
+for t0 in (1.52, 2.28): S('impactPlank_medium_000', t0, -17, 1.1, .2, .08); S('light-switch-click-off', t0, -20, 1.2, .06, .03)
+S('Classic_Swish_1', T['rev'] - .12, -10, 1.0); S('Thunk_1', T['rev'] + .06, -12, 1.1)
+for i in range(5):
+    if T['rev'] + .34 + i * .34 < T['sag'] - .2: S('impactPlank_medium_000', T['rev'] + .34 + i * .34, -15, 1.1 + .12 * (i % 2), .2, .08, .35 * (-1) ** i)
+S('fast-cloth-swish', T['sag'] - .02, -12, .85); S(CR, T['sag'] + .02, -17, 1.05, T['twig'] - T['sag'] + .04, .06); S('popping-squeak', T['twig'] + .02, -20, .75, .3, .1); S('Fast_Drop', T['twig'] + .10, -26, .9, .6, .15)
+# one spin. Then the rest of them, and the pitch giving way
+tt, gap = T['spin'], .34
+while tt < T['rb'] - .05: S('quick-air-whoosh', tt, -15, 1.0 + .5 * (tt - T['spin']) / 3.4, .3, .12, .3 * float(np.sin(tt * 9))); tt += gap; gap = max(.09, gap * .93)
+for i in range(16): S(f'impactMining_00{i % 5}', T['sink'] + .14 + i * .125, -21 + .25 * i, float(rng.uniform(.8, 1.15)), .3, .1, float(rng.uniform(-.4, .4)))
+# the ball rolls over, the ground stands up, and everybody has the same idea
+S('impactSoft_heavy_000', T['ball'], -14, 1.2, .2, .08); S('fast-cloth-whoosh', T['up'], -13, .7, .6, .2); S(CR, T['shout'], -13, .95, T['boot'] - T['shout'] - .05, .10)
+for i, d in enumerate((.08, .27, .42, .48)): S('short-pop', T['shout'] + d, -14, .9 + .1 * i, .12, .05, (.4, -.4, -.4, .4)[i])
+S('low-bubble-pop', T['shoot'], -13, .8); S('impactPunch_heavy_000', T['boot'], -4, .85); S('deep-bass-thump', T['boot'], -9); S('Classic_Swish_2', T['boot'] + .03, -9, .8)
+# up. The ground gets smaller, then there is no air to carry any of it
+bed('air-whoosh', T['sky'], T['sky'] + 1.1, -25, .05, .5, .55); S('light-rope-whoosh', T['sky'] + .04, -12, .7, .9, .4)
+for i in range(4): S('light-switch-click-off', T['sky'] + .42 + i * .125, -13, 1.0 + .08 * i, .08, .04)
+S('glass-ding', T['sky'] + .93, -13, .75, 1.2, .8)
 # ninety million pounds
-S('impactPunch_heavy_003', T['miss'], -10); S('Classic_Swish_3', T['miss'] + .04, -13, .8); S('impactPunch_heavy_000', T['fin'], -7); S('fast-cloth-swish', T['fin'] + .29, -8, .85); S('jinglescript-sfx__applause', T['fin'] + .32, -15, 1, 1.1, .4)
-S('Classic_Swish_2', T['saudi'], -13, .9); S('Thunk_1', T['shades'], -9, 1.25); S('glass-ding', T['shades'] + .02, -15, 1.4)
+S('impactPunch_heavy_003', T['miss'], -7); S('Classic_Swish_3', T['miss'] + .04, -12, .8); S('impactPlate_heavy_002', T['miss'] + .62, -26, 1.2, .5, .3)
+S('Gentle_Swish', T['inside'] - .04, -11, 1.0); S('fast-cloth-swish', T['inside'] + .30, -15, .8); S('Woodblock', T['inside'] + .26, -13, .9)
+# the trapdoor
+S('Stomp', T['sacked'] + .10, -8); S('impactWood_heavy_001', T['sacked'] + .10, -13); S('impactPlate_heavy_004', T['trap'] - .08, -10, 1.1, .5, .2); S('Fast_Drop', T['trap'] + .02, -19, 1.15, .7, .2); S('impactSoft_heavy_003', T['trap'] + .74, -18, .8)
+S('Quick_Rise.', T['rise'] - .20, -23, .8, .8, .2); S('Chair_Roll_1', T['rise'] - .22, -20, .8, .8, .2); S('short-pop', T['rise'] + .64, -14, .9)
+S('impactPlate_heavy_000', T['full'] + .02, -12, 1.1, .5, .2); S('impactWood_heavy_004', T['full'] + .14, -10, 1.2); S('metal-hammer-hit-1', T['full'] + .36, -14, .9, .6, .3); S('bubble-1-2', T['full'] + .42, -17); S('impactPlank_medium_000', T['full'] + .50, -11, .8)
+# five wins, one contract, five defeats
+for i in range(5): S('glass-ding', T['brill'] + .12 + i * .17, -15, .9 + .12 * i, .5, .3); S('short-pop', T['brill'] + .12 + i * .17, -14, .9 + .08 * i)
+S(CR, T['brill'] + .10, -18, 1, T['slump'] - T['brill'] - .15, .12); S('Stomp', T['perm'] + .14, -7); S('impactWood_heavy_001', T['perm'] + .14, -11); S('Fine_Felt_Tip', T['perm'] - .5, -18, 1.4, .4, .1)
+for i in range(5): S('cardSlide2', T['slump'] + i * .05, -13, .9 - .05 * i); S('impactSoft_heavy_001', T['slump'] + .10 + i * .05, -15, 1.1 - .08 * i, .2, .08)
+S('impactWood_heavy_004', T['slump'] + .44, -12, .9)
+# somewhere warm
+bed('Outside', T['sold'], T['table'], -33, .1, .1); S('Stomp', T['land'] + .22, -6, .9); S('impactSoft_heavy_004', T['land'] + .32, -9); S('cash-register-closing', T['land'] + .30, -15); S('impactWood_heavy_002', T['open'] + .02, -16, 1.4); S('bright-cloth-swish', T['open'] + .08, -14)
+S('light-rope-whoosh', T['nod'] - .56, -9, .8, .60, .05); S('impactPunch_heavy_001', T['nod'], -6, 1.15); S('popping-squeak', T['nod'] + .02, -17, .9, .25, .1); S('fast-cloth-swish', T['nod'] + .33, -9, .85); S(CR, T['nod'] + .36, -17, 1.1, T['table'] - T['nod'] - .5, .3)
+S('Thunk_1', T['spot'] + .16, -11, 1.25); S('glass-ding', T['spot'] + .18, -16, 1.4)
+# the table. It takes four of them
+S('Woodblock', T['low'], -17, .7); S('snare-drumroll', T['heave'] - .10, -20, 1, T['over'] - T['heave'] + .10, .06)
+for i in range(4): S('Wobble_Rise' if 0 else 'popping-squeak', T['heave'] + .06 + i * .24, -21, .5 + .05 * i, .3, .1); S(f'impactWood_heavy_00{i}', T['heave'] + .10 + i * .24, -18, .8)
+S('impactPlate_heavy_001', T['over'], -8, .85); S('impactWood_heavy_000', T['over'], -8, .8); S('short-crash-cymbal', T['top'], -15); S('champagne-cork-pop', T['top'] + .02, -12); S('jinglescript-sfx__applause', T['top'] + .04, -15, 1, 1.2, .5); S('Stomp', T['top'] + .12, -11)
+bed(CR, T['top'], T['prob'], -25, .1, .15); S('champagne-cork-pop', T['parade'] + .30, -15, 1.1, pan=.4); S('champagne-cork-pop', T['parade'] + .95, -17, .9, pan=-.4)
 S('impactWood_heavy_003', T['prob'] + .10, -15); S('impactWood_heavy_003', T['prob'] + .20, -16, 1.1); S('Stomp', T['no1'] + .10, -7); S('Stomp', T['no2'] + .10, -6, .92)
 # you, and you. A lamp, a table, and nobody else
 S('light-switch-click.', T['you'] + .10, -7, .8); S('impactPlate_heavy_002', T['you'] + .10, -17, .6, 1.2, .5); bed('room-tone', T['you'], T['job'], -30, .05, .1, 1, 0, 2)
@@ -75,14 +87,19 @@ S('Chair_Roll_1', T['shut'], -14, .72, T['still'] - T['shut'] + .05, .06); S('im
 S('Gentle_Swish', T['still'] + .10, -14, .9); s0 = lambda a: T['logo'] + (a - .12) * 1.1
 for i in range(3): S('Paper_Flutter.', s0(.12) + i * .05, -17, 1.5 + .12 * i, .3, .12, (0, -.4, .4)[i])
 S('Gentle_Swish', s0(.60), -13, 1.1); S('Thunk_1', s0(.84), -12, 1.2); S('short-pop', T['cta'], -10); bed('room-tone', T['logo'], N / SR, -38, .4, 1.0, 1, 0, 5)
-# the music. One chord to open the bulletin, then the quiet, busy fugue, which reaches the full orchestra as nobody wins, and stops
-m = load(music); m = m / np.percentile(np.abs(m), 99.5) * .7; lvl = lambda y, g: y * db(g) / rms(y)
-put(mu, fade(lvl(m[n(1.55):n(2.75)], -14), .003, .85), 0)
-STOP = at('night') - .92; O = 96.86 - STOP; y = m[n(O):n(96.86)]; e = np.sqrt(smooth((y ** 2).mean(1), n(2.0))) + 1e-6; want = db(np.interp(np.arange(len(y)) / SR, [0, 3, STOP - 9, STOP - 1.5, STOP - .9, STOP], [-27, -23, -21, -19.5, -15, -13.5])); put(mu, fade(y * np.clip(want / e, 0, db(20))[:, None], .5, .012), 0)
+# the march. Every entrance is the start of a phrase, every exit is a joke
+m = load(music); m = m / np.percentile(np.abs(m), 99.5) * .7
+def march(t0, t1, at0, a=-20, b=-20, stop=.05):                            # from t0 to t1, starting at0 seconds into the recording, its level drawn towards a, then b
+    y = m[n(at0):n(at0 + t1 - t0)]; e = np.sqrt(smooth((y ** 2).mean(1), n(2.0))) + 1e-6; want = db(np.linspace(a, b, len(y))); return fade(y * np.clip(want / e, db(-14), db(16))[:, None] ** .8, .006, stop)
+put(mu, march(0, T['sag'] - .16, .16, -18, -18, .03), 0)
+A, B = T['wing'] + .02, T['inside'] - .06; y = march(A, B, 4.24, -21.5, -16.5, .03); i0, i1 = n(T['sky'] + .80 - A), n(T['strk'] + .02 - A); w2 = np.interp(np.arange(len(y)), [i0, i0 + n(.12), i1 - n(.06), i1], [0, 1, 1, 0])[:, None]; put(mu, y * (1 - w2) + lp(y, 420) * w2 * .8, A)      # no air up there, so no brass
+put(mu, march(T['half'] + .02, T['full'] - .05, 35.92, -22, -20, .03), T['half'] + .02)
+A, B = T['brill'] + .02, T['slump'] - .02; put(mu, march(A, B, 51.90, -18, -17, .004), A); r = np.linspace(1, .18, n(.80)); q = n(51.90 + B - A) + np.cumsum(r); z = np.c_[np.interp(q, np.arange(len(m)), m[:, 0]), np.interp(q, np.arange(len(m)), m[:, 1])]; put(mu, fade(z * db(-17) / rms(z), .004, .45), B)
+A = T['sold'] + .02; put(mu, march(A, T['top'] - .10, 67.78, -22, -20.5, .05), A); put(mu, march(T['top'] - .02, T['prob'] - .02, 156.34, -16, -16, .04), T['top'] - .02)
 # Beethoven: a chord as our side comes on, and the slam as the lights go. Then nothing under "Adapt", until the logo
 k = load(heavy); k = k / np.percentile(np.abs(k), 99.5) * .7; one = rms(k[n(3.35):n(3.75)])
-hit = lambda at0, c, g, hold=1.0, lead=.03: put(mu, fade(k[n(c - lead):n(c + hold)] * db(g) / one, .004, .35), at0 - lead)
-hit(T['ice'] + .05, 18.0, -14, 1.25); hit(T['dark'], 3.33, -13.5, .95, min(2.6, T['dark'] - T['home'] + .5)); hit(T['logo'] + .02, 19.42, -12.5, 1.5)
+hit = lambda at0, c, g, hold=1.0, lead=.03, stop=.35: put(mu, fade(k[n(c - lead):n(c + hold)] * db(g) / one, .004, stop), at0 - lead)
+hit(T['ice'] + .05, 18.0, -14, 1.25); hit(T['dark'], 3.33, -13.5, Q['adapt']['at'] - .04 - T['dark'], min(2.6, T['dark'] - T['home'] + .5), .09)      # stops dead just before the word; hit(T['logo'] + .02, 19.42, -12.5, 1.5)
 v *= db(-18.8) / rms(v[np.abs(v[:, 0]) > .02]); env = smooth(np.abs(v[:, 0]), 9600); talk = np.clip(env / .05, 0, 1); mu *= db(-3) * (1 - .55 * talk)[:, None]
 for q in Q.values():                                                       # never on top of a word
     i, j = n(q['at'] - .04), n(q['end'] + .02); r = rms(mu[i:j]) / rms(v[i:j]); lim = db(-10)
