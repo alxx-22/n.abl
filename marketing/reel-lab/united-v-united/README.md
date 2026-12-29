@@ -86,5 +86,8 @@ What fans and rivals really post, read through news sites because X can't be rea
 2,415 frames, 80.5 seconds, turn at 51 (64%). Every word can be heard in the finished file. -14.2 LUFS, peak -1.9 dB. The march is at least 10 dB under every line, stops dead for "They lost", "From
 inside it" and "The actual caretaker", and is gone before "But that's the problem". Nothing plays under "Adapt". Flashing: three a second at worst, around 16 seconds, and the limit is three.
 
+A cold viewing by a video model, which is not an audience: hook 9, story 8, ending 7. It got the spin, space, open goal and table jokes, and first suspected an advert at the turn. It found the
+Saudi Arabia joke a bit quick, and the turn a bit late.
+
 **One fault to look for every time:** the silence-cutter took the "A" off "Adapt", because the word starts quietly and then pauses. `onset()` in `timing.py` walks back over it now. Always run speech
 recognition on the finished file and read the result, and listen to "Adapt" on its own.
