@@ -1,7 +1,6 @@
 # Every sound in What can AI actually do?
 
-**The music:** *Night Owl* by Broke For Free, from the *Directionless EP* (2011), on [Free Music Archive](https://freemusicarchive.org/music/Broke_For_Free/Directionless_EP/Broke_For_Free_-_Directionless_EP_-_01_Night_Owl/). Licence: [Creative Commons Attribution 3.0](https://creativecommons.org/licenses/by/3.0/). We play part of it, quieter, muffled in places, with other sounds over it.
-It needs a credit wherever the film is posted: `Music: Night Owl by Broke For Free (CC BY 3.0)`
+**The music:** *One Cool Minute* by Loyalty Freak Music, from *Minimal Ambient Bounce* (2017), on [Free Music Archive](https://freemusicarchive.org/music/Loyalty_Freak_Music/MINIMAL_AMBIENT_BOUNCE/Loyalty_Freak_Music_-_MINIMAL_AMBIENT_BOUNCE_-_02_One_Cool_Minute/). Its page gives the licence as [Creative Commons 0](https://creativecommons.org/publicdomain/zero/1.0/): free to use, no credit needed.
 
 **The effects:** 27 of them, each a different recording. All are Creative Commons 0: free to use, no credit needed. We keep the names anyway.
 

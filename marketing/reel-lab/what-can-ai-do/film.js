@@ -67,7 +67,7 @@ say('back', [['Win', T.back + b(.02)], ['them', T.back + b(.36)]], { x: 84, y: 2
 /* ------------------------------------------------ the camera. It goes to a place, fast, then holds. Everything it does is in this list */
 const K = [], V0 = {}; { const [x, y] = at('mid', 846, 548); Object.assign(V0, { x, y, z: Math.log(5.2), rx: 0, ry: -16, rz: -7 }) }
 const cam = (a, d, e, o) => { const q = { a, d, e, ...o }; if (o.s) q.z = Math.log(o.s); if (o.p) { const [n, x, y] = o.p; [q.x, q.y] = at(n, x, y) } K.push(q) }
-const S = n => n - b(.74), WD = b(1.12) // a move to the next tile: leaves just before the beat, is there just after it
+const S = n => n - b(.72), WD = b(1.08) // a move to the next tile: leaves just before the beat, is there just after it
 cam(b(.15), b(2.3), bez2(), { p: ['mid', 540, 902], s: 1, ry: 0, rz: 0 }); cam(b(2.4), b(5), SOFT, { s: 1.05 })
 // up, over the town, low and fast; then down to one of them
 cam(S(T.find), WD, WHIP, { p: ['find', 540, 1010], s: 1.06, rx: 34 }); cam(T.find + b(.1), b(1.7), SOFT, { p: ['find', 540, 960], rx: 24 }); cam(T.found - b(.95), b(1.25), GLIDE, { p: ['find', HX, HY + 26], s: 1.7, rx: 0, rz: 0 }); cam(T.fit, b(1.2), SOFT, { s: 1.82, rz: -1.2 })
@@ -113,7 +113,7 @@ const UP = {
     pose(comp, { z: Z(40 + 60 * bump(seg(t, T.send, T.send + b(1)))), y: -22 * bump(seg(t, T.send, T.send + b(.9))), rz: -1.2 * bump(seg(t, T.send, T.send + b(.9))) }); const r = go(t, T.reply, b(.75), POP); pose(yes, { o: seg(t, T.reply, T.reply + .06), s: lerp(.3, 1, r), x: -230 * (1 - r), y: 40 * (1 - r), z: Z(70 * r) })
   },
   keen(t) {
-    const p = samAt(t), g = go(t, T.climb - b(.2), b(.8)), end = go(t, T.top - b(.1), b(.8)); rows.forEach((e, i) => { if (i === 6) { pose(e, { y: p * RH, z: Z(110 * g), s: 1 + .03 * g }); css($('.gl', e), { opacity: (g * (.75 + .25 * Math.sin(t * 4))).toFixed(3) }); const h = go(t, T.top - b(.1), b(.6), POP); pose($('.hot', e), { o: clamp(h * 3), s: lerp(.4, 1, h) }); return } const k = SOFT(clamp(i + 1 - p + .15)); pose(e, { y: (i + k) * RH, x: Math.sin(Math.PI * k) * (i % 2 ? 16 : -16), rz: Math.sin(Math.PI * k) * (i % 2 ? 1.6 : -1.6), o: 1 - .52 * end, s: 1 - .03 * k }) })
+    const p = samAt(t), g = go(t, T.climb - b(.2), b(.8)), end = go(t, T.top - b(.1), b(.8)); rows.forEach((e, i) => { if (i === 6) { pose(e, { y: p * RH, z: Z(110 * g), s: 1 + .03 * g }); css($('.gl', e), { opacity: (g * (.75 + .25 * Math.sin(t * 4))).toFixed(3) }); const h = go(t, T.top - b(.1), b(.6), POP); pose($('.hot', e), { o: clamp(h * 3), s: lerp(.4, 1, h) }); return } const k = SOFT(clamp(i + 1 - p + .15)); pose(e, { y: (i + k) * RH, x: Math.sin(Math.PI * k) * (i % 2 ? 16 : -16), rz: Math.sin(Math.PI * k) * (i % 2 ? 1.6 : -1.6), o: lerp(lerp(1, .22, go(t, T.climb - b(.35), b(.5))), .5, end), s: 1 - .03 * k }) })
   },
   book(t) {
     const k = DROP(seg(t, T.drop - b(.15), T.booked)), up = 1 - k, land = t >= T.booked; pose(wk, { z: 0 }); pose(slot, { o: land ? 0 : .6 + .4 * Math.sin(t * 8) }); const w = ring(t, T.booked, 5, 9)

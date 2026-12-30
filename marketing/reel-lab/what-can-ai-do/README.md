@@ -1,6 +1,6 @@
 # What can AI actually do?
 
-Reel 6, third version. 37 seconds, 30 December 2026. **With Alex.**
+Reel 6, third version. 40 seconds, 30 December 2026. **With Alex.**
 
 It shows what we can build with AI, right across a sales process. No story, no message, no word to comment. The hook is how it looks.
 
@@ -24,11 +24,9 @@ The second version, [AI that…](../what-we-do/README.md), came back as "needs b
 
 "Find new people" is the AI lead generation we offer on calls. **It isn't on the website yet.**
 
-**The caption has to carry this line,** or we're not allowed to use the music: `Music: Night Owl by Broke For Free (CC BY 3.0)`
-
 | File | What it is |
 |---|---|
-| `clock.js` | When everything happens, in beats. The picture and the sound both read it. 129 beats a minute, because the record is |
+| `clock.js` | When everything happens, in beats. The picture and the sound both read it. 120 beats a minute, because the record is |
 | `film.js` | The board, the tiles and the camera. Every camera move is one line in a list, with its reason above it |
 | `words.js` | How words arrive |
 | `kit.js` | The curves everything moves on |
@@ -39,7 +37,7 @@ The second version, [AI that…](../what-we-do/README.md), came back as "needs b
 ```
 node render.mjs --out pics --jobs 4         # about 8 minutes. --stills 0,5.8,14 for a quick look
 python -I blur.py pics frames
-python -I sound.py night-owl.wav $SAMPLES $EFFECTS mix.wav each   # the song is on Free Music Archive. $SAMPLES is in ../update-available/README.md. $EFFECTS holds the recordings in sounds.md, named like golf-512505.wav
+python -I sound.py one-cool-minute.wav $SAMPLES $EFFECTS mix.wav each   # the song is on Free Music Archive. $SAMPLES is in ../update-available/README.md. $EFFECTS holds the recordings in sounds.md, named like golf-512505.wav
 python -I ../ear.py $CLAP each/*.wav        # no pair over .80
 python -I ../day-one/flash.py frames 60
 ```

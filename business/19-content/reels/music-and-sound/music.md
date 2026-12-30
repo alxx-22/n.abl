@@ -19,11 +19,13 @@ Real orchestras and pianists, with recordings that are free to use. **Never the 
 
 | Track | Used in | What it does |
 |---|---|---|
-| *Night Owl*, by Broke For Free (2011). About 1.5 million plays on [Free Music Archive](https://freemusicarchive.org/music/Broke_For_Free/Directionless_EP/Broke_For_Free_-_Directionless_EP_-_01_Night_Owl/) | What can AI actually do? | The bars before its drums play under the question, and stop for half a second. The drums land with the first colour. It's muffled on the call, nearly gone when a customer goes cold, and ends the way the record ends, under the logo |
+| *One Cool Minute*, by Loyalty Freak Music (2017), on [Free Music Archive](https://freemusicarchive.org/music/Loyalty_Freak_Music/MINIMAL_AMBIENT_BOUNCE/Loyalty_Freak_Music_-_MINIMAL_AMBIENT_BOUNCE_-_02_One_Cool_Minute/). Soft kick, held chords, light plucked notes, no voices | What can AI actually do? | Only its pulse plays under the question. Its tune comes in with the first colour. It's muffled on the call, nearly gone when a customer goes cold, and drops away by itself when the logo opens |
 
-- **Where to look:** Free Music Archive. Each track's own page has its licence and how many people have played and liked it. Sort by that. We can't hear, but they can.
-- **Which licences:** public domain (CC0) needs no credit. Attribution (CC BY) needs one line in the caption: `Music: Night Owl by Broke For Free (CC BY 3.0)`. **Leave that line out and we're not allowed to use it.** Never one that says NonCommercial, NoDerivatives or ShareAlike.
-- **Find the part you want.** Play from just before the drums come in, so the record's own build lands on the first big picture. Time the film to the record, never the other way round.
+- **Where to look:** Free Music Archive. Each track's own page has its licence, and how many people have played and liked it.
+- **Which licences:** public domain (CC0) first: no credit, nothing to remember. Attribution (CC BY) is fine but needs a line in every caption, or we're not allowed to use it. Never one that says NonCommercial, NoDerivatives or ShareAlike.
+- **Popular isn't the test. Somebody has to listen to it.** The first choice was *Night Owl* by Broke For Free: 1.5 million plays, the right speed, the right shape on paper. It has horns and a voice shouting "yeah!" in it, which no measurement showed. A listening model caught it and gave it 4 out of 10 for this film. It gave *One Cool Minute* 9. If the model is out of uses, wait for it.
+- **No voices, no horns, no big tune** in a film with words to read.
+- **Fit the film to the record.** Find where its tune starts and stops, and set the film's beat to its speed. Here 4 seconds of pulse, 32 of tune, then pulse again was already the shape of the film, so nothing was cut.
 - **How loud:** about 21 below full, with the whole film at 18. Our own song was at about 15 all the way through. Every effect should be clearly in front of it.
 
 ## Songs we built

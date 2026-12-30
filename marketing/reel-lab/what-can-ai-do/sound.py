@@ -1,9 +1,9 @@
 """python -I sound.py <song.wav> <drum samples> <effects> <out.wav> [folder for each effect on its own]
-The song is Night Owl by Broke For Free: a real record, played as it was made. We only choose which part plays when, and how loud.
+The song is One Cool Minute by Loyalty Freak Music: a real record, played as it was made. We only choose which part plays, and how loud.
 It sits underneath. The effects are the front of the sound, and there are gaps with nothing in them.
-  0 to 8 beats    the bars just before the drums, held back
-  8 to 72         the drums come in as the camera leaves the question. Quiet on the call, nearly gone when a customer goes cold
-  72 on           the record's own ending, under the logo
+  0 to 8 beats    the record's own pulse, with nothing on top
+  8 to 72         its tune comes in as the camera leaves the question. Muffled on the call, nearly gone when a customer goes cold
+  72 on           the last four seconds of the record, under the logo
 The effects are the ones from ../what-we-do (each a different recording of a real thing, none used twice), moved to this film's timing.
 Most of the camera moves are silent. They land on the beat instead."""
 import sys, os, re, glob, numpy as np, soundfile as sf
@@ -32,13 +32,13 @@ def lufs(x):
 tt = np.arange(N) / SR; at = lambda pts: np.interp(tt, [p[0] for p in pts], [p[1] for p in pts])
 
 # ------------------------------------------------ the song
-DRUMS, TAIL = 59.5549, 59.5549 + 68 * 4 * BT                             # where they start in the record, and where they stop. It is 129.00 a minute, and so is the film
-song = load(SONG); a = int((DRUMS - 8 * BT) * SR); h = int(T['logo'] * SR); music = np.zeros((N, 2)); music[:h] = song[a:a + h]; c = int(.012 * SR); q = int(TAIL * SR); e = song[q - c:q + N - h]; k = np.linspace(0, 1, c)[:, None]; music[h - c:h] = music[h - c:h] * (1 - k) + e[:c] * k; music[h:h + len(e) - c] = e[c:]
-music = filt(music, 'highpass', 34); music = music - .30 * filt(music, 'lowpass', 85)   # a little less weight at the bottom: it was made for speakers bigger than a phone's
-CUT = [(0, 900), (T['business'], 3800), (T['find'] - .4 * BT, 9000), (T['find'], 18000), (S_('call', -.6), 18000), (S_('call', .4), 1500), (S_('follow', -.8), 1900), (S_('follow', -.05), 18000), (S_('back', -.6), 18000), (S_('back', .6), 420), (S_('warm', -.1), 420), (S_('warm', .02), 18000), (LEN, 18000)]
+TUNE, TAIL = 16., 188.                                                 # where the tune starts in the record, and its last four seconds. It is 120 a minute, and so is the film
+song = load(SONG); a = int((TUNE - 8 * BT) * SR); h = int(T['logo'] * SR); music = np.zeros((N, 2)); music[:h] = song[a:a + h]; c = int(.012 * SR); q = int(TAIL * SR); e = song[q - c:q + N - h]; k = np.linspace(0, 1, c)[:, None]; music[h - c:h] = music[h - c:h] * (1 - k) + e[:c] * k; music[h:h + len(e) - c] = e[c:]
+music = filt(music, 'highpass', 34); music = music - .45 * filt(music, 'lowpass', 85)   # a little less weight at the bottom: it was made for speakers bigger than a phone's
+CUT = [(0, 18000), (S_('call', -.6), 18000), (S_('call', .4), 1500), (S_('follow', -.8), 1900), (S_('follow', -.05), 18000), (S_('back', -.6), 18000), (S_('back', .6), 420), (S_('warm', -.1), 420), (S_('warm', .02), 18000), (LEN, 18000)]
 fc = np.exp(np.interp(np.arange(0, N, 256) / SR, [k[0] for k in CUT], np.log([k[1] for k in CUT]))); z1 = np.zeros((1, 2, 2)); z2 = np.zeros((1, 2, 2)); m = np.zeros_like(music)
 for i, f in enumerate(fc): q = butter(2, f / (SR / 2), 'low', output='sos'); y, z1 = sosfilt(q, music[i * 256:(i + 1) * 256], axis=0, zi=z1); y, z2 = sosfilt(q, y, axis=0, zi=z2); m[i * 256:(i + 1) * 256] = y
-db = at([(0, -40), (.25, 3), (T['find'] - .05, 5), (T['find'], 0), (S_('call', -.6), 0), (S_('call', .5), -1), (S_('follow', -.1), 0), (S_('back', -.6), 0), (S_('back', .6), -4), (S_('warm', -.1), -4), (S_('warm', .05), 0), (T['board'], 0), (T['all'], 1), (T['logo'] - .01, 1), (T['logo'], 9), (LEN - 1.1, 7), (LEN - .03, -50)])
+db = at([(0, -40), (.12, -2), (T['find'] - .05, -1), (T['find'], 0), (S_('call', -.6), 0), (S_('call', .5), -1), (S_('follow', -.1), 0), (S_('back', -.6), 0), (S_('back', .6), -4), (S_('warm', -.1), -4), (S_('warm', .05), 0), (T['board'], 0), (T['all'], 1), (T['logo'] - .01, 1), (T['logo'], -1), (LEN - 1.2, -2), (LEN - .03, -50)])
 music = m * 10 ** (db / 20)[:, None]; full = music[int(T['find'] * SR):int(T['call'] * SR)]; music *= 10 ** ((-26 - lufs(full)) / 20)                    # this is the number that says how loud the music is
 duck = np.ones(N)
 for k, d in (('found', .75), ('send', .8), ('reply', .75), ('booked', .7), ('won', .7), ('warm', .75), ('all', .7), ('logo', .8)): i = int(T[k] * SR); L = int(.42 * SR); duck[i:i + L] = np.minimum(duck[i:i + L], 1 - (1 - d) * (1 - np.linspace(0, 1, L)) ** 1.4)
@@ -56,7 +56,7 @@ POP = .18                                                                # in th
 cue('pull back from AI', 'soundkit__sfx__quick-air-whoosh', 0, 2, .06, -17, 0, -5, 3000, 120, .05, .3)
 cue('a town full of people', 'crowd-816968', .27, 1.15, S_('find', -.12), -4, -.1, -2, 6500, 200); cue('the light looks through them', 'lens-236812', .3, 1.75, S_('look', -.2), -15, 0, -5, 3800, 300, .3, .35)
 cue('found one', 'found-573160', 0, 1.8, S_('found', .02), -3, -.2, -3.2, 7000, 300, .001, .9); low(S_('found'), .5); cue('good fit', 'lego-670000', 0, .17, S_('fit', .1), 0, .35, -3, 6000, 120)
-cue('writing', 'pencil-371026', .30, 1.60, S_('type'), -10, .1, 0, 7000, 300, .03, .1); cue('send', 'send-523230', .02, .6, S_('send', .04), -4, .3, 3, 7000, 200, .01, .2); cue('somebody answers', 'knock-351144', .055, .62, S_('reply', .02), -1, -.3, 1, 5200, 80)
+cue('writing', 'pencil-371026', .30, 1.60, S_('type'), -6, .1, 0, 7000, 300, .03, .1); cue('send', 'send-523230', .02, .6, S_('send', .04), -4, .3, 3, 7000, 200, .01, .2); cue('somebody answers', 'knock-351144', .055, .62, S_('reply', .02), -1, -.3, 1, 5200, 80)
 cue('up through the others', 'fan-569069', .05, 1.05, S_('climb', .1), -1, 0, 0, 6000, 200, .01, .15); cue('keen', 'found-521332', 0, 1.0, S_('top', .02), -3, .35, 0, 7000, 200, .001, .5)
 cue('it lands on Thursday', 'golf-512505', .905, 1.78, S_('booked'), 0, .15, 0, 7000, 90, .001, .2); low(S_('booked'), .8, 170, .8)
 cue('psst', 'psst-377744', .50, .90, S_('hint', -.05), -1, .25, 0, 6500, 300, .01, .08)
