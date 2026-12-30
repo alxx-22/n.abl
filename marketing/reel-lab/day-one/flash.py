@@ -1,5 +1,6 @@
 # General flash check (WCAG 2.3.1): pairs of opposing changes of >=10% relative luminance over >=25% of the frame, max 3 a second
 import cv2,numpy as np,glob,sys
+FPS=int(sys.argv[2]) if len(sys.argv)>2 else 30
 F=sorted(glob.glob(sys.argv[1]+'/*.jpg')); L=[]
 for f in F:
   a=cv2.resize(cv2.imread(f,cv2.IMREAD_REDUCED_COLOR_8),(27,48),interpolation=cv2.INTER_AREA)[...,::-1]/255.
@@ -11,6 +12,6 @@ for i in range(1,n):
   ext=np.where(up|dn,x,np.where(d>0,np.maximum(ext,x),np.where(d<0,np.minimum(ext,x),ext)))
 c=np.cumsum(tr!=0,0); best=[]
 for i in range(n):
-  k=c[i]-(c[i-30] if i>=30 else 0); best.append(np.percentile(k,75)//2)      # flashes seen by at least a quarter of the frame
-best=np.array(best); print('frames',n,'worst flashes in any second over 25% of the frame:',int(best.max()),'around',round(int(best.argmax())/30,1),'s; limit 3')
-print('every second over the limit:',sorted({round(i/30) for i in range(n) if best[i]>3}))
+  k=c[i]-(c[i-FPS] if i>=FPS else 0); best.append(np.percentile(k,75)//2)      # flashes seen by at least a quarter of the frame
+best=np.array(best); print('frames',n,'worst flashes in any second over 25% of the frame:',int(best.max()),'around',round(int(best.argmax())/FPS,1),'s; limit 3')
+print('every second over the limit:',sorted({round(i/FPS) for i in range(n) if best[i]>3}))

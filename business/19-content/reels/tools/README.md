@@ -41,6 +41,15 @@ suits the leaf and its dot.
 | **[HyperFrames](https://github.com/heygen-com/hyperframes)** | About 450 ready blocks (captions, charts, transitions) in plain HTML. Borrow single blocks; do not move the films to it | Apache 2.0 |
 | [Barty-Bart motion-graphics](https://github.com/Barty-Bart/motion-graphics) | Graphics timed to what is being said, for when there is footage | MIT |
 
+**Looked at again on 30 December, wider,** for the first product film. All free to use for our work. Read, not run:
+
+| Use | What we took from it | Licence |
+|---|---|---|
+| **[motion-video-kit](https://github.com/echris6/motion-video-kit)** | Notes on 28 real launch films. The thing in front becomes the way to the next scene, show the cause then the effect, never drift | MIT |
+| **[motionmaxxing](https://github.com/tejashmakwana/motionmaxxing)** | 4,288 moves from real product films, measured. Things arrive in 0.4 seconds and leave faster | Apache 2.0 |
+| **[apple-motion](https://github.com/iskakovdamir/apple-motion)** | Six Apple films, measured: about 119 beats a minute, a new shot every 1.9 seconds, the logo held for three | MIT |
+| **[video-shotcraft](https://github.com/vincentwei1021/video-shotcraft)** | 124 kinds of shot. Slower than you think, and no more than three big moments a film | Apache 2.0 |
+
 Remotion is the other big framework. It is
 [free for companies of up to three people](https://raw.githubusercontent.com/remotion-dev/remotion/main/LICENSE.md)
 and needs a paid licence after that. Our stage does the same job without one.
@@ -136,3 +145,6 @@ the reel. From each repo's licence file, 27 December 2026; read it again before 
 Every other repo recommended in sections 2 to 6 is MIT, Apache, BSD, CC0 or public domain, all of which allow
 business use. Keep the copyright notice if we copy the code of an MIT, Apache or BSD one into this repo.
 This is a plain reading, not legal advice.
+
+Alex asked on 30 December whether being unregistered, or not paying to promote a post, changes the first two rows. **It doesn't.** The licence asks what the work is for,
+and a reel that shows people what we sell is for the business. Watch their films, copy nothing from them. The four in section 3 cover the same ground and allow it.

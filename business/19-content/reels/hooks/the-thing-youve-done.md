@@ -14,6 +14,7 @@
 ## Where we have used it
 
 - **The test:** you were never being tested, you were teaching.
+- **Update available:** clicking "Later". It looks like your own laptop for eight seconds, then everyone else has updated.
 
 ## What Alex said
 

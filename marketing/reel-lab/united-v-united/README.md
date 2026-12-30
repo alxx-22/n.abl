@@ -1,6 +1,6 @@
 # United v United
 
-Reel 4, fifth cut. 76 seconds. 30 December 2026. Alex on the third: "literally perfect apart from" one joke, so the fourth and fifth cuts change those 8.7 seconds and nothing else. The fifth uses the joke Alex asked for, the United Strand. **Waiting for Alex on it.** The earlier
+Reel 4. 76 seconds. 30 December 2026. Alex on the third: "literally perfect apart from" one joke, so the fourth and fifth cuts change those 8.7 seconds and nothing else. The fifth uses the joke Alex asked for, the United Strand. **Approved** and exported on 30 December. What to write under it is in [`captions.md`](captions.md). The earlier
 cuts, and a version with traffic cones before those, are only in the git history. It replaces [Slow news](../slow-news/README.md).
 
 A sports channel reports, completely straight, that Manchester United have run out of teams to lose to. So they play themselves, and lose. This is how.

@@ -13,6 +13,15 @@ Real orchestras and pianists, with recordings that are free to use. **Never the 
 | Sousa, *The Liberty Bell* | United States Marine Band | United v United, the football | A brass band marching along as if all of this were normal. It stops dead for each punchline, and runs down like a dying record once |
 | Beethoven, *Coriolan*, the opening | Musopen orchestra | Slow news, then United v United, after the turn | One long growl that slams into a chord, then silence |
 
+## Songs we built
+
+| Song | Used in | What it does |
+|---|---|---|
+| House, 120 beats a minute, F minor. Real drums, a marimba, an electric piano and an upright piano, all free to use | Update available | Plays through a wall until you press Adapt, stops dead at 99%, then opens up. Gains an instrument with each new thing the app does |
+
+Nothing free sounded current enough for a product film, so we built one. The notes and the timing are in `marketing/reel-lab/update-available/sound.py`. **Check it on phone
+speakers:** the first mix was 60% deep bass that a phone cannot play.
+
 ## How to use it
 
 - **It has to belong to the picture.** Mozart under the football was "terrible. Not terrible, it just doesn't suit". A brass band belongs at a football ground. Ask what you would hear if you were standing there.
