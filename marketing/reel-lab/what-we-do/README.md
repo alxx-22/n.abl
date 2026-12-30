@@ -36,3 +36,9 @@ python -I ../day-one/flash.py frames 60
 ```
 
 The music is ours: D major, held piano chords with the hammer taken off, an electric piano and a marimba, all real recordings and free to use (CC0). It's muffled until the call is answered.
+
+## To fix in the full version
+
+- The call is a little quick to read: "Yes please!" is up for under a second. Give it one more bar.
+- In 4:5, "Yes please!" falls off the bottom. Keep the whole call above y 1560.
+- The sample just fades to black. The full reel ends on the logo.
