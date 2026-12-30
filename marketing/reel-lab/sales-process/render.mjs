@@ -1,4 +1,5 @@
-/* node render.mjs --out <dir> --stills 0,1.2 [--scale .5]           a few pictures, to look at
+/* --page <folder> draws another film's folder instead of this one's.
+   node render.mjs --out <dir> --stills 0,1.2 [--scale .5]           a few pictures, to look at
    node render.mjs --out <dir> --film [--jobs 4] [--from s --to s]    the film, as short pieces of video (piece_0000.mp4). blend.py makes each frame out of several pictures, so nothing big is ever kept on disk */
 import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path'; import { spawn } from 'node:child_process'; import { createRequire } from 'node:module'; import { fileURLToPath } from 'node:url'
 const HERE = path.dirname(fileURLToPath(import.meta.url)), ROOT = path.resolve(HERE, '../../..'), { chromium } = createRequire(import.meta.url)('playwright'), a = process.argv, opt = (k, d) => { const i = a.indexOf('--' + k); return i < 0 ? d : a[i + 1] }, OUT = path.resolve(opt('out')), PY = opt('python', 'python3'), TY = { html: 'text/html', js: 'text/javascript', css: 'text/css', woff2: 'font/woff2', json: 'application/json' }
@@ -7,7 +8,7 @@ const srv = http.createServer((q, r) => { const u = decodeURIComponent(new URL(q
 const EXE = '/opt/pw-browsers/chromium', all = []
 async function open() { // a browser each: they don't share a compositor, so four really do work side by side
   const b = await chromium.launch({ ...(fs.existsSync(EXE) ? { executablePath: EXE } : {}), args: ['--force-color-profile=srgb', '--disable-lcd-text', '--font-render-hinting=none', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--run-all-compositor-stages-before-draw', '--disable-new-content-rendering-timeout', '--disable-checker-imaging'] }); all.push(b); const p = await b.newPage({ viewport: { width: 1080, height: 1920 }, deviceScaleFactor: +opt('scale', 1) })
-  p.on('pageerror', e => { console.error('page:', e.stack || e.message); process.exit(1) }); await p.goto(`http://127.0.0.1:${srv.address().port}/marketing/reel-lab/${path.basename(HERE)}/index.html`); await p.waitForFunction(() => window.READY, null, { timeout: 40000 }); const c = await p.context().newCDPSession(p)
+  p.on('pageerror', e => { console.error('page:', e.stack || e.message); process.exit(1) }); await p.goto(`http://127.0.0.1:${srv.address().port}/marketing/reel-lab/${opt('page', path.basename(HERE))}/index.html`); await p.waitForFunction(() => window.READY, null, { timeout: 40000 }); const c = await p.context().newCDPSession(p)
   p.shot = async (t, bg = true) => { await p.evaluate(([t, g]) => { window.seek(t, g) }, [t, bg]); const { data } = await c.send('Page.captureScreenshot', { format: 'jpeg', quality: 96, optimizeForSpeed: true }); return Buffer.from(data, 'base64') }; return p
 }
 const st = opt('stills'), J = +opt('jobs', 4)

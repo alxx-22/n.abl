@@ -13,9 +13,26 @@ Real orchestras and pianists, with recordings that are free to use. **Never the 
 | Sousa, *The Liberty Bell* | United States Marine Band | United v United, the football | A brass band marching along as if all of this were normal. It stops dead for each punchline, and runs down like a dying record once |
 | Beethoven, *Coriolan*, the opening | Musopen orchestra | Slow news, then United v United, after the turn | One long growl that slams into a chord, then silence |
 
-## Real tracks
+## Trending songs, added in the app
 
-**This is how to get music for a product film.** On 30 December Alex called the song we wrote "too much" and "quite bad".
+**This is how to do music now.** Alex, 30 December: "Either don't have any music at all, or actually use a real song that's trending. … You can generate temporarily in with a certain song, and then I will add it as an added song on like Instagram or TikTok afterwards, and just move it to the right time."
+
+| Song | Used in | Why |
+|---|---|---|
+| *Me And The Devil (Instrumental)*, by [Ergashov](https://open.spotify.com/track/6Jgr443zuwAY5OK7uSHcIO). 88.95 beats a minute, no singing | Start anywhere | Number 6 on [Virlo's list of trending songs on Reels](https://virlo.ai/data/trending-songs-on-instagram) and still climbing. Out of the trending tracks it's the closest to the music in the first video Alex sent: slow, low and dark |
+
+1. Find what's climbing this week on Reels and TikTok. No singing if there are words to read.
+2. Compare each one with the videos Alex likes. `ear.py` scores it.
+3. Take the 30-second preview, find its speed and its heavy beats, and set the film's clock to it. Every landing goes on a heavy beat.
+4. Make two films. **To post:** effects only, no song on it. **To hear:** the same with the preview under it. Never post the second one.
+5. Tell Alex the song, and one moment to line up: "the first heavy thud goes where the first window lands".
+
+- **Add it from the app's own library,** never baked into the file. Copyright still applies when you aren't a registered business: a song baked in can get the reel muted. Business accounts often can't see chart songs, so it needs a personal or creator account.
+- The effects are 3 dB up in the file to post, so they hold their own against a song at full level.
+
+## Free tracks
+
+**Turned down.** Alex on *Night Drive (Slowed)*: "The music is poo." Kept for the record, and for anything that can't use the app's library.
 
 | Track | Used in | What it does |
 |---|---|---|
@@ -61,4 +78,4 @@ speakers:** the first mix was 60% deep bass that a phone cannot play.
 From the same free collection: Mendelssohn, *The Hebrides* and the *Scottish* symphony. Mozart, Symphony no. 40. Smetana, *Vltava*. Brahms, *Tragic Overture*.
 Tchaikovsky, *Pathétique*. Borodin, *In the Steppes of Central Asia*. Schubert, the piano sonatas.
 
-**Don't use Instagram's own music library.** It is for personal use, and we post as a business.
+**Instagram's own library is fine again.** This used to say not to, because we'd be posting as a business. We aren't one yet, and Alex adds the song in the app. Look again when n.abl is registered or a reel becomes a paid advert.

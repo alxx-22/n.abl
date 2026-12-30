@@ -1,9 +1,18 @@
 # Light on silk
 
 Our website, moving. Dark silk with soft light falling on it, solid cream windows standing in front, big thin words that swell with the bass, and a camera that climbs.
-**Used in:** AI for your sales process (fourth version of reel 6, with Alex, 30 December). `marketing/reel-lab/sales-process/`
+**Used in:** Start anywhere (fifth version of reel 6, with Alex, 30 December). `marketing/reel-lab/start-anywhere/`. Before that, AI for your sales process, parked. `marketing/reel-lab/sales-process/`
 
 Alex asked for the glass version again, but: "lose the glass UI style, the background of that was also plain and the text had low-effort animations. More on branding and better background music."
+
+## What changed in Start anywhere
+
+- **The words are in the room.** Every letter is drawn through the film's own camera, so a headline tilts, turns and grows with the window it's printed on. Alex: "If you're going to have text, it needs to be locked with the visual."
+- **Two captions for four windows.** The messages and the calendar explain themselves, so they have none.
+- **No order.** The windows hang around one room. The camera visits each, then steps back and they're all working at once.
+- **The camera goes through things.** Off a letter that fills the screen, back, then through the "o" of "process" and into the first window.
+
+The rest of this page is about the version before.
 
 ## What it's made of
 

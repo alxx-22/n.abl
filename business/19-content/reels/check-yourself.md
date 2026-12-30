@@ -63,11 +63,16 @@ Would a 24-year-old who runs something small say this out loud? Never: invoices,
 - **The words are animated on purpose.** "The text had low-effort animations." A fade or a blur-in is not an animation. Each line arrives in the way it means: found by a light, typed, warmed up, dropped into place
 - **Logo:** opens exactly as it does on the website, three leaves to one.
 - **Sound:** the music has to match the feeling of what's on screen. Real recordings, no nonsense synth sounds. For product films: soft pops, drops and the muffle, not YouTube effects. One voice, the same all the way through.
-- **No two effects alike.** "Too similar, just feels like the same soundboard key is being pressed loads." Each thing on screen sounds like what it is and what it's doing. Never one sound pitched up and down, never a run of the same pop. Fewer sounds, each different. Measure it with `marketing/reel-lab/ear.py`
+- **No two effects alike.** "Too similar, just feels like the same soundboard key is being pressed loads." Each kind of thing has its own sound. Never one sound pitched up and down, never a run of the same pop. Fewer sounds, each different. Measure it with `marketing/reel-lab/ear.py`
 - **The camera has to go somewhere.** "Needs better camera work." One distance with a wobble isn't camera work. For animated films: get so close that one thing fills the screen, travel with something that's moving, cross to the next thing fast, then hold still. Every move has a reason you can say out loud. No two scenes framed the same way
-- **Music is by a real musician, and it's what people are using now.** "Too much and is quite bad." "Look at trending audios on YouTube Shorts, like quite slowed phonk." Never write our own song for a reel. For a product film, start with slowed phonk and look at what's trending that week. It still has to be a track we're allowed to use. It lifts when the picture lifts and thins out when the picture does
+- **Words live in the picture, or they're not there.** "If you're going to have text, it needs to be locked with the visual." Words that go with a window are printed on that window's surface: they tilt, turn and grow with it, through the same camera. Never a flat headline laid over a tilted window. Words on their own are fine when nothing else is on screen
+- **Far fewer words.** "There's too much text." If the picture already says it, take the line out. Start from no words and add one only where a stranger wouldn't get it
+- **Music is a real song that's trending that week, and it's added inside the app.** "Don't make your own. … Either don't have any music at all, or actually use a real song that's trending." Cut the film to the song's beat. Give Alex two files: one to post, with effects only, and one with the song on it to hear how it fits. Say the song's name and what to line it up with. Never write our own. Never settle for free stock music
+- **Effects are interface sounds, not objects.** "Why are we using a can opening?" Soft pops, taps, low drops and muffled air, short and dry, tuned to the song. No corks, cups, doors, coins or crowds. Set the audio next to the two videos Alex sent and compare
+- **Short.** A product film is 15 to 20 seconds. 41 was "a bit too long"
+- **Never map out a process.** "It needs to be fluid." Say "sales process", then show three or four things nearly every business we'd work with has: a customer list, messages, a calendar, following up. No order, no steps, no single customer's journey
 - **What we sell:** we build what the customer needs. They start with one thing and add more. Never sound fixed or specific.
-- **Research:** be creative first. Look widely, where the audience is, not at reports and government sites.
+- **Research:** be creative first. Start where people talk about it: X, TikTok, Instagram, Threads, Reddit, YouTube. Not reports, government sites, official pages or the repo with the most stars. That goes for footage, songs, sounds and tools too
 - **When something is approved, it's locked.** Change only what was asked for.
 
 ## 4. Before it goes to Alex
@@ -101,3 +106,10 @@ Then say Alex's likely first question out loud and answer it. If the honest answ
 | 30 Dec | "The background of that was also plain." | New rule in section 3 | Every animated film |
 | 30 Dec | "The text had low-effort animations." | New rule in section 3 | Everything |
 | 30 Dec | "Look at trending audios on YouTube Shorts, like quite slowed phonk, or what we were using just then." | New rule in section 3 | "What we do" reels |
+| 30 Dec | "The text should be locked in perspective with the visual … either no text to the visual, or locked, and has the same camera effect as the visual." | New rule in section 3 | Every film with a camera |
+| 30 Dec | "There's too much text." "The text should only be with the visual on very specific and sensible timings." | C | Everything |
+| 30 Dec | "The music is poo. … Don't make your own. … Either don't have any music at all, or actually use a real song that's trending." Alex adds the song inside Instagram or TikTok. | New rule in section 3, replaces the one about free tracks | Everything from now on |
+| 30 Dec | "Half the sound effects still don't make sense, like why we're using a can opening. It's just not how what I sent is at all." "The sound effects just isn't blending with the music." | New rule in section 3: designed sounds, not household objects | "What we do" reels |
+| 30 Dec | "This was a bit too long, and too definitive on sales process. You mapped out a sales process that might not be specific to a customer. … It needs to be fluid." Only show the few things about 70% of the businesses we'd target have in common. | F, the other way round: too fixed | "What we do" reels |
+| 30 Dec | "You were looking for government sources, official starred stuff. … Use social media, Reddit, Twitter, Instagram, TikTok." | Research, section 3 | Everything |
+| 30 Dec | "Some of the text animations are a lot better." | Keep: letters that act out the word | "What we do" reels |

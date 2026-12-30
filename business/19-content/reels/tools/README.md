@@ -50,6 +50,13 @@ suits the leaf and its dot.
 | **[apple-motion](https://github.com/iskakovdamir/apple-motion)** | Six Apple films, measured: about 119 beats a minute, a new shot every 1.9 seconds, the logo held for three | MIT |
 | **[video-shotcraft](https://github.com/vincentwei1021/video-shotcraft)** | 124 kinds of shot. Slower than you think, and no more than three big moments a film | Apache 2.0 |
 
+**And again the same day, starting from X, TikTok, Instagram, Threads and YouTube,** because Alex said we kept picking by stars. Read, not run:
+
+| Use | What we took from it | Where people talk about it |
+|---|---|---|
+| **[cinetic](https://github.com/Leonxlnx/cinetic)** | The sound of the best launch films, measured: few effects, short, dry, 3 to 9 dB over the music, about one a second, and only music under the ending | [Its maker on X](https://x.com/LexnLin/status/2133244776971698626) |
+| **[Barty-Bart's sound pack](https://github.com/Barty-Bart/motion-graphics/tree/main/skills/sound-effects)** | Pops, taps, clicks and air made for interfaces, all CC0. Most of the effects in Start anywhere | Built on [a prompt from X](https://x.com/Voxyz_ai/status/2109358372873183564) |
+
 Remotion is the other big framework. It is
 [free for companies of up to three people](https://raw.githubusercontent.com/remotion-dev/remotion/main/LICENSE.md)
 and needs a paid licence after that. Our stage does the same job without one.

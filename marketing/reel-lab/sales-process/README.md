@@ -1,6 +1,6 @@
 # AI for your sales process
 
-Reel 6, fourth version. 41 seconds, 30 December 2026. **With Alex.**
+Reel 6, fourth version. 41 seconds, 30 December 2026. **Parked** the same day: too much text and not locked to the windows, too long, too fixed an order, and the music and effects were wrong. [Start anywhere](../start-anywhere/README.md) is next. Its `kit.js`, `ground.js`, `type.py`, `type.js`, `render.mjs` and `blend.py` are still in use there.
 
 It shows what we can build with AI, at every stage of a sales process. No story, no message, no word to comment. The hook is how it looks.
 
