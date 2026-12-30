@@ -1,7 +1,8 @@
 # Lit glass
 
 Real things made of dark glass, lit from their edges, on black. One turns into the next.
-**Used in:** AI that… (second version with Alex, 30 December).
+**Used in:** AI that… **Parked** on 30 December. Alex: "Needs better camera work, also the background music is too much and is quite bad."
+Everything was the same distance away and the camera only leaned. The glass itself wasn't the complaint, so the look can come back in another reel. What replaced it is [one big board](one-big-board.md).
 
 Alex sent an example and asked us to "read the style of it and not copy it piece for piece".
 

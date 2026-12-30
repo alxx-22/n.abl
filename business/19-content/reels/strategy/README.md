@@ -9,7 +9,7 @@ phone. If it needs a memory of the 1990s, it is out.
 |---|---|---|---|
 | **Story** | Being remembered. A strange little story that turns out to be about AI, and you | 60 to 65 s | Day 1 and The test, both approved |
 | **Absurd fact, with a news story** | Being shared. Something you would repeat to a friend, tied to something people aged 18 to 30 already follow, then one real problem we fix | 60 to 76 s | United v United, approved |
-| **What we do** | Showing what we can build with AI. The look is the hook. No story, no "adapt", no word to comment, no voice. **Show the whole sales process, never one product** | About 35 s | Update available was turned down. AI that…, second version with Alex |
+| **What we do** | Showing what we can build with AI. The look is the hook. No story, no "adapt", no word to comment, no voice. **Show the whole sales process, never one product** | About 35 s | Update available was turned down. AI that… is parked. What can AI actually do?, with Alex |
 | **Did you know** | A series. British history told like a documentary | 20 to 40 s | Scripts only, in [`../hooks/bank.md`](../hooks/bank.md) |
 | **Filmed** | Trust. Alex talking to camera | Not decided | When Alex starts filming. Tools in [`../tools/`](../tools/README.md) |
 

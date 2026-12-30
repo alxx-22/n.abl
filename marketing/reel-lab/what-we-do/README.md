@@ -1,6 +1,6 @@
 # AI that…
 
-Reel 6, second version. 37 seconds, 30 December 2026. **With Alex.**
+Reel 6, second version. 37 seconds, 30 December 2026. **Parked.** Alex: "Needs better camera work, also the background music is too much and is quite bad." What replaced it is [What can AI actually do?](../what-can-ai-do/README.md)
 
 It shows where AI fits in a sales process: anywhere, or everywhere. No story, no message, no word to comment. The hook is how it looks.
 

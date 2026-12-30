@@ -61,6 +61,8 @@ Would a 24-year-old who runs something small say this out loud? Never: invoices,
 - **Logo:** opens exactly as it does on the website, three leaves to one.
 - **Sound:** the music has to match the feeling of what's on screen. Real recordings, no nonsense synth sounds. For product films: soft pops, drops and the muffle, not YouTube effects. One voice, the same all the way through.
 - **No two effects alike.** "Too similar, just feels like the same soundboard key is being pressed loads." Each thing on screen sounds like what it is and what it's doing. Never one sound pitched up and down, never a run of the same pop. Fewer sounds, each different. Measure it with `marketing/reel-lab/ear.py`
+- **The camera has to go somewhere.** "Needs better camera work." One distance with a wobble isn't camera work. For animated films: get so close that one thing fills the screen, travel with something that's moving, cross to the next thing fast, then hold still. Every move has a reason you can say out loud. No two scenes framed the same way
+- **Music sits underneath, and it's by a real musician.** "Too much and is quite bad." Never write our own song for a reel. Use a real track we're allowed to use, with quiet stretches. It lifts when the picture lifts and thins out when the picture does
 - **What we sell:** we build what the customer needs. They start with one thing and add more. Never sound fixed or specific.
 - **Research:** be creative first. Look widely, where the audience is, not at reports and government sites.
 - **When something is approved, it's locked.** Change only what was asked for.
@@ -88,3 +90,6 @@ Then say Alex's likely first question out loud and answer it. If the honest answ
 | 30 Dec | "Read the style of it and not copy it piece for piece." | E | Everything |
 | 30 Dec | "We focus too much on AI receptionist, it needs to be broader, showing it fits into the sales process at any and all stages." | F, new | "What we do" reels |
 | 30 Dec | "The SFX isn't good enough, too similar, just feels like the same soundboard key is being pressed loads." | New rule in section 3 | Everything |
+| 30 Dec | "Needs better camera work." | New rule in section 3 | Every animated film |
+| 30 Dec | "The background music is too much and is quite bad." | New rule in section 3 | Everything |
+| 30 Dec | Sent a second example "on style motion timing text effects, content, bezier and everything else". | E: take how it moves and talks, not its objects or lines | "What we do" reels |
