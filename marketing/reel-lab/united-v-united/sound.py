@@ -47,16 +47,16 @@ S('short-pop', T['arms'] + .04, -13, .95); S('quick-air-whoosh', T['twin'] - .04
 for i in range(9):
     if T['arms'] + i * .25 < T['card'] - .1: S('fast-cloth-swish', T['arms'] + .05 + i * .25, -21, 1.2 + .1 * (i % 2), .2, .08, (-.3 if T['arms'] + i * .25 < T['twin'] or i % 2 else .3))
 S('Hardcover_Tap', T['card'] + .10, -10, 1.0); S('Hardcover_Tap', T['card'] + .17, -10, 1.12); S(CR, T['card'] + .10, -21, 1.1, .9, .4)
-# a search party. Steps, torches, a poster going up, and one very large pair of boots
-for i in range(17):
-    if T['sesko'] + .10 + i * .27 < T['six'] - .1: S(f'footstep_concrete_00{i % 5}', T['sesko'] + .10 + i * .27, -18, .85 + .06 * (i % 3), .2, .08, -.6 + .07 * i, 3000)
-S('short-pop', T['sesko'] + .38, -14, .95, pan=.4); S('short-pop', T['sesko'] + .99, -14, .80, pan=-.4)
-for i, d in enumerate((.20, .62, 1.05)): S('light-switch-click-off', T['sesko'] + d, -15, 1.1 + .1 * i, .08, .04, (.5, -.5, 0)[i])
-S('short-pop', T['tall'] + .30, -14, .90, pan=-.4); S('Paper_Flutter.', T['post'], -12, 1.0, .4, .15, -.3); S('Hardcover_Tap', T['post'] + .20, -14, 1.0, pan=-.3)
-S('light-rope-whoosh', T['six'] + .02, -11, .60, .7, .25); S('Stomp', T['six'] + .44, -14, .70); S('deep-bass-thump', T['six'] + .44, -18); S('short-pop', T['six'] + .34, -16, .85)
-S('short-pop', T['up'] + .06, -11, .72, pan=-.3); S('fast-cloth-swish', T['up'] + .02, -14, .8); S('fast-cloth-swish', T['up'] + .28, -17, .9); S('fast-cloth-swish', T['look'], -12, 1.0)
-for i in range(4): S('light-switch-click.', T['look'] + .04 + i * .05, -13, 1.0 + .07 * i, .2, .08, (.5, .2, -.2, -.5)[i])
-S('short-pop', T['nope'] + .02, -11, .92, pan=-.4); S('fast-cloth-swish', T['nope'] + .18, -15, 1.1)
+# one fan. It grows, it nearly gets cut, it gets out. Cloth and rope, because that is what a lot of hair sounds like
+for i in range(9): S('cloth-1' if i % 2 else 'cloth-2', T['fan'] + .30 + 2.9 * (i / 9) ** .72, -19 + .5 * i, 1.25 - .05 * i, .5, .15, (-.35, .35)[i % 2])
+for i, (c, k) in enumerate((('until', 3), ('until', 4), ('until', 5))): S('glass-ding', w(c, k), -17, 1.0 + .12 * i, .4, .2)
+S('glass-ding', T['four'], -12, 1.5, .9, .4); S(CR, T['four'], -15, 1.0, T['zero'] - T['four'] - .02, .03)
+for i in range(3): S('light-switch-click.', T['four'] + .16 + i * .14, -12, 1.5, .08, .04, .4); S('Thunk_1', T['four'] + .16 + i * .14, -24, 1.9, .06, .04, .4)
+S('Stomp', T['zero'], -9, .9); S('Fast_Drop', T['zero'] + .06, -24, .9, .5, .15, .3)
+S('light-rope-whoosh', T['flood'] - .10, -11, .62, 1.3, .4); S('fast-cloth-whoosh', T['flood'] + .02, -13, .55, 1.2, .3); S('deep-bass-thump', T['flood'] + .04, -13); S(CR, T['flood'] + .25, -23, .82, 1.75, .3)
+for i in range(6): S('cloth-1' if i % 2 else 'cloth-2', T['flood'] + .15 + i * .30, -20, .72 + .05 * (i % 3), .6, .2, (-.4, .4)[i % 2])
+S('short-pop', T['flood'] + .88, -12, .85)
+bed('air-whoosh', T['orbit'], T['half'] - .1, -33, .1, .4, .45); S('light-rope-whoosh', T['orbit'] - .06, -13, .5, 1.6, .5, 0, 900); S('glass-ding', T['orbit'] + .30, -15, .70, 1.2, .8); S('impactPlate_heavy_002', T['orbit'] + .62, -19, .8, .6, .3, -.3, 1500); S('short-pop', T['orbit'] + 1.02, -12, .95, pan=.3)
 # three changes: a board, three suits, one drawing
 for i in range(3): S('light-switch-click.', T['chg'] + i * .24, -9, 1.0 + .06 * i, .2, .08); S('glass-ding', T['chg'] + i * .24, -21, 1.0 + .12 * i, .3, .15)
 for i in range(3): S('Quick_Rise.', T['mans'] - .04 + i * .13, -26, .95 + .1 * i, .3, .1, .4 - .4 * i); S('short-pop', T['mans'] + .14 + i * .13, -12, .85 + .1 * i, pan=.4 - .4 * i)
@@ -101,7 +101,8 @@ def march(t0, t1, at0, a=-20, b=-20, stop=.05):                            # fro
     y = m[n(at0):n(at0 + t1 - t0)]; e = np.sqrt(smooth((y ** 2).mean(1), n(2.0))) + 1e-6; want = db(np.linspace(a, b, len(y))); return fade(y * np.clip(want / e, db(-14), db(16))[:, None] ** .8, .006, stop)
 put(mu, march(0, T['sag'] - .16, .16, -18, -18, .03), 0)
 A, B = T['rb'] + .02, T['twin'] - .05; y = march(A, B, 4.24, -21.5, -17, .03); i0, i1 = n(T['sky'] + .80 - A), n(T['bruno'] + .02 - A); w2 = np.interp(np.arange(len(y)), [i0, i0 + n(.12), i1 - n(.06), i1], [0, 1, 1, 0])[:, None]; put(mu, y * (1 - w2) + lp(y, 420) * w2 * .8, A)      # no air up there, so no brass
-A = T['sesko'] + .02; put(mu, march(A, Q['six']['at'] - .06, 51.90, -20, -18, .03), A)
+A = T['fan'] + .02; put(mu, march(A, T['zero'] - .02, 51.90, -20.5, -17, .02), A)             # stops when the streak does
+A, B = T['flood'] + .55, T['half'] - .06; y = march(A, B, 51.90 + A - T['fan'], -24, -18, .05); i0 = n(T['orbit'] - A); w2 = np.interp(np.arange(len(y)), [i0, i0 + n(.06)], [0, 1])[:, None]; put(mu, y * (1 - w2) + lp(y, 420) * w2 * .8, A)
 A = T['half'] + .02; put(mu, march(A, T['mans'] - .04, 35.92, -21, -19, .03), A)
 A = T['last'] + .02; put(mu, march(A, T['hang'] - .02, 67.78, -21, -18, .03), A)
 A, B = T['back'] + .02, T['hit'] - .01; p0 = 67.78 + T['hang'] - T['last']; put(mu, march(A, B, p0, -21, -18, .004), A); r = np.linspace(1, .18, n(.80)); q = n(p0 + B - A) + np.cumsum(r); z = np.c_[np.interp(q, np.arange(len(m)), m[:, 0]), np.interp(q, np.arange(len(m)), m[:, 1])]; put(mu, fade(z * db(-17) / rms(z), .004, .45), B)

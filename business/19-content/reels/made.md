@@ -17,6 +17,6 @@ the human. Eight desks work with nobody at them. The ninth square is you, in bed
 **Slow news** in one line: a news channel reports, completely straight, that a snail is beating HS2. Underneath London a boring machine called Karen works day
 and night, and even Karen got Christmas off. Did you? Every small business has a boring machine. It's you. So we build boring machines, too.
 
-**United v United** in one line: Manchester United have run out of teams to lose to, so they play themselves, and lose. Dalot shoots into space, Bruno complains about Bruno, neither team can find Šeško, who is six foot five,
+**United v United** in one line: Manchester United have run out of teams to lose to, so they play themselves, and lose. Dalot shoots into space, Bruno complains about Bruno, a fan won't cut his hair until they win five in a row,
 three managers bring the same system, Maguire goes up front for both teams, and Dalot's shot comes back down as an own goal. Even when you score, you lose. And you do it every day. It's not the
 players, it's the system. So we build AI that plays on your side.

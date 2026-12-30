@@ -1,6 +1,6 @@
 """Lays one voice take on the film's clock: python -I timing.py <take.wav> <take.json> <cues.js> <voice.wav>
 Each line keeps its own sound and gets the pause written beside it. Nothing is sped up.
-The four Šeško lines below were replaced afterwards, in the same 8.7 seconds, by retake.py."""
+The four Šeško lines below were replaced afterwards, in the same 8.7 seconds, by retake.py. The film now has a fan's hair there."""
 import sys, json, re, numpy as np, soundfile as sf
 take, words, out, wav = sys.argv[1:5]
 L = [('mu', 'manchester united have run out of teams to lose to', .46), ('so', 'so they played themselves', .62), ('lost', 'and lost', .92),
