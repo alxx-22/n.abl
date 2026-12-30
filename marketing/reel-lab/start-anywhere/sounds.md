@@ -29,7 +29,7 @@
 | Across to follow-ups | fast-cloth-swish | free-sfx-library (SoundKit) |
 | Seven rows turn over | interface-scroll-002 | [Kenney (kenney.nl)](https://kenney.nl/assets/interface-sounds) |
 | Yes please | interface-toggle-001 | [Kenney (kenney.nl)](https://kenney.nl/assets/interface-sounds) |
-| Another yes | interface-toggle-002 | [Kenney (kenney.nl)](https://kenney.nl/assets/interface-sounds) |
+| Another yes | low-bubble-pop | free-sfx-library (SoundKit) |
 | All the way back | fs-169867-swoosh | [Halgrimm via Freesound](https://freesound.org/people/Halgrimm/sounds/169867/) |
 | Start | fs788933 | [Mediasaur via Freesound](https://freesound.org/people/Mediasaur/sounds/788933/) |
 | Anywhere | fs384187 | [malle99 via Freesound](https://freesound.org/people/malle99/sounds/384187/) |

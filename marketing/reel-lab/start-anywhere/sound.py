@@ -47,30 +47,30 @@ def low(t, g, f=120, d=.55, a=62., b=46.):                    # the thud under a
     x = load(next(f for f in glob.glob(f'{SK}/*') if f.endswith('deep-bass-thump.wav')))[:int(d * SR)]; x = env(filt(filt(x, 'lowpass', f, 4), 'highpass', 32), .002, d * .7); x /= np.abs(x).max(); put(sub, x, t - int(np.abs(x).max(1).argmax()) / SR, g)
 
 # ---- the title: taps under the words, a pop when the full stop lands
-cue('off the first letter', 'fs-683096-woosh', .42, -1, r=.8, lp=800, hp=80, at=.3, rel=.6)
+cue('off the first letter', 'fs-683096-woosh', .42, -2, r=.8, lp=2400, hp=120, at=.3, rel=.6)
 cue('for', 'rollover2', T['for'], 2, lp=6500); cue('your', 'fs721514', S_('for', .22), 1, lp=6500, pan=.2); cue('sales', 'interface-select-002', T['sales'], 2, lp=5500, pan=-.2); cue('process', 'tick-001', S_('sales', .32), 1, lp=8000, pan=.1)
 FULL = dict(tune=B5, lp=3400); cue('the full stop', 'kit/pop', S_('sales', .97), 8, **FULL, pan=.3)
 # ---- through the letter, into the customers
-cue('through the o', 'light-rope-whoosh', S_('dive', .80), 6, r=.72, lp=2600, hp=90, at=.1, rel=.2); low(T['crm'], .50)
+cue('through the o', 'light-rope-whoosh', S_('dive', .80), 5, r=.8, lp=5200, hp=120, at=.1, rel=.2); low(T['crm'], .50)
 cue('a note being written', 'fs-323432-typing', T['note'], -3, cut=(1.95, 2.85), lp=5200, hp=400, at=.01, rel=.12, hit='start')
 cue('picked up', 'rollover4', S_('lift', .1), 1, r=.8, lp=3600, pan=-.15); cue('won', 'fs202230', T['won'], 8, tune=Fs5, lp=4200, hp=120, pan=.2); low(T['won'], .42)
 cue('another one', 'interface-pluck-001', S_('also', .6), 3, tune=B4, lp=1800, hp=200, pan=.35)
 # ---- messages
-cue('across to messages', 'bright-cloth-swish', S_('chat', -.2), 5, r=.85, lp=2000, hp=90, cut=(.12, .8), at=.12, rel=.2, pan=-.25); low(T['chat'], .40)
+cue('across to messages', 'bright-cloth-swish', S_('chat', -.2), 4, r=.9, lp=4400, hp=140, cut=(.12, .8), at=.12, rel=.2, pan=-.25); low(T['chat'], .40)
 cue('a question', 'fs-258269-mouth-pop', S_('ask', .08), 7, tune=B4, lp=3000, pan=-.3)
 cue('the answer being written', 'fs-447909-keyboard-typing', T['type'], -3, cut=(.30, 1.12), lp=4800, hp=450, at=.01, rel=.1, hit='start', pan=.1)
-cue('sent', 'interface-drop-001', S_('send', .02), 7, r=.62, lp=4200, hp=200, pan=.35); cue('thanks', 'plop-2', S_('thanks', .08), 6, tune=D5, lp=3400, pan=-.3)
+cue('sent', 'interface-drop-001', S_('send', .02), 6, r=.7, lp=6500, hp=250, pan=.35); cue('thanks', 'plop-2', S_('thanks', .08), 6, tune=D5, lp=3400, pan=-.3)
 # ---- the week: three things land, on three notes of one chord
-cue('across to the week', 'soundkit__sfx__air-whoosh', S_('week', -.18), 4, r=.85, lp=1500, hp=80, at=.1, rel=.25, pan=.25); low(T['week'], .34)
+cue('across to the week', 'soundkit__sfx__air-whoosh', S_('week', -.18), 3, r=.9, lp=3600, hp=140, at=.1, rel=.25, pan=.25); low(T['week'], .34)
 cue('one', 'interface-drop-002', T['one'], 8, tune=Fs5, lp=3400, pan=-.25); low(T['one'], .24, 150, .3); cue('two', 'interface-drop-003', T['two'], 8, tune=B5, lp=5000, pan=.25); low(T['two'], .24, 150, .3); cue('three', 'interface-pluck-002', T['three'], 8, tune=D6, lp=3600, hp=250); low(T['three'], .28, 150, .3)
 # ---- waiting to hear back: the rows turn over like a wheel going round
-cue('across to follow-ups', 'fast-cloth-swish', S_('quiet', -.18), 4, r=.62, lp=2000, hp=80, at=.06, rel=.2, pan=-.2); low(T['quiet'], .38)
+cue('across to follow-ups', 'fast-cloth-swish', S_('quiet', -.18), 3, r=.75, lp=5000, hp=140, at=.06, rel=.2, pan=-.2); low(T['quiet'], .38)
 cue('seven rows turn over', 'interface-scroll-002', S_('flip', .1), 4, r=WHEEL, cut=(0, 7.2 * WHEEL * .2 * BT), lp=3000, hp=160, rel=.02, hit='start')
-cue('yes please', 'interface-toggle-001', S_('yes1', .06), 6, r=.62, lp=3000, pan=-.25); cue('another yes', 'interface-toggle-002', S_('yes2', .06), 7, r=.8, lp=4200, pan=.25)
+cue('yes please', 'interface-toggle-001', S_('yes1', .06), 6, r=.62, lp=3000, pan=-.25); cue('another yes', 'soundkit__sfx__low-bubble-pop', S_('yes2', .06), 7, tune=D6, lp=5000, pan=.25)
 # ---- and back, to see them all
 cue('all the way back', 'fs-169867-swoosh', S_('all', .1), 3, r=.8, lp=1300, hp=70, cut=(.45, 1.75), at=.3, rel=.45); low(S_('all', .02), .46, 110, .7)
-cue('start', 'fs788933', S_('start', .02), 2, lp=6500, pan=-.1); cue('anywhere', 'fs384187', S_('any', .02), 2, lp=6500, pan=.1); cue('the full stop again', 'kit/pop', S_('any', .85), 8, **FULL, pan=.3, again=True)
-cue('the calendar', 'rollover1', T['lit1'], 1, r=.8, lp=3600, pan=.45); cue('the messages', 'fs528561', S_('lit2', .04), 1, r=.7, lp=5000, pan=-.45); cue('the customers', 'interface-click-001', T['lit3'], 2, lp=3600, pan=-.35)
+cue('start', 'fs788933', S_('start', .02), 2, lp=6500, pan=-.1); cue('anywhere', 'fs384187', S_('any', .02), 2, lp=6500, pan=.1); cue('the full stop again', 'kit/pop', S_('any', .85), 5, **FULL, pan=.3, again=True)
+cue('the calendar', 'rollover1', T['lit1'], 1, r=.8, lp=3600, pan=.45); cue('the messages', 'fs528561', S_('lit2', .04), 1, r=.7, lp=5000, pan=-.45); cue('the customers', 'interface-click-001', T['lit3'], 2, lp=6500, pan=-.35)
 # ---- everything goes into the square, a breath, and then only the song under the logo
 cue('into the square', 'Swish_5', S_('logo', -.32), 5, r=-.62, lp=2600, hp=120, cut=(0, .30), at=.12, rel=.03, pan=.05); low(T['logo'], .50, 110, .8)
 
