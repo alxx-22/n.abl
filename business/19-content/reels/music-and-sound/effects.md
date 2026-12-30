@@ -18,12 +18,13 @@ Alex, for Update available: "pop and drop sound effects … the nice muffle, not
 - **Still recordings.** Mouth pops, water drops, a mouse, a keyboard. No swooshes on titles, no risers, no booms.
 - **Take the top off.** Everything above about 5 kHz goes, so they sound like they are happening under glass.
 - **Tune the ones that ring** to the song, so a glass or a bell is in key.
-- **No two alike.** This used to say "one family: the same pop, higher or lower, all the way through". Alex heard it as "the same soundboard key … being pressed loads". So:
+- **A small family, one sound for each kind of thing.** It has been wrong both ways. The same pop higher and lower all the way through: "the same soundboard key … being pressed loads". Then 32 effects from 31 recordings: "too much variety". Start anywhere now has five recordings and a thud: air (the camera), pop (a message, the full stop), drop (a booking, a yes, a win), tap (something small), keys (writing). So:
   - **Interface sounds, not objects.** For a day this said "a rubber stamp, a knock, a can opening". Alex: "Half the sound effects still don't make sense, like why we're using a can opening. It's just not how what I sent is at all." The videos Alex sent use dry taps under the words, soft pops, low drops, and air for the camera
   - **Different kinds, not just different recordings.** A tap, a pop, a note, a breath of air, a wheel, a low drop. The first set of pops, all tuned to one note, still scored over .90 as the same sound
   - Fewer. If a move has nothing to say, it's silent.
   - Check the music too. A soft hand drum on every beat sounded like one more button, so it came out.
-  - Measure it: `marketing/reel-lab/ear.py` scores how alike each pair is. Over .80 is the same button twice.
+  - Measure it: `marketing/reel-lab/ear.py` scores how alike each pair is. The five should be under .80 with each other.
+  - **A run of the same thing fades as it goes.** Seven rows turning over: seven soft puffs of the same air, each 2.7 dB quieter and a little duller than the one above. It comes in over 80 thousandths of a second, so nothing clicks.
 - **They have to be heard over the song,** so they come up when it does. About 4 to 8 dB in front of it for the ones that matter, level with it for the small ones. The top launch films do the same ([cinetic](https://github.com/Leonxlnx/cinetic) measured them): few, short, dry, and about one a second.
 - **Nothing on the logo.** Air pulls in, a breath, then only the song and a low drop.
-- **The same thing makes the same sound.** Our amber full stop lands twice, and it's the same pop both times. That's the one repeat allowed.
+- **The same thing makes the same sound,** every time it happens.

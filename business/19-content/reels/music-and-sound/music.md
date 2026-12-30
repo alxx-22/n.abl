@@ -19,13 +19,14 @@ Real orchestras and pianists, with recordings that are free to use. **Never the 
 
 | Song | Used in | Why |
 |---|---|---|
-| *Me And The Devil (Instrumental)*, by [Ergashov](https://open.spotify.com/track/6Jgr443zuwAY5OK7uSHcIO). 88.95 beats a minute, no singing | Start anywhere | Number 6 on [Virlo's list of trending songs on Reels](https://virlo.ai/data/trending-songs-on-instagram) and still climbing. Out of the trending tracks it's the closest to the music in the first video Alex sent: slow, low and dark |
+| ***DREAM FUNK (Slowed)***, by LUMIX and Kxrsed ([Deezer](https://www.deezer.com/track/3891943361)). 120 beats a minute, F sharp minor. Not marked explicit; it has chopped-up voices and we couldn't find the words | Start anywhere | **Alex's own pick,** and the sort of thing to look for from now on. It builds quietly, goes silent for one beat, then drops. The camera dives through the title in the silence, and the first window lands on the drop |
+| *Me And The Devil (Instrumental)*, by [Ergashov](https://open.spotify.com/track/6Jgr443zuwAY5OK7uSHcIO). 88.95 beats a minute | **Turned down** for Start anywhere: "That music didn't fit at all" | It was number 6 on [Virlo's Reels list](https://virlo.ai/data/trending-songs-on-instagram). An eerie piano tune, picked for its chart place and its heavy beats. It isn't the feel of a product film |
 
-1. Find what's climbing this week on Reels and TikTok. No singing if there are words to read.
+1. Start from what Alex likes: slowed Brazilian funk and phonk. Find what's climbing this week in that sound. Send two or three names before cutting a film to one.
 2. Compare each one with the videos Alex likes. `ear.py` scores it.
-3. Take the 30-second preview, find its speed and its heavy beats, and set the film's clock to it. Every landing goes on a heavy beat.
-4. Make two films. **To post:** effects only, no song on it. **To hear:** the same with the preview under it. Never post the second one.
-5. Tell Alex the song, and one moment to line up: "the first heavy thud goes where the first window lands".
+3. Take the 30-second preview, find its speed and its heavy beats, and set the film's clock to it. Every landing goes on a heavy beat, and the drop goes on the first big moment.
+4. Make two films. **To post:** effects only, no song on it. **To hear:** the same with the preview under it. Never post the second one. **Send the one with the song first.**
+5. Tell Alex the song, and one moment to line up: "the drop goes where the first window lands".
 
 - **Add it from the app's own library,** never baked into the file. Copyright still applies when you aren't a registered business: a song baked in can get the reel muted. Business accounts often can't see chart songs, so it needs a personal or creator account.
 - The effects are 3 dB up in the file to post, so they hold their own against a song at full level.

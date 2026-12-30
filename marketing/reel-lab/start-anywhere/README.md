@@ -1,6 +1,6 @@
 # Start anywhere
 
-Reel 6, fifth version. 20 seconds, 30 December 2026. **With Alex.**
+Reel 6, fifth version. 19.5 seconds, 30 December 2026. **With Alex.**
 
 It shows AI working in four places most sales processes have. No order, no single customer, no story, no message. The hook is how it looks.
 
@@ -22,18 +22,22 @@ Each window has different people and a different kind of business in it, so it's
 
 ## The song
 
-*Me And The Devil (Instrumental)* by Ergashov. **Alex adds it in the app.** Cut to 88.95 beats a minute: every window lands on one of its heavy beats.
+*DREAM FUNK (Slowed)* by LUMIX and Kxrsed. Alex picked it, and **adds it in the app.** 120 beats a minute: every window lands on a beat, and the first one lands on the drop.
 
 | File | What it's for |
 |---|---|
 | `effects.wav`, on the film to post | The effects on their own |
 | `preview.wav`, on the film to listen to | The same with the song under it. Never posted |
 
-To line it up in the app, slide the song until a heavy thud lands as the first window does, 2.7 seconds in. After that they all land. Leave both volume sliders level, then nudge.
+To line it up in the app, slide the song until the drop hits as the first window lands, 3 seconds in. The half-second of silence just before the drop is where the camera flies through the "o". After that they all land. Leave both volume sliders level, then nudge.
+
+The song's preview is 30 seconds, which stops just short of the end of the film. The last seconds of our copy are the normal version slowed from 130 to 120 beats a minute. They match to 0.995, so it's the same recording.
+
+The first song, *Me And The Devil*, "didn't fit at all".
 
 | File | What it is |
 |---|---|
-| `clock.js` | When everything happens, in beats. The picture and the sound both read it |
+| `clock.js` | When everything happens, in seconds. The picture and the sound both read it |
 | `film.js` | The room, the camera, the words, the light |
 | `letters.js`, `type.json`, `lines.json` | Our font's outlines, drawn point by point through the camera, which is what locks the words to the windows |
 | `windows.js` | The four windows |
@@ -42,7 +46,7 @@ To line it up in the app, slide the song until a heavy thud lands as the first w
 `kit.js`, `ground.js`, `type.py`, `render.mjs` and `blend.py` are shared with [AI for your sales process](../sales-process/README.md).
 
 ```
-python -I sound.py song-preview.wav <barty-bart>/skills/sound-effects/sfx <free-sfx-library sounds> mix          # mix/effects.wav and mix/preview.wav
+python -I sound.py song.wav <barty-bart>/skills/sound-effects/sfx <free-sfx-library sounds> mix          # mix/effects.wav and mix/preview.wav
 node ../sales-process/render.mjs --page start-anywhere --out pieces --film --python python                      # about 12 minutes. --stills 0,5.8,14 for a quick look
 python -I ../sales-process/type.py ../../../public/fonts type.json < lines.json                                 # only if the words change
 ```
