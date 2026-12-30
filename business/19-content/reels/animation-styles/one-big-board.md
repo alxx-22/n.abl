@@ -38,3 +38,6 @@ Alex sent two examples. The glass version of this reel followed the first one, a
 - **Draw anything the camera goes close to at twice the size,** or it goes soft.
 - **The big words are the last thing to land,** except when the picture needs them first. They come in at a different place on every tile.
 - **Bring the headlines back for the pull-back,** so the whole board can be read as a list.
+- **Give every headline at least three quarters of a second after its last word lands.** The first render gave "Update your CRM." a fifth of a second before the camera dived past it.
+- **When the camera follows typing, smooth its path first.** Text jumps to a new line. The camera mustn't.
+- **Fade rows back before they rush past.** White rows on red went by at seven flashes a second. The limit is three, and `marketing/reel-lab/day-one/flash.py` checks it.
