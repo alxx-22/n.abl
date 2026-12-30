@@ -3,6 +3,8 @@
 The goal, in Alex's words: after enough repetitions, a reel "of that quality and that creativity entirely yourself". So every
 note Alex gives becomes a rule for the next one.
 
+**First, run [`check-yourself.md`](check-yourself.md).** The steps and the list below are for story reels. A "what we do" reel has no story, no turn and no message at the end.
+
 One reel at a time. Choose one thing from each folder first: a kind, a hook, a look, an edit and a piece of music. **None of them the same as the last reel.**
 
 1. Write three stories. Read them out loud. Keep the one with the best turn.
@@ -12,7 +14,7 @@ One reel at a time. Choose one thing from each folder first: a kind, a hook, a l
 5. Animate, find the footage, finish the sound.
 6. Show Alex again, then export ([`strategy/posting.md`](strategy/posting.md)).
 
-## Before showing Alex
+## Before showing Alex a story reel
 
 - [ ] Does it look nothing like the last two reels?
 - [ ] Muted, does the first second make you want the next one?

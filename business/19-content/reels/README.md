@@ -4,8 +4,10 @@
 Status:   28 December 2026. Nothing has been posted yet, so this is Alex's taste and
           published research, not proof of what performs for n.abl
 Owner:    Alex
-Start at: making-one.md
+Start at: check-yourself.md, then making-one.md
 ```
+
+**[`check-yourself.md`](check-yourself.md) comes first, every time.** It's every correction Alex has given, turned into questions to ask before suggesting anything.
 
 | Folder | The question it answers |
 |---|---|
@@ -30,8 +32,8 @@ Start at: making-one.md
 | **3. The test**, approved | Story | [The thing you've done](hooks/the-thing-youve-done.md) | [Familiar screen](animation-styles/familiar-screen.md) | The next question | Bach, Prelude in C minor, then Brahms, Symphony no. 1 |
 | **4. Slow news**, replaced | [Absurd fact, with a news story](strategy/README.md) | [Absurd fact](hooks/absurd-fact.md) and [breaking news](hooks/breaking-news.md) | [News channel](animation-styles/news-channel.md), with filmed footage | Same caption, different face | Mozart, *The Magic Flute*, then Beethoven, *Coriolan* |
 | **4. United v United**, approved | [Absurd fact, with a news story](strategy/README.md) | [Breaking news](hooks/breaking-news.md), made up | [Table football](animation-styles/table-football.md) | The same picture, with you in it | Sousa, *The Liberty Bell*, then Beethoven, *Coriolan* |
-| **5. Update available**, first cut | [What we do](strategy/README.md) | [The thing you've done](hooks/the-thing-youve-done.md) | [Product motion design](animation-styles/product-motion.md) | One window that keeps coming back, then opens | Our own house track, muffled until you press Adapt |
-| **Next** | What we do | Not chosen | [Product motion design](animation-styles/product-motion.md) | Not chosen | Not chosen |
+| **5. Update available**, turned down | [What we do](strategy/README.md) | [The thing you've done](hooks/the-thing-youve-done.md) | [Product motion design](animation-styles/product-motion.md) | One window that keeps coming back, then opens | Our own house track, muffled until you press Adapt |
+| **6. AI that…**, sample with Alex | [What we do](strategy/README.md) | How it looks | [Lit glass](animation-styles/lit-glass.md) | None. It isn't a story | Our own, D major: soft held chords, muffled until the call is answered |
 
 **Used up:** the green creature, and *Sounds familiar?*
 

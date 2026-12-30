@@ -1,6 +1,7 @@
 # Asking for something
 
-Only the reels that show what we do ask for anything. The story reels end on the logo.
+**Most reels don't ask for anything.** Story reels and "what we do" reels end on the logo. Only use a word to comment when the word is the joke of that reel, as in United v United.
+Alex, on a "what we do" reel: "Why is comment square involved in this, right?"
 
 - **One service, one sentence, one thing to do.** In both reels Alex sent, the offer comes 75 to 80% of the way in.
 - **One word to comment or send, and the word is the joke.** United v United uses "system".

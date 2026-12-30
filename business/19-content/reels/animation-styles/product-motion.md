@@ -1,7 +1,7 @@
 # Product motion design
 
 What a software company's launch film looks like: windows, a cursor, big words, a song. No voice, no story to follow.
-**Used in:** Update available (first cut with Alex, 30 December).
+**Used in:** Update available. **Alex turned it down on 30 December** ("No, and no"). It had too much on screen, too much explaining, and a story it didn't need. Use [lit glass](lit-glass.md) instead.
 
 Alex asked for "modern AI-styled motion design adverts", with "a good song", "pop and drop sound effects" and "the nice muffle".
 
