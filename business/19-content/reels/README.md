@@ -33,7 +33,7 @@ Start at: check-yourself.md, then making-one.md
 | **4. Slow news**, replaced | [Absurd fact, with a news story](strategy/README.md) | [Absurd fact](hooks/absurd-fact.md) and [breaking news](hooks/breaking-news.md) | [News channel](animation-styles/news-channel.md), with filmed footage | Same caption, different face | Mozart, *The Magic Flute*, then Beethoven, *Coriolan* |
 | **4. United v United**, approved | [Absurd fact, with a news story](strategy/README.md) | [Breaking news](hooks/breaking-news.md), made up | [Table football](animation-styles/table-football.md) | The same picture, with you in it | Sousa, *The Liberty Bell*, then Beethoven, *Coriolan* |
 | **5. Update available**, turned down | [What we do](strategy/README.md) | [The thing you've done](hooks/the-thing-youve-done.md) | [Product motion design](animation-styles/product-motion.md) | One window that keeps coming back, then opens | Our own house track, muffled until you press Adapt |
-| **6. AI that…**, sample with Alex | [What we do](strategy/README.md) | How it looks | [Lit glass](animation-styles/lit-glass.md) | None. It isn't a story | Our own, D major: soft held chords, muffled until the call is answered |
+| **6. AI that…**, second version with Alex | [What we do](strategy/README.md) | How it looks | [Lit glass](animation-styles/lit-glass.md) | None. It isn't a story | Our own, D major: wine glasses, a harp and a soft piano, with a different real sound for each thing |
 
 **Used up:** the green creature, and *Sounds familiar?*
 

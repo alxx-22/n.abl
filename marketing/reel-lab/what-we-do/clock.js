@@ -1,8 +1,15 @@
-/* When everything happens, in seconds. The picture and the sound both read this. 96 beats a minute: a beat is .625 s, a bar is 2.5 s. */
-export const FPS = 60, LEN = 16
+/* When everything happens, in seconds. The picture and the sound both read this. 96 beats a minute: a beat is .625 s. Every scene is 4 or 6 beats. */
+export const FPS = 60, LEN = 34.5
 export const T = {
-  ring1: 0.0, pull: 0.72, ring2: 1.25, w1: 1.1, answer: 1.875, say1: 2.15, say2: 2.95, say3: 4.1,
-  cal: 5.0, w2: 5.12, day: 5.94, lift: 6.25, booked: 6.875,
-  crm: 7.5, w3: 7.62, grab: 8.6, drop: 9.22, into: 10.0, f1: 10.3, f2: 10.62, f3: 10.94, f4: 11.25, done: 11.7,
-  msg: 12.5, w4: 12.62, b2: 13.12, b3: 13.75, b4: 14.45, dark: 15.3,
+  open: 0, pull: 0.42, w0: 0.22,
+  find: 2.5, sweep: 3.0, f1: 3.4375, f2: 3.75, f3: 4.0625, grow: 4.375,
+  hello: 6.25, write: 6.42, ok: 7.03, send: 7.1875, reply: 7.8125,
+  keen: 8.75, sort: 9.6875,
+  meet: 11.25, slot: 12.5,
+  call: 13.75, say: 14.3, hint: 15.3125,
+  follow: 17.5, day2: 18.75, day3: 20.0,
+  crm: 21.25, grab: 22.1875, won: 22.8125,
+  back: 23.75, quiet: 24.375, lit: 25.0, ask: 25.625, laugh: 26.5625,
+  steps: 27.5, any1: 28.125, any2: 28.75, any3: 29.375, every: 30.0, gather: 30.86,
+  logo: 31.25, url: 32.5,
 }

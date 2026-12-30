@@ -18,7 +18,7 @@ Real orchestras and pianists, with recordings that are free to use. **Never the 
 | Song | Used in | What it does |
 |---|---|---|
 | House, 120 beats a minute, F minor. Real drums, a marimba, an electric piano and an upright piano, all free to use | Update available | Plays through a wall until you press Adapt, stops dead at 99%, then opens up. Gains an instrument with each new thing the app does |
-| Soft and held, 96 beats a minute, D major. Piano with the hammer taken off, an electric piano, a marimba, a light kick and finger snaps, all free to use | AI that… (sample) | Muffled until the call is answered. The pops and taps carry the rhythm |
+| Soft and held, 96 beats a minute, D major. Wine glasses played round the rim, a concert harp, piano with the hammer taken off, an electric piano, a light kick and a hand drum, all free to use | AI that… | Muffled at the start and opens as the first people are found. Drops back while you're on the call, goes right down when a customer goes quiet, and comes back with the light |
 
 Nothing free sounded current enough for a product film, so we built one. The notes and the timing are in `marketing/reel-lab/update-available/sound.py`. **Check it on phone
 speakers:** the first mix was 60% deep bass that a phone cannot play.

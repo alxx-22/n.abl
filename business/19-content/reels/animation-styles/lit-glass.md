@@ -1,7 +1,7 @@
 # Lit glass
 
 Real things made of dark glass, lit from their edges, on black. One turns into the next.
-**Used in:** AI that… (sample with Alex, 30 December).
+**Used in:** AI that… (second version with Alex, 30 December).
 
 Alex sent an example and asked us to "read the style of it and not copy it piece for piece".
 
@@ -17,9 +17,10 @@ Alex sent an example and asked us to "read the style of it and not copy it piece
 
 ## The rules
 
-- **Every object is the thing in the words.** "AI that answers calls" is a phone being answered. Cover the words and you should still know.
-- **It turns into the next thing for a reason.** The call asks for Friday, so the phone becomes the calendar. The booking goes on her record, so the calendar becomes the CRM. The confirmation goes out, so the record becomes a text.
+- **Every object is the thing in the words.** "AI that books the meeting" is a meeting dropping into the gap in a week. Cover the words and you should still know.
+- **It turns into the next thing for a reason.** One piece of glass is the same customer all the way through. The one we found gets a message, their reply goes in the queue, the keenest gets the meeting, and the meeting becomes the call.
 - **Amber light is always where the work is being done.** Blue is only there to show the shape. Pick them so that together they make white: the first pair made a pinky purple, and purple is off brand.
 - **It is solid, not an outline.** You can see the side of the glass, the light soaks in from the edge, and the camera leans.
 - **Close enough to read on a phone.** The camera follows the one card that matters and lets the rest run off the screen.
+- **A lit piece lights the ones around it.** Add the light of every piece together. If each spot takes light from the nearest piece only, the glow stops dead in a straight line.
 - **No text shows through the glass in front of it,** and nothing is written on a panel until it has finished growing.

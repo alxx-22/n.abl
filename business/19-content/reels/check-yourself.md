@@ -18,7 +18,7 @@ Alex: "I need you to reflect on whether there's a legitimate link and it makes s
 | Hiding that it's about AI | Yes, until the turn | **No.** Say it straight away |
 | Voice | Usually | No |
 
-## 2. The five mistakes, and the question that catches each one
+## 2. The six mistakes, and the question that catches each one
 
 **A. Carrying something over.** A note about one reel gets used on the next one, where it means nothing. *This is the most common one.*
 > "Why is comment square involved in this?" · "This is a completely separate thing." · "We can't just rinse the same idea in different ways." · "Too similar to the last one."
@@ -48,11 +48,19 @@ Would a 24-year-old who runs something small say this out loud? Never: invoices,
 - From an example, take **how it feels**: pace, space, light, rhythm. Never its objects, order, words or layout. List what is theirs and check none of it is in ours.
 - Read the brief again, line by line, and point to where each line is in the film.
 
+**F. One product standing in for everything.** The brief is all of what we do, and the film ends up being about one thing.
+> "We focus too much on AI receptionist, it needs to be broader, showing it fits into the sales process at any and all stages."
+
+- If you had to give the film a two-word title, would it be the brief, or one product?
+- Does one small scene lead to everything else? Then the film is about that scene.
+- A "what we do" reel covers the **whole sales process**: finding someone, talking to them, winning them, keeping them. A phone call is at most one part of it.
+
 ## 3. Things that are always true
 
 - **Look:** on brand. No purple. Never plain, basic or like a template. Nothing cropped or low quality. No repeated shots.
 - **Logo:** opens exactly as it does on the website, three leaves to one.
 - **Sound:** the music has to match the feeling of what's on screen. Real recordings, no nonsense synth sounds. For product films: soft pops, drops and the muffle, not YouTube effects. One voice, the same all the way through.
+- **No two effects alike.** "Too similar, just feels like the same soundboard key is being pressed loads." Each thing on screen sounds like what it is and what it's doing. Never one sound pitched up and down, never a run of the same pop. Fewer sounds, each different. Measure it with `marketing/reel-lab/ear.py`
 - **What we sell:** we build what the customer needs. They start with one thing and add more. Never sound fixed or specific.
 - **Research:** be creative first. Look widely, where the audience is, not at reports and government sites.
 - **When something is approved, it's locked.** Change only what was asked for.
@@ -68,7 +76,7 @@ Then say Alex's likely first question out loud and answer it. If the honest answ
 
 ## 5. When Alex corrects something
 
-1. Which of A to E was it? Put their words under it.
+1. Which of A to F was it? Put their words under it.
 2. **Is it about this reel, this kind of reel, or everything?** Write that down. Guessing "everything" is mistake A.
 3. If it's a new kind of mistake, add it.
 
@@ -78,3 +86,5 @@ Then say Alex's likely first question out loud and answer it. If the honest answ
 | 30 Dec | "Why have we got a narrative to this? … The hook should just be how the ad looks." | A | "What we do" reels |
 | 30 Dec | "One light keeps changing shape … It answers, it writes back … What is the link there?" | B | Everything |
 | 30 Dec | "Read the style of it and not copy it piece for piece." | E | Everything |
+| 30 Dec | "We focus too much on AI receptionist, it needs to be broader, showing it fits into the sales process at any and all stages." | F, new | "What we do" reels |
+| 30 Dec | "The SFX isn't good enough, too similar, just feels like the same soundboard key is being pressed loads." | New rule in section 3 | Everything |
