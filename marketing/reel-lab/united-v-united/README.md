@@ -1,13 +1,13 @@
 # United v United
 
-Reel 4, third cut. 76 seconds. 30 December 2026. **Waiting for Alex.** The two cuts before it, and a version with traffic cones before those, are only in the git history. It replaces
-[Slow news](../slow-news/README.md).
+Reel 4, fourth cut. 76 seconds. 30 December 2026. Alex on the third: "literally perfect apart from" the Šeško joke, so this cut changes those 8.7 seconds and nothing else. **Waiting for Alex on the new joke.** The earlier
+cuts, and a version with traffic cones before those, are only in the git history. It replaces [Slow news](../slow-news/README.md).
 
 A sports channel reports, completely straight, that Manchester United have run out of teams to lose to. So they play themselves, and lose. This is how.
 
-Every time Diogo Dalot gets the ball the whole stadium shouts "shoot!", so he does, into space. Bruno Fernandes complains to the referee about Bruno Fernandes. Benjamin Šeško, the £74 million
-striker, finally gets in the box: *unexpected item in the penalty area.* At half time they make three changes, all managers, same system. In the last minute Harry Maguire goes up front for both
-teams, so nobody is at home when Dalot's shot comes back down. Own goal. *That's the problem with playing yourself. Even when you score, you lose.*
+Every time Diogo Dalot gets the ball the whole stadium shouts "shoot!", so he does, into space. Bruno Fernandes complains to the referee about Bruno Fernandes. Neither team can find Benjamin Šeško, the £74 million
+striker. *He's six foot five.* At half time they make three changes, all managers, same system. In the last minute Harry Maguire goes up front for both teams, so nobody is at home when Dalot's shot comes back down.
+Own goal. *That's the problem with playing yourself. Even when you score, you lose.*
 
 *And you do it every day.* Battling yourself, battling your own team. It's not the players, it's the system: the same tangled drawing the three managers held up, now under your feet. So we build AI
 that plays on your side. Start with one signing, then build the team around it. The arrows pull straight. "Adapt. Or get left behind."
@@ -17,12 +17,14 @@ that plays on your side. Start with one signing, then build the team around it. 
 | `say.py` | The script and the direction for the voice |
 | `timing.py` | Cuts the silence and sets the pauses. Writes `cues.js` and `cues.json` |
 | `clock.js` | When every shot and every hit happens. The picture and the sound both read it |
-| `world.js` | The 3D table, the players, the crowd, the self checkout, the tactics board and every other prop. All built in code |
+| `world.js` | The 3D table, the players, the crowd, the missing poster, the torches, the tactics board and every other prop. All built in code |
 | `film.js`, `index.html` | The film: seventeen shots, the captions, the ending |
+| `retake.py` | Puts lines from another take into a finished voice track, without moving anything else |
 | `sound.py` | The mix. Recordings only |
 
 ```
-python -I timing.py take.wav take.json cues.js voice.wav           # take.json is every word and its time
+python -I timing.py take.wav take.json cues.js voice0.wav          # take.json is every word and its time
+python -I retake.py voice0.wav cues.json take-3.wav voice.wav cues.js  # the Šeško joke, from a later take
 python -I sound.py voice.wav cues.json $SFX liberty-bell.wav coriolan.wav mix.wav
 node ../the-blob/render.mjs --film united-v-united --foot $FOOT --out frames --jobs 1 --from 0 --to 4       # four seconds. Keep four of these running at once, up to 75.96
 ```
@@ -59,7 +61,7 @@ purple is never ours.
 **Check on the day it is posted:** all four players are still at the club, none of them is in the news for something sad, and none of the jokes is about an injury.
 
 **Benjamin Šeško is injured (30 December 2026).** He has been out since September with a shin problem and is [reported to be back at the end of January or in early February](https://www.sportbible.com/football/football-news/man-utd/benjamin-sesko-return-date-manchester-united-injury-554468-20261226).
-The joke isn't about that, but "finally got in the box" could be read that way. Alex to decide: post it as it is, hold it until he is back, or give the joke to someone who is fit.
+The joke is about a match he is standing in the middle of, but "neither team could find" him could still be read that way. Alex to decide: post it as it is, or hold it until he is back.
 
 ## Where the jokes come from
 
@@ -69,7 +71,7 @@ What fans and rivals really post, read through news sites because X can't be rea
 |---|---|
 | "Shoot!" | [Filling Dalot's post with "SHOOOOT"](https://tribuna.com/en/blogs/shoooooot-man-united-fans-turn-diogo-dalots-humble-postmatch/) |
 | Bruno and his arms | [His own words: "my problem is talking with my arms"](https://www.goal.com/en-au/news/bruno-fernandes-responds-gary-neville-arm-waving-critics-frequent-gesturing-isnt-moaning/bltae086a114cfe0557) |
-| Šeško and the supermarket | ["Has he touched the ball today?"](https://www.goal.com/en/lists/benjamin-sesko-savaged-completely-anonymous-derby-worse-than-antony-man-city-defeat/blt4381955a46c6d56e), and [the shop his surname sounds like](https://tribuna.com/en/blogs/fans-come-up-with-catchy-benjamin-sesko-nickname-amid-slow-m/). The shop is never named |
+| Nobody can find Šeško | ["Completely anonymous", and "has he touched the ball today?"](https://www.goal.com/en/lists/benjamin-sesko-savaged-completely-anonymous-derby-worse-than-antony-man-city-defeat/blt4381955a46c6d56e). He is [6ft 5](https://en.wikipedia.org/wiki/Benjamin_%C5%A0e%C5%A1ko), and fans do call him [Big Ben](https://n1info.si/magazin/benjamin-sesko-dvignil-veliko-prahu-tabloidi-so-se-poigrali-z-njegovim-priimkom/). The joke is on the people looking |
 | Same system | [The argument about 3-4-3](https://www.skysports.com/football/news/37587/13321126/ruben-amorims-man-utd-tactics-will-3-4-3-formation-ever-work-for-head-coach-at-old-trafford), which outlived the manager who started it |
 | Maguire up front | [What happens when they need a goal late on](https://www.sportbible.com/football/harry-maguire-striker-man-united-europa-league-real-sociedad-20221103) |
 | The table upside down, on the ticker | [Rival fans' pictures, Christmas 2026](https://www.vietnam.vn/en/dan-mang-ram-ro-che-anh-hai-huoc-va-dau-xot-khi-m-u-cham-day-ngoai-hang-anh) |
@@ -100,9 +102,10 @@ What fans and rivals really post, read through news sites because X can't be rea
 
 ## Checks on this cut
 
-- 2,279 frames, all fresh. 75.96 seconds, 1080 x 1920, -14.7 LUFS, peak -1.9 dBFS, and it decodes without an error.
+- 2,279 frames. 75.96 seconds, 1080 x 1920, -14.8 LUFS, peak -1.9 dBFS, and it decodes without an error.
+- **Nothing else moved.** The new lines fill exactly the time the old ones had. The four frames rendered again just before the joke came out identical to the last cut, and the sound is the last cut's outside 20.3 to 29.0 seconds. The half time shot was
+  rendered again because the old alarm's red light was leaking on to it.
+- `retake.py` drops lines from another take into a finished voice track. It used take 3 of 5: this line sits at the same pitch as the one it replaced (109 Hz) and has the closest tone.
 - Flashing: 3 in the worst second, at 14 seconds when the ball leaves. The limit is 3, so don't add another cut there.
-- Every line was heard back from the finished file by speech recognition. The music is silent under "Adapt".
-- Fixed after the first full render: Maguire's cross face was behind the caption, "Then build the team around it" ran across the goal, and the price tag was cut off at the edge.
-- An AI model watched it cold, just before those three fixes. Hook 9, story 8, ending 7. It first suspected an advert at 0:59, found the first sentence clear and each joke leading to the next, and thought no player was treated cruelly. Its one wish was a
-  smoother change between 0:49 and 0:58. It is one opinion, not an audience.
+- Every line was heard back from the finished file by speech recognition. The music is silent under "He's six foot five" and "Adapt".
+- An AI model watched the third cut cold. Hook 9, story 8, ending 7. It first suspected an advert at 0:59, and thought no player was treated cruelly. It liked the supermarket joke that Alex threw out, so it is a check, not a judge.

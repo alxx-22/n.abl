@@ -14,7 +14,7 @@ For any reel where the hook is a joke. Written after three goes at the Mancheste
 |---|---|
 | Replying "SHOOOOT" to Diogo Dalot | The whole stadium shouts it. He does. The ball leaves the planet, and comes back down as the own goal that loses the match |
 | Bruno Fernandes waving his arms at the referee | He is complaining about Bruno Fernandes |
-| "Has Šeško touched the ball today?" | He finally gets in the box, and a self checkout goes off: unexpected item in the penalty area |
+| "Has Šeško touched the ball today?" | Neither team can find him. "He's six foot five." He is right behind them, twice everyone's height, waving, and they still can't see him |
 | A new manager, the same system | Three changes at half time, all managers, all holding up the same drawing |
 | Maguire up front when they need a goal | He goes up front for both teams |
 
@@ -26,6 +26,10 @@ For any reel where the hook is a joke. Written after three goes at the Mancheste
 - **Bring things back, and let it matter.** The ball that went into space comes down 28 seconds later and loses them the match. The managers' drawing turns up again under your own team.
 - **Every joke is part of one story.** Read the lines without the pictures. If one can be cut and nobody would notice, it isn't in the story yet.
 - **The voice never knows it's funny.** The music carries on as if nothing is wrong, and stops dead for the punchline.
+- **The picture is the joke, not the pun.** Turn the sound off: is it still funny? The ball going into space is, and so is a giant nobody can find. "Unexpected item in the penalty area" was only wordplay about a till, and nothing
+  funny happened on screen.
+- **Hide the thing in plain sight, then pull back.** The viewer works it out a second before the voice does.
+- **Then one more beat.** He shouts "UP HERE!", all the torches turn to his face, and the verdict is "NOPE."
 - **The first line has to be true as written.** Read it once, fast, half asleep. "They finally found a team they can beat. They lost" contradicts itself, and people leave. "They have run out of teams to lose to. So they played themselves. And lost" does not.
 - **Up to date, or not at all.** A joke about someone who has left the club is a joke about nobody.
 - **No joke comes from nowhere.** Each one is set up out loud, in the line before it.
@@ -37,6 +41,7 @@ For any reel where the hook is a joke. Written after three goes at the Mancheste
 | A list of true football facts | "no one cares if it's just facts, then facts, then facts" |
 | A team of eleven traffic cones | "doesn't work" |
 | One goal that is both "we are so back" and "it's so over", because it was the same goal | "that's not funny, it's just a mindfuck". **If they have to work it out, it isn't a joke** |
+| "Unexpected item in the penalty area" | "It needs to be a better joke than that. That's like it's just not funny" |
 | "They finally found a team they can beat. They lost." | "an oxymoron. Doesn't make sense … I'd click off the second I saw that because it looks poorly put together. It needs to actually make sense and flow" |
 | A winger who never stops spinning, based on a player who has left | "he no longer plays for Manchester United, so it's not relevant" |
 | "He scored before he'd unpacked" | "doesn't make sense. I don't like that" |

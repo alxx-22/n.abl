@@ -5,7 +5,7 @@ entirely in code.
 
 ## How it is made
 
-- **Everything is a model** in `world.js`: the table, the players, a stand of 136 fans, the self checkout, the subs board, the tactics boards. No photos, no downloads.
+- **Everything is a model** in `world.js`: the table, the players, a stand of 136 fans, the missing poster, the torches, the subs board, the tactics boards. No photos, no downloads.
 - **A virtual camera** moves like a match camera: low, behind a shoulder, from above for tactics.
 - **Fast things blur.** Each fast frame is five to nine exposures laid on top of each other.
 - **The crowd is out of focus.** It is dots, and it only has to feel full.
