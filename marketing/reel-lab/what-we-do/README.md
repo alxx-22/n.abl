@@ -1,6 +1,6 @@
 # AI that…
 
-Reel 6, second version. 34.5 seconds, 30 December 2026. **With Alex.**
+Reel 6, second version. 37 seconds, 30 December 2026. **With Alex.**
 
 It shows where AI fits in a sales process: anywhere, or everywhere. No story, no message, no word to comment. The hook is how it looks.
 
@@ -12,12 +12,12 @@ It opens on "AI for your sales process" and the eight steps. One customer, Sam H
 
 | Words: *AI that…* | What's on screen | How the picture shows it | Why it's next |
 |---|---|---|---|
-| finds new people | A crowd. Light runs over it and three lift out. One comes forward: a good fit | It is people being found | The first step |
+| finds new people | A wall of small businesses. Light runs over it and three lift out. One comes forward: a good fit | It is people being found | The first step |
 | says hello first | A message is written, you approve it, it goes, and Sam says "yes, actually!" | It is the first hello | It goes to the one we found |
 | knows who's keen | Five replies sort themselves, keenest on top | It is the keenest being picked | Sam's reply joins the others |
 | books the meeting | Sam's meeting drops into the gap on Thursday | It is the booking going in | The keenest gets the meeting |
-| helps on the call | Sam says "We got let down last time." A line only you can see: "Ask what went wrong" | It is help during a call | The meeting starts |
-| always follows up | Friday, Monday, Wednesday, and "let's do it" | It is the follow-ups going out | The call is over |
+| helps on the call | Sam says "We got let down last time." A line only you can see: "Ask what went wrong". Sam: "Nobody called us back." | It is help during a call, and it works | The meeting starts |
+| always follows up | Friday, Monday, Wednesday, and "let's do it" | It is the follow-ups going out | Sam just told you nobody called back |
 | updates your CRM | Sam's card moves from Talking to Won | It is the CRM updating | Sam said yes |
 | wins them back | Everyone who said yes. Sam's light goes out, then comes back on when we ask how it's going | It is a quiet customer coming back | Later on |
 | At any step. Or every step. | The eight steps again. Three light up one at a time, then all of them | It is any, then all | You've just seen them all |

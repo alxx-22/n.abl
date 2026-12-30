@@ -23,5 +23,6 @@ Alex, for Update available: "pop and drop sound effects … the nice muffle, not
   - **Different recordings aren't enough. They have to be different materials.** The first new set had 42 recordings, but nine were paper, six were clicks and six were rattles, and it still sounded like one key.
   - A little wit helps. Friday is a can opening, Monday is a coffee cup.
   - Fewer. If a move has nothing to say, it's silent.
+  - Check the music too. A soft hand drum on every beat sounded like one more button, so it came out.
   - Measure it: `marketing/reel-lab/ear.py` scores how alike each pair is. Over .80 is the same button twice.
 - **They have to be heard over the song,** so they come up when it does.

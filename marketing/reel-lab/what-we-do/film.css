@@ -11,7 +11,7 @@
 /* the eight steps */
 .bar{width:800px;height:88px;font-size:44px}.bar .n{left:34px;top:24px;font-size:32px;color:#8C8377;width:40px}.bar .s{left:92px;top:18px}
 /* the crowd */
-.tl{width:118px;height:118px;color:#CFC6B8}.tl .m{left:18px;top:20px;font-size:36px}.tl i{left:18px;height:7px;border-radius:4px;background:#5A5044}
+.tl{width:292px;height:102px;color:#EDE4D3}.tl .m{left:24px;top:19px;font-size:36px}.tl .k{left:24px;top:60px;font-size:26px;color:#A89F92}
 /* a row */
 .rw{width:880px;height:128px}.rw .av{left:28px;top:28px;width:72px;height:72px;font-size:31px}.rw .n{left:126px;top:15px;font-size:34px;color:#A89F92}.rw .q{left:126px;top:53px;font-size:48px}
 /* the week */

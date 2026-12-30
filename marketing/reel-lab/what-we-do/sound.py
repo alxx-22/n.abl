@@ -43,14 +43,14 @@ class Inst:
     def __call__(self, m, hold=.4, rel=.25, a=.002, off=0): k = min(self.n, key=lambda k: abs(k - m)); x, q = self.n[k]; return env(pitch(x[int(off * SR):], m - q), a, hold, rel)
 HARP = Inst('Chordophones/Composite Chordophones/Concert Harp', r'KSHarp_([A-G]#?)(\d)_m'); GLASS = Inst('Idiophones/Friction Idiophones/Wine Glasses/Sustains/Slow', r'_([A-G]#?)(\d)_', 24)
 FM = Inst('Electrophones/TX81Z/FM Piano', r'FMPiano_([A-G]#?)(-?\d)_vl2'); FMs = Inst('Electrophones/TX81Z/FM Piano', r'FMPiano_([A-G]#?)(-?\d)_vl1'); PNO = Inst('Chordophones/Zithers/Upright Piano, Knight/Sustains', r'Player_vl1_rr1_([A-G]#?)(-?\d)')
-KICK, KSUB = smp('kick-2-A.wav'), smp('sdbkit-kick.wav'); CJ = {k: load(f'{VC}/Idiophones/Struck Idiophones/Cajon/Cajon_{k}.wav') for k in ('hit1_mp_rr1', 'hit1_mp_rr2', 'hit3_p_rr1', 'hit3_p_rr2', 'hit2_pp_rr1', 'hit2_pp_rr2')}
-# ------------------------------------------------ the song. Beats, chord, bass
+KICK, KSUB = smp('kick-2-A.wav'), smp('sdbkit-kick.wav')
+# ------------------------------------------------ the song. Beats, chord, bass. No taps in it: a hand drum sounded like one more button being pressed
 G9, E9, D9, B9, AS, DA = [59, 62, 66, 69], [59, 62, 66, 67], [57, 61, 64, 66], [57, 61, 62, 66], [57, 62, 64, 69], [57, 62, 64, 66]
-CH = [(0, 4, G9, 43), (4, 10, E9, 40), (10, 14, D9, 38), (14, 18, B9, 35), (18, 22, G9, 43), (22, 26, E9, 40), (26, 28, AS, 45), (28, 32, D9, 42), (32, 34, G9, 43), (34, 38, D9, 38), (38, 40, B9, 35), (40, 44, G9, 43), (44, 46, E9, 40), (46, 48, G9, 43), (48, 50, AS, 45), (50, 55.5, DA, 38)]
-TUNE = [(1.5, 78), (2.5, 81), (3.25, 76), (4.5, 71), (5, 74), (7, 79), (7.5, 78), (8.5, 74), (10.5, 69), (11, 73), (11.75, 76), (13, 78), (14.5, 71), (15, 74), (16.25, 81), (17.25, 78), (18.5, 74), (19, 79), (20.5, 78), (21.25, 74), (22.5, 71), (23.5, 79), (24, 78), (26.5, 76), (27.25, 74), (28.5, 73), (29, 78), (29.5, 81), (30.75, 78), (32.5, 83), (33, 81), (33.5, 78), (34.5, 78), (35, 81), (36.75, 85), (37.25, 86), (38.5, 78), (40.5, 79), (41, 83), (41.75, 81), (43, 78), (44.5, 74), (45, 78), (46.5, 79), (47, 83), (48.5, 81), (49, 83), (49.5, 85)]
-B = {k: np.zeros((N, 2)) for k in ('kick', 'bass', 'held', 'glass', 'harp', 'keys', 'hand')}
+CH = [(0, 4, G9, 43), (4, 10, E9, 40), (10, 14, D9, 38), (14, 18, B9, 35), (18, 22, G9, 43), (22, 26, E9, 40), (26, 28, G9, 43), (28, 30, AS, 45), (30, 34, D9, 42), (34, 36, G9, 43), (36, 40, D9, 38), (40, 42, B9, 35), (42, 47, G9, 43), (47, 49, E9, 40), (49, 51, G9, 43), (51, 54, AS, 45), (54, 59.2, DA, 38)]
+TUNE = [(1.5, 78), (2.5, 81), (3.25, 76), (4.5, 71), (5, 74), (7, 79), (7.5, 78), (8.5, 74), (10.5, 69), (11, 73), (11.75, 76), (13, 78), (14.5, 71), (15, 74), (16.25, 81), (17.25, 78), (18.5, 74), (19, 79), (20.5, 78), (21.25, 74), (22.5, 71), (23.5, 79), (24, 78), (26.75, 74), (27.5, 79), (28.5, 76), (29.25, 74), (30.5, 73), (31, 78), (31.5, 81), (32.75, 78), (34.5, 83), (35, 81), (35.5, 78), (36.5, 78), (37, 81), (38.75, 85), (39.25, 86), (40.5, 78), (42.5, 79), (43, 83), (43.75, 81), (45, 78), (46.25, 81), (47.5, 74), (48, 78), (49.5, 79), (50, 83), (51.5, 81), (52, 83), (52.5, 85), (53.25, 81)]
+B = {k: np.zeros((N, 2)) for k in ('kick', 'bass', 'held', 'glass', 'harp', 'keys')}
 for a, b, ch, root in CH:
-    t, L = a * BT, (b - a) * BT; full = 18 <= a < 38 or 40 <= a < 50; last = a == 50
+    t, L = a * BT, (b - a) * BT; full = 18 <= a < 40 or 42 <= a < 54; last = a == 54
     for i, m in enumerate(ch + [root + 12]):
         for k, (g, d) in enumerate(((1, 0), (.6, .09))): put(B['held'], PNO(m, L + (.0 if last else .15), 1.3 if last else .5, .42), max(0, t - .16) + d, g * .34 * (.8 if i == 4 else 1), (-.5, .45, -.25, .3, 0)[i] * (1 if k else -1))
     for i, m in enumerate((ch[1] + 12, ch[3] + 12)): put(B['glass'], GLASS(m if m > 74 else m + 12, L + .1, .9, .5, .9 + i * .7), max(0, t - .22), .30, (-.55, .55)[i])
@@ -61,11 +61,10 @@ for a, b, ch, root in CH:
     if a >= 4 and not last:
         for r in np.arange(0, b - a, 2):
             put(B['bass'], filt(FM(root, 1.05 if r % 4 == 0 else .6, .2), 'lowpass', 620), t + r * BT, .62 if r % 4 == 0 else .42)
-            if a >= 14 and a != 38: put(B['kick'], env(KICK, 0, .22, .16), t + r * BT, .75 if r % 4 == 0 else .5); put(B['kick'], KSUB, t + r * BT, .2)
-            if full: put(B['hand'], CJ[f'hit3_p_rr{1 + int(r / 2) % 2}'], t + (r + 1) * BT, hu(.42), .15); put(B['hand'], CJ[f'hit2_pp_rr{1 + int(r / 2) % 2}'], t + (r + 1.75) * BT + .012, hu(.22), -.25)
+            if a >= 14 and a != 40: put(B['kick'], env(KICK, 0, .22, .16), t + r * BT, .75 if r % 4 == 0 else .5); put(B['kick'], KSUB, t + r * BT, .2)
     if last: put(B['bass'], filt(FM(root, 2.2, .9), 'lowpass', 500), t, .6)
 for b, m in TUNE: put(B['harp'], HARP(m, 1.6, .9), b * BT + (.012 if b % 1 else 0), hu(.62 if b >= 18 else .5), .3 if m % 2 else -.25)
-for i, m in enumerate((50, 57, 62, 66, 69, 74, 78, 81)): put(B['harp'], HARP(m, 2.4, 1), 50 * BT + i * .045, .58, -.4 + i * .11)
+for i, m in enumerate((50, 57, 62, 66, 69, 74, 78, 81)): put(B['harp'], HARP(m, 2.4, 1), 54 * BT + i * .045, .58, -.4 + i * .11)
 put(B['harp'], HARP(86, 2, 1), T['url'], .42, .1)
 
 # ------------------------------------------------ the effects
@@ -97,11 +96,11 @@ cue('Friday: a can', 'can-240218', .12, .72, S_('follow') + .10, .80, -.15, -1, 
 # the CRM
 cue('and across', 'run-581138', 2.78, 3.42, S_('grab') + .06, .55, .1, 0, 5500, 150, .08, .15); cue('won: cheers', 'clink-673315', .278, 1.78, S_('won') + .06, .85, .3, -1.4, 5200, 250, .001, .8); low(S_('won') + .05, .5)
 # the one who went quiet
-cue('one light goes out', 'down-159399', 0, .92, S_('quiet'), .5, .15, -1.4, 2600, 70, .01, .4); cue('and comes back on', 'match-423811', .015, 1.3, S_('lit') - .015, .95, 0, 0, 9000, 120, .001, .5); low(S_('lit'), .55, 170)
-cue('asking', 'soundkit__sfx__low-bubble-pop', 0, .5, S_('ask'), .8, .3, -2, 4500, 80); cue('and back through the door', 'bell-879804', 0, 1.55, S_('laugh') + .01, .95, -.3, 0, 7000, 200, .001, .7)
+cue('one light goes out', 'down-159399', 0, .92, S_('quiet'), .62, .15, -1.4, 2600, 70, .01, .4); cue('and comes back on', 'match-423811', .015, 1.3, S_('lit') - .015, .95, 0, 0, 9000, 120, .001, .5); low(S_('lit'), .55, 170)
+cue('asking', 'soundkit__sfx__low-bubble-pop', 0, .5, S_('ask'), .8, .3, -2, 4500, 80); cue('and back through the door', 'bell-879804', 0, 1.55, S_('laugh') + .01, 1.5, -.3, 0, 7000, 200, .001, .7)
 # any step, every step
 cue('any step: a switch', 'switch-547515', .235, .60, S_('any1') - .005, .95, -.2, -2, 7500, 80); cue('any step: a pull cord', 'chain-541762', .305, .85, S_('any2') - .005, .72, .2, 0, 7500, 150); cue('any step: a strip light', 'neon-881763', 0, 1.1, S_('any3') - .005, .80, 0, 0, 6500, 90, .002, .35)
-cue('every step: the big one', 'breaker-131599', .305, 1.7, S_('every') - .01, .9, 0, -1, 5000, 60, .001, .8); low(S_('every'), .6, 190, 1.4)
+cue('every step: the big one', 'breaker-131599', .305, 1.7, S_('every') - .01, .75, 0, -1, 5000, 60, .001, .8); low(S_('every'), .6, 190, 1.4)
 # home
 cue('drawn together', 'soundkit__sfx__reverse-reverbed-breath-whoosh', 0, 3, S_('gather') - .55, .45, 0, 0, 5000, 200, .2, .1)
 cue('the leaves open', 'leaves-540278', 0, .85, S_('logo') + .02, .6, 0, -4, 5200, 250, .02, .35); cue('home', 'swell-447799', .80, 3.3, S_('logo') + .12, .5, 0, -.2, 6000, 300, .35, 1.4); low(S_('logo'), .55, 150, 1.6)
@@ -109,7 +108,7 @@ cue('the leaves open', 'leaves-540278', 0, .85, S_('logo') + .02, .6, 0, -4, 520
 # ------------------------------------------------ the mix
 def room(x, sec, g, lo=350, hi=5200, pre=.012):
     n = int(sec * SR); ir = rng.standard_normal((n, 2)) * np.exp(-np.arange(n) / SR * 6.9 / sec)[:, None]; ir = filt(filt(ir, 'lowpass', hi), 'highpass', lo); ir /= np.sqrt((ir ** 2).sum(0)); p = int(pre * SR); w = np.stack([fftconvolve(x[:, c], ir[:, c])[:len(x)] for c in (0, 1)], 1); w = np.vstack([np.zeros((p, 2)), w])[:len(x)]; return x + g * w
-P = dict(kick=filt(B['kick'], 'highpass', 38) * .40, bass=filt(B['bass'], 'highpass', 42) * .62, held=room(filt(filt(B['held'], 'highpass', 165), 'lowpass', 5200), 3.4, .95, 200, 5000) * 1.0, glass=room(filt(filt(B['glass'], 'highpass', 400), 'lowpass', 6500), 3.2, .8) * .50, harp=room(filt(B['harp'], 'highpass', 150), 2.8, .55) * .95, keys=room(filt(B['keys'], 'highpass', 230), 2.4, .5) * .80, hand=room(filt(filt(B['hand'], 'highpass', 120), 'lowpass', 6000), 1.2, .3) * 2.4)
+P = dict(kick=filt(filt(B['kick'], 'highpass', 38), 'lowpass', 260) * .46, bass=filt(B['bass'], 'highpass', 42) * .62, held=room(filt(filt(B['held'], 'highpass', 165), 'lowpass', 5200), 3.4, .95, 200, 5000) * 1.0, glass=room(filt(filt(B['glass'], 'highpass', 400), 'lowpass', 6500), 3.2, .8) * .50, harp=room(filt(B['harp'], 'highpass', 150), 2.8, .55) * .95, keys=room(filt(B['keys'], 'highpass', 230), 2.4, .5) * .80)
 print(' '.join(f'{k} {20 * np.log10(np.sqrt((v[12 * SR:22 * SR] ** 2).mean()) + 1e-9):.1f}' for k, v in P.items())); song = sum(P.values()); tt = np.arange(N) / SR
 # muffled at the start, muffled again while you're on the call, and right down when somebody goes quiet
 KS = [(0, 520), (1.9, 620), (T['find'], 2600), (T['hello'], 5200), (T['keen'], 17000), (T['call'] - .1, 17000), (T['call'] + .35, 1500), (T['hint'], 1700), (T['follow'] - .5, 2600), (T['follow'], 17000), (T['quiet'], 17000), (T['quiet'] + .35, 420), (T['lit'] - .02, 420), (T['lit'] + .03, 17000), (LEN, 17000)]
