@@ -58,6 +58,9 @@ purple is never ours.
 
 **Check on the day it is posted:** all four players are still at the club, none of them is in the news for something sad, and none of the jokes is about an injury.
 
+**Benjamin Šeško is injured (30 December 2026).** He has been out since September with a shin problem and is [reported to be back at the end of January or in early February](https://www.sportbible.com/football/football-news/man-utd/benjamin-sesko-return-date-manchester-united-injury-554468-20261226).
+The joke isn't about that, but "finally got in the box" could be read that way. Alex to decide: post it as it is, hold it until he is back, or give the joke to someone who is fit.
+
 ## Where the jokes come from
 
 What fans and rivals really post, read through news sites because X can't be read without an account. The joke is ours to use; nobody's words are copied.
@@ -97,4 +100,9 @@ What fans and rivals really post, read through news sites because X can't be rea
 
 ## Checks on this cut
 
-Not finished yet: the full render is still running. Every line was heard back in the finished sound, and the music is silent under "Adapt". Flashing, loudness, length and a cold viewing are still to do.
+- 2,279 frames, all fresh. 75.96 seconds, 1080 x 1920, -14.7 LUFS, peak -1.9 dBFS, and it decodes without an error.
+- Flashing: 3 in the worst second, at 14 seconds when the ball leaves. The limit is 3, so don't add another cut there.
+- Every line was heard back from the finished file by speech recognition. The music is silent under "Adapt".
+- Fixed after the first full render: Maguire's cross face was behind the caption, "Then build the team around it" ran across the goal, and the price tag was cut off at the edge.
+- An AI model watched it cold, just before those three fixes. Hook 9, story 8, ending 7. It first suspected an advert at 0:59, found the first sentence clear and each joke leading to the next, and thought no player was treated cruelly. Its one wish was a
+  smoother change between 0:49 and 0:58. It is one opinion, not an audience.
