@@ -1,7 +1,9 @@
 # One big board
 
 Every scene is a big coloured tile on one board, three by three. The camera flies from tile to tile, and at the end pulls back until you can see them all.
-**Used in:** What can AI actually do? (third version of reel 6, with Alex, 30 December).
+**Used in:** What can AI actually do? (third version of reel 6, 30 December). **Parked.** Alex: "Some visuals were good, like the update your CRM one. But it's so far off branding it's a joke."
+
+**What went wrong:** a screen full of flat amber or flat ember with heavy black type on it. They're our colours, but our own guidelines say "no large flat areas" of any of them, and nobody put a picture from the film next to the website before showing it. The camera ideas below are still good, and [light on silk](light-on-silk.md) uses most of them.
 
 Alex sent two examples. The glass version of this reel followed the first one, and came back as "needs better camera work". This look comes from what the second one does well.
 

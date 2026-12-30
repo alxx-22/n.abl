@@ -1,6 +1,6 @@
 # What can AI actually do?
 
-Reel 6, third version. 40 seconds, 30 December 2026. **With Alex.**
+Reel 6, third version. 40 seconds, 30 December 2026. **Parked.** Alex: "Some visuals were good, like the update your CRM one. But it's so far off branding it's a joke, the previous reel was better." What replaced it is [AI for your sales process](../sales-process/README.md), which keeps the CRM scene.
 
 It shows what we can build with AI, right across a sales process. No story, no message, no word to comment. The hook is how it looks.
 

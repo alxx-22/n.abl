@@ -11,7 +11,8 @@ One file for each look. This is only about how things are **drawn and moved**. H
 | [Table football](table-football.md) | A real 3D table, moulded players, filmed like a match | United v United | Approved |
 | [Product motion design](product-motion.md) | Real-looking windows, one amber square doing the work, big type | Update available | **Turned down.** Too much on screen |
 | [Lit glass](lit-glass.md) | Real things made of dark glass, lit from their edges, on black | AI that… | **Parked.** "Needs better camera work" |
-| [One big board](one-big-board.md) | Nine big coloured tiles, and a camera that flies between them | What can AI actually do? | Third version of reel 6, with Alex |
+| [Light on silk](light-on-silk.md) | Our website, moving: dark silk with light on it, solid windows, words that swell with the bass, and a staircase the camera climbs | AI for your sales process | Fourth version of reel 6, with Alex |
+| [One big board](one-big-board.md) | Nine big coloured tiles, and a camera that flies between them | What can AI actually do? | Parked. Off brand. Alex liked the CRM scene |
 
 **Not tried yet:** paper cut-outs, an old school atlas that comes to life, a board game, a nature documentary with a real animal, a
 video game's menus, everything made from one receipt.

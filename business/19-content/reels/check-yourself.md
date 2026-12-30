@@ -58,11 +58,14 @@ Would a 24-year-old who runs something small say this out loud? Never: invoices,
 ## 3. Things that are always true
 
 - **Look:** on brand. No purple. Never plain, basic or like a template. Nothing cropped or low quality. No repeated shots.
+- **On brand means it could be our website.** "It's so far off branding it's a joke." Before drawing anything, read [the brand guidelines](../../02-brand/brand-guidelines.md), sections 3.4, 4, 5.3 and 8. Before showing anything, put one picture from the film next to a picture of the home page. If they don't look like the same company, start again. Using our colours isn't enough: a screen full of flat orange is our colour and isn't our brand
+- **The background is never plain.** "The background was also plain." Not flat black, not one flat colour. Ours is light falling on dark silk, and it moves
+- **The words are animated on purpose.** "The text had low-effort animations." A fade or a blur-in is not an animation. Each line arrives in the way it means: found by a light, typed, warmed up, dropped into place
 - **Logo:** opens exactly as it does on the website, three leaves to one.
 - **Sound:** the music has to match the feeling of what's on screen. Real recordings, no nonsense synth sounds. For product films: soft pops, drops and the muffle, not YouTube effects. One voice, the same all the way through.
 - **No two effects alike.** "Too similar, just feels like the same soundboard key is being pressed loads." Each thing on screen sounds like what it is and what it's doing. Never one sound pitched up and down, never a run of the same pop. Fewer sounds, each different. Measure it with `marketing/reel-lab/ear.py`
 - **The camera has to go somewhere.** "Needs better camera work." One distance with a wobble isn't camera work. For animated films: get so close that one thing fills the screen, travel with something that's moving, cross to the next thing fast, then hold still. Every move has a reason you can say out loud. No two scenes framed the same way
-- **Music sits underneath, and it's by a real musician.** "Too much and is quite bad." Never write our own song for a reel. Use a real track we're allowed to use, with no voices and quiet stretches, and have it listened to before it goes in. It lifts when the picture lifts and thins out when the picture does
+- **Music is by a real musician, and it's what people are using now.** "Too much and is quite bad." "Look at trending audios on YouTube Shorts, like quite slowed phonk." Never write our own song for a reel. For a product film, start with slowed phonk and look at what's trending that week. It still has to be a track we're allowed to use. It lifts when the picture lifts and thins out when the picture does
 - **What we sell:** we build what the customer needs. They start with one thing and add more. Never sound fixed or specific.
 - **Research:** be creative first. Look widely, where the audience is, not at reports and government sites.
 - **When something is approved, it's locked.** Change only what was asked for.
@@ -93,3 +96,8 @@ Then say Alex's likely first question out loud and answer it. If the honest answ
 | 30 Dec | "Needs better camera work." | New rule in section 3 | Every animated film |
 | 30 Dec | "The background music is too much and is quite bad." | New rule in section 3 | Everything |
 | 30 Dec | Sent a second example "on style motion timing text effects, content, bezier and everything else". | E: take how it moves and talks, not its objects or lines | "What we do" reels |
+| 30 Dec | "Some visuals were good, like the update your CRM one. But it's so far off branding it's a joke, the previous reel was better." | New rule in section 3: on brand means it could be our website | Everything |
+| 30 Dec | "Lose the glass UI style." | Solid windows, not see-through ones | "What we do" reels |
+| 30 Dec | "The background of that was also plain." | New rule in section 3 | Every animated film |
+| 30 Dec | "The text had low-effort animations." | New rule in section 3 | Everything |
+| 30 Dec | "Look at trending audios on YouTube Shorts, like quite slowed phonk, or what we were using just then." | New rule in section 3 | "What we do" reels |
