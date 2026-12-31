@@ -1,4 +1,4 @@
-/* When everything happens, in seconds. The picture and the sound both read this.
+/* When everything happens, in seconds. The picture reads this. The effects are timed off the finished film, in ../sound-kit/films.py.
    The song is DREAM FUNK (Slowed) by LUMIX and Kxrsed: 120 beats a minute, so there's a beat every half second. It goes quiet for one beat and then drops, and the drop is at 3.0, when the first window lands. Heaviest beats: 3, 5, 7, 9 … and half a second before each of those.
    A unit is how long a move takes to breathe: b(1) in the other files. It isn't a beat. */
 export const BPM = 120, UNIT = .625, BT = UNIT, FPS = 60

@@ -29,7 +29,7 @@ Real orchestras and pianists, with recordings that are free to use. **Never the 
 5. Tell Alex the song, and one moment to line up: "the drop goes where the first window lands".
 
 - **Add it from the app's own library,** never baked into the file. Copyright still applies when you aren't a registered business: a song baked in can get the reel muted. Business accounts often can't see chart songs, so it needs a personal or creator account.
-- The effects are 3 dB up in the file to post, so they hold their own against a song at full level.
+- The effects are as loud as they go in the file to post, so they hold their own against a song at full level.
 
 ## Free tracks
 

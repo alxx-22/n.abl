@@ -1,71 +1,74 @@
-"""python -I films.py <film> <barty-bart sfx folder> <soundkit and lavender sfx folder> <out.wav> [--each]
-Sound effects and no music, for films whose song is added inside the app. Every film uses the same five sounds at the same level (kit.py).
-Films: update-available, ai-that-sample, ai-that"""
-import sys, os, re
+"""python -I films.py <film> <folder of recordings> <out.wav> [--each] [--song song.wav preview.wav]
+The sound effects for each product film, and no music: the song is added inside Instagram or TikTok. Films: start-anywhere, update-available, ai-that, ai-that-short
+
+Every time below was read off the finished picture, frame by frame: a press or a pop goes where the thing starts to move, a landing where it stops, air on the quickest frame.
+Not everything that moves gets a sound. Left silent on purpose: most camera moves, words arriving, anything within a tenth of a second of something better, the gap before the big moment, and everything from the logo on."""
+import sys, os
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 from kit import *
-FILM, BB, SK, OUT = sys.argv[1:5]
-def clock(p): return {k: float(v) for k, v in re.findall(r'(\w+): ([\d.]+)', re.search(r'const T = \{(.*?)\n\}', open(f'{HERE}/../{p}/clock.js').read(), re.S)[1])}
 
-def update_available(K, T):
+def start_anywhere(K):
+    K.land('the first letters settle', .52, -4); K.tap('the full stop', 1.65, 0, .2)                                              # then nothing for a second, so the drop has something to drop into
+    K.air('in through the letter', 2.92, 2); K.land('the customers land', 3.0, 1, big=True)                                       # the one big moment, on the song's drop
+    K.keys('a note being written', 3.95, 4.57, -1); K.tap('picked up', 4.78, 0, -.12); K.land('won', 5.47, 0, .15)
+    K.pop('a question', 7.22, 0, -.2); K.keys('the answer being written', 7.5, 8.28, 0, .08); K.press('send', 8.42, 0, .22); K.pop('thanks', 8.84, -1, -.2)
+    K.air('across to the week', 9.40, 0, .1)
+    for i, (t, p) in enumerate(((10.03, -.2), (10.53, .2), (11.03, 0))): K.land(f'booking {i + 1}', t, -2 + i, p)
+    K.same('row turns white', [12.72 + .125 * i for i in range(7)], 1); K.pop('yes please', 13.62, 0, -.15); K.pop('another yes', 14.05, 1, .15)
+    K.land('all four windows settle', 14.92, -3)
+    for i, (t, p) in enumerate(((15.52, .25), (15.77, -.25), (16.02, -.2))): K.tap(f'lights up {i + 1}', t, i - 1, p)
+    K.air('into the square', 16.72, 1); K.land('and it lands', 16.99, -1)
+
+def update_available(K):
     # ---- the old version: the same window keeps coming back, and it's sent away quicker every time
-    for i in range(1, 8): K.pop(f'the window, {i}', T[f'n{i}'] + .03, 4 - .6 * i, 440 if i < 7 else 554.4); K.tap(f'later, {i}', T[f'later{i}'], 1 - .6 * i, pan=.1)
-    for i in range(1, 5): K.pop(f'a notification, {i}', T[f'rival{i}'] + .03, 2 - .5 * i, Cs5, 2200, pan=.15)
-    K.pop('four versions behind', T['behind'] + .04, 4, A4, 2000); K.low(T['behind'] + .02, .5); K.tap('adapt', T['go'], 2, pan=.15)
-    K.run('a window closes', [T['go'] + a for a in (.35, .60, .72, .84, 1.0, 1.25)], 6)                                       # then 99%, and nothing at all until it goes
+    for i, (n, l) in enumerate(((.32, 2.), (2.52, 3.5), (4.02, 4.5), (4.77, 5.), (5.27, 5.5), (5.65, 5.75), (5.89, 6.))):
+        K.pop(f'the window {i + 1}', n, -.5 * i); (K.press if i < 4 else K.tap)(f'later {i + 1}', l, -.4 * i + (0 if i < 4 else 2), .1)
+    for i, t in enumerate((6.54, 7.04, 7.29, 7.54)): K.pop(f'a notification {i + 1}', t, -3.5 - .8 * i, .12)
+    K.land('four versions behind', 8.06, 1); K.press('adapt', 9.5, 2, .12)
+    for i, t in enumerate((9.77, 10.02, 10.2, 10.52, 10.72)): K.tap(f'a window closes {i + 1}', t, 1 - 1.3 * i, (-.15, .15)[i % 2])      # then 99%, and nothing at all until it goes
     # ---- the update
-    K.air('it opens up', T['drop'] + .04, 3); K.low(T['drop'] + .02, .55, 110, .8)
-    K.air('in to one person', T['dive1'] + .06, 0)
-    for i in range(1, 6): K.tap(f'filled in, {i}', T[f'f{i}'] + .02, 0, r=.7 + .03 * i, pan=-.1)
-    K.air('down to the reply', T['dive2'] + .06, -1, r=1.06); K.keys('the reply being written', T['draft'], T['press'] - .15, 0, pan=.05)
-    K.tap('approve', T['send'], 1, pan=.2); K.pop('sent', T['send'] + .12, 3, pan=.2); K.pop('she says yes', T['reply'] + .03, 3, Fs5, pan=-.25); K.drop('booked', T['reply'] + .34, 2, Fs5, pan=.2)
-    K.air('across to the board', T['dive3'] + .06, 0); K.tap('picked up', T['move'] - .12, 0, pan=-.15); K.drop('into booked', T['move'] + .30, 3, pan=.15); K.low(T['move'] + .30, .28, 150, .3); K.tap('a reminder', T['step'] + .02, -1, pan=.2)
-    K.air('out to the question', T['dive4'] + .06, -1, r=1.06); K.keys('the question being typed', T['ask'], T['ask'] + .61, 0); K.pop('the answer', T['answer'] + .04, 3)
-    for i, a in enumerate((.56, .81, 1.06)): K.tap(f'and who, {i + 1}', T['answer'] + a, -1 - i, pan=-.1)
+    K.air('it opens up', 11.99, 2); K.land('the new version', 12.06, 1, big=True)
+    K.air('in to one person', 14.5, -1)
+    for i, t in enumerate((15.03, 15.53, 16.03, 16.53, 17.0)): K.tap(f'filled in {i + 1}', t, -1.5 + .4 * i, -.08)
+    K.keys('the reply being written', 18.75, 20.35, 0, .05); K.press('approve', 21.0, 1, .15); K.pop('she says yes', 21.54, 0, -.2); K.tap('booked', 21.87, 1, .15)
+    K.tap('picked up', 23.42, -1, -.12); K.land('into booked', 23.98, 0, .12); K.pop('a reminder', 24.29, -4, .12)
+    K.keys('the question being typed', 26., 26.6, 0); K.pop('the answer', 27.04, 0); K.tap('one of them', 27.83, -2, -.08); K.tap('and the other', 28.08, -3, -.08)
     # ---- everything else: each window that opens
-    K.air('back to see it all', T['one'] + .06, 0); K.low(T['one'] + .04, .34); K.air('and further', T['more'] + .06, -3, r=1.06)
-    for i in range(1, 8): K.pop(f'window {i}', T[f'w{i}'] + .04, 2, (A4, Cs5, A4, Cs5, A4, Cs5, Fs5)[i - 1], 2200, pan=(-.1, .1)[i % 2]); K.low(T[f'w{i}'] + .03, .22, 150, .3)
-    K.air('they all shrink into place', T['all'] + .06, 1); K.low(T['all'] + .04, .5, 110, .7)
+    for i, t in enumerate((32.05, 33.05, 34.05, 34.8, 35.55, 36.3, 37.05)): K.land(f'window {i + 1}', t, -3 + .4 * i, (-.12, .12)[i % 2])
     # ---- home
-    K.air('all into the square', T['shut'] + .22, 0, r=-1., at=.1, rel=.03); K.pop('up to date', T['uptodate'] + .04, 3); K.tap('for now', T['fornow'] + .03, -1); K.tap('ok', T['ok'], 2, pan=.1)
-    K.low(T['logo'], .50, 110, .8); K.pop('comment update', T['cta'] + .05, 2)
+    K.air('all into the square', 40.2, 1); K.pop('up to date', 40.56, 0); K.tap('for now', 42.03, 0); K.press('ok', 43.33, 1, .1)
 
-def ai_that_sample(K, T):
-    for r in ('ring1', 'ring2'): [K.drop(f'ringing, {r[-1]}{"abc"[i]}', T[r] + .04 + i * .13, 1, n) for i, n in enumerate((A4, Cs5, Fs5))]
-    K.air('back from the phone', T['pull'] + .10, 1); K.low(T['pull'] + .30, .34); K.tap('answered', T['answer'], 3, pan=.15); K.low(T['answer'] + .02, .38)
-    for k, p in (('say1', -.15), ('say2', .15), ('say3', -.15)): K.tap(k, T[k] + .03, -1, pan=p)
-    K.air('it breaks into a month', T['cal'] + .06, 2); K.low(T['cal'] + .04, .5); K.tap('that day', T['day'] + .02, 0, pan=.1); K.pop('it lifts off', T['lift'] + .05, 1, A4, 2200, pan=.1); K.drop('booked', T['booked'] + .03, 4, pan=.15); K.low(T['booked'] + .03, .30, 150, .3)
-    K.air('across to the customers', T['crm'] + .06, 0, r=1.06); K.low(T['crm'] + .04, .40); K.tap('picked up', T['grab'], 0, pan=-.15); K.drop('into booked', T['drop'] + .03, 4, Fs5, pan=.2); K.low(T['drop'] + .03, .30, 150, .3)
-    K.air('in to the one card', T['into'] + .06, 0); K.low(T['into'] + .06, .34)
-    for i in range(1, 5): K.keys(f'filled in, {i}: being written', T[f'f{i}'], T[f'f{i}'] + .27, 0, pan=-.1, seed=i)
-    K.drop('all done', T['done'] + .02, 2)
-    K.air('across to messages', T['msg'] + .04, -1, r=1.06); K.pop('sent', T['msg'] + .10, 3, pan=.25); K.pop('a question', T['b2'] + .06, 2, A4, pan=-.25); K.keys('the answer being written', T['b3'] + .1, T['b3'] + .54, 1, pan=.2); K.pop('and sent', T['b3'] + .58, 2, pan=.25); K.pop('thanks', T['b4'] + .06, 3, Fs5, pan=-.25)
+def ai_that(K):
+    K.air('pulling back from the steps', .53, 0); K.land('the steps settle', .98, -2)
+    K.pop('a crowd', 2.5, -2); [K.tap(f'found one {i + 1}', t, i - 1, p) for i, (t, p) in enumerate(((3.47, -.2), (3.77, .2), (4.08, 0)))]; K.land('this one', 4.6, 0); K.tap('a good fit', 5.07, -1, -.1)
+    K.pop('a message', 6.27, -2); K.keys('the message being written', 6.42, 6.97, 0, .05); K.press('you approve it', 7.05, 1, .12); K.pop('they reply', 7.84, 0, -.2)
+    K.land('the keenest goes to the top', 10.22, -1); K.land('a meeting goes in', 12.68, 1, .12)
+    K.pop('the call', 13.78, -1); K.pop('a hint only you see', 15.36, -2, .12)
+    for i, t in enumerate((18.88, 20.06, 21.3)): K.pop(f'following up {i + 1}', t, -2 + i, (-.12, .12, 0)[i])
+    K.air('across to the customers', 22.52, -1); K.tap('picked up', 23.46, 0, -.1); K.land('won', 24.06, 1, .2)
+    K.pop('there they are', 26.3, -1); K.pop('asking', 26.97, -2, .2); K.pop('they answer', 27.86, 0, -.15)
+    for i, t in enumerate((30.02, 30.64, 31.27)): K.tap(f'any step {i + 1}', t, i * .7)
+    K.land('every step', 31.98, 1, big=True); K.air('all into the square', 33.53, 0); K.land('and it lands', 33.75, -1)
 
-def ai_that(K, T):
-    K.air('back from the steps', T['pull'] + .10, 1); K.low(T['pull'] + .30, .40)
-    # ---- finds new people
-    K.air('they break into a crowd', T['find'] + .06, 1); K.low(T['find'] + .04, .44); [K.tap(f'found, {i}', T[f'f{i}'] + .04, 0, r=.70 + .04 * i, pan=(-.35, 0, .35)[i - 1]) for i in (1, 2, 3)]; K.air('in to the one', T['grow'] + .06, -2, r=1.06); K.drop('good fit', T['grow'] + .68, 3, pan=-.1)
-    # ---- says hello first
-    K.air('across to the message', T['hello'] + .04, -2); K.keys('the hello being written', T['write'], T['ok'] - .06, 1); K.tap('you approve it', T['ok'], 2, pan=-.1); K.pop('sent', T['send'] + .04, 3, pan=.2); K.pop('a reply', T['reply'] + .06, 3, Fs5, pan=-.25)
-    # ---- knows who's keen
-    K.air('across to the replies', T['keen'] + .06, -1, r=1.06); K.run('a row slides past', [T['sort'] + .06 + i * .09 for i in range(5)], 6); K.drop('the keen one, on top', T['sort'] + .62, 3); K.low(T['sort'] + .60, .28, 150, .3)
-    # ---- books the meeting
-    K.air('the week opens', T['meet'] + .06, 0); K.low(T['meet'] + .04, .38); K.drop('into the gap', T['slot'] + .12, 4, pan=.25); K.low(T['slot'] + .12, .32, 150, .3)
-    # ---- helps on the call
-    K.air('in to the call', T['call'] + .06, 0, r=1.06); K.low(T['call'] + .04, .38); K.pop('a hint', T['hint'] + .10, 3, pan=.1); K.tap('and an answer', T['ans'] + .02, -1)
-    # ---- always follows up
-    K.air('across to the follow-ups', T['follow'] + .04, -2); K.pop('friday', T['follow'] + .14, 2, A4, pan=-.1); K.pop('monday', T['day2'] + .10, 2, A4, pan=.1); K.drop('wednesday: a yes', T['day3'] + .12, 4, Fs5); K.low(T['day3'] + .12, .30, 150, .3)
-    # ---- updates your CRM
-    K.air('across to the customers', T['crm'] + .06, 0, r=1.06); K.low(T['crm'] + .04, .40); K.tap('picked up', T['grab'], 0, pan=-.1); K.drop('won', T['won'] + .06, 4, pan=.25); K.low(T['won'] + .06, .36)
-    # ---- wins them back
-    K.air('back to everyone', T['back'] + .06, 0); K.low(T['back'] + .04, .34); K.tap('one goes quiet', T['quiet'] + .04, 0, r=.55, lp=1200, pan=.1); K.pop('there they are', T['lit'] + .05, 2, A4); K.low(T['lit'] + .04, .34); K.pop('asking', T['ask'] + .06, 2, pan=.25); K.pop('they answer', T['laugh'] + .06, 3, Fs5, pan=-.25)
-    # ---- at any step, or every step
-    K.air('back to the steps', T['steps'] + .06, 0, r=1.06); K.low(T['steps'] + .04, .36); [K.tap(f'any step, {i}', T[f'any{i}'] + .02, 1, r=.66 + .05 * i) for i in (1, 2, 3)]; K.drop('every step', T['every'] + .04, 4); K.low(T['every'] + .04, .48, 110, .7)
-    K.air('all into the square', T['logo'] - .16, 0, r=-1., at=.1, rel=.03); K.low(T['logo'], .50, 110, .8)
+def ai_that_short(K):
+    K.buzz('ringing', .02, .5); K.buzz('ringing again', 1.12, .5); K.press('answered', 1.89, 1, .15)
+    for i, t in enumerate((2.17, 2.87, 4.3)): K.tap(f'somebody speaks {i + 1}', t, -3, (-.15, .15, -.15)[i])
+    K.tap('the day', 5.94, -1); K.land('it opens', 6.62, 0); K.tap('booked', 7.01, 1, .15)
+    K.air('across to the customers', 7.56, 0); K.tap('picked up', 8.62, 0, -.12); K.land('into booked', 9.24, 0, .15)
+    K.pop('one customer', 10.05, -1); K.keys('their details being filled in', 10.3, 11.52, 0); K.land('done', 11.72, 1, big=True)
+    K.pop('a text goes out', 12.56, 0, .15); K.pop('they ask something', 13.2, -1, -.2); K.keys('the answer being written', 13.86, 14.28, 0, .1); K.pop('they like that', 14.5, 0, -.2)
 
-SAMPLE = dict(ring1=0., pull=.72, ring2=1.25, answer=1.875, say1=2.15, say2=2.95, say3=4.1, cal=5., day=5.94, lift=6.25, booked=6.875, crm=7.5, grab=8.6, drop=9.22, into=10., f1=10.3, f2=10.62, f3=10.94, f4=11.25, done=11.7, msg=12.5, b2=13.12, b3=13.75, b4=14.45)   # the first 16 seconds of "AI that", before it was rebuilt
-FILMS = {'update-available': (update_available, 50, lambda: clock('update-available')), 'ai-that-sample': (ai_that_sample, 16, lambda: SAMPLE), 'ai-that': (ai_that, 37, lambda: clock('what-we-do'))}
+FILMS = {'start-anywhere': (start_anywhere, 19.5), 'update-available': (update_available, 50), 'ai-that': (ai_that, 37), 'ai-that-short': (ai_that_short, 16)}
+
+def lufs(x):                                                     # loudness the way the apps measure it
+    k = sosfilt(tf2sos([1.53512485958697, -2.69169618940638, 1.19839281085285], [1, -1.69065929318241, .73248077421585]), x, axis=0); k = sosfilt(tf2sos([1, -2, 1], [1, -1.99004745483398, .99007225036621]), k, axis=0)
+    w, h = int(.4 * SR), int(.1 * SR); c = np.vstack([np.zeros((1, k.shape[1])), np.cumsum(k ** 2, 0)]); p = ((c[w:] - c[:-w])[::h] / w).sum(1); p = p[p > 1e-7]; p = p[-.691 + 10 * np.log10(p) > -.691 + 10 * np.log10(p.mean()) - 10]; return -.691 + 10 * np.log10(p.mean())
+
 if __name__ == '__main__':
-    f, length, t = FILMS[FILM]; K = Kit(BB, SK, length); f(K, t()); e, g = limit(K.mix(.6), .60); e = np.clip(e * UP, -.98, .98); sf.write(OUT, e, SR, subtype='PCM_24')
-    print(FILM, '|', len(K.cues), 'effects from', len(K.used), 'recordings | loudness', round(lufs(e), 1), 'LUFS, peak', round(db(np.abs(e).max()), 1), 'dB, limiter', round(g, 1), 'dB')
-    if '--each' in sys.argv: print(' | '.join(f'{t:5.2f} {n}' for n, x, t, t0, over in K.cues))
+    film, src, out = sys.argv[1:4]; f, length = FILMS[film]; K = Kit(src, length); f(K); e = K.done(length); sf.write(out, e, SR, subtype='PCM_24')
+    print(f'{film}: {len(K.cues)} sounds, {len(K.cues) / length:.1f} a second | peak {db(np.abs(e).max()):.1f} dB, loudness {lufs(e):.1f}')
+    if '--each' in sys.argv: print(' | '.join(f'{t:5.2f} {n}' for t, n in sorted(K.cues)))
+    if '--song' in sys.argv:                                     # only for hearing how they sit together: never posted
+        i = sys.argv.index('--song'); s, r = sf.read(sys.argv[i + 1], always_2d=True); s = resample_poly(s, 160, 147, axis=0) if r == 44100 else s; s = np.repeat(s, 2, 1) if s.shape[1] == 1 else s
+        a = int((16.04 - 3.0) * SR); n = len(e); m = np.zeros((n, 2)); y = s[a:a + n]; m[:len(y)] = y; m *= 10 ** ((-16 - lufs(m)) / 20); m[:240] *= np.linspace(0, 1, 240)[:, None]; k = int(1.1 * SR); m[-k:] *= np.linspace(1, 0, k)[:, None] ** 1.5
+        b = m + e * 10 ** (-3 / 20); pk = np.abs(b).max(); b *= min(1, .89 / pk); sf.write(sys.argv[i + 2], b, SR, subtype='PCM_24'); print(f'with the song: loudness {lufs(b):.1f}, turned down {db(min(1, .89 / pk)):.1f} dB to fit')
