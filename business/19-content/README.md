@@ -15,6 +15,9 @@ direction, records the videos and approves what goes out. The system does the
 research, strategy, writing, design, editing, publishing and analysis, and
 learns from what happened.
 
+Two things Alex asked for on 31 December, suggested songs and making films from the CRM, are planned in
+[`song-picker-and-film-maker.md`](song-picker-and-film-maker.md).
+
 This file is the audit, the architecture and the plan. The researched facts
 about outside services (free allowances, API access, terms) are in
 [`services-and-apis.md`](services-and-apis.md), with sources. Everything about making reels (hooks, stories,
@@ -331,6 +334,7 @@ functions are not callable by them either.
 |---|---|---|
 | 0 | Audit, architecture, this plan | Done |
 | 1 | Brand memory, strategy (ideas, briefs, calendar balance), messaging (posts per platform, recording scripts), originality and claims checks, approvals, the Content view, cost per task | **Built; waits for the migration and the function to go live** |
+| 1b | Song picker: suggested songs for a finished film, played under it ([`song-picker-and-film-maker.md`](song-picker-and-film-maker.md)) | Planned 31 December |
 | 2 | Visual production: slide and graphic templates rendered from specs (PNG and PDF), carousel workflow, image generation for backgrounds, simple animated explainers | Next |
 | 3 | Video: upload, transcript, cuts, captions, reframing, platform exports, review | Needs the media worker |
 | 4 | Distribution: Buffer, then direct APIs, scheduling, status, retries | Needs Buffer or app approvals |

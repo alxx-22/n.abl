@@ -44,3 +44,5 @@ Icons are [Lucide](https://lucide.dev), ISC licence, notice kept in `icons.js`. 
 - **Example data** is written in the corner of the app. The people are made up, and the phone numbers are the ones Ofcom sets aside for television.
 - **The person presses send.** That's how we work, so it's how the film works.
 - The first cut gave some of the two-word lines half a second. Too quick. They need three quarters at least.
+
+**31 December:** the version in use has no music. Its effects come from [`../sound-kit`](../sound-kit/README.md), not from `sound.py`.

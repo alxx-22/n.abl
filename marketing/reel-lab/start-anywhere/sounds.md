@@ -16,3 +16,5 @@
 The pops and drops are tuned to the song's key, F sharp minor. Most come from [Barty-Bart's sound pack](https://github.com/Barty-Bart/motion-graphics/tree/main/skills/sound-effects).
 
 **Turned down on 31 December:** a recording of a real computer keyboard ("buns, it's like an actual keyboard"), a whoosh slowed to between 0.7 and 0.9 of its speed ("too deep"), and the same whoosh cut into puffs for the rows ("why? It sounds terrible").
+
+The sounds and how they are treated are now in [`../sound-kit`](../sound-kit/README.md), shared by every film.

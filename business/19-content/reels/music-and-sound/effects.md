@@ -13,6 +13,8 @@ The general set is Robj1925's free-sfx-library: SoundKit, JingleScript, Lavender
 
 ## For product films: pops, drops and taps
 
+**Start with [`sound-kit`](../../../marketing/reel-lab/sound-kit/README.md).** It holds the five sounds and the levels, so every film matches. Add a list of moments for the new film, not new sounds.
+
 Alex, for Update available: "pop and drop sound effects … the nice muffle, not like YouTube video style sound effects".
 
 - **Still recordings.** Mouth pops, water drops, a mouse, a keyboard. No swooshes on titles, no risers, no booms.

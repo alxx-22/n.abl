@@ -41,3 +41,5 @@ python -I sound.py $SAMPLES $VCSL $EFFECTS mix.wav each   # the first two folder
 python -I ../ear.py $CLAP each/*.wav        # no pair over .80
 python -I ../day-one/flash.py frames 60
 ```
+
+**31 December:** the versions in use have no music. Their effects come from [`../sound-kit`](../sound-kit/README.md) (`ai-that` is the 37-second film, `ai-that-sample` the first 16-second one), not from `sound.py`.
