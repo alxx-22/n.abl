@@ -103,6 +103,10 @@ Add `--words` when somebody speaks. It writes `hook.jpg`, `timeline.jpg`, `repor
 | [free-sfx-library](https://github.com/Robj1925/free-sfx-library) | 7,863 files from 13 sources, for the odd one the others lack | CC0, public domain or Unlicense |
 | **[motion-sfx](https://github.com/katsudc/motion-sfx)** | 414 sounds for motion design, and how to place them. **In use** | CC0 |
 | **[PremiereCopilot library](https://github.com/premierecopilot/sound-effects-library)** | 8,015 sounds, each with a written description, so they can be searched by what they sound like. Made by AI. **In use** | Free, but its licence doesn't cover the sounds. Posts, not paid adverts |
+| **[SND](https://snd.dev/)** | Three complete sets, each sound made by a sound designer for one job in an app: button, swipe, type, notification. Full-quality files on the site. **On trial** | Free, "without worrying about licensing" |
+| **[Octave](https://github.com/scopegate/octave)** | 48 taps, beeps and slides made by hand for iPhone apps, full quality. **On trial** | Free for anything. Don't re-host |
+| **[VidPlate kit](https://vidplate.app/free-tools/motion-graphics-sound-effects)** | 38 sounds for motion graphics, full quality. **On trial** | Free for anything. Don't re-host |
+| [Meta's Sound Kit](https://design.facebook.com/tools/sound-kit-for-prototypes/) | Taps, tabs and notifications from Facebook's designers. Not used: small files, and only allowed in prototypes | Prototypes only |
 | [levyxdev/sfx](https://github.com/levyxdev/sfx) | 704 sounds | CC0 |
 | [cinetic](https://github.com/Leonxlnx/cinetic), [coldframe](https://github.com/Razee4315/coldframe), [video-sound-effects](https://github.com/ChrisWu132/video-sound-effects), [media-production-skills](https://github.com/salomonMuriel/media-production-skills) | Not packs: how to use sound in a launch film. Read for the new kit | Read only |
 

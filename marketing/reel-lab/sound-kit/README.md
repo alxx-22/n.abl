@@ -1,5 +1,16 @@
 # Sound kit
 
+> **Turned down on 31 December:** "terrible … why does half the stuff have different sound effects for the same thing, or just none at all. They are also all low quality."
+> On trial instead, on Start anywhere only: [`actions.py`](actions.py). One action, one sound, every time, nothing left silent, and studio recordings with nothing done to them. Three sets for Alex to pick from:
+>
+> | Set | Made from |
+> |---|---|
+> | A | [SND](https://snd.dev/) 01 Sine: swipe, button, transition_up, tap_01 |
+> | B | [SND](https://snd.dev/) 03 Industrial: swipe_03, button, select, tap_01, disabled |
+> | C | [VidPlate](https://vidplate.app/free-tools/motion-graphics-sound-effects): whoosh-light-fast, pop-soft. [Octave](https://github.com/scopegate/octave): tap-professional, tap-warm |
+>
+> Once one is picked, it replaces `kit.py` and `films.py` and goes on every film. Everything below is the version that was turned down.
+
 The sound effects every n.abl product film uses. **Started again from nothing on 31 December.** No music: Alex adds the song inside Instagram or TikTok.
 
 **The idea: a fingertip on a phone.** That's where the films are watched, so that's what they sound like.
