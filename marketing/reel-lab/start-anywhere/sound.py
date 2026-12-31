@@ -1,14 +1,14 @@
 """python -I sound.py <song.wav> <barty-bart sfx folder> <soundkit and lavender sfx folder> <out folder> [--each]
 Two files come out, with the same effects at the same level:
-  effects.wav   goes on the film we post. No song on it: the song is added inside Instagram or TikTok. 3 dB up, so it sits right against a song at full level
+  effects.wav   goes on the film we post. No song on it: the song is added inside Instagram or TikTok. As loud as it goes, up to 7 dB up, because the app plays the song louder than the preview does
   preview.wav   the same with the song underneath, only for hearing how they sit together
 The song is DREAM FUNK (Slowed) by LUMIX and Kxrsed. It is never edited here: it plays straight through, as it will in the app.
 Five recordings and one thud, and each has one job, so the same thing always sounds the same:
-  air   the camera travels, and (cut into short puffs) a row turns over
+  air   the camera travels. Light, and never slowed down: slowed, it turns into a deep rumble
   pop   a message arrives or is sent, and the full stop
   drop  good news: a booking, a yes, a win
-  tap   something small: a word, a card picked up, a window lighting up
-  keys  the AI is writing
+  tap   something small: a word, a card picked up, a window lighting up. Muffled and with its front edge taken off, a row turning over
+  keys  the AI is writing: an iPhone keyboard, one tap at a time
 Never a new recording for a new moment. The song leads and these sit in it. All short, all dull at the top, the ones with a note tuned to the song's key (F sharp minor), and all in one small room."""
 import sys, os, re, glob, json, numpy as np, soundfile as sf
 from scipy.signal import butter, sosfilt, sosfiltfilt, resample_poly, fftconvolve
@@ -51,38 +51,41 @@ def cue(name, rec, t, over, tune=None, r=1., lp=3400, hp=140, cut=(0, None), at=
 def low(t, g, f=120, d=.55, a=62., b=46.):                    # the thud under a landing: a real drum hit with everything but the bottom taken off
     x = load(next(f for f in glob.glob(f'{SK}/*') if f.endswith('deep-bass-thump.wav')))[:int(d * SR)]; x = env(filt(filt(x, 'lowpass', f, 4), 'highpass', 32), .002, d * .7); x /= np.abs(x).max(); put(sub, x, t - int(np.abs(x).max(1).argmax()) / SR, g)
 
-AIR, POP, DROP, TAP, KEYS = 'fs-683096-woosh', 'kit/pop', 'interface-drop-003', 'fs788933', 'fs-447909-keyboard-typing'
-def air(n, t, over=0, lp=2000, r=.9, pan=0., cut=(.30, 1.05), at=.2, rel=.3): cue(n, AIR, t, over, r=r, lp=lp, hp=240, cut=cut, at=at, rel=rel, pan=pan)
+AIR, POP, DROP, TAP, KEYS = 'soundkit__sfx__air-whoosh', 'kit/pop', 'interface-drop-003', 'fs788933', 'fs-640365-iphone-keypress'
+def air(n, t, over=0, lp=7500, r=1., pan=0., cut=(0, None), at=.06, rel=.25): cue(n, AIR, t, over, r=r, lp=lp, hp=420, cut=cut, at=at, rel=rel, pan=pan)
 def pop(n, t, over=3, to=Cs5, lp=2800, pan=0.): cue(n, POP, t, over, tune=to, lp=lp, pan=pan)
 def drop(n, t, over=3, to=Cs5, lp=2600, pan=0.): cue(n, DROP, t, over, tune=to, lp=lp, hp=160, at=.006, rel=.08, pan=pan)
 def tap(n, t, over=-1, r=.7, lp=3600, pan=0.): cue(n, TAP, t, over, r=r, lp=lp, pan=pan)
-def keys(n, t, cut, over=-6, pan=0.): cue(n, KEYS, t, over, cut=cut, lp=3000, hp=350, at=.03, rel=.15, hit='start', pan=pan)
+_k = load(next(f for f in glob.glob(f'{SK}/*') if f.endswith(KEYS + '.wav'))).mean(1); _e = maximum_filter1d(np.abs(_k), 240); _on = [i for i in range(1, len(_k)) if _e[i] > .06 and _e[i - 1] <= .06]
+def keys(n, a, b, over=-1, pan=0., each=.074, seed=1):          # a finger on a phone: about 13 taps a second, never the same tap twice, never quite even
+    g = np.random.default_rng(seed); m = max(2, round((b - a) / each)); use = g.permutation(len(_on))[:m]
+    for q, i in enumerate(use): cue(f'{n} {q + 1}', KEYS, a + (b - a) * (q + .5 + g.uniform(-.16, .16)) / m, over + g.uniform(-2.2, 1), lp=6000, hp=300, cut=(max(0, _on[i] / SR - .004), _on[i] / SR + .05), at=.001, rel=.02, pan=pan, against=.032)
 # ---- the title
-air('off the first letter', .42, -1, 1800, .8, cut=(0, 1.5), at=.3, rel=.6); tap('sales', T['sales'], 0); pop('the full stop', S_('sales', .97), 4, pan=.25)
+air('off the first letter', .42, -4); tap('sales', T['sales'], 0); pop('the full stop', S_('sales', .97), 4, pan=.25)
 # ---- through the letter, into the customers
-air('through the o', S_('dive', .80), 1, 2600); low(T['crm'], .50); keys('a note being written', T['note'], (.30, .30 + BT + .1), -7)
+air('through the o', S_('dive', .72), 2); low(T['crm'], .50); keys('a note being written', T['note'], T['note'] + BT, -2, seed=3)
 tap('picked up', S_('lift', .1), pan=-.15); drop('won', T['won'], 4, pan=.15); low(T['won'], .40)
 # ---- messages
-air('across to messages', S_('chat', -.2), pan=-.2); low(T['chat'], .38); pop('a question', S_('ask', .08), 1, pan=-.25); keys('the answer being written', T['type'], (.30, .30 + T['typed'] - T['type'] + .05), pan=.1); pop('sent', S_('send', .02), 3, pan=.3); pop('thanks', S_('thanks', .08), 3, pan=-.25)
+air('across to messages', S_('chat', -.2), r=1.06, pan=-.2); low(T['chat'], .38); pop('a question', S_('ask', .08), 1, pan=-.25); keys('the answer being written', T['type'], T['typed'], 1, pan=.1); pop('sent', S_('send', .02), 3, pan=.3); pop('thanks', S_('thanks', .08), 3, pan=-.25)
 # ---- the week: three bookings land, on three notes of one chord
 air('across to the week', S_('week', -.18), pan=.2); low(T['week'], .34)
 for n, to, p in (('one', A4, -.2), ('two', Cs5, .2), ('three', Fs5, 0.)): drop(n, T[n], 3, to, pan=p); low(T[n], .22, 150, .3)
-# ---- waiting to hear back: a soft puff as each row turns over, and each one quieter and duller than the one above it
-air('across to follow-ups', S_('quiet', -.18), pan=-.2); low(T['quiet'], .38)
-for i in range(7): cue(f'row {i + 1} turns over', AIR, S_('flip', .2 * i + .16), 4 - 2.6 * i, r=1.3, lp=1500 - 120 * i, hp=420 - 20 * i, cut=(.52, .80), at=.075, rel=.13, pan=-.06, against=.032)
+# ---- waiting to hear back: a soft tick as each row turns over, and each one quieter and duller than the one above it
+air('across to follow-ups', S_('quiet', -.18), r=1.06, pan=-.2); low(T['quiet'], .38)
+for i in range(7): cue(f'row {i + 1} turns over', TAP, S_('flip', .2 * i + .16), 7 - 2.7 * i, r=.78, lp=1100 - 85 * i, hp=200, cut=(.007, .085), at=.018, rel=.06, pan=-.06, against=.032)
 drop('yes please', S_('yes1', .06), 3, Cs5, pan=-.2); drop('another yes', S_('yes2', .06), 3, Fs5, pan=.2)
 # ---- and back, to see them all
-air('all the way back', S_('all', .1), -1, 1600, .7, cut=(.1, 1.3), at=.35, rel=.5); low(S_('all', .02), .44, 110, .7); pop('the full stop again', S_('any', .85), 3, pan=.25)
+air('all the way back', S_('all', .1), -1); low(S_('all', .02), .44, 110, .7); pop('the full stop again', S_('any', .85), 3, pan=.25)
 for n, q, p in (('the calendar', 'lit1', .35), ('the messages', 'lit2', -.35), ('the customers', 'lit3', -.3)): tap(n, T[q], pan=p)
 # ---- everything goes into the square, a breath, and then only the song under the logo
-air('into the square', S_('logo', -.32), 0, 2200, -.8, cut=(.45, .80), at=.15, rel=.03); low(T['logo'], .50, 110, .8)
+air('into the square', S_('logo', -.32), 0, r=-1., at=.1, rel=.03); low(T['logo'], .50, 110, .8)
 
-eff = dry + .30 * wet(dry, .32, 250, 3800, 7) + .10 * wet(dry, 1.3, 350, 3000, 4) + sub * .34; eff[-k:] *= np.linspace(1, 0, k)[:, None]
+eff = dry + .30 * wet(dry, .32, 250, 3800, 7) + .10 * wet(dry, 1.3, 350, 3000, 4) + sub * .24; eff[-k:] *= np.linspace(1, 0, k)[:, None]
 def limit(m, top): tp = np.abs(resample_poly(m, 4, 1, axis=0)).max(1).reshape(-1, 4).max(1); g = np.minimum(1, top / np.maximum(maximum_filter1d(tp, 960), 1e-6)); return m * uniform_filter1d(g, 480)[:, None], -20 * np.log10(g.min())
-eff, le = limit(eff, .60); both = music + eff; both *= 10 ** ((-16 - lufs(both)) / 20); both, lb = limit(both, .80); sf.write(OUT + '/effects.wav', eff * 10 ** (3 / 20), SR, subtype='PCM_24'); sf.write(OUT + '/preview.wav', both, SR, subtype='PCM_24')
+eff, le = limit(eff, .60); both = music + eff; both *= 10 ** ((-16 - lufs(both)) / 20); both, lb = limit(both, .80); UP = min(10 ** (7 / 20), .80 / np.abs(eff).max()); sf.write(OUT + '/effects.wav', eff * UP, SR, subtype='PCM_24'); sf.write(OUT + '/preview.wav', both, SR, subtype='PCM_24')
 eb = band(eff); O = []; ee, me = (np.sqrt(np.maximum(0, uniform_filter1d((v ** 2).mean(1), int(d * SR)))) for v, d in ((eb, .012), (mb, .08)))
 for n, x, t, t0, over in CUES: j = max(0, int((t - .02) * SR)); w = int((.6 if 'written' in n or 'rows' in n else .07) * SR); O.append(f'{t:5.2f} {n} {db(ee[j:j + w].max()) - db(me[j:j + w].mean()):+.0f}')
-print(len(CUES), 'effects from', len(USED), 'recordings | effects', round(lufs(eff), 1), 'LUFS, limiter', round(le, 1), 'dB | preview', round(lufs(both), 1), 'LUFS, limiter', round(lb, 1), 'dB'); print(' | '.join(O))
+print(len(CUES), 'effects from', len(USED), 'recordings | effects', round(lufs(eff), 1), 'LUFS, limiter', round(le, 1), 'dB, then up', round(db(UP), 1), 'dB | preview', round(lufs(both), 1), 'LUFS, limiter', round(lb, 1), 'dB'); print(' | '.join(O))
 if '--each' in sys.argv:
     os.makedirs(OUT + '/each', exist_ok=True)
     for i, (n, x, *_) in enumerate(CUES): sf.write(f'{OUT}/each/{i:02d} {n}.wav', x / np.abs(x).max() * .7, SR)

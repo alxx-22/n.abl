@@ -24,7 +24,9 @@ Alex, for Update available: "pop and drop sound effects … the nice muffle, not
   - Fewer. If a move has nothing to say, it's silent.
   - Check the music too. A soft hand drum on every beat sounded like one more button, so it came out.
   - Measure it: `marketing/reel-lab/ear.py` scores how alike each pair is. The five should be under .80 with each other.
-  - **A run of the same thing fades as it goes.** Seven rows turning over: seven soft puffs of the same air, each 2.7 dB quieter and a little duller than the one above. It comes in over 80 thousandths of a second, so nothing clicks.
+  - **A run of the same thing fades as it goes.** Seven rows turning over: seven soft muffled taps, each 2.7 dB quieter and a little duller than the one above, with the hard front edge cut off. Not whooshes: "why? It sounds terrible".
+  - **Typing is a phone, not a computer.** Single taps from [a recording of an iPhone keyboard](https://freesound.org/people/jordanielmills/sounds/640365/), about 13 a second, never quite even.
+  - **Whooshes are light.** Never slowed down. Most of the sound should be above 2,000 Hz: ours had half of it under 200, which is a rumble.
 - **They have to be heard over the song,** so they come up when it does. About 4 to 8 dB in front of it for the ones that matter, level with it for the small ones. The top launch films do the same ([cinetic](https://github.com/Leonxlnx/cinetic) measured them): few, short, dry, and about one a second.
 - **Nothing on the logo.** Air pulls in, a breath, then only the song and a low drop.
 - **The same thing makes the same sound,** every time it happens.

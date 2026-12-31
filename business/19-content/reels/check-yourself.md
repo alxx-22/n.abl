@@ -116,3 +116,6 @@ Then say Alex's likely first question out loud and answer it. If the honest answ
 | 30 Dec | "Too much variety in sound effects and no music." | Section 3: about five sounds, one for each kind of thing. And the version with music is sent first | Every product film |
 | 30 Dec | "The sound effects on the follows up flipping and turning white should be more muffled, maybe less blunt, then as it goes down it gets quieter with each one." | A run of the same thing starts soft and fades as it goes. No clicks on it | Runs of things, in every film |
 | 30 Dec | "That music didn't fit at all." "I'm thinking like dream funk slowed by lumix or similar." | Section 3: the song is Alex's taste first, the chart second | Everything |
+| 31 Dec | "Typing sound is buns, it's like an actual keyboard, we want more Apple keyboard sound." | Typing on a screen is an iPhone keyboard, one light tap at a time. Never a computer keyboard | Every product film |
+| 31 Dec | "Whoosh sounds slowed and pitched down, it's too deep." | Never slow a whoosh. Light, short and airy, at the speed it was recorded | Everything |
+| 31 Dec | "You made the sound effects on the turning white whooshes, why? It sounds terrible." | E. Asked to soften a sound, I swapped it for another one. **When Alex says how to change something, change that thing. Don't replace it** | Everything |
