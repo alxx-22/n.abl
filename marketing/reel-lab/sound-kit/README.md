@@ -1,75 +1,47 @@
 # Sound kit
 
-> **Turned down on 31 December:** "terrible … why does half the stuff have different sound effects for the same thing, or just none at all. They are also all low quality."
-> On trial instead, on Start anywhere only: [`actions.py`](actions.py). One action, one sound, every time, nothing left silent, and studio recordings with nothing done to them. Three sets for Alex to pick from:
->
-> | Set | Made from |
-> |---|---|
-> | A | [SND](https://snd.dev/) 01 Sine: swipe, button, transition_up, tap_01 |
-> | B | [SND](https://snd.dev/) 03 Industrial: swipe_03, button, select, tap_01, disabled |
-> | C | [VidPlate](https://vidplate.app/free-tools/motion-graphics-sound-effects): whoosh-light-fast, pop-soft. [Octave](https://github.com/scopegate/octave): tap-professional, tap-warm |
->
-> Once one is picked, it replaces `kit.py` and `films.py` and goes on every film. Everything below is the version that was turned down.
+The sound effects every n.abl product film uses. No music: Alex adds the song inside Instagram or TikTok.
 
-The sound effects every n.abl product film uses. **Started again from nothing on 31 December.** No music: Alex adds the song inside Instagram or TikTok.
+**One action, one sound, every time, in every film. Everything that moves has one, except headlines.**
 
-**The idea: a fingertip on a phone.** That's where the films are watched, so that's what they sound like.
+Alex on the first film made this way, 31 December: "much better, now the same for the others".
 
-| Sound | When | Made from |
+| Sound | When | File |
 |---|---|---|
-| Tap | Something small: a field filled in, a card picked up, a window lighting up | A soft interface click with a real fingertip on a phone screen under it |
-| Press | A button. Down, then a softer, brighter up 85 thousandths of a second later | The tap, then a stylus on glass |
-| Pop | A message or a small card arrives | A soft pop, its top taken off, with a phone touching cloth under it |
-| Land | Something is put down. Weight is added once or twice in a film, for the big moment | A phone on cloth, a book and a little wood, set down together |
-| Keys | Something is being written | An iPhone keyboard, one tap at a time |
-| Same | The same small thing over and over | The book, muffled. Each one quieter and duller |
-| Air | The camera, only at its fastest, three times a film at most | Two short, dry breaths of air |
-| Buzz | A phone ringing | A phone vibrating |
+| Go | The camera travels, or something opens out or folds away | `swipe` |
+| Land | It arrives: a window, a card put down, a booking, the logo | `button` |
+| Appear | Something pops up on top: a message, a notification, a dialog, a badge | `transition_up` |
+| Press | A click: a button, a card picked up, something lighting up or filling in, an old window closing, the full stop | `tap_01` |
+| Flip | Rows changing one after another. Each one is 2.4 dB quieter than the last | `button` |
+| Ring | A phone ringing, until it's answered | `ringtone_loop` |
+| Keys | Words typed letter by letter inside a window | An iPhone keyboard, [Freesound 640365](https://freesound.org/s/640365/) |
 
-Each has two to four takes and never plays the same one twice running.
+All but the keys are [SND](https://snd.dev/) 01 Sine, made by sound designers for apps, one sound for each job. Full quality, and nothing is done to them but turning them up or down. SND can be used for free. The files aren't kept here: take them from the site, and give each the name in the first column.
 
-## What was wrong with the old one
+**Silent, always:** headlines, the mouse pointer, lights going out.
 
-Alex: "There's too much echo on some of the SFX … do not take 'too much echo' as your primary instruction for the fix." So we measured everything, against the two videos Alex sent.
+## Making the effects for a film
 
-| | Old | New |
-|---|---|---|
-| A hit falls away (by 40 dB) in | 0.6 to 1 second | About 0.02 to 0.06 of a second |
-| Something is sounding | 51 to 70% of the time | 6 to 14% |
-| Sounds within two frames of something moving | 80 to 98% | 99% |
-
-The echo was a symptom. The causes: a room added to every sound, a tap recorded in an echoey room, pops tuned to a song until they rang like ping-pong balls, and a sound on nearly everything that moved.
-
-**The first go at fixing it was wrong too.** Only making things dry left them thin and clicky: 84% of each hit sat up where clicks live, and the landing was 97% bass, which a phone can't play. Dry isn't the goal. Soft, close and full is.
-
-## The rules
-
-1. **No echo, no room, no notes, no ringing.** Ever.
-2. **About one sound a second, and silence is part of it.** Small arrivals get one. Words arriving, most camera moves, and anything within a tenth of a second of something better don't.
-3. **One big moment a film,** with quiet just before it.
-4. **On the frame.** A press or a pop goes where the thing starts to move, a landing where it stops, air on the fastest frame.
-5. **A run of the same thing fades as it goes.**
-6. **Nothing from the logo on.** That belongs to the song.
-7. **Check it as a phone would play it,** with everything under 350 Hz taken out.
-
-## Using it
-
-```
-python -I films.py start-anywhere $RECORDINGS out.wav --each                     # or update-available, ai-that, ai-that-short
-python -I films.py start-anywhere $RECORDINGS out.wav --song song.wav hear.wav   # with the song under it, only for listening
-ffmpeg -i film.mp4 -i out.wav -map 0:v -map 1:a -c:v copy -c:a aac -b:a 256k film-no-music.mp4
+```bash
+python -I actions.py start-anywhere <folder with the set in it> effects.wav [song.wav]
 ```
 
-For a new film, add its list of moments to `films.py`, read off the finished picture. Don't add a sound.
+[`actions.py`](actions.py) has the kit and the list of moments for each film: `start-anywhere`, `update-available`, `ai-that` (37 seconds) and `ai-that-short` (16 seconds). A new film is a new list, **not new sounds**.
 
-`$RECORDINGS` is one folder with these in it:
+**Check it both ways before sending:** every movement has a sound near it, and every sound has a movement. Take the times from the film's own code or from single frames. Don't guess them.
 
-| File | Recording |
+## Two other sets that were ready
+
+Alex heard three and didn't name one, so the films use A, the one that was recommended. Swapping is one command, because the moments don't change.
+
+| Set | Made from |
 |---|---|
-| `click-1.ogg` | kenney-interface-click-001, from [Barty-Bart's pack](https://github.com/Barty-Bart/motion-graphics/tree/main/skills/sound-effects) |
-| `click-2.wav`, `click-3.wav`, `book.wav` | 167-click-002, 168-click-003 and 014-book-place3, from [motion-sfx](https://github.com/katsudc/motion-sfx) |
-| `pop.ogg` | [ethernel0 via Freesound](https://freesound.org/people/ethernel0/sounds/776016/), from Barty-Bart's pack |
-| `iphone-keys.wav` | [jordanielmills via Freesound](https://freesound.org/people/jordanielmills/sounds/640365/) |
-| `stylus.mp3`, `stylus-soft.mp3`, `fingertip.mp3`, `on-fabric.mp3`, `set-down.mp3`, `foam.mp3`, `air-1.mp3`, `air-2.mp3`, `buzz-1.mp3` | Plastic Stylus Glass Tap, Crisp Stylus Glass Tick, Single Phone Screen Tap, Phone Tapped Against Fabric, Wooden Block Placing, Muted Foam Block Thud, Quiet Dry Air Whoosh, Quiet Dry Air Whoosh Pass and Phone Vibration Buzz, from the [PremiereCopilot library](https://github.com/premierecopilot/sound-effects-library) |
+| **A, in use** | SND 01 Sine |
+| B | SND 03 Industrial: swipe_03, button, select, tap_01, disabled |
+| C | [VidPlate](https://vidplate.app/free-tools/motion-graphics-sound-effects): whoosh-light-fast, pop-soft. [Octave](https://github.com/scopegate/octave): tap-professional, tap-warm |
 
-The PremiereCopilot ones are made by AI and offered free, but its licence says it doesn't cover the sounds. Fine for posts. Check before using them in a paid advert, and don't put the files in this repo.
+## What was turned down
+
+`kit.py` and `films.py` are the version before, kept to show what not to do. "Terrible … why does half the stuff have different sound effects for the same thing, or just none at all. They are also all low quality." It rotated recordings so nothing repeated, left moves silent on purpose, and filtered small MP3s.
+
+Before that: corks and cans, one pop at different pitches, 31 recordings, a computer keyboard, slowed whooshes, whooshes on rows, echo.

@@ -1,4 +1,4 @@
-"""The sound effects every n.abl product film uses. One idea: a fingertip on a phone, because that's where the film is watched.
+"""TURNED DOWN on 31 December. Use actions.py. The sound effects every n.abl product film uses. One idea: a fingertip on a phone, because that's where the film is watched.
 
   tap    something small: a word arriving, a field filling in, a card being picked up
   press  a button. Two sounds, because a button is two: down, then up 85 ms later

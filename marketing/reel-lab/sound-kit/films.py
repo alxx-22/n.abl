@@ -1,4 +1,4 @@
-"""python -I films.py <film> <folder of recordings> <out.wav> [--each] [--song song.wav preview.wav]
+"""TURNED DOWN on 31 December. Use actions.py. python -I films.py <film> <folder of recordings> <out.wav> [--each] [--song song.wav preview.wav]
 The sound effects for each product film, and no music: the song is added inside Instagram or TikTok. Films: start-anywhere, update-available, ai-that, ai-that-short
 
 Every time below was read off the finished picture, frame by frame: a press or a pop goes where the thing starts to move, a landing where it stops, air on the quickest frame.

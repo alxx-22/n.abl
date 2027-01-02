@@ -46,7 +46,7 @@ The first song, *Me And The Devil*, "didn't fit at all".
 `kit.js`, `ground.js`, `type.py`, `render.mjs` and `blend.py` are shared with [AI for your sales process](../sales-process/README.md).
 
 ```
-python -I ../sound-kit/films.py start-anywhere <recordings> effects.wav --song song.wav hear.wav                # the effects, and the same with the song under them
+python -I ../sound-kit/actions.py start-anywhere <folder with the set> effects.wav song.wav                      # the effects, and the same with the song under them
 node ../sales-process/render.mjs --page start-anywhere --out pieces --film --python python                      # about 12 minutes. --stills 0,5.8,14 for a quick look
 python -I ../sales-process/type.py ../../../public/fonts type.json < lines.json                                 # only if the words change
 ```
